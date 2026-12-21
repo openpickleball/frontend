@@ -65,6 +65,7 @@
 	} from '#lib/ui/simple/index.js';
 	import {
 		addDays,
+		dayLabel,
 		gameLines,
 		longDayLabel,
 		readTypedDay,
@@ -154,22 +155,39 @@
 
 	// When did you play?
 	const opened = todayLocal();
-	// Read again on "Check the match", so a form left open past midnight counts from the new day.
+	// A chosen day keeps its date: the form's date is written when the player chooses, never at
+	// "Check the match", as the standard form does. Today is read again on each choice and on the
+	// check, for the words and a typed day; the form's own rules decide a date now too old.
 	let today = $state(opened);
 	const seed = whenChoice(form.playedOn, opened);
 	let when = $state(seed === 'today' || seed === 'yesterday' ? seed : 'another');
-	let day = $state<string>(seed === 'today' || seed === 'yesterday' ? '' : seed);
+	// A named day is its date (`YYYY-MM-DD`), `other` is a typed day, and '' is none yet.
+	let day = $state<string>(
+		seed === 'today' || seed === 'yesterday' ? '' : seed === 'other' ? 'other' : form.playedOn
+	);
 	let typed = $state(seed === 'other' ? typedText(form.playedOn, opened) : '');
 	let typedField = $state<HTMLInputElement | null>(null);
 
 	/** Write the chosen day to the form. A typed day that can't be read leaves the date alone. */
 	function applyWhen() {
+		today = todayLocal();
 		if (when === 'today') form.playedOn = today;
 		else if (when === 'yesterday') form.playedOn = addDays(today, -1);
-		else if (/^d\d$/.test(day)) form.playedOn = addDays(today, -Number(day.slice(1)));
 		else if (day === 'other') {
 			const read = readTypedDay(typed, today);
 			if (read.ok) form.playedOn = read.value;
+		} else if (day !== '') form.playedOn = day;
+	}
+
+	/** After a new day began: the choice that names the form's date now, so its words stay true. */
+	function rechoose() {
+		const now = whenChoice(form.playedOn, today);
+		if (now === 'today' || now === 'yesterday') {
+			when = now;
+			day = '';
+		} else {
+			when = 'another';
+			day = form.playedOn;
 		}
 	}
 
@@ -433,7 +451,9 @@
 	async function check(event: SubmitEvent) {
 		event.preventDefault();
 		today = todayLocal();
-		applyWhen();
+		// Only a typed day is read again. A chosen day keeps its date, with its choice renamed.
+		if (when === 'another' && day === 'other') applyWhen();
+		else if (when !== 'another' || day !== '') rechoose();
 		// A game at the end with both scores empty was not played.
 		for (let last = form.games.length - 1; last > 0; last--) {
 			const game = form.games[last];
@@ -514,10 +534,16 @@
 		{ value: 'yesterday', label: 'Yesterday' },
 		{ value: 'another', label: 'Another day' }
 	];
-	const dayOptions = $derived([
-		...recentDays(today).map(({ value, label }) => ({ value, label })),
-		{ value: 'other', label: 'Earlier than that' }
-	]);
+	// The five days before yesterday. A named day chosen before midnight that is no longer one of
+	// them stays in the list, so it still shows as chosen.
+	const dayOptions = $derived.by(() => {
+		const days = recentDays(today).map(({ day: value, label }) => ({ value, label }));
+		if (/^\d{4}-\d{2}-\d{2}$/.test(day) && !days.some((option) => option.value === day)) {
+			days.push({ value: day, label: dayLabel(day) });
+			days.sort((a, b) => b.value.localeCompare(a.value));
+		}
+		return [...days, { value: 'other', label: 'Earlier than that' }];
+	});
 </script>
 
 {#snippet problem()}
