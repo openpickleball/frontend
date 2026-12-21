@@ -60,8 +60,10 @@
 
 	let text = $state(untrack(() => query));
 	let shortError = $state('');
-	// A press waits for its answer, then moves focus to it. A page opened from the address does not.
-	let pressed = $state(false);
+	// The text of a press, which waits for its own answer, then moves focus to it. The route changes
+	// the address only once its navigation is done, so the answer is the one for this text, after
+	// the address has it. A page opened from the address moves no focus.
+	let pressed = $state<string | null>(null);
 	let field = $state<HTMLInputElement | null>(null);
 	let heading = $state<HTMLHeadingElement | null>(null);
 
@@ -85,10 +87,10 @@
 	const demonstration = $derived(hits.some((hit) => doubles(hit)?.demonstration));
 
 	$effect(() => {
-		if (!pressed || busy) return;
+		if (pressed === null || query.trim() !== pressed || busy || finder.status === 'idle') return;
 		const settled = finder.status;
 		untrack(() => {
-			pressed = false;
+			pressed = null;
 			void tick().then(() => {
 				if (settled === 'results') heading?.focus();
 				else if (failure) field?.focus();
@@ -106,7 +108,7 @@
 			return;
 		}
 		shortError = '';
-		pressed = true;
+		pressed = typed;
 		if (typed === query.trim()) finder.query(typed);
 		else onsearch(typed);
 	}
