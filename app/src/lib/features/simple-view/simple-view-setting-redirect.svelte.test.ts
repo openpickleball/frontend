@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
-import type { AfterNavigate } from '@sveltejs/kit';
+import type { AfterNavigate } from '$app/navigation';
 import { simpleView } from './simple-view.svelte.js';
 import SimpleViewSetting from './simple-view-setting.svelte';
 
