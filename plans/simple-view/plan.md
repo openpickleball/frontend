@@ -23,7 +23,7 @@ Option A: Home shows the player's rating, then every task as one labeled button.
 - [x] #760: Check a score.
 - [ ] #761: Record a match.
 - [x] #762: Find a player.
-- [ ] #763: Get help.
+- [x] #763: Get help.
 - [ ] #764: accessibility check, end-to-end tests of every task, then set `SIMPLE_VIEW_RELEASED` to `true`, add the Account menu item and the note on Home.
 
 ## How the pieces fit (for #759 to #764)
@@ -62,3 +62,6 @@ All of this lands in #758. Read `plans/simple-view/758-switch-and-layout.md` for
 - **A Simple result shows only the Doubles rating** (#762), where the backend sent one. A player found by whole OPEN code has no rating in the result, because the lookup reads the profile only; their page shows it one tap later, rather than a second request per search.
 - **Your own code in Find a player is the preview** (#762), as on the standard player page: the route's `pageOwner` decides, and the Simple page says "This is your profile as other players see it." with no compare sentence.
 - **The Simple code message says what to try next** (#762): "No player has that OPEN code. Check the code, or search by name." The standard page keeps its shorter sentence.
+- **Get help is a Simple page only** (#763): `/help` opens while Simple view is showing and sends the standard view to Settings, which has Help and about. It has no standard version, so it needs no branch on the view.
+- **The copy result stays until the next press** (#763): "Email address copied" on the button when it works, and "We couldn't copy the address. Write it down instead." under the buttons when the browser refuses or has no clipboard, with the label kept so a second press tries again. One status region is always in the page and reads either out. Nothing times out.
+- **Get help's answers take the app's own words** (#763): the Demonstration answer ends with `DEMONSTRATION_TEXT`, and the reliability answer uses `LEVEL_LABELS` and `LEVEL_MEANINGS` (#576), not the prototype's wording, with an intro a test keeps in step with `RATING_TERMS`.

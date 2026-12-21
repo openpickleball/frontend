@@ -1,4 +1,7 @@
-/** Where players, organizers and partners write for help. There are no help pages yet. */
+/**
+ * Where players, organizers and partners write for help. Simple view's Get help page (`/help`,
+ * frontend#763) shows the address; the standard view lists these emails in Settings.
+ */
 export const HELP_EMAIL = 'info@openpb.org';
 
 /**
