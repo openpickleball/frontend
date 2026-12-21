@@ -126,8 +126,11 @@
 	const shown = $derived(frozen?.match ?? match);
 
 	// The correction page's correction says once that the player just saved it. Here that is the
-	// "Right score sent" ending, which the send put in the history.
-	const justCorrected = untrack(() => (code ? matchCache.takeCorrected(code) : false));
+	// "Right score sent" ending, which the send put in the history. A correction saved on the
+	// standard correction page has no step, and the standard page takes the flag.
+	const justCorrected = untrack(() =>
+		code && page.state.simpleCheck === 'fix-sent' ? matchCache.takeCorrected(code) : false
+	);
 	if (justCorrected) {
 		ended = { step: 'fix-sent', match: null };
 		void loadNext();
