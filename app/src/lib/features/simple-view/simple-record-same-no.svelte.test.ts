@@ -39,11 +39,13 @@ describe('No, it is the same match', () => {
 		// The page's goto to the match is still on its way: the step stays a moment.
 		await button("No, it's the same match").click();
 		expect(opened.onsame).toHaveBeenCalledWith(EARLIER);
-		await button('Yes, we played again').click();
+		// The browser test's click waits for an enabled button; a real tap reaches this one.
+		(button('Yes, we played again').element() as HTMLElement).click();
 		await new Promise((done) => setTimeout(done, 50));
 		expect(opened.submit).toHaveBeenCalledOnce();
 		expect(opened.onrecorded).not.toHaveBeenCalled();
-		await button("No, it's the same match").click();
+		// The browser test's click waits for an enabled button; a real tap reaches this one.
+		(button("No, it's the same match").element() as HTMLElement).click();
 		expect(opened.onsame).toHaveBeenCalledOnce();
 		await expect.element(button('Yes, we played again')).toHaveAttribute('aria-disabled', 'true');
 	});
