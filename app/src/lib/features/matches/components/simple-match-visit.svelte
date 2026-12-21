@@ -4,8 +4,6 @@
 	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
-	import PlusIcon from '@lucide/svelte/icons/plus';
-	import TrashIcon from '@lucide/svelte/icons/trash';
 	import XIcon from '@lucide/svelte/icons/x';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -26,9 +24,9 @@
 		SimpleButton,
 		SimpleDone,
 		SimpleError,
+		SimpleGames,
 		SimpleNotice,
-		SimplePage,
-		SimpleScoreField
+		SimplePage
 	} from '#lib/ui/simple/index.js';
 	import { countsNow } from '../action-answer.js';
 	import { actionProblem } from '../action-problem.js';
@@ -580,48 +578,16 @@
 						{/if}
 					{/if}
 					<form novalidate class="grid gap-12" onsubmit={check}>
-						{#each fixing.games as game, index (index)}
-							{@const gameError = fixErrors[`games.${index}`]?.[0]}
-							{@const errorId = gameError ? `game-${index}-error` : undefined}
-							<fieldset class="grid min-w-0 gap-4">
-								<legend class="mb-4 font-semibold">Game {index + 1}</legend>
-								{#if gameError}<SimpleError id="game-{index}-error" text={gameError} />{/if}
-								<div class="flex flex-wrap gap-4">
-									<SimpleScoreField
-										id="game-{index}-a"
-										label={sides.yours}
-										name="{sides.yours.toLowerCase()}, game {index + 1}"
-										bind:value={game.a}
-										maxlength={SCORE_INPUT_MAX_LENGTH}
-										invalid={gameError !== undefined}
-										describedBy={errorId}
-									/>
-									<SimpleScoreField
-										id="game-{index}-b"
-										label={sides.theirs}
-										name="{sides.theirs.toLowerCase()}, game {index + 1}"
-										bind:value={game.b}
-										maxlength={SCORE_INPUT_MAX_LENGTH}
-										invalid={gameError !== undefined}
-										describedBy={errorId}
-									/>
-								</div>
-								{#if fixing.canRemoveGame}
-									<SimpleButton
-										type="button"
-										icon={TrashIcon}
-										onclick={() => fixing.removeGame(index)}
-									>
-										Remove game {index + 1}
-									</SimpleButton>
-								{/if}
-							</fieldset>
-						{/each}
-						{#if fixing.canAddGame}
-							<SimpleButton type="button" icon={PlusIcon} onclick={() => fixing.addGame()}>
-								Add a game
-							</SimpleButton>
-						{/if}
+						<SimpleGames
+							bind:games={fixing.games}
+							labels={{ a: sides.yours, b: sides.theirs }}
+							errorOf={(index) => fixErrors[`games.${index}`]?.[0]}
+							maxlength={SCORE_INPUT_MAX_LENGTH}
+							canAdd={fixing.canAddGame}
+							canRemove={fixing.canRemoveGame}
+							onadd={() => fixing.addGame()}
+							onremove={(index) => fixing.removeGame(index)}
+						/>
 						<SimpleButton type="submit" variant="filled" icon={CheckIcon}>
 							Check the new score
 						</SimpleButton>

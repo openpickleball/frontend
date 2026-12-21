@@ -165,7 +165,10 @@ export function clearAllDrafts(storage?: () => DraftStorageWithKeys | null): voi
 	}
 }
 
-/** True when nothing worth keeping has been entered, so the draft can be dropped. */
+/**
+ * True when nothing worth keeping has been entered, so the draft can be dropped. Any number of
+ * empty games is nothing: Simple view starts with three (frontend#761).
+ */
 export function isBlank(draft: Draft, today: string): boolean {
 	return (
 		draft.format === 'doubles' &&
@@ -177,9 +180,7 @@ export function isBlank(draft: Draft, today: string): boolean {
 		!draft.partner.code &&
 		!draft.opponents[0].code &&
 		!draft.opponents[1].code &&
-		draft.games.length === 1 &&
-		draft.games[0].a === '' &&
-		draft.games[0].b === ''
+		draft.games.every((game) => game.a === '' && game.b === '')
 	);
 }
 

@@ -11,6 +11,11 @@
  * - `SimpleHome` is Home in Simple view (frontend#759): the greeting, a waiting match, the
  *   ratings, Record a match, Find a player, Get help, and the way back. The Home route renders it
  *   while `simpleView.active` is true.
+ * - `SimpleRecord` is Record a match in Simple view (frontend#761): the record form's own state,
+ *   checks, draft and offline queue (`RecordForm`), with its steps ("Other rules", "Someone else",
+ *   "Send this match?", the same-teams question and the endings) in the browser's history
+ *   (`page.state.simpleRecord`). The record route renders it inside its own code gate, keyed on the
+ *   player's code, while `simpleView.active` is true.
  * - `SimpleHelp` is Get help in Simple view (frontend#763), at `/help`: the help address, Write an
  *   email and Copy, then three common questions. The route opens it only while Simple view is
  *   showing, and sends the standard view to Settings.
@@ -29,6 +34,8 @@ export {
 } from './simple-view.svelte.js';
 export { default as SimpleViewSetting } from './simple-view-setting.svelte';
 export { default as SimpleHome } from './simple-home.svelte';
+export { default as SimpleRecord } from './simple-record.svelte';
+export type { SimpleRecordStep } from './simple-record.js';
 export { default as SimpleHelp } from './simple-help.svelte';
 export { default as SimplePlayerView } from './simple-player-view.svelte';
 export { default as UseStandardView } from './use-standard-view.svelte';
