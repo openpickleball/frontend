@@ -115,17 +115,22 @@
 	{/snippet}
 	{#snippet children(mine)}
 		<SimplePage title={greeting(myCode.firstName, myCode.displayName)}>
-			{#if oldest}
-				<SimpleNotice title={waitingText(waiting.count)}>
-					<SimpleButton
-						variant="filled"
-						icon={CheckIcon}
-						href={resolve('/matches/[code]', { code: oldest.code })}
-					>
-						Check the score
-					</SimpleButton>
-				</SimpleNotice>
-			{/if}
+			<!-- The notice can arrive after the h1 took focus (frontend#764), so it shows inside a status
+				region that is here from the start and is read out when the notice is added. Out of the
+				flow while empty, so it adds no gap. -->
+			<div role="status" class="empty:absolute">
+				{#if oldest}
+					<SimpleNotice title={waitingText(waiting.count)}>
+						<SimpleButton
+							variant="filled"
+							icon={CheckIcon}
+							href={resolve('/matches/[code]', { code: oldest.code })}
+						>
+							Check the score
+						</SimpleButton>
+					</SimpleNotice>
+				{/if}
+			</div>
 
 			<div class="grid gap-8">
 				{#if ratings.loading}
