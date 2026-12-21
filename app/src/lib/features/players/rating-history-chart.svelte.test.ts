@@ -132,7 +132,7 @@ describe('RatingHistoryChart', () => {
 		expect(page.getByText('Demonstration', { exact: true }).elements()).toHaveLength(0);
 	});
 
-	it('shows no reliability line next to the chart', async () => {
+	it('shows no current reliability line next to the chart: the strip and the tiles carry it', async () => {
 		const series = await loaded(DOUBLES_AND_SINGLES);
 		await render(RatingHistoryChart, { series, linkMatches: false });
 		await showDoubles();
@@ -147,10 +147,10 @@ describe('RatingHistoryChart', () => {
 		const links = page.getByTestId('rating-chart').getByRole('link');
 		expect(links.elements()).toHaveLength(2);
 		await expect
-			.element(page.getByRole('link', { name: '17 Nov 2026: 3.42, +0.04' }))
+			.element(page.getByRole('link', { name: '17 Nov 2026: 3.42, +0.04, Reliability Building' }))
 			.toHaveAttribute('href', `/matches/${MATCH_A}`);
 		await expect
-			.element(page.getByRole('link', { name: '14 Nov 2026: 3.40, −0.05' }))
+			.element(page.getByRole('link', { name: '14 Nov 2026: 3.40, −0.05, Reliability Building' }))
 			.toHaveAttribute('href', `/matches/${MATCH_B}`);
 	});
 
@@ -161,17 +161,25 @@ describe('RatingHistoryChart', () => {
 		expect(chart.querySelectorAll('a, [tabindex]')).toHaveLength(0);
 	});
 
-	it('shows the date, rating and change of a point on keyboard focus', async () => {
+	it('shows the date, rating, change and reliability level of a point on keyboard focus', async () => {
 		const series = await loaded(DOUBLES_AND_SINGLES);
 		await render(RatingHistoryChart, { series, linkMatches: true });
 		await showDoubles();
-		(page.getByRole('link', { name: '14 Nov 2026: 3.40, −0.05' }).element() as HTMLElement).focus();
+		(
+			page
+				.getByRole('link', { name: '14 Nov 2026: 3.40, −0.05, Reliability Building' })
+				.element() as HTMLElement
+		).focus();
 		const tip = page.getByTestId('chart-tooltip');
 		await expect.element(tip).toBeVisible();
 		expect(await textOf(tip)).toContain('14 Nov 2026');
 		expect(await textOf(tip)).toContain('3.40');
 		expect(await textOf(tip)).toContain('−0.05');
-		expect(await textOf(tip)).not.toContain('Reliability');
+		// The level the backend sent with this change, as the meter: never the number.
+		expect(
+			tip.element().querySelector('[data-slot="reliability-meter"]')?.getAttribute('aria-label')
+		).toBe('Reliability: Building');
+		expect(await textOf(tip)).not.toContain('58');
 	});
 
 	it('shows the kind for a point with no change, on hover', async () => {

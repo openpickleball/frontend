@@ -98,13 +98,13 @@ describe('RatingHistoryChart time range', () => {
 			await expect.poll(() => points().elements().length).toBe(counts[range]);
 			expect(onrange).toHaveBeenLastCalledWith(range);
 		}
-		expect(caption()).toBe('Doubles rating over time, 5 changes.');
+		expect(caption()).toBe('Doubles rating over time, 5 changes. Reliability: Reliable.');
 	});
 
 	it('names the kept changes in the figcaption and labels the kept dates', async () => {
 		await draw(EVERY_RANGE, { range: '3m' });
 		await expect.element(page.getByTestId('rating-chart')).toBeVisible();
-		expect(caption()).toBe('Doubles rating over time, 2 changes.');
+		expect(caption()).toBe('Doubles rating over time, 2 changes. Reliability: Reliable.');
 		expect(page.getByTestId('rating-chart').element().textContent).not.toMatch(/2025/);
 	});
 

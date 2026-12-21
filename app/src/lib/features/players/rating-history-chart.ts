@@ -6,7 +6,8 @@
  */
 import { CHART_TONES, type ChartTone } from '#lib/ui/chart/colors.js';
 import type { ChartKeyEntry } from '#lib/ui/chart/chart-key.svelte';
-import { CHANGE_KINDS, FORMAT_ORDER, MAIN_FORMATS } from './ratings.js';
+import { LEVEL_LABELS } from '#lib/ui/reliability-meter/level.js';
+import { CHANGE_KINDS, FORMAT_ORDER, MAIN_FORMATS, formatRecordedAt } from './ratings.js';
 import type { RatingChange, RatingFormat } from './types.js';
 
 // The scales moved to the shared chart parts (frontend#786). Kept here for this chart's callers.
@@ -145,4 +146,25 @@ export const CHART_KEY: readonly ChartKeyEntry[] = [
 /** The change a row made, or the kind's title when the backend sent no change ("Recounted"). */
 export function changeText(change: RatingChange): string {
 	return change.delta === null ? CHANGE_KINDS[change.kind].title : formatDelta(change.delta);
+}
+
+/**
+ * The reliability levels along the plotted changes, for the chart's caption (frontend#791):
+ * "Reliability: New." for one level, or "Reliability: New at first, then Building from 4 Oct
+ * 2026, then Reliable from 22 Nov 2026." with the date of the first change at each new level.
+ * It reads the level the backend sent with each change and works none out.
+ */
+export function levelSummary(changes: readonly RatingChange[]): string {
+	const steps: RatingChange[] = [];
+	for (const change of changes) {
+		if (steps.at(-1)?.reliabilityLevel !== change.reliabilityLevel) steps.push(change);
+	}
+	if (steps.length === 0) return '';
+	if (steps.length === 1) return `Reliability: ${LEVEL_LABELS[steps[0].reliabilityLevel]}.`;
+	const parts = steps.map((step, index) =>
+		index === 0
+			? `${LEVEL_LABELS[step.reliabilityLevel]} at first`
+			: `${LEVEL_LABELS[step.reliabilityLevel]} from ${formatRecordedAt(step.recordedAt)}`
+	);
+	return `Reliability: ${parts.join(', then ')}.`;
 }
