@@ -48,8 +48,10 @@
 					<span class="text-sm text-muted">{COPY.iosInstall}</span>
 				</div>
 			{:else}
-				<div class="flex items-center justify-between gap-4 py-3">
-					<Field class="max-w-md gap-0.5">
+				<!-- The switch moves under the label when the label would be under 12rem (basis-48) beside it,
+				as at 200% text on a phone, so nothing runs past the row (frontend#764). -->
+				<div class="flex flex-wrap items-center justify-between gap-4 py-3">
+					<Field class="max-w-md grow basis-48 gap-0.5">
 						<FieldLabel for="device-push" class="font-semibold">{COPY.label}</FieldLabel>
 						<FieldDescription id="device-push-description">{COPY.description}</FieldDescription>
 						{#if note}
