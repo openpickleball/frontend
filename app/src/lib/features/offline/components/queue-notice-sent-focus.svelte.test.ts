@@ -11,7 +11,13 @@ import type { SendOutcome } from '../send.js';
 import { memoryStore } from '../store.js';
 import QueueNotice from './queue-notice.svelte';
 
-const EARLIER = { code: buildCode('match', 'MAT1111AAAA') as MatchCode } as Match;
+const EARLIER = {
+	code: buildCode('match', 'MAT1111AAAA') as MatchCode,
+	status: 'pending',
+	teamA: { side: 'a', players: [{ code: 'P-AAAA-BBBB', displayName: 'Tamsin Vale' }] },
+	teamB: { side: 'b', players: [{ code: 'P-CCCC-DDDD', displayName: 'Kit Ashdown' }] },
+	games: [{ number: 1, teamA: 11, teamB: 6 }]
+} as unknown as Match;
 
 afterEach(() => document.getElementById('main')?.remove());
 
@@ -41,7 +47,7 @@ it('moves focus to the main area when the match the player answered for is sent'
 	};
 	await queue.add({ own: 'P-AAAA-BBBB', body, form: {} });
 	await queue.flush();
-	const readEarlier = async () => [];
+	const readEarlier = async () => [EARLIER];
 	const screen = await render(QueueNotice, { queue, onfix: vi.fn(), readEarlier });
 
 	await screen.getByRole('button', { name: 'Yes, we played again' }).click();

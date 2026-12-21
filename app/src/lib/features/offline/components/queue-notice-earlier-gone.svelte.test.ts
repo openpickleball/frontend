@@ -1,7 +1,8 @@
 /**
  * A question about matches that are gone (frontend#783, review round 1). When the earlier match was
  * voided after the queue asked, the notice still said that OPEN had it, and No deleted the player's
- * only copy. Made-up players and account.
+ * only copy. When none is left, the match is never sent by itself: the notice says so and the player
+ * chooses (Brad's decision A, 2026-12-20). Made-up players and account.
  */
 import { expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -54,8 +55,16 @@ async function askedAbout(there: Match[], next: SendOutcome) {
 	return { store, queue, send, readEarlier, screen };
 }
 
-it('sends the match again when none of them is there any more, and names none', async () => {
-	const { store, send } = await askedAbout([], { kind: 'sent', match: null });
+it('keeps the match and lets the player choose when none of them is there any more', async () => {
+	const { store, send, screen } = await askedAbout([], { kind: 'sent', match: null });
+	await expect.element(screen.getByText(/voided/)).toBeVisible();
+	await expect.element(screen.getByRole('button', { name: 'Delete' })).toBeVisible();
+	expect(screen.getByRole('button', { name: 'Yes, we played again' }).query()).toBeNull();
+	await new Promise((resolve) => setTimeout(resolve, 100));
+	expect(send).toHaveBeenCalledOnce();
+	expect(store.all()).toHaveLength(1);
+
+	await screen.getByRole('button', { name: 'Record this match' }).click();
 	await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
 	await vi.waitFor(() => expect(store.all()).toEqual([]));
 	const [body] = send.mock.calls[1] as unknown as [{ separate_from?: string[] }];
@@ -81,8 +90,13 @@ it('asks only about the ones that are still there, and Yes names only those', as
 it('looks again only once when the send still finds a match that the read does not', async () => {
 	const ask: SendOutcome = { kind: 'ask', earlier: [earlier(FIRST), earlier(SECOND)] };
 	const { store, queue, send, screen } = await askedAbout([], ask);
+	await expect.element(screen.getByRole('button', { name: 'Record this match' })).toBeVisible();
+	expect(send).toHaveBeenCalledOnce();
+
+	await screen.getByRole('button', { name: 'Record this match' }).click();
 	await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
 	await expect.element(screen.getByRole('link', { name: `Match ${FIRST}` })).toBeVisible();
+	await expect.element(screen.getByRole('button', { name: 'Yes, we played again' })).toBeVisible();
 	await new Promise((resolve) => setTimeout(resolve, 100));
 	expect(send).toHaveBeenCalledTimes(2);
 	expect(queue.asking).toHaveLength(1);
