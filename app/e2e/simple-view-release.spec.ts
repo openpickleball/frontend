@@ -95,6 +95,20 @@ test('the Account sheet on a phone turns Simple view on', async ({ page }) => {
 	await accountRow(page, 'Simple view').focus();
 	await page.keyboard.press('Enter');
 	await expectSimpleViewOn(page);
+	// The sheet closed as the page changed: nothing it left blocks a tap or the scroll.
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	const body = await page.evaluate(() => ({
+		pointer: getComputedStyle(document.body).pointerEvents,
+		overflow: getComputedStyle(document.body).overflow
+	}));
+	expect(body).toEqual({ pointer: 'auto', overflow: 'visible' });
+	await page.getByRole('link', { name: 'Back to Home', exact: true }).click();
+	await expect(h1(page, /^Hello/)).toBeFocused();
+	await button(page, 'Use the standard view').click();
+	await expect(page).toHaveURL('/settings');
+	const simpleSwitch = page.getByRole('switch', { name: 'Simple view' });
+	await expect(simpleSwitch).not.toBeChecked();
+	await expect(simpleSwitch).toBeFocused();
 });
 
 test('the side nav menu from 1024px turns Simple view on, by keyboard', async ({ page }) => {
