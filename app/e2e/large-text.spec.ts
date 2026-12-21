@@ -71,6 +71,24 @@ for (const layout of ['standard', 'simple'] as const) {
 }
 
 /** Relative luminance of an `rgb(...)` string, as WCAG defines it. */
+for (const scheme of ['light', 'dark'] as const) {
+	test(`the open rating history table scrolls in its own box at 200% text, 320px (${scheme})`, async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 320, height: 800 });
+		await page.emulateMedia({ colorScheme: scheme });
+		await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+		await largeText(page);
+		await page.goto(`/players/${tamsin.code}/insights`);
+		const numbers = page.getByTestId('chart-numbers');
+		await numbers.locator('summary').click();
+		await expect(numbers.getByRole('table')).toBeVisible();
+		const over = await sideways(page);
+		const who = over === 0 ? '' : await offenders(page);
+		expect(over, `Insights scrolls sideways: ${who}`).toBe(0);
+	});
+}
+
 function luminance(color: string) {
 	const [r, g, b] = (color.match(/[\d.]+/g) ?? []).slice(0, 3).map((value) => {
 		const c = Number(value) / 255;

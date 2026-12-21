@@ -4,7 +4,7 @@ import { page, userEvent } from 'vitest/browser';
 import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
 import Fixture from './chart-section-fixture.test.svelte';
 
-const section = () => page.getByRole('region', { name: 'Matches by month' });
+const section = () => page.getByRole('region', { name: 'Matches by month', exact: true });
 const details = () => section().element().querySelector('details');
 const numbers = () => page.getByText('See the numbers');
 const table = () => details()!.querySelector('table')!;
@@ -59,6 +59,10 @@ describe('a full chart section', () => {
 				.elements()
 				.map((cell) => cell.textContent?.trim())
 		).toEqual(['3', '0']);
+		// A wide table scrolls in a box the keyboard can reach, named by the caption.
+		const box = page.getByRole('region', { name: 'Made-up matches by month', exact: true });
+		await expect.element(box).toHaveAttribute('tabindex', '0');
+		await expect.element(box).toHaveAttribute('data-slot', 'table-container');
 		// An end-aligned column is aligned at the end in its header and its cells.
 		expect(heads[1]?.classList.contains('text-right')).toBe(true);
 		expect(table.getByRole('cell').first().element().classList.contains('text-right')).toBe(true);
@@ -75,6 +79,8 @@ describe('a full chart section', () => {
 		await expect.element(link).toHaveAttribute('href', 'https://example.org/#how');
 		await expect.element(link).toHaveAttribute('target', '_blank');
 		await expect.element(link).toHaveAttribute('rel', 'noopener');
+		// It wraps, so large text never widens the chart's column.
+		expect(link.element().classList.contains('whitespace-normal')).toBe(true);
 		expect(link.element().querySelector('svg')?.getAttribute('class')).toContain('arrow-right');
 		// It comes after the numbers.
 		expect(

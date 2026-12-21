@@ -425,3 +425,103 @@ test('the time range narrows the chart, stays in the address and carries across 
 	await expect(page).toHaveURL(`${PAGE}?format=singles`);
 	await expect(chart(page)).toHaveAttribute('data-format', 'singles');
 });
+
+// The summary, the table behind See the numbers and How this works (frontend#787). The table holds
+// the same changes the points are drawn from, newest first.
+const numbers = (page: Page) => page.getByTestId('chart-numbers');
+const tableRows = (page: Page) =>
+	numbers(page)
+		.locator('tbody tr')
+		.evaluateAll((rows) =>
+			rows.map((row) => [...row.children].map((cell) => cell.textContent?.trim() ?? ''))
+		);
+
+for (const colorScheme of ['light', 'dark'] as const) {
+	for (const width of [320, 375, 1280]) {
+		test(`See the numbers lists the chart's changes by keyboard (${colorScheme}, ${width}px)`, async ({
+			page
+		}) => {
+			await page.emulateMedia({ colorScheme });
+			await page.setViewportSize({ width, height: 900 });
+			await page.goto(PAGE);
+			await expect(chart(page)).toHaveAttribute('data-format', 'doubles');
+			await expect(page.getByTestId('chart-summary')).toHaveText(
+				/^The Doubles rating was \d\.\d\d on \d+ \w+ 2026 and \d\.\d\d on \d+ \w+ 2026\.$/
+			);
+			const table = numbers(page).getByRole('table', {
+				name: 'Doubles rating changes, newest first'
+			});
+			await expect(table).toBeHidden();
+
+			// Opens with Enter and closes with Space.
+			const summary = numbers(page).locator('summary');
+			await summary.focus();
+			await page.keyboard.press('Enter');
+			await expect(table).toBeVisible();
+			const names = await chart(page)
+				.getByRole('link')
+				.evaluateAll((links) => links.map((link) => link.getAttribute('aria-label')));
+			const rows = await tableRows(page);
+			await expect(chart(page).getByTestId('chart-point')).toHaveCount(rows.length);
+			// Every linked point has its row. The recount has no match, so no link and no name.
+			expect(
+				rows
+					.filter(([, , change]) => change !== 'Recounted')
+					.map(
+						([date, rating, change, level]) => `${date}: ${rating}, ${change}, Reliability ${level}`
+					)
+			).toEqual(names.reverse());
+			await expect(table.getByRole('rowheader')).toHaveCount(5);
+			await expect(table.getByRole('columnheader')).toHaveText([
+				'Date',
+				'Rating',
+				'Change',
+				'Reliability'
+			]);
+			await expectNoSidewaysScroll(page);
+			await expectNoAxeViolations(page, { include: '[data-testid="player-rating-history"]' });
+			await page.keyboard.press('Space');
+			await expect(table).toBeHidden();
+
+			// How this works is reachable by keyboard after the numbers.
+			await page.keyboard.press('Tab');
+			const how = page.getByRole('link', { name: 'How this works (opens in a new tab)' });
+			await expect(how).toBeFocused();
+			await expect(how).toHaveAttribute('href', 'https://openpb.org/#how');
+			await expect(how).toHaveAttribute('target', '_blank');
+		});
+	}
+}
+
+test('See the numbers follows the range and the format', async ({ page }) => {
+	await page.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'));
+	await page.goto(PAGE);
+	await numbers(page).locator('summary').click();
+	await expect(numbers(page).locator('tbody tr')).toHaveCount(5);
+	await page.getByRole('combobox', { name: 'Time range' }).selectOption('1m');
+	await expect(numbers(page).locator('tbody tr')).toHaveCount(3);
+	await page.getByRole('combobox', { name: 'Time range' }).selectOption('all');
+	await picker(page).getByRole('radio', { name: 'Singles' }).click();
+	await expect(chart(page)).toHaveAttribute('data-format', 'singles');
+	// The table stays open across the pick, now with the Singles changes.
+	await expect(
+		numbers(page).getByRole('table', { name: 'Singles rating changes, newest first' })
+	).toBeVisible();
+	// Singles: the removal is a row with no rating and no level, as in All changes.
+	const rows = await tableRows(page);
+	expect(
+		rows.find((row) => row[2] === 'Removed')?.filter((_, index) => index !== 0 && index !== 2)
+	).toEqual(['', '']);
+});
+
+test("another player's Insights has the same table, with unlinked points", async ({ page }) => {
+	await page.goto(`/players/${oren.code}/insights`);
+	await expect(chart(page)).toBeVisible();
+	await expect(chart(page).getByRole('link')).toHaveCount(0);
+	await numbers(page).locator('summary').click();
+	await expect(numbers(page).getByRole('table')).toBeVisible();
+	await expect(numbers(page).locator('tbody tr')).toHaveCount(
+		await chart(page).getByTestId('chart-point').count()
+	);
+	await expectNoAxeViolations(page, { include: '[data-testid="player-rating-history"]' });
+});
