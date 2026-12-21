@@ -24,7 +24,7 @@ Option A: Home shows the player's rating, then every task as one labeled button.
 - [ ] #761: Record a match.
 - [x] #762: Find a player.
 - [x] #763: Get help.
-- [ ] #764: accessibility check, end-to-end tests of every task, then set `SIMPLE_VIEW_RELEASED` to `true`, add the Account menu item and the note on Home.
+- [ ] #764: accessibility check, end-to-end tests of every task, then set `SIMPLE_VIEW_RELEASED` to `true`, add the Account menu item and the note on Home. Part one (`plans/simple-view/764-accessibility.md`) checks and fixes every merged Simple page and adds the tests; the turn-on waits for #761.
 
 ## How the pieces fit (for #759 to #764)
 
@@ -65,3 +65,7 @@ All of this lands in #758. Read `plans/simple-view/758-switch-and-layout.md` for
 - **Get help is a Simple page only** (#763): `/help` opens while Simple view is showing and sends the standard view to Settings, which has Help and about. It has no standard version, so it needs no branch on the view.
 - **The copy result stays until a later press settles** (#763): "Email address copied" on the button when it works, and "We couldn't copy the address. Write it down instead." under the buttons when the browser refuses or has no clipboard, with the label kept so a second press tries again. Only the latest press's result shows, and each result is new content in the one status region that is always in the page, so a repeated result is read out again. Nothing times out.
 - **Get help's answers take the app's own words** (#763): the Demonstration answer ends with `DEMONSTRATION_TEXT`, and the reliability answer uses `LEVEL_LABELS` and `LEVEL_MEANINGS` (#576), not the prototype's wording, with an intro a test keeps in step with `RATING_TERMS`.
+- **#764 comes in two pull requests** (2026-12-21, the maintainer). Simple view is turned on only once #758 to #763 have all merged, and #761 has not. Part one checks every merged Simple page (keyboard, focus, live regions, 7:1 text, 3:1 parts, 200% text at 320, 390 and 1280px), fixes what it found, and adds the end-to-end tests of the merged tasks. The turn-on pull request, after #761, sets `SIMPLE_VIEW_RELEASED`, shows the Settings switch to everyone, adds the Account menu item and the Home note (its storage name goes to frontend#778), adds Record a match to `e2e/simple-view-tasks.spec.ts`, and checks the Simple record form.
+- **Simple chrome and the ring are stronger than the standard ones** (#764). The Simple layout's footer text is `text-muted` (7:1) and its links and the OPEN mark are 44px high, and a Simple page's reliability ring draws its empty parts in `faint` (3:1) through `ReliabilityMeter`'s `strong`. The standard footer, top bar and ring do not change.
+- **Simple Home's waiting notice is a live region** (#764): an always-present `role="status"` region wraps it, so it is read out when the Needs you list arrives after the h1 took focus. Focus stays on the h1.
+- **Standard pages on a Simple task's path reflow at 200% text** (#764): Settings' switch rows wrap the switch under the label, and a match's tag wraps inside the column. Other standard pages that scroll sideways at 200% text (Insights' format picker, Notifications, Profile details) go to a follow-up issue.
