@@ -27,7 +27,8 @@
 	let {
 		ratings = new MyRatings(),
 		waiting = needsYou,
-		keptDraft = hasKeptDraft
+		keptDraft = hasKeptDraft,
+		ready = $bindable(false)
 	}: {
 		/** The player's current ratings. The app's own read unless a test gives its own. */
 		ratings?: MyRatings;
@@ -35,6 +36,11 @@
 		waiting?: Pick<NeedsYouView, 'status' | 'count' | 'matches'>;
 		/** Whether the record form keeps a draft for the player's code. */
 		keptDraft?: (own: string) => boolean;
+		/**
+		 * True once the page has its full height: the code is known, the ratings read has settled
+		 * and the Needs you list is read or failed. Home scrolls back to a kept position only then.
+		 */
+		ready?: boolean;
 	} = $props();
 
 	// The ratings follow the player's code once it is known, and are dropped with it.
@@ -42,6 +48,11 @@
 		const code = myCode.status === 'ready' ? myCode.code : null;
 		void ratings.load(code);
 		return () => ratings.cancel();
+	});
+
+	// After the load above, so a code that just arrived counts as loading, not as settled.
+	$effect(() => {
+		ready = myCode.status === 'ready' && !ratings.loading && waiting.status !== 'loading';
 	});
 
 	const sent = $derived(ratings.ratings?.ratings ?? []);

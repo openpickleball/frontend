@@ -34,11 +34,18 @@
 	// such as the agreements notice's, reads it again.
 	const simple = simpleView.active;
 
-	// Back on Home, the page returns to where the player left it once the whole profile has
-	// rendered and has its full height. The recent matches are its last part. Only the standard
-	// Home keeps a position. Simple Home keeps none of its own and leaves the browser's restore
-	// alone: `rendered` never turns true there, so nothing scrolls. The standard Home opens at the
-	// top for an entry Simple Home captured.
+	// Back on Home, the page returns to where the player left it once it has its full height.
+	// Each view keeps its own position under its own id, and an entry the other view left holds
+	// none, so that view opens at the top. Simple Home is ready once its ratings and the Needs you
+	// list have come (`ready`), the standard Home once its recent matches, its last part, have
+	// rendered. Neither signal turns true in the other view, so each id moves only its own view.
+	// Simple Home's is registered first, so the standard Home's stays the last registration.
+	let simpleReady = $state(false);
+	keepScroll(
+		'simple-home',
+		() => simpleReady,
+		() => simple
+	);
 	let rendered = $state(false);
 	keepScroll(
 		'home',
@@ -54,7 +61,7 @@
 
 <!-- In Simple view, Home is Simple Home (frontend#759), at the same address. -->
 {#if simple}
-	<SimpleHome />
+	<SimpleHome bind:ready={simpleReady} />
 {:else}
 	<OwnCodeGate
 		fallbackClass="mt-8"
