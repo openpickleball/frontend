@@ -68,12 +68,15 @@
 	// The notice shows once the list is read and holds a match, oldest first, and not after a
 	// failed read. A read again sets the list back to loading (`NeedsYouView`): the notice keeps
 	// the last read's match through it, so it is not taken out of the status region and read out
-	// again (frontend#764). Before the first read lands there is nothing to keep.
+	// again (frontend#764), but only while the list still holds a match. Before the first read
+	// lands there is nothing to keep.
 	let lastRead: { code: string } | null = null;
 	const oldest = $derived.by(() => {
 		if (waiting.status === 'ready')
 			lastRead = waiting.count > 0 ? (waiting.matches[0] ?? null) : null;
-		else if (waiting.status === 'error') lastRead = null;
+		// A read again keeps its matches while it loads. A `reset()` (a sign out or an account
+		// change) empties them, and then nothing is kept: the match may be another account's.
+		else if (waiting.status === 'error' || waiting.count === 0) lastRead = null;
 		return lastRead;
 	});
 
