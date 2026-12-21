@@ -281,6 +281,7 @@ export {
 	CHANGE_KINDS,
 	FORMAT_LABELS,
 	FORMAT_ORDER,
+	LEVEL_MEANINGS,
 	MAIN_FORMATS,
 	formatRating,
 	formatRecordedAt,
