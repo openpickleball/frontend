@@ -21,13 +21,13 @@
 	import { formatLongDate, formatName, matchHeadline } from '../format.js';
 	import { getMatch, rememberCorrection } from '../services.js';
 	import {
-		CORRECT_AFTER_DISPUTE,
 		CORRECT_APP_NOTE,
 		CORRECT_CLUB_DISPUTE,
 		CORRECT_CLUB_NOTE,
 		CORRECT_EVENT_NOTE,
+		CORRECT_HIDDEN_NOTE,
 		canCorrect,
-		correctableAfterDispute,
+		correctConfirmedNote,
 		matchStatusCopy
 	} from '../status.js';
 	import CodeGate from './code-gate.svelte';
@@ -88,10 +88,7 @@
 
 	/** Why the app can't offer a correction for this match, or null when it can. */
 	function blocked(match: Match): string | null {
-		if (match.status === 'confirmed') {
-			const confirmed = "This match is confirmed, so it can't be corrected.";
-			return correctableAfterDispute(match) ? `${confirmed} ${CORRECT_AFTER_DISPUTE}` : confirmed;
-		}
+		if (match.status === 'confirmed') return correctConfirmedNote(match);
 		if (match.status === 'voided') return 'This match was voided, so there is nothing to correct.';
 		// The backend answers 404 for a match with an Event or a Club, or one an app sent. Checked
 		// before the hidden player, since `canCorrect` refuses these too and that reason would be
@@ -100,10 +97,7 @@
 		if (match.sentByApp) return withDisputeAdvice(match, CORRECT_APP_NOTE);
 		if (match.club) return withDisputeAdvice(match, CORRECT_CLUB_NOTE);
 		if (!canCorrect(match)) {
-			return withDisputeAdvice(
-				match,
-				"A player in this match has a deleted or inactive account, so the app can't name them in a correction."
-			);
+			return withDisputeAdvice(match, CORRECT_HIDDEN_NOTE);
 		}
 		return null;
 	}
