@@ -7,6 +7,7 @@ import {
 	defaultChartFormat,
 	deltaClass,
 	formatDelta,
+	levelSummary,
 	mainFormatChanges,
 	pointClass,
 	scaleLinear,
@@ -236,5 +237,39 @@ describe('point colors (frontend#567)', () => {
 	it('keys Rise then Fall, each with its swatch', () => {
 		expect(CHART_KEY.map((entry) => entry.label)).toEqual(['Rise', 'Fall']);
 		expect(CHART_KEY.map((entry) => entry.swatch)).toEqual(['bg-success', 'bg-danger']);
+	});
+});
+
+describe('levelSummary', () => {
+	it('names one level alone', () => {
+		expect(levelSummary([change({}), change({ recordedAt: '2026-11-16T09:00:00Z' })])).toBe(
+			'Reliability: Reliable.'
+		);
+	});
+
+	it('names each new level with the date of its first change, oldest first', () => {
+		expect(
+			levelSummary([
+				change({ reliabilityLevel: 'new', recordedAt: '2026-10-01T09:00:00Z' }),
+				change({ reliabilityLevel: 'building', recordedAt: '2026-10-04T09:00:00Z' }),
+				change({ reliabilityLevel: 'building', recordedAt: '2026-10-11T09:00:00Z' }),
+				change({ reliabilityLevel: 'reliable', recordedAt: '2026-11-22T09:00:00Z' })
+			])
+		).toBe(
+			'Reliability: New at first, then Building from 4 Oct 2026, then Reliable from 22 Nov 2026.'
+		);
+	});
+
+	it('says a level again when it comes back, as the backend sent it', () => {
+		expect(
+			levelSummary([
+				change({ reliabilityLevel: 'building', recordedAt: '2026-10-01T09:00:00Z' }),
+				change({ reliabilityLevel: 'new', recordedAt: '2026-10-04T09:00:00Z' })
+			])
+		).toBe('Reliability: Building at first, then New from 4 Oct 2026.');
+	});
+
+	it('says nothing with no change', () => {
+		expect(levelSummary([])).toBe('');
 	});
 });

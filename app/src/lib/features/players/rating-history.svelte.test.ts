@@ -83,6 +83,18 @@ describe('RatingHistory', () => {
 		expect(screen.container.textContent).not.toMatch(/OPEN rating|replay|engine/i);
 	});
 
+	it('ends each row with the level the backend sent, never the number, and none on a removal', async () => {
+		const { screen } = await shown(pages(CHANGES));
+		const list = screen.getByTestId('rating-history');
+		await expect.element(list).toBeVisible();
+		const rows = list.getByRole('listitem').elements();
+		const meter = (row: Element) =>
+			row.querySelector('[data-slot="reliability-meter"]')?.getAttribute('aria-label') ?? null;
+		expect(meter(rows[0])).toBe('Reliability: Reliable');
+		expect(meter(rows[2])).toBeNull();
+		expect(textOf(rows[0])).not.toMatch(/\b65\b|out of 100|accura|trust|confiden/i);
+	});
+
 	it('names no format: the page picked it', async () => {
 		const { screen } = await shown(pages(CHANGES));
 		await expect.element(screen.getByTestId('rating-history')).toBeVisible();

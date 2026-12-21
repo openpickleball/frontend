@@ -12,13 +12,18 @@
 		ChartLink,
 		ChartPoint,
 		ChartPointer,
+		ChartStrip,
 		ChartTooltip,
 		ChartValueAxis,
 		ChartXLabels,
 		RovingFocus,
+		STRIP_HEIGHT,
 		scaleLinear,
-		valueAxis
+		stripRuns,
+		valueAxis,
+		type ChartStripRun
 	} from '#lib/ui/chart/index.js';
+	import { LEVEL_LABELS, LEVEL_STEPS, ReliabilityMeter } from '#lib/ui/reliability-meter/index.js';
 	import {
 		CHART_RANGES,
 		inRange,
@@ -35,6 +40,7 @@
 		chartFormats,
 		chartSeries,
 		defaultChartFormat,
+		levelSummary,
 		mainFormatChanges,
 		pointTone
 	} from './rating-history-chart.js';
@@ -45,7 +51,8 @@
 	/**
 	 * A player's rating history as a line, one format at a time. Only Singles and Doubles are
 	 * charted. Our own SVG: see Decisions in plans/rating-history-chart/plan.md. It plots each change's
-	 * value and shows its change as the backend sent them, and works no rating out.
+	 * value and shows its change as the backend sent them, and works no rating out. A strip under the
+	 * plot (frontend#791) shows the reliability level the backend sent with each change.
 	 */
 	let {
 		series,
@@ -114,9 +121,10 @@
 	const active = $derived(roving.focused ?? pointer.hovered);
 	let width = $state(0);
 
-	// The plot, in pixels. The width follows the column; the height is fixed.
+	// The plot, in pixels. The width follows the column; the height is fixed. The line and its
+	// dates take the first `HEIGHT` pixels, and the reliability strip the `STRIP_HEIGHT` under them.
 	const HEIGHT = 192;
-	const PAD = { top: 16, right: 16, bottom: 28, left: 44 };
+	const PAD = { top: 16, right: 16, bottom: 28 + STRIP_HEIGHT, left: 44 };
 
 	const plotted = $derived(shown.segments.flat());
 	const axis = $derived(plotted.length > 0 ? valueAxis(plotted.map((row) => row.value)) : null);
@@ -140,6 +148,26 @@
 	);
 	const tip = $derived(active === null ? null : (points[active] ?? null));
 
+	// The reliability strip: one run per stretch of the same level, broken where the line breaks.
+	const segmentOf = $derived(shown.segments.flatMap((segment, index) => segment.map(() => index)));
+	const strip = $derived<ChartStripRun[]>(
+		stripRuns(
+			points.map((point, index) => ({
+				x: point.x,
+				key: point.row.reliabilityLevel,
+				segment: segmentOf[index]
+			})),
+			PAD.left,
+			Math.max(PAD.left, width - PAD.right)
+		).map((run) => ({
+			from: run.from,
+			to: run.to,
+			step: LEVEL_STEPS[run.key],
+			word: LEVEL_LABELS[run.key],
+			active: active !== null && active >= run.first && active <= run.last
+		}))
+	);
+
 	// The linked points share one tab stop (a roving tabindex).
 	const linked = $derived(
 		points.flatMap((point, index) => (linkedMatch(point.row) ? [index] : []))
@@ -161,9 +189,9 @@
 		return linkMatches ? row.match : null;
 	}
 
-	/** "14 Nov 2026: 3.40, −0.05", the name of a linked point. */
+	/** "14 Nov 2026: 3.40, −0.05, Reliability Building", the name of a linked point. */
 	function pointName(row: RatingChange): string {
-		return `${formatRecordedAt(row.recordedAt)}: ${formatRating(row.value)}, ${changeText(row)}`;
+		return `${formatRecordedAt(row.recordedAt)}: ${formatRating(row.value)}, ${changeText(row)}, Reliability ${LEVEL_LABELS[row.reliabilityLevel]}`;
 	}
 
 	// The point under the pointer, and its match when the viewer can open it. The plot's pointer
@@ -233,8 +261,8 @@
 				<ChartFrame
 					caption="{FORMAT_LABELS[format]} rating over time, {plotted.length} {plotted.length === 1
 						? 'change'
-						: 'changes'}."
-					height={HEIGHT}
+						: 'changes'}. {levelSummary(plotted)}"
+					height={HEIGHT + STRIP_HEIGHT}
 					pad={PAD}
 					label={linked.length > 0 ? `${FORMAT_LABELS[format]} rating points` : undefined}
 					{pointer}
@@ -246,8 +274,9 @@
 						{#if axis}
 							<g aria-hidden="true">
 								<ChartValueAxis {plot} ticks={axis.ticks} y={yOf} format={formatRating} />
+								<!-- The dates stay under the line, above the strip. -->
 								<ChartXLabels
-									{plot}
+									plot={{ ...plot, height: HEIGHT }}
 									labels={[
 										{
 											x: plot.left,
@@ -266,9 +295,17 @@
 									]}
 								/>
 								{#if tip}
-									<ChartGuide {plot} x={tip.x} />
+									<!-- Down through the strip, to the level of the active point. -->
+									<ChartGuide plot={{ ...plot, bottom: HEIGHT + 32 }} x={tip.x} />
 								{/if}
 								<ChartLine {runs} />
+								<ChartStrip
+									top={HEIGHT}
+									left={plot.left}
+									right={plot.right}
+									label="Reliability"
+									runs={strip}
+								/>
 							</g>
 							{#each points as point, index (index)}
 								{@const code = linkedMatch(point.row)}
@@ -340,6 +377,7 @@
 									</span>
 								</span>
 								<span class="text-muted">{formatRecordedAt(tip.row.recordedAt)}</span>
+								<ReliabilityMeter level={tip.row.reliabilityLevel} />
 							</ChartTooltip>
 						{/if}
 					{/snippet}

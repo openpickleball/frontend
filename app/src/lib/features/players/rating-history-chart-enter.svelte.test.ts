@@ -38,7 +38,7 @@ it('opens the focused point natively on Enter, and moves no hover', async () => 
 	onTestFinished(() => window.removeEventListener('click', stop, true));
 
 	// The newest point is the tab stop. Enter on it opens its match, once, as the link itself.
-	const newest = page.getByRole('link', { name: '13 Nov 2026: 3.30, +0.10' });
+	const newest = page.getByRole('link', { name: '13 Nov 2026: 3.30, +0.10, Reliability Reliable' });
 	(newest.element() as HTMLElement).focus();
 	await userEvent.keyboard('{Enter}');
 	expect(opened).toEqual([

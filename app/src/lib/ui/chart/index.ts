@@ -4,7 +4,7 @@
  *
  * A chart is a `ChartFrame` holding a `ChartValueAxis`, `ChartXLabels`, a `ChartGuide` and its
  * marks (`ChartLine` and `ChartPoint`, or `ChartBar`), each in a `ChartLink` when it opens a
- * page, then a `ChartTooltip` and a `ChartKey`.
+ * page, an optional `ChartStrip` under the plot, then a `ChartTooltip` and a `ChartKey`.
  * `ChartPointer` follows the pointer and `RovingFocus` the keyboard. Colors come only from
  * `CHART_TONES` and `CHART_CLASSES`, which use the existing tokens.
  */
@@ -18,6 +18,8 @@ export { default as ChartBar } from './chart-bar.svelte';
 export { default as ChartLink } from './chart-link.svelte';
 export { default as ChartTooltip } from './chart-tooltip.svelte';
 export { default as ChartKey, type ChartKeyEntry } from './chart-key.svelte';
+export { default as ChartStrip, STRIP_HEIGHT, type ChartStripRun } from './chart-strip.svelte';
+export { placeWords, stripRuns, type StripMark, type StripRun, type StripWord } from './strip.js';
 export { ChartPointer } from './pointer.svelte.js';
 export { RovingFocus, roveKey } from './roving.svelte.js';
 export {

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { signIn } from './helpers';
+import { expectNoAxeViolations, expectNoSidewaysScroll, signIn } from './helpers';
 
 // Your own Insights page (frontend#477), reached from Home's "Insights" link, and
 // the old /ratings/history address, which redirects to it. Runs against PUBLIC_API_MOCK=all,
@@ -124,6 +124,70 @@ test('the chart colors each point by its change, with a key under it (frontend#5
 	await expect(key.locator('li')).toHaveText(['Rise', 'Fall']);
 });
 
+// The reliability strip under the chart (frontend#791): the level the backend sent with each
+// change, in the strip, the caption, each point's name and the tooltip, never the number.
+for (const colorScheme of ['light', 'dark'] as const) {
+	for (const width of [320, 375, 1280]) {
+		test(`the chart shows the reliability level over time (${colorScheme}, ${width}px)`, async ({
+			page
+		}) => {
+			await page.emulateMedia({ colorScheme });
+			await page.setViewportSize({ width, height: 900 });
+			await page.goto(PAGE);
+			await expect(chart(page)).toHaveAttribute('data-format', 'doubles');
+			const strip = chart(page).getByTestId('chart-strip');
+			await expect(strip).toBeVisible();
+			// Doubles, oldest first: three changes at Building, then two at Reliable.
+			await expect(strip.getByTestId('chart-strip-run')).toHaveCount(2);
+			await expect(strip.getByTestId('chart-strip-word')).toHaveText(['Building', 'Reliable']);
+			await expect(chart(page).locator('figcaption')).toHaveText(
+				'Doubles rating over time, 5 changes. Reliability: Building at first, then Reliable from 16 Nov 2026.'
+			);
+
+			// By keyboard: on a point, Home goes to the oldest and End to the newest.
+			const points = chart(page).getByRole('link');
+			await points.last().focus();
+			await page.keyboard.press('Home');
+			await expect(points.first()).toBeFocused();
+			await expect(points.first()).toHaveAccessibleName(/, Reliability Building$/);
+			const tip = chart(page).getByTestId('chart-tooltip');
+			await expect(tip).toBeVisible();
+			await expect(tip.locator('[data-slot="reliability-meter"]')).toHaveAttribute(
+				'aria-label',
+				'Reliability: Building'
+			);
+			await page.keyboard.press('End');
+			await expect(points.last()).toHaveAccessibleName(/, Reliability Reliable$/);
+			await expect(tip.locator('[data-slot="reliability-meter"]')).toHaveAttribute(
+				'aria-label',
+				'Reliability: Reliable'
+			);
+
+			// No number and none of the words the reliability copy never uses.
+			const region = page.getByRole('region', { name: 'Rating history' });
+			await expect(region).not.toContainText(/\b(54|56|59|62|66)\b|out of 100/);
+			await expect(region).not.toContainText(/accura|trust|confiden/i);
+			await expectNoSidewaysScroll(page);
+			await expectNoAxeViolations(page, { include: '[data-testid="rating-chart"]' });
+		});
+	}
+}
+
+test('All changes ends each row with its reliability level', async ({ page }) => {
+	await page.goto(`${PAGE}/history`);
+	const rows = every(page);
+	await expect(rows.first()).toBeVisible();
+	await expect(rows.first().locator('[data-slot="reliability-meter"]')).toHaveAttribute(
+		'aria-label',
+		'Reliability: Reliable'
+	);
+	await expect(rows.last().locator('[data-slot="reliability-meter"]')).toHaveAttribute(
+		'aria-label',
+		'Reliability: Building'
+	);
+	await expectNoAxeViolations(page, { include: '[data-testid="every-change"]' });
+});
+
 test('the chart has no Chart or Table switch, then Stats, with All changes in its header', async ({
 	page
 }) => {
@@ -197,7 +261,7 @@ test('a match opened from All changes links back to Matches', async ({ page }) =
 
 test('a match opened from Insights links back to Matches', async ({ page }) => {
 	await page.goto(`${PAGE}?format=singles`);
-	await chart(page).getByRole('link', { name: '9 Nov 2026: 2.95, −0.05' }).focus();
+	await chart(page).getByRole('link', { name: '9 Nov 2026: 2.95, −0.05, Reliability New' }).focus();
 	await page.keyboard.press('Enter');
 	await expect(page).toHaveURL(/\/matches\/M-/);
 	const back = page.locator('#main').getByRole('link', { name: 'Matches', exact: true });
