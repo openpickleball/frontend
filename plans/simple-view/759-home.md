@@ -69,3 +69,14 @@ Plan approval: the maintainer asked for these runs to go ahead without a stop (b
 - Criterion 9: `git diff --stat origin/main` shows nothing under `site/`.
 - Live drive (mock dev server, Simple view on): Home with ratings and one waiting match, then several; the Check the score link; Record a match, then back, after typing a player into the form (the label changes); Find a player; Use the standard view; offline (DevTools offline, reload) shows the Simple error with Try again; 320px at 200% text in both themes, nothing scrolls sideways.
 - Measured on the default branch: no test here asserts that two inputs behave alike or that a phrase is absent from existing output, except that the standard Home stays as it is, which the existing Home tests already cover.
+
+## Departures
+
+Recorded while building it.
+
+- **New test files instead of additions to existing ones.** The `hasKeptDraft` test is `features/record-match/has-kept-draft.test.ts`, not a block in `draft.test.ts`, and the `LEVEL_MEANINGS` test is `features/players/level-meanings.test.ts`, so no existing test file changes.
+- **`DEMONSTRATION_TEXT` lives in `ui/demonstration-badge/text.ts`**, exported from its `index.ts`, so a node test reads it without loading the badge component.
+- **The route test is two files.** `home-simple-view.svelte.test.ts` checks Simple view on and off, and `home-simple-view-not-offered.svelte.test.ts` mocks the flag as not offered with `on` stored, because the flag module is mocked once per file.
+- **`keepScroll('home')` needed no change.** Simple Home never sets `rendered`, so its effect never scrolls. A position restored while Simple Home shows is dropped by the next restore or reset, and turning Simple view off leaves Home for Settings, so a stale position is never applied.
+- **Only breakdown ratings** (no Singles or Doubles) read as "You have no doubles rating yet." with no Demonstration notice, as the ratings card shows its empty Doubles tile with no badge then. "You don't have a rating yet." is for no rating at all.
+- **The gate's loading and signed-out lines** say "Loading your Home…" and "Sign in to see your Home.", and the code read's Simple error sits under an h1 "Hello", so the page always has a title.
