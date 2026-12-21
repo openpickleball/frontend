@@ -22,7 +22,7 @@
 <!-- Mobile only: from 1024px the side nav takes over, unless `always` (pages with no side nav). -->
 <header
 	class={[
-		'sticky top-0 z-20 flex h-(--header-height) items-center justify-between gap-4 bg-primary/80 pr-[max(var(--spacing-gutter),env(safe-area-inset-right))] pl-[max(var(--spacing-gutter),env(safe-area-inset-left))] backdrop-blur-md',
+		'@container sticky top-0 z-20 flex h-(--header-height) items-center justify-between gap-4 bg-primary/80 pr-[max(var(--spacing-gutter),env(safe-area-inset-right))] pl-[max(var(--spacing-gutter),env(safe-area-inset-left))] backdrop-blur-md',
 		!always && 'lg:hidden'
 	]}
 >
@@ -32,6 +32,8 @@
 		{#if !always}
 			<NotificationsBell {pathname} {needsYou} {unread} />
 		{/if}
-		<ThemeToggle class="-mr-3" />
+		<!-- eslint-disable local/no-arbitrary-tailwind-values -- the optical nudge is 12px, but never more than the gutter, so large text cannot push the button past the screen edge -->
+		<ThemeToggle class="-mr-[min(0.75rem,var(--spacing-gutter))]" />
+		<!-- eslint-enable local/no-arbitrary-tailwind-values -->
 	</div>
 </header>

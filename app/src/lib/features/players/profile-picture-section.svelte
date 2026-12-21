@@ -149,6 +149,7 @@
 						<Button
 							id={ADD_ID}
 							variant="outline"
+							class="max-w-full whitespace-normal"
 							aria-disabled={store.pictureBusy}
 							onclick={() => {
 								if (!store.pictureBusy) input?.click();
@@ -169,6 +170,7 @@
 					{#if picture}
 						<Button
 							variant="outline"
+							class="max-w-full whitespace-normal"
 							aria-disabled={store.pictureBusy}
 							onclick={() => {
 								if (!store.pictureBusy) asking = true;
