@@ -89,7 +89,7 @@
 			<p class="text-5xl font-semibold tracking-tight text-secondary tabular-nums">
 				{formatRating(one.value)}
 			</p>
-			<ReliabilityMeter level={one.reliabilityLevel} class="text-simple text-secondary" />
+			<ReliabilityMeter level={one.reliabilityLevel} strong class="text-simple text-secondary" />
 			<p class="text-muted">{LEVEL_MEANINGS[one.reliabilityLevel]}</p>
 		</div>
 	{:else}

@@ -100,7 +100,7 @@
 				<ul class="grid gap-4">
 					{#each LEVELS as level (level)}
 						<li class="grid gap-2">
-							<ReliabilityMeter {level} class="text-simple text-secondary" />
+							<ReliabilityMeter {level} strong class="text-simple text-secondary" />
 							<p class="max-w-md text-muted">{LEVEL_MEANINGS[level]}</p>
 						</li>
 					{/each}

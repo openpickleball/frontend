@@ -35,10 +35,17 @@
 	 */
 	let {
 		level,
+		strong = false,
 		class: className
 	}: {
 		/** The backend's `reliability_level`. */
 		level: ReliabilityLevel;
+		/**
+		 * Simple pages only (frontend#764): the empty parts in `faint`, at 3 to 1 or more on the
+		 * page in both themes, where `line` is under 2 to 1. The standard ring keeps `line`, so its
+		 * filled parts stand out the same as before.
+		 */
+		strong?: boolean;
 		class?: string;
 	} = $props();
 
@@ -60,7 +67,9 @@
 				class={[
 					'fill-none',
 					index >= filled
-						? 'stroke-line'
+						? strong
+							? 'stroke-faint'
+							: 'stroke-line'
 						: level === 'reliable'
 							? 'stroke-confirmed'
 							: 'stroke-warning'
