@@ -71,6 +71,11 @@ it('says the earlier match was voided, and records nothing by itself', async () 
 			)
 		)
 		.toBeVisible();
+	for (const name of ['Record this match', 'Delete']) {
+		await expect
+			.element(gone.getByRole('button', { name }))
+			.toHaveAccessibleDescription(/but it was voided/);
+	}
 	expect(store.all()[0].problem).toMatchObject({ earlier: [FIRST], gone: true });
 	expect(send).toHaveBeenCalledOnce();
 });

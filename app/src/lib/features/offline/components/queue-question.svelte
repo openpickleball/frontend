@@ -118,7 +118,7 @@
 					size="sm"
 					class="min-h-11"
 					aria-disabled={busy || undefined}
-					aria-describedby="{id}-title {id}-about"
+					aria-describedby="{id}-title {id}-about {id}-why"
 					onclick={() => !busy && ondelete(codes)}
 				>
 					Delete
