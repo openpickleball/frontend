@@ -21,7 +21,6 @@ describe('the format order (maintainer rule, 2026-11-29)', () => {
 		const rating = {
 			rating: 3,
 			reliability: 50,
-			imported_reliability: null,
 			provisional: false,
 			established: true,
 			spec_version: '1.0.0rc1',

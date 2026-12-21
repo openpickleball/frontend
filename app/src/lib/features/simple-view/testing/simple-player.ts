@@ -18,7 +18,6 @@ export function rating(format: 'doubles' | 'singles', value: number, level: Leve
 		value,
 		reliability: 50,
 		reliabilityLevel: level,
-		importedReliability: null,
 		established: false,
 		demonstration: demo,
 		updatedAt: '2026-11-15T09:00:00Z',

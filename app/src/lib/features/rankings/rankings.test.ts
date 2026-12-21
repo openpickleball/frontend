@@ -21,7 +21,6 @@ const entry = (rank: number, more: Partial<RankingEntryOut> = {}): RankingEntryO
 	display_name: `Wren Hollis ${rank}`,
 	rating: 4 - rank / 10,
 	reliability: 70.4,
-	imported_reliability: null,
 	established: true,
 	provisional: false,
 	demonstration: true,

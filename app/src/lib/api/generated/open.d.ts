@@ -469,6 +469,37 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/insights/predictions': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get Prediction Results
+		 * @description How often the engine's predictions came true in the published evaluation.
+		 *
+		 *     A fixed table from OPEN's published evaluation report, the same for
+		 *     everyone. Each group holds the matches the engine gave a similar
+		 *     chance, with the mean chance it gave, how often that came true, and the
+		 *     95% range of that rate. Chances and rates are fractions from 0 to 1.
+		 *
+		 *     It covers doubles matches at one club, with engine settings tuned for
+		 *     the test that are not the ones OPEN uses now. It is not about your
+		 *     matches or about matches recorded in OPEN. Show the limits with the
+		 *     results, and mark a small group: its win rate says little. Not stored
+		 *     by clients: the answer is sent with Cache-Control: no-store.
+		 */
+		get: operations['get_prediction_results'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/matches/': {
 		parameters: {
 			query?: never;
@@ -998,6 +1029,37 @@ export interface paths {
 		 *     another Account's gets the same 404. No reauthentication is needed.
 		 */
 		post: operations['download_data_export'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/me/insights/activity': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get My Activity
+		 * @description How many matches you played on each day, for an activity calendar.
+		 *
+		 *     Counts your matches that count toward ratings: a pending, disputed,
+		 *     held, or voided match is left out. Singles and doubles count together.
+		 *     Each day is the date played as recorded with the match, with no time
+		 *     of day. Only days with a match are listed, oldest first, so the list
+		 *     is empty when you played none or have no player yet.
+		 *
+		 *     Leave out both dates for the last year. A range is at most 366 days,
+		 *     both ends included. A longer one, or an end before its start, gets
+		 *     422. It covers your own matches only. Not stored by clients: the
+		 *     answer is sent with Cache-Control: no-store.
+		 */
+		get: operations['get_my_activity'];
+		put?: never;
+		post?: never;
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -3618,7 +3680,7 @@ export interface paths {
 		 *     every viewer. It is null on mixed, men's, and women's doubles, and
 		 *     whenever the player is not in the population: a rating that is not
 		 *     established or is provisional, a player not in rankings, or fewer
-		 *     than 5 players in the rating format. A player aged 13 to 17 is not in
+		 *     than 20 players in the rating format. A player aged 13 to 17 is not in
 		 *     rankings, because the ranking setting is private and locked before
 		 *     18.
 		 */
@@ -3944,6 +4006,62 @@ export interface components {
 			accepted_terms?: boolean;
 		};
 		/**
+		 * ActivityDayOut
+		 * @description One day you played, and how many matches.
+		 */
+		ActivityDayOut: {
+			/**
+			 * Matches Played
+			 * @description Your matches that day that count toward ratings.
+			 */
+			matches_played: number;
+			/**
+			 * Played On
+			 * Format: date
+			 * @description The date played, as recorded with the matches.
+			 */
+			played_on: string;
+		};
+		/**
+		 * ActivityOut
+		 * @description Your matches per day in a range of dates.
+		 */
+		ActivityOut: {
+			/**
+			 * Days
+			 * @description The days you played, oldest first. A day with no match that counts is left out.
+			 */
+			days: components['schemas']['ActivityDayOut'][];
+			/**
+			 * End Date
+			 * Format: date
+			 * @description The last day counted.
+			 */
+			end_date: string;
+			/**
+			 * Start Date
+			 * Format: date
+			 * @description The first day counted.
+			 */
+			start_date: string;
+		};
+		/**
+		 * ActivityQuery
+		 * @description The dates to count matches on, both included.
+		 */
+		ActivityQuery: {
+			/**
+			 * End Date
+			 * @description The last day to count. Left out, it is the latest date it is now anywhere on Earth, which can be a day ahead of yours.
+			 */
+			end_date?: string | null;
+			/**
+			 * Start Date
+			 * @description The first day to count. Left out, the range is the 366 days up to end_date.
+			 */
+			start_date?: string | null;
+		};
+		/**
 		 * Agreement
 		 * @description The legal agreements sign-up requires accepting (#222, ADR 0026).
 		 * @enum {string}
@@ -4259,7 +4377,7 @@ export interface components {
 			 * Format Version
 			 * @constant
 			 */
-			format_version: '5';
+			format_version: '6';
 			/**
 			 * Generated At
 			 * Format: date-time
@@ -5085,11 +5203,6 @@ export interface components {
 			 * @description True once the engine labels the rating established: its reliability has reached the engine's threshold and the player has enough matches from a tournament, a league, or verified rec play in this rating format. Confirmed self-reported matches count toward the rating, at a lower weight, but never make it established on their own. Show a rating that is not established labeled as provisional, next to its reliability.
 			 */
 			established: boolean;
-			/**
-			 * Imported Reliability
-			 * @description The reliability carried from an external rating, 0 to 100, shown apart from the OPEN-earned reliability. Null when there is none.
-			 */
-			imported_reliability: number | null;
 			kind: components['schemas']['RatingChangeKind'];
 			/** Last Played */
 			last_played: string | null;
@@ -5170,11 +5283,6 @@ export interface components {
 			 * @description True once the engine labels the rating established: its reliability has reached the engine's threshold and the player has enough matches from a tournament, a league, or verified rec play in this rating format. Confirmed self-reported matches count toward the rating, at a lower weight, but never make it established on their own. Show a rating that is not established labeled as provisional, next to its reliability.
 			 */
 			established: boolean;
-			/**
-			 * Imported Reliability
-			 * @description The reliability carried from an external rating, 0 to 100, shown apart from the OPEN-earned reliability. Null when there is none.
-			 */
-			imported_reliability: number | null;
 			/** Last Played */
 			last_played: string | null;
 			/** Live Updates Since Recalculation */
@@ -5760,11 +5868,6 @@ export interface components {
 			 */
 			established: boolean;
 			/**
-			 * Imported Reliability
-			 * @description The reliability carried from an external rating, 0 to 100, shown apart from the OPEN-earned reliability. Null when there is none.
-			 */
-			imported_reliability: number | null;
-			/**
 			 * Last Played
 			 * @description The date of the player's latest match the engine counted in this rating format; null when there is none. The player sees it on their own ratings, except in a preview with view_as, which answers as anyone else. Anyone else sees it only on the singles and doubles ratings, and gets null on the mixed, men's, and women's doubles category stats, whose counts and dates could be tied to matches and name the other players' gender divisions.
 			 */
@@ -5781,7 +5884,7 @@ export interface components {
 			official: boolean;
 			/**
 			 * Percentile
-			 * @description The share of the other players in this rating's population whose rating is lower, from 0 to 100: 100 only when the rating is above every other player's in the population, 0 when no other rating is lower; equal ratings get the same value. A stat, not a rating, counted from demonstration ratings. Only singles and doubles have one. Null on mixed, men's, and women's doubles, and whenever the player is not in the population: a rating that is not established or is provisional, a player not in rankings (a player aged 13 to 17 is not, while the ranking setting is locked before 18), or a rating format with fewer than 5 players in it. Refreshed every 15 minutes, so it can lag the rating; it turns null at once when the player leaves the population. Every viewer gets the same value.
+			 * @description The share of the other players in this rating's population whose rating is lower, from 0 to 100: 100 only when the rating is above every other player's in the population, 0 when no other rating is lower; equal ratings get the same value. A stat, not a rating, counted from demonstration ratings. Only singles and doubles have one. Null on mixed, men's, and women's doubles, and whenever the player is not in the population: a rating that is not established or is provisional, a player not in rankings (a player aged 13 to 17 is not, while the ranking setting is locked before 18), or a rating format with fewer than 20 players in it. Refreshed every 15 minutes, so it can lag the rating; it turns null at once when the player leaves the population. Every viewer gets the same value.
 			 */
 			percentile: number | null;
 			/**
@@ -7422,11 +7525,6 @@ export interface components {
 			 * @description True once the engine labels the rating established: its reliability has reached the engine's threshold and the player has enough matches from a tournament, a league, or verified rec play in this rating format. Confirmed self-reported matches count toward the rating, at a lower weight, but never make it established on their own. Show a rating that is not established labeled as provisional, next to its reliability.
 			 */
 			established: boolean;
-			/**
-			 * Imported Reliability
-			 * @description The reliability carried from an external rating, 0 to 100, shown apart from the OPEN-earned reliability. Null when there is none.
-			 */
-			imported_reliability: number | null;
 			kind: components['schemas']['RatingChangeKind'];
 			/**
 			 * Official
@@ -8070,6 +8168,54 @@ export interface components {
 			region?: string | null;
 		};
 		/**
+		 * PredictionGroupOut
+		 * @description The matches the engine gave a similar chance, and how they turned out.
+		 *
+		 *     Every chance and rate is a fraction from 0 to 1, as published.
+		 */
+		PredictionGroupOut: {
+			/**
+			 * Chance From
+			 * @description The lower edge of the group's predicted chances.
+			 */
+			chance_from: number;
+			/**
+			 * Chance To
+			 * @description The upper edge of the group's predicted chances.
+			 */
+			chance_to: number;
+			/**
+			 * Matches Count
+			 * @description How many matches are in the group.
+			 */
+			matches_count: number;
+			/**
+			 * Predicted Chance
+			 * @description The mean chance of winning the engine gave, for one team in each match.
+			 */
+			predicted_chance: number;
+			/**
+			 * Small
+			 * @description True when the group has fewer than 20 matches, so its win rate says little. Show this with the group.
+			 */
+			small: boolean;
+			/**
+			 * Win Rate
+			 * @description How often that team won: the share of the group's matches, each counted once, from 0 to 1.
+			 */
+			win_rate: number;
+			/**
+			 * Win Rate High
+			 * @description The high end of the win rate's 95% range.
+			 */
+			win_rate_high: number;
+			/**
+			 * Win Rate Low
+			 * @description The low end of the win rate's 95% range.
+			 */
+			win_rate_low: number;
+		};
+		/**
 		 * PredictionPlayerOut
 		 * @description One player in a prediction, with the rating it used.
 		 */
@@ -8087,6 +8233,60 @@ export interface components {
 			 * @enum {string}
 			 */
 			side: 'team' | 'opponents';
+		};
+		/**
+		 * PredictionResultsOut
+		 * @description How the engine's predictions turned out in the published evaluation.
+		 */
+		PredictionResultsOut: {
+			/**
+			 * Clubs Count
+			 * @description How many clubs the matches come from.
+			 */
+			clubs_count: number;
+			/**
+			 * Demonstration
+			 * @description Always true: the rating engine is a demonstration package.
+			 * @constant
+			 */
+			demonstration: true;
+			/** @description The only match format the results cover. */
+			format: components['schemas']['MatchFormat'];
+			/**
+			 * Groups
+			 * @description The published table, lowest predicted chance first.
+			 */
+			groups: components['schemas']['PredictionGroupOut'][];
+			/**
+			 * Limits
+			 * @description What the results do not show, in short plain sentences. Show them with the results.
+			 */
+			limits: string[];
+			/**
+			 * Matches Count
+			 * @description How many matches the results cover.
+			 */
+			matches_count: number;
+			/**
+			 * Method Url
+			 * @description How the evaluation was done.
+			 */
+			method_url: string;
+			/**
+			 * Production Configuration
+			 * @description Whether the results are for the engine settings OPEN uses now.
+			 */
+			production_configuration: boolean;
+			/**
+			 * Report Url
+			 * @description The published report the table is from.
+			 */
+			report_url: string;
+			/**
+			 * Small Group Matches
+			 * @description A group with fewer matches than this is marked small.
+			 */
+			small_group_matches: number;
 		};
 		/**
 		 * PrivacyIn
@@ -8236,11 +8436,6 @@ export interface components {
 			 */
 			established: boolean;
 			/**
-			 * Imported Reliability
-			 * @description The reliability carried from an external rating, 0 to 100, shown apart from the OPEN-earned reliability. Null when there is none.
-			 */
-			imported_reliability: number | null;
-			/**
 			 * Provisional
 			 * @description True when the rating holds live updates not yet confirmed by a replay of the ledger, or was never replayed. A provisional rating can change at the next replay. This is apart from established: a rating that is not established is shown as provisional too.
 			 */
@@ -8382,11 +8577,6 @@ export interface components {
 			 * @description True once the engine labels the rating established: its reliability has reached the engine's threshold and the player has enough matches from a tournament, a league, or verified rec play in this rating format. Confirmed self-reported matches count toward the rating, at a lower weight, but never make it established on their own. Show a rating that is not established labeled as provisional, next to its reliability.
 			 */
 			established: boolean;
-			/**
-			 * Imported Reliability
-			 * @description The reliability carried from an external rating, 0 to 100, shown apart from the OPEN-earned reliability. Null when there is none.
-			 */
-			imported_reliability: number | null;
 			kind: components['schemas']['RatingChangeKind'];
 			/**
 			 * Match
@@ -8448,11 +8638,6 @@ export interface components {
 			 * @description True once the engine labels the rating established: its reliability has reached the engine's threshold and the player has enough matches from a tournament, a league, or verified rec play in this rating format. Confirmed self-reported matches count toward the rating, at a lower weight, but never make it established on their own. Show a rating that is not established labeled as provisional, next to its reliability.
 			 */
 			established: boolean;
-			/**
-			 * Imported Reliability
-			 * @description The reliability carried from an external rating, 0 to 100, shown apart from the OPEN-earned reliability. Null when there is none.
-			 */
-			imported_reliability: number | null;
 			/**
 			 * Last Played
 			 * @description The date of the player's latest match the engine counted in this rating format; null when there is none. The player sees it on their own ratings, except in a preview with view_as, which answers as anyone else. Anyone else sees it only on the singles and doubles ratings, and gets null on the mixed, men's, and women's doubles category stats, whose counts and dates could be tied to matches and name the other players' gender divisions.
@@ -10469,6 +10654,55 @@ export interface operations {
 			};
 		};
 	};
+	get_prediction_results: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PredictionResultsOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
 	create_match: {
 		parameters: {
 			query?: never;
@@ -11705,6 +11939,69 @@ export interface operations {
 			};
 			/** @description Not Found */
 			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	get_my_activity: {
+		parameters: {
+			query?: {
+				/** @description The first day to count. Left out, the range is the 366 days up to end_date. */
+				start_date?: string | null;
+				/** @description The last day to count. Left out, it is the latest date it is now anywhere on Earth, which can be a day ahead of yours. */
+				end_date?: string | null;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ActivityOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
 				headers: {
 					[name: string]: unknown;
 				};

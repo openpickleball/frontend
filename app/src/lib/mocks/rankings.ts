@@ -197,7 +197,6 @@ export function rankingPage(store: MockStore, query: RankingQuery): RankingOut {
 			display_name: p.displayName,
 			rating: p.rating.rating,
 			reliability: p.rating.reliability,
-			imported_reliability: null,
 			established: true,
 			provisional: p.rating.provisional,
 			demonstration: true as const,
