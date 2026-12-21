@@ -1,6 +1,6 @@
 # Plan: Check Simple view for accessibility and turn it on (issue #764)
 
-Risk tier: High. Stateful UI and focus behavior a unit test can only partly cover, existing behavior changed in shared parts (the app shell's Simple header and footer, `ReliabilityMeter`, Settings rows, match tags), new end-to-end tests, and well over a few files. No auth, API, storage or policy change.
+Risk tier: High. Stateful UI and focus behavior a unit test can only partly cover, existing behavior changed in shared parts (the app shell's Simple header and footer, `ReliabilityMeter`, Settings rows, match tags), new end-to-end tests, and well over a few files. No auth or API change. One new storage name (`simple-view-note`, criterion 16), whose policy wording goes to frontend#778.
 
 Approval: the maintainer asked for this run to go ahead without a pause, which stands in for the plan approval.
 
