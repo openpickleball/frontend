@@ -7,6 +7,13 @@ import { simpleViewOffered } from './flag.js';
 /** The device's choice: `localStorage` `simple-view` = `on`. Turning it off removes the name. */
 export const SIMPLE_VIEW_STORAGE_KEY = 'simple-view';
 
+/**
+ * The note on the standard Home, once a player said No thanks or turned Simple view on:
+ * `localStorage` `simple-view-note` = `dismissed`. It is never removed, so the note does not come
+ * back on this device.
+ */
+export const SIMPLE_VIEW_NOTE_STORAGE_KEY = 'simple-view-note';
+
 type ChoiceStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 type SimpleViewPath = (typeof ROUTES)['simpleViewOn' | 'settings'];
 
@@ -31,6 +38,15 @@ function readChoice(storage: ChoiceStorage | null): boolean {
 	}
 }
 
+function readNoteDismissed(storage: ChoiceStorage | null): boolean {
+	try {
+		return storage?.getItem(SIMPLE_VIEW_NOTE_STORAGE_KEY) === 'dismissed';
+	} catch {
+		// Blocked storage: the note shows, and No thanks hides it for the visit.
+		return false;
+	}
+}
+
 /**
  * Simple view on this device (frontend#758). A device setting, like the theme: it survives a sign
  * out and an account switch, and other open tabs are not kept in step.
@@ -40,12 +56,16 @@ export class SimpleView {
 	chosen = $state(false);
 	/** Set by `turnOff()`, so Settings says it is off. Read and cleared by the Display section. */
 	offNote = $state(false);
+	/** The Home note was dismissed on this device, or Simple view was turned on here. */
+	noteDismissed = $state(false);
 
 	#device: SimpleViewDevice;
 
 	constructor(device: SimpleViewDevice) {
 		this.#device = device;
-		this.chosen = readChoice(device.storage());
+		const storage = device.storage();
+		this.chosen = readChoice(storage);
+		this.noteDismissed = readNoteDismissed(storage);
 	}
 
 	/** Simple view is showing: offered and turned on. Simple pages read only this. */
@@ -53,10 +73,25 @@ export class SimpleView {
 		return this.#device.offered && this.chosen;
 	}
 
-	/** Stores the choice and opens the "Simple view is on" page. Nothing where it is not offered. */
+	/** The standard Home shows its note: offered, not on, and not dismissed on this device. */
+	get noteShown(): boolean {
+		return this.#device.offered && !this.chosen && !this.noteDismissed;
+	}
+
+	/** No thanks on the Home note: stores it, so the note does not come back on this device. */
+	dismissNote(): void {
+		this.#write((storage) => storage.setItem(SIMPLE_VIEW_NOTE_STORAGE_KEY, 'dismissed'));
+		this.noteDismissed = true;
+	}
+
+	/**
+	 * Stores the choice and opens the "Simple view is on" page. Nothing where it is not offered.
+	 * Also dismisses the Home note, wherever it is turned on, so the note does not come back.
+	 */
 	async turnOn(): Promise<void> {
 		if (!this.#device.offered) return;
 		this.#write((storage) => storage.setItem(SIMPLE_VIEW_STORAGE_KEY, 'on'));
+		this.dismissNote();
 		this.chosen = true;
 		this.offNote = false;
 		await this.#device.open(ROUTES.simpleViewOn);

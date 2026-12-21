@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+	SIMPLE_VIEW_NOTE_STORAGE_KEY,
 	SIMPLE_VIEW_STORAGE_KEY,
 	SimpleView,
 	type SimpleViewDevice
@@ -108,5 +109,64 @@ describe('the Simple view choice', () => {
 	it('is off where there is no storage at all', () => {
 		const { deps } = device();
 		expect(new SimpleView({ ...deps, storage: () => null }).active).toBe(false);
+	});
+});
+
+describe('the note on the standard Home', () => {
+	it('shows with nothing stored', () => {
+		const { deps } = device();
+		expect(new SimpleView(deps).noteShown).toBe(true);
+	});
+
+	it('is gone for good once dismissed: stores dismissed, read again after a reload', () => {
+		const { deps, items } = device();
+		const view = new SimpleView(deps);
+		view.dismissNote();
+		expect(view.noteShown).toBe(false);
+		expect(items.get(SIMPLE_VIEW_NOTE_STORAGE_KEY)).toBe('dismissed');
+		expect(new SimpleView(deps).noteShown).toBe(false);
+	});
+
+	it('shows for any other stored value', () => {
+		const { deps } = device({ [SIMPLE_VIEW_NOTE_STORAGE_KEY]: 'later' });
+		expect(new SimpleView(deps).noteShown).toBe(true);
+	});
+
+	it('does not show while Simple view is on', () => {
+		const { deps } = device({ [SIMPLE_VIEW_STORAGE_KEY]: 'on' });
+		expect(new SimpleView(deps).noteShown).toBe(false);
+	});
+
+	it('does not show where Simple view is not offered', () => {
+		const { deps } = device();
+		expect(new SimpleView({ ...deps, offered: false }).noteShown).toBe(false);
+	});
+
+	it('does not come back after Simple view is turned on, then off', async () => {
+		const { deps, items } = device();
+		const view = new SimpleView(deps);
+		await view.turnOn();
+		expect(items.get(SIMPLE_VIEW_NOTE_STORAGE_KEY)).toBe('dismissed');
+		await view.turnOff();
+		expect(view.noteShown).toBe(false);
+		expect(new SimpleView(deps).noteShown).toBe(false);
+	});
+
+	it('hides for the visit when storage is blocked, and nothing throws', () => {
+		const { deps } = device();
+		const view = new SimpleView({ ...deps, storage: () => blocked });
+		expect(view.noteShown).toBe(true);
+		expect(() => view.dismissNote()).not.toThrow();
+		expect(view.noteShown).toBe(false);
+		// Opened again, the blocked device has nothing stored: the note shows.
+		expect(new SimpleView({ ...deps, storage: () => blocked }).noteShown).toBe(true);
+	});
+
+	it('shows where there is no storage at all, and hides for the visit', () => {
+		const { deps } = device();
+		const view = new SimpleView({ ...deps, storage: () => null });
+		expect(view.noteShown).toBe(true);
+		view.dismissNote();
+		expect(view.noteShown).toBe(false);
 	});
 });
