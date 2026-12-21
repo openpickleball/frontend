@@ -48,6 +48,7 @@
 		owner,
 		statsAside,
 		trail,
+		lead,
 		fixedPick = false,
 		ratingAction,
 		children
@@ -142,6 +143,11 @@
 		 * null while the page loads or fails, so the trail holds its place and nothing jumps.
 		 */
 		trail?: Snippet<[PlayerProfile | null]>;
+		/**
+		 * What the page puts above the profile header, such as Home's Simple view note
+		 * (frontend#764). Shown only with the profile, never while the page loads or fails.
+		 */
+		lead?: Snippet;
 		/** A page with one format (Partners): the switcher shows the other one turned off. */
 		fixedPick?: boolean;
 		/** A control in each rating tile, given the rating: Share, on Home only (frontend#797). */
@@ -246,6 +252,7 @@
 	{@const profile = view.profile}
 	{@render trail?.(profile)}
 	{@render previewNote()}
+	{@render lead?.()}
 	<ProfileHeader
 		name={profile.displayName}
 		titleId={TITLE_ID}

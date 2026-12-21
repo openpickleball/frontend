@@ -24,15 +24,20 @@
  *   Pass the `code` and the route's `pageOwner`, so your own code is the preview. It lives here,
  *   not in players, because it uses `UseStandardView` and this feature already uses players.
  * - The choice is `localStorage` `simple-view` = `on`, removed when off.
+ * - `SimpleViewNote` is the note on the standard Home (frontend#764): "Want bigger text and
+ *   buttons?", Turn on Simple view and No thanks. It shows while `simpleView.noteShown`. No thanks
+ *   and `turnOn()` store `localStorage` `simple-view-note` = `dismissed`, so it does not come back.
  */
 export { SIMPLE_VIEW_RELEASED, simpleViewOffered } from './flag.js';
 export {
+	SIMPLE_VIEW_NOTE_STORAGE_KEY,
 	SIMPLE_VIEW_STORAGE_KEY,
 	SimpleView,
 	simpleView,
 	type SimpleViewDevice
 } from './simple-view.svelte.js';
 export { default as SimpleViewSetting } from './simple-view-setting.svelte';
+export { default as SimpleViewNote } from './simple-view-note.svelte';
 export { default as SimpleHome } from './simple-home.svelte';
 export { default as SimpleRecord } from './simple-record.svelte';
 export type { SimpleRecordStep } from './simple-record.js';
