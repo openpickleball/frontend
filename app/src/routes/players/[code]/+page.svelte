@@ -16,6 +16,7 @@
 		pageOwner,
 		playerTrail
 	} from '#lib/features/players/index.js';
+	import { SimplePlayerView, simpleView } from '#lib/features/simple-view/index.js';
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
@@ -35,25 +36,31 @@
 	const stats = new PlayerStatsView((code) => fetchPlayerStats(code, { viewAs: owner.viewAs }));
 </script>
 
-<PlayerProfile
-	code={params.code}
-	{section}
-	{stats}
-	ratingsHref={`${resolve(ROUTES.playerInsights, { code: params.code })}${owner.query('')}`}
-	loadingDelay={250}
-	viewer={owner.viewer}
-	{owner}
->
-	{#snippet trail(profile)}
-		<Trail
-			items={playerTrail({ own: false, code: params.code, name: profile?.displayName ?? null })}
-		/>
-	{/snippet}
-	<!-- Compare with you, on another player's profile only. -->
-	{#snippet note(profile)}
-		<CompareAction code={profile.code} viewer={owner.viewer} />
-	{/snippet}
-	{#snippet children(profile)}
-		<PlayerMatches {feed} player={profile.code} name={profile.displayName} />
-	{/snippet}
-</PlayerProfile>
+<!-- In Simple view a player has the Simple page (frontend#762), with the same owner, so your own
+	code is the preview there too. Each player gets their own Simple page. -->
+{#if simpleView.active}
+	{#key params.code}<SimplePlayerView code={params.code} {owner} />{/key}
+{:else}
+	<PlayerProfile
+		code={params.code}
+		{section}
+		{stats}
+		ratingsHref={`${resolve(ROUTES.playerInsights, { code: params.code })}${owner.query('')}`}
+		loadingDelay={250}
+		viewer={owner.viewer}
+		{owner}
+	>
+		{#snippet trail(profile)}
+			<Trail
+				items={playerTrail({ own: false, code: params.code, name: profile?.displayName ?? null })}
+			/>
+		{/snippet}
+		<!-- Compare with you, on another player's profile only. -->
+		{#snippet note(profile)}
+			<CompareAction code={profile.code} viewer={owner.viewer} />
+		{/snippet}
+		{#snippet children(profile)}
+			<PlayerMatches {feed} player={profile.code} name={profile.displayName} />
+		{/snippet}
+	</PlayerProfile>
+{/if}
