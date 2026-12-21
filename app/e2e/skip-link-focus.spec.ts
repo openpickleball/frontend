@@ -61,7 +61,7 @@ test('a popover gives focus back to its button after a click in Safari', async (
 test('the skip link works every time and leaves nothing behind', async ({ page }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	await page.goto('/settings');
-	// The Simple view switch comes first in a mock build (frontend#758).
+	// The Simple view switch comes first, in every build since its release (frontend#764).
 	const first = main(page)
 		.getByRole('link')
 		.or(main(page).getByRole('button'))

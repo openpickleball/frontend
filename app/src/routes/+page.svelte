@@ -18,7 +18,7 @@
 		combineSections,
 		myCode
 	} from '#lib/features/players/index.js';
-	import { SimpleHome, simpleView } from '#lib/features/simple-view/index.js';
+	import { SimpleHome, SimpleViewNote, simpleView } from '#lib/features/simple-view/index.js';
 
 	// Home is the player's own profile: the same page as /players/[code], with
 	// the code and its Copy button, links to the public view and the details form, and the recent
@@ -79,6 +79,10 @@
 				ratingsHref={resolve(ROUTES.playerInsights, { code: mine })}
 				loadingDelay={250}
 			>
+				{#snippet lead()}
+					<!-- The note that offers Simple view (frontend#764), on your own Home only. -->
+					<SimpleViewNote class="mt-4" />
+				{/snippet}
 				{#snippet ratingAction(rating)}
 					<!-- Your own Home only, at 18 and over. Never on another player's page or the preview. -->
 					{#if canShareCard(myCode.birthYear, myCode.birthMonth)}

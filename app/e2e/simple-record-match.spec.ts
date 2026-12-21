@@ -5,8 +5,7 @@ import { MOCK_PASSWORD, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import { expectNoAxeViolations, expectNoSidewaysScroll, signIn } from './helpers';
 
 // Recording a match in Simple view (frontend#761), signed in as player@example.com (Tamsin Vale).
-// The e2e build has the API mocks on, so Simple view is offered before the release. Every test
-// gets a new browser context, so the mock backend starts from its seed data each time.
+// Simple view is offered in every build since its release (frontend#764). Every test gets a new browser context, so the mock backend starts from its seed data each time.
 
 const h1 = (page: Page, name: string) => page.getByRole('heading', { level: 1, name, exact: true });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });

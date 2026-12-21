@@ -1,7 +1,7 @@
 import { PUBLIC_API_MOCK } from '$app/env/public';
 
-/** Simple view stays hidden from players until frontend#764 sets this to true. */
-export const SIMPLE_VIEW_RELEASED = false;
+/** Simple view is released to players (frontend#764). Tests that need it hidden mock this module. */
+export const SIMPLE_VIEW_RELEASED = true;
 
 /** Offered once released. Before that, only in a build with the API mocks on. */
 export function offered(released: boolean, mocks: boolean): boolean {

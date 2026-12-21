@@ -3,8 +3,7 @@ import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import { mainNav, signIn, tabTo } from './helpers';
 
-// Simple view (frontend#758): on with the keyboard, kept after a reload, off by touch. The e2e
-// build has the API mocks on, so it is offered before the release.
+// Simple view (frontend#758): on with the keyboard, kept after a reload, off by touch.
 
 const simpleSwitch = (page: Page) => page.getByRole('switch', { name: 'Simple view' });
 const backToHome = (page: Page) => page.getByRole('link', { name: 'Back to Home', exact: true });

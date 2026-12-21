@@ -135,7 +135,10 @@ export async function openAccountMenu(page: Page) {
 }
 
 /** A row of the account menu or sheet. Settings is a link, the rest buttons. */
-export function accountRow(page: Page, name: AccountPage | 'Send feedback' | 'Sign out') {
+export function accountRow(
+	page: Page,
+	name: AccountPage | 'Simple view' | 'Send feedback' | 'Sign out'
+) {
 	const menu = accountMenu(page);
 	if (name === 'Settings') {
 		return menu.getByRole(isPhone(page) ? 'link' : 'menuitem', { name, exact: true });

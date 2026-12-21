@@ -60,7 +60,7 @@ test('a match recorded offline waits on the device, then is sent when back onlin
 	await expect(page.getByText('Your match was sent')).toBeVisible();
 	await expect(waiting(page)).toHaveCount(0);
 
-	await page.getByRole('button', { name: 'View' }).click();
+	await page.getByRole('button', { name: 'View', exact: true }).click();
 	await expect(page).toHaveURL(MATCH_URL);
 	await expect(page.getByRole('heading', { name: 'Waiting for the other team' })).toBeVisible();
 });
@@ -175,7 +175,7 @@ test('a session that ends with a match queued keeps the match, and sends it afte
 	// The match was kept on the device and goes out now that the player is back.
 	await expect(page.getByText('Your match was sent')).toBeVisible();
 	await expect(waiting(page)).toHaveCount(0);
-	await page.getByRole('button', { name: 'View' }).click();
+	await page.getByRole('button', { name: 'View', exact: true }).click();
 	await expect(page).toHaveURL(MATCH_URL);
 });
 

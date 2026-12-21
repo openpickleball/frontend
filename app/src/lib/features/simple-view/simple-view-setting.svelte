@@ -1,7 +1,9 @@
 <script lang="ts">
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import { onMount, tick } from 'svelte';
-	import { beforeNavigate } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { afterNavigate, beforeNavigate } from '$app/navigation';
+	import { ROUTES } from '#lib/domain/index.js';
 	import { Field, FieldDescription, FieldLabel } from '#lib/ui/field/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import { Switch } from '#lib/ui/switch/index.js';
@@ -27,6 +29,15 @@
 	onMount(() => {
 		if (simpleView.offNote) switchRef?.focus();
 	});
+	// Turned on, then off again before `/simple-view` loaded (frontend#764): that load redirects
+	// back to Settings, which is reused, and SvelteKit blurs the switch on the way. A redirect runs
+	// no beforeNavigate, so the note is still set: focus goes back to the switch. An ordinary visit
+	// has no note, and leaving clears it first, so neither moves focus.
+	afterNavigate((navigation) => {
+		if (simpleView.offNote && navigation.to?.url.pathname === resolve(ROUTES.settings)) {
+			switchRef?.focus();
+		}
+	});
 	// The note is for this visit to Settings only, so leaving clears it.
 	beforeNavigate(() => {
 		simpleView.offNote = false;
@@ -43,8 +54,10 @@
 					Simple view is off. You can turn it on again here.
 				</p>
 			{/if}
-			<div class="flex items-center justify-between gap-4 py-3">
-				<Field class="max-w-md gap-0.5">
+			<!-- The switch moves under the label when the label would be under 12rem (basis-48) beside it,
+				as at 200% text on a phone, so nothing runs past the row (frontend#764). -->
+			<div class="flex flex-wrap items-center justify-between gap-4 py-3">
+				<Field class="max-w-md grow basis-48 gap-0.5">
 					<FieldLabel for="simple-view" class="font-semibold">Simple view</FieldLabel>
 					<FieldDescription id="simple-view-description">
 						Bigger text and buttons, fewer choices on each screen.

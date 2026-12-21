@@ -47,8 +47,10 @@
 				{/if}
 				<ul class="grid divide-y divide-line">
 					{#each EMAIL_ROWS as row (row.key)}
-						<li class="flex items-center justify-between gap-4 py-3">
-							<Field class="max-w-md gap-0.5">
+						<!-- The switch moves under the label when the label would be under 12rem (basis-48) beside
+							it, as at 200% text on a phone, as the other Settings rows do (frontend#764). -->
+						<li class="flex flex-wrap items-center justify-between gap-4 py-3">
+							<Field class="max-w-md grow basis-48 gap-0.5">
 								<FieldLabel for={row.key} class="font-semibold">{row.label}</FieldLabel>
 								<FieldDescription id="{row.key}-description">{row.description}</FieldDescription>
 							</Field>

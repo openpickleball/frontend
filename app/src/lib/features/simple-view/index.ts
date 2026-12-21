@@ -2,8 +2,8 @@
  * Simple view (frontend#757, `plans/simple-view/plan.md`): bigger text, bigger buttons and fewer
  * choices, chosen on this device.
  *
- * - `SIMPLE_VIEW_RELEASED` (in `flag.ts`) keeps it from players until frontend#764. Code reads
- *   `simpleViewOffered`, which is also true in a build with the API mocks on.
+ * - `SIMPLE_VIEW_RELEASED` (in `flag.ts`) is true since frontend#764, so every build offers it.
+ *   Code reads `simpleViewOffered`; a test that needs it hidden mocks the flag module.
  * - `simpleView.active` says whether it is showing: offered and turned on. Simple pages read only
  *   this. `turnOn()` and `turnOff()` change it, from the Display section in Settings or any page.
  * - `UseStandardView` is the large "Use the standard view" button, the way back from any Simple
@@ -24,15 +24,20 @@
  *   Pass the `code` and the route's `pageOwner`, so your own code is the preview. It lives here,
  *   not in players, because it uses `UseStandardView` and this feature already uses players.
  * - The choice is `localStorage` `simple-view` = `on`, removed when off.
+ * - `SimpleViewNote` is the note on the standard Home (frontend#764): "Want bigger text and
+ *   buttons?", Turn on Simple view and No thanks. It shows while `simpleView.noteShown`. No thanks
+ *   and `turnOn()` store `localStorage` `simple-view-note` = `dismissed`, so it does not come back.
  */
 export { SIMPLE_VIEW_RELEASED, simpleViewOffered } from './flag.js';
 export {
+	SIMPLE_VIEW_NOTE_STORAGE_KEY,
 	SIMPLE_VIEW_STORAGE_KEY,
 	SimpleView,
 	simpleView,
 	type SimpleViewDevice
 } from './simple-view.svelte.js';
 export { default as SimpleViewSetting } from './simple-view-setting.svelte';
+export { default as SimpleViewNote } from './simple-view-note.svelte';
 export { default as SimpleHome } from './simple-home.svelte';
 export { default as SimpleRecord } from './simple-record.svelte';
 export type { SimpleRecordStep } from './simple-record.js';

@@ -82,6 +82,14 @@
 				sent.some((one) => MAIN_FORMATS.includes(one.format) && one.demonstration)) &&
 			(doubles !== null || singles !== null)
 	);
+	// The not-found h1 takes focus when it shows, as a Simple page's h1 does (`SimplePage`,
+	// frontend#764): not when something already has focus.
+	const NOT_FOUND_ID = 'simple-player-not-found';
+	$effect(() => {
+		if (status !== 'not-found') return;
+		const focused = document.activeElement;
+		if (!focused || focused === document.body) document.getElementById(NOT_FOUND_ID)?.focus();
+	});
 </script>
 
 <svelte:head>
@@ -98,7 +106,7 @@
 			<p class="text-5xl font-semibold tracking-tight text-secondary tabular-nums">
 				{formatRating(one.value)}
 			</p>
-			<ReliabilityMeter level={one.reliabilityLevel} class="text-simple text-secondary" />
+			<ReliabilityMeter level={one.reliabilityLevel} strong class="text-simple text-secondary" />
 			<p class="text-muted">{LEVEL_MEANINGS[one.reliabilityLevel]}</p>
 		</div>
 	{:else}
@@ -108,7 +116,7 @@
 
 <!-- A player's page in Simple view (frontend#762): the name, the place and the current ratings. -->
 {#if status === 'not-found'}
-	<NotFound homeLink={false} />
+	<NotFound homeLink={false} headingId={NOT_FOUND_ID} />
 {:else if status === 'ready' && view.profile}
 	<SimplePage title={name}>
 		{#if place}<p class="text-muted">{place}</p>{/if}

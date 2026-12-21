@@ -2,6 +2,8 @@
 	const SIZE = 20;
 	const CENTER = SIZE / 2;
 	const STROKE = 4;
+	/** A strong ring's empty parts: thinner, so they differ from the filled ones in shape too. */
+	const THIN_STROKE = 2;
 	const RADIUS = (SIZE - STROKE) / 2;
 	/** Degrees left open between two parts, so they read as separate without color. */
 	const GAP = 30;
@@ -35,10 +37,19 @@
 	 */
 	let {
 		level,
+		strong = false,
 		class: className
 	}: {
 		/** The backend's `reliability_level`. */
 		level: ReliabilityLevel;
+		/**
+		 * Simple pages only (frontend#764): the empty parts in `faint`, at 3 to 1 or more on the
+		 * page in both themes, where `line` is under 2 to 1, and thinner than the filled parts.
+		 * `faint` is close to the filled colors (1.14 to 1 against `warning` in the light theme),
+		 * so the width tells empty from filled without color. The standard ring keeps `line` and one
+		 * width, so it looks as before.
+		 */
+		strong?: boolean;
 		class?: string;
 	} = $props();
 
@@ -60,12 +71,14 @@
 				class={[
 					'fill-none',
 					index >= filled
-						? 'stroke-line'
+						? strong
+							? 'stroke-faint'
+							: 'stroke-line'
 						: level === 'reliable'
 							? 'stroke-confirmed'
 							: 'stroke-warning'
 				]}
-				stroke-width={STROKE}
+				stroke-width={strong && index >= filled ? THIN_STROKE : STROKE}
 			/>
 		{/each}
 	</svg>

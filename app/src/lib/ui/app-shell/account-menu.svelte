@@ -1,6 +1,7 @@
 <script lang="ts">
 	import UserIcon from '@lucide/svelte/icons/user';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
+	import ALargeSmallIcon from '@lucide/svelte/icons/a-large-small';
 	import MessageSquareTextIcon from '@lucide/svelte/icons/message-square-text';
 	import SettingsIcon from '@lucide/svelte/icons/settings';
 	import { resolve } from '$app/paths';
@@ -17,9 +18,9 @@
 
 	/**
 	 * The foot of the side nav: the player's initials and name, opening a menu upwards with Settings,
-	 * Send feedback and Sign out. The button looks current on Settings pages, and the Settings row
-	 * inside the menu marks the page. Feedback and the sign out warning are dialogs that live outside
-	 * the menu, which unmounts when it closes.
+	 * Simple view (where it is offered), Send feedback and Sign out. The button looks current on
+	 * Settings pages, and the Settings row inside the menu marks the page. Feedback and the sign out
+	 * warning are dialogs that live outside the menu, which unmounts when it closes.
 	 */
 	let { pathname, account }: { pathname: string; account: AccountInfo } = $props();
 
@@ -74,6 +75,12 @@
 				</a>
 			{/snippet}
 		</DropdownMenu.Item>
+		{#if account.simpleView}
+			<DropdownMenu.Item onSelect={account.simpleView}>
+				<ALargeSmallIcon aria-hidden="true" />
+				Simple view
+			</DropdownMenu.Item>
+		{/if}
 		<DropdownMenu.Item onSelect={() => (feedbackOpen = true)}>
 			<MessageSquareTextIcon aria-hidden="true" />
 			Send feedback

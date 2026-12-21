@@ -183,7 +183,11 @@
 										<span class="flex flex-wrap items-center gap-x-3 gap-y-1 font-normal">
 											<span>Doubles</span>
 											<span class="font-semibold tabular-nums">{formatRating(rating.value)}</span>
-											<ReliabilityMeter level={rating.reliabilityLevel} class="text-simple" />
+											<ReliabilityMeter
+												level={rating.reliabilityLevel}
+												strong
+												class="text-simple"
+											/>
 										</span>
 									{/if}
 								</span>

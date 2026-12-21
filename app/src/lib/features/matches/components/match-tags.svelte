@@ -16,8 +16,16 @@
 	}
 </script>
 
-<div class={['flex flex-wrap items-center gap-2', className]} data-testid="match-tags">
+<div class={['flex min-w-0 flex-wrap items-center gap-2', className]} data-testid="match-tags">
 	{#each tags as tag (tag.label)}
-		<Badge variant={variantOf(tag)} data-tone={tag.tone}>{tag.label}</Badge>
+		<!-- At large text a long tag wraps inside the column instead of widening the page
+			(frontend#764). It is one line, 24px high, whenever it fits, as before. -->
+		<Badge
+			variant={variantOf(tag)}
+			data-tone={tag.tone}
+			class="h-auto min-h-6 max-w-full shrink whitespace-normal wrap-anywhere"
+		>
+			{tag.label}
+		</Badge>
 	{/each}
 </div>

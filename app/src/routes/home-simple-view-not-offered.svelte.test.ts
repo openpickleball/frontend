@@ -1,6 +1,6 @@
 /**
- * Where Simple view is not offered, as in every build players get before frontend#764, Home is
- * the standard Home even with Simple view chosen on the device (frontend#759).
+ * Where Simple view is not offered (the flag module is mocked off here; every build offers it since
+ * frontend#764), Home is the standard Home even with Simple view chosen on the device (frontend#759).
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';

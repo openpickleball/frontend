@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { SIMPLE_VIEW_RELEASED, offered, simpleViewOffered } from './flag.js';
 
 describe('the Simple view release flag', () => {
-	it('stays off until frontend#764 turns Simple view on for players', () => {
-		expect(SIMPLE_VIEW_RELEASED, 'frontend#764 sets this to true, nothing else').toBe(false);
+	it('is on for players since frontend#764', () => {
+		expect(SIMPLE_VIEW_RELEASED, 'frontend#764 released Simple view to players').toBe(true);
 	});
 
 	it('is offered once released, whatever the build', () => {
@@ -16,7 +16,7 @@ describe('the Simple view release flag', () => {
 		expect(offered(false, false)).toBe(false);
 	});
 
-	it('is not offered in the tests, which run with the mocks off', () => {
-		expect(simpleViewOffered).toBe(false);
+	it('is offered in the tests too, which run with the mocks off, because it is released', () => {
+		expect(simpleViewOffered).toBe(true);
 	});
 });

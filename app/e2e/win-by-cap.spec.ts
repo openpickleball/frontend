@@ -82,7 +82,7 @@ test('a capped match recorded offline is sent with its cap', async ({ page }) =>
 	await expect(page.getByText(/Match saved on this device/)).toBeVisible();
 	await page.context().setOffline(false);
 	await expect(page.getByText('Your match was sent')).toBeVisible();
-	await page.getByRole('button', { name: 'View' }).click();
+	await page.getByRole('button', { name: 'View', exact: true }).click();
 	await expect(page).toHaveURL(MATCH_URL);
 	await expect(detail(page, 'Score cap')).toContainText('15');
 });

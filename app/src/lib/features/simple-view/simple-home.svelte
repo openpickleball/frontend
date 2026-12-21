@@ -65,10 +65,20 @@
 			(doubles !== null || singles !== null)
 	);
 
-	// The notice shows only once the list is read and holds a match, oldest first.
-	const oldest = $derived(
-		waiting.status === 'ready' && waiting.count > 0 ? (waiting.matches[0] ?? null) : null
-	);
+	// The notice shows once the list is read and holds a match, oldest first, and not after a
+	// failed read. A read again sets the list back to loading (`NeedsYouView`): the notice keeps
+	// the last read's match through it, so it is not taken out of the status region and read out
+	// again (frontend#764), but only while the list still holds a match. Before the first read
+	// lands there is nothing to keep.
+	let lastRead: { code: string } | null = null;
+	const oldest = $derived.by(() => {
+		if (waiting.status === 'ready')
+			lastRead = waiting.count > 0 ? (waiting.matches[0] ?? null) : null;
+		// A read again keeps its matches while it loads. A `reset()` (a sign out or an account
+		// change) empties them, and then nothing is kept: the match may be another account's.
+		else if (waiting.status === 'error' || waiting.count === 0) lastRead = null;
+		return lastRead;
+	});
 
 	// The gate's other states show its standard content, and the Simple layout has no nav or
 	// account menu, so the way back follows it. Not while the code loads, and not where the page
@@ -89,7 +99,7 @@
 			<p class="text-5xl font-semibold tracking-tight text-secondary tabular-nums">
 				{formatRating(one.value)}
 			</p>
-			<ReliabilityMeter level={one.reliabilityLevel} class="text-simple text-secondary" />
+			<ReliabilityMeter level={one.reliabilityLevel} strong class="text-simple text-secondary" />
 			<p class="text-muted">{LEVEL_MEANINGS[one.reliabilityLevel]}</p>
 		</div>
 	{:else}
@@ -115,17 +125,22 @@
 	{/snippet}
 	{#snippet children(mine)}
 		<SimplePage title={greeting(myCode.firstName, myCode.displayName)}>
-			{#if oldest}
-				<SimpleNotice title={waitingText(waiting.count)}>
-					<SimpleButton
-						variant="filled"
-						icon={CheckIcon}
-						href={resolve('/matches/[code]', { code: oldest.code })}
-					>
-						Check the score
-					</SimpleButton>
-				</SimpleNotice>
-			{/if}
+			<!-- The notice can arrive after the h1 took focus (frontend#764), so it shows inside a status
+				region that is here from the start and is read out when the notice is added. Out of the
+				flow while empty, so it adds no gap. -->
+			<div role="status" class="empty:absolute">
+				{#if oldest}
+					<SimpleNotice title={waitingText(waiting.count)}>
+						<SimpleButton
+							variant="filled"
+							icon={CheckIcon}
+							href={resolve('/matches/[code]', { code: oldest.code })}
+						>
+							Check the score
+						</SimpleButton>
+					</SimpleNotice>
+				{/if}
+			</div>
 
 			<div class="grid gap-8">
 				{#if ratings.loading}

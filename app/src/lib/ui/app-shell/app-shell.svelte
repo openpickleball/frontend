@@ -60,7 +60,7 @@
 			<header
 				class="flex h-(--header-height) items-center border-b-2 border-line pr-[max(var(--spacing-gutter),env(safe-area-inset-right))] pl-[max(var(--spacing-gutter),env(safe-area-inset-left))]"
 			>
-				<Wordmark />
+				<Wordmark class="min-h-11" />
 			</header>
 		{:else}
 			<TopBar always={bare} {pathname} {needsYou} {unread} />
@@ -79,7 +79,7 @@
 			{/if}
 			{@render children()}
 		</main>
-		<SiteFooter bare={!nav} />
+		<SiteFooter bare={!nav} {simple} />
 	</div>
 	{#if nav}<TabBar {pathname} {account} {organize} {ownCode} />{/if}
 </div>
