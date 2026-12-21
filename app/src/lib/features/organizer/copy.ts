@@ -137,7 +137,7 @@ export const UPLOAD_NOTES = [
 	'Every player needs an OPEN player ID.',
 	`Upload each match within ${MATCH_MAX_AGE_DAYS} days of the day it was played.`,
 	'Only rows without problems are recorded.',
-	"A row with the same teams, date and scores as a match you already uploaded is a duplicate, unless its own matchNumber says it's another match.",
+	'A row is a duplicate when OPEN already has its match, from an upload or a confirmed player report. A new matchNumber still makes it a duplicate, unless the file also lists the match OPEN has.',
 	`So you can upload a fixed file again: the rows already recorded show as duplicates, or as too old after ${MATCH_MAX_AGE_DAYS} days.`,
 	"If you corrected or voided a row's match here, take that row out first, or it will be recorded again."
 ] as const;
