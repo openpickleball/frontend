@@ -23,7 +23,7 @@ test('Simple Home shows the greeting, a waiting match, the ratings and the tasks
 	await expect(page.getByRole('link', { name: 'Find a player', exact: true })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Get help', exact: true })).toHaveAttribute(
 		'href',
-		/^mailto:/
+		'/help'
 	);
 
 	// A button opens its page, and Back to Home comes back.

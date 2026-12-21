@@ -11,6 +11,9 @@
  * - `SimpleHome` is Home in Simple view (frontend#759): the greeting, a waiting match, the
  *   ratings, Record a match, Find a player, Get help, and the way back. The Home route renders it
  *   while `simpleView.active` is true.
+ * - `SimpleHelp` is Get help in Simple view (frontend#763), at `/help`: the help address, Write an
+ *   email and Copy, then three common questions. The route opens it only while Simple view is
+ *   showing, and sends the standard view to Settings.
  * - `SimplePlayerView` is a player's page in Simple view (frontend#762): the name, the place, the
  *   current ratings as Simple Home shows them, then the way to compare and Find another player.
  *   Pass the `code` and the route's `pageOwner`, so your own code is the preview. It lives here,
@@ -26,5 +29,6 @@ export {
 } from './simple-view.svelte.js';
 export { default as SimpleViewSetting } from './simple-view-setting.svelte';
 export { default as SimpleHome } from './simple-home.svelte';
+export { default as SimpleHelp } from './simple-help.svelte';
 export { default as SimplePlayerView } from './simple-player-view.svelte';
 export { default as UseStandardView } from './use-standard-view.svelte';

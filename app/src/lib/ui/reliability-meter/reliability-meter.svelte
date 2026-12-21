@@ -30,7 +30,8 @@
 	 * never the only sign. The ring is decorative: the whole mark is one image named
 	 * "Reliability: Building". Our own code: no shadcn-svelte part draws a ring in parts, and a
 	 * native <meter> does not style alike in Chromium and WebKit. It shows the level the backend
-	 * sent, never one worked out here.
+	 * sent, never one worked out here. The one exception is Get help in Simple view (frontend#763),
+	 * which draws each of the three levels as a fixed legend and shows no player's rating.
 	 */
 	let {
 		level,
