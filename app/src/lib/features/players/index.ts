@@ -99,8 +99,10 @@
  *   Insights routes, opens on the address's format and replaces the address on each pick,
  *   so a reload keeps it. A profile has no picker.
  * - The Insights page is `/players/[code]/insights`, `PlayerProfile` with `detail`: the player's
- *   name as the title, the picker, the Rating history chart alone (no Chart or Table switch, with
- *   its time range kept in `?range=` after `?format=`, on this page only), an
+ *   name as the title, the picker, the Rating history chart (no Chart or Table switch: a summary
+ *   above the plot, the reliability strip, the See the numbers table, a disclosure built from the
+ *   same changes, and a How this works link, frontend#787; its time range kept in `?range=` after
+ *   `?format=`, on this page only), an
  *   "All changes" link in its header, the full Stats (with a "Partner stats" link in its header for Doubles). Partners and "Other changes" are not on it. The profile (Home and
  *   `/players/[code]`) links to it as "Insights" in the "Current ratings" header.
  *   `/players/[code]/insights/history` is "Rating history": the picker, then `EveryChange`, every
@@ -128,15 +130,19 @@
  *   change text. `RatingHistoryChart` is our own SVG line chart: the page's picked format
  *   (`format`; left out, the format of the newest change), the Demonstration label, a line when a
  *   recount removed the rating and a tooltip on hover and focus. A picked format with nothing to plot says "No Doubles
- *   rating changes yet." and so on. A point links to `/matches/{code}` only with `linkMatches` and a code, because the
+ *   rating changes yet." and so on, then "The chart starts with the first match that counts.". A point links to `/matches/{code}` only with `linkMatches` and a code, because the
  *   backend shows a match page only to its players. Linked points share one roving tab stop
  *   (arrow keys, Home and End), focus keeps its ring whatever the pointer does, and a click on the
  *   plot opens the match the tooltip shows. Unlinked points are not tab stops. It charts only Singles and Doubles
  *   (`mainFormatChanges`): the format it opens on and the Demonstration label read only those,
  *   and a history with nothing to plot there but points in the breakdown says "No Singles or
  *   Doubles rating changes yet." (or "in the latest 500." when the read stopped there). With no
- *   change at all it says "No rating changes yet.". It shows no reliability. It has no Chart or
- *   Table switch. A time range (frontend#566, `chart-range.ts`) keeps only the changes recorded
+ *   change at all it says "No rating changes yet.". Each empty state that says "yet" adds "The
+ *   chart starts with the first match that counts." (`ChartUnlock`). It has no Chart or Table
+ *   switch: a one-sentence summary sits above the plot, a strip under it shows the reliability
+ *   level sent with each change (frontend#791), then the See the numbers table (a disclosure,
+ *   closed at first, built from the same changes, newest first) and a How this works link to
+ *   openpb.org (frontend#787). A time range (frontend#566, `chart-range.ts`) keeps only the changes recorded
  *   from a cutoff on (now less 12, 6, 3 or 1 calendar months): `range` is the page's pick and
  *   `onrange` shows a labelled "Time range" select above the chart, offering All time and each
  *   shorter range that keeps fewer plotted points than the next longer one, hidden when only All

@@ -6,8 +6,16 @@
  */
 import { CHART_TONES, type ChartTone } from '#lib/ui/chart/colors.js';
 import type { ChartKeyEntry } from '#lib/ui/chart/chart-key.svelte';
+import type { ChartColumn, ChartRow } from '#lib/ui/chart/chart-numbers.svelte';
 import { LEVEL_LABELS } from '#lib/ui/reliability-meter/level.js';
-import { CHANGE_KINDS, FORMAT_ORDER, MAIN_FORMATS, formatRecordedAt } from './ratings.js';
+import {
+	CHANGE_KINDS,
+	FORMAT_LABELS,
+	FORMAT_ORDER,
+	MAIN_FORMATS,
+	formatRating,
+	formatRecordedAt
+} from './ratings.js';
 import type { RatingChange, RatingFormat } from './types.js';
 
 // The scales moved to the shared chart parts (frontend#786). Kept here for this chart's callers.
@@ -167,4 +175,73 @@ export function levelSummary(changes: readonly RatingChange[]): string {
 			: `${LEVEL_LABELS[step.reliabilityLevel]} from ${formatRecordedAt(step.recordedAt)}`
 	);
 	return `Reliability: ${parts.join(', then ')}.`;
+}
+
+/**
+ * The chart's summary (frontend#787), from the plotted changes oldest first: "The Doubles rating
+ * was 3.40 on 14 Nov 2026." for one, or the first and last with their dates for more. It picks by
+ * position only and says nothing about up or down, so it works nothing out.
+ */
+export function historySummary(plotted: readonly RatingChange[], format: RatingFormat): string {
+	const first = plotted.at(0);
+	const last = plotted.at(-1);
+	if (!first || !last) return '';
+	const was = (row: RatingChange) =>
+		`${formatRating(row.value)} on ${formatRecordedAt(row.recordedAt)}`;
+	const label = FORMAT_LABELS[format];
+	return plotted.length === 1
+		? `The ${label} rating was ${was(first)}.`
+		: `The ${label} rating was ${was(first)} and ${was(last)}.`;
+}
+
+/** The columns of the chart's table behind See the numbers. */
+export const HISTORY_COLUMNS: readonly ChartColumn[] = [
+	{ key: 'date', label: 'Date' },
+	{ key: 'rating', label: 'Rating', align: 'end' },
+	{ key: 'change', label: 'Change', align: 'end' },
+	{ key: 'reliability', label: 'Reliability' }
+];
+
+/**
+ * The chart's table (frontend#787): the same changes the chart is drawn from, given oldest first,
+ * listed newest first. A removal has no rating and no level, as in All changes.
+ */
+export function historyTable(rows: readonly RatingChange[]): {
+	columns: readonly ChartColumn[];
+	rows: ChartRow[];
+} {
+	return {
+		columns: HISTORY_COLUMNS,
+		rows: rows
+			.map((row, index) => {
+				const removed = row.kind === 'removed';
+				return {
+					key: `${index}-${row.recordedAt}`,
+					cells: [
+						formatRecordedAt(row.recordedAt),
+						removed ? '' : formatRating(row.value),
+						changeText(row),
+						removed ? '' : LEVEL_LABELS[row.reliabilityLevel]
+					]
+				};
+			})
+			.reverse()
+	};
+}
+
+/**
+ * Whether an empty chart may say it starts with the first match that counts (frontend#787): only
+ * when the read was complete and the history holds no change at all in what the empty state is
+ * about, removals included (a removal means matches counted before). With `format`, that is the
+ * picked format; without it, Singles and Doubles.
+ */
+export function nothingCounted(
+	changes: readonly RatingChange[],
+	truncated: boolean,
+	format?: RatingFormat
+): boolean {
+	if (truncated) return false;
+	return format
+		? changes.every((change) => change.format !== format)
+		: mainFormatChanges(changes).length === 0;
 }

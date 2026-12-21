@@ -334,7 +334,9 @@ test.describe('links in the preview', () => {
 		await expect(page).toHaveURL('/players');
 	});
 
-	test("lead out through the note and a partner's own profile only", async ({ page }) => {
+	test("lead out through the note, a partner's own profile and How this works only", async ({
+		page
+	}) => {
 		for (const path of [MINE, ...INSIGHTS.map((one) => `${one}?preview=1`)]) {
 			await page.goto(path);
 			await expect(title(page)).toBeVisible();
@@ -346,7 +348,9 @@ test.describe('links in the preview', () => {
 			const partner = (href: string) =>
 				/^\/players\/P-[^/?]+$/.test(href) && path.includes('/partners');
 			const out = hrefs.filter((href) => !stays(href) && !partner(href));
-			expect(out.sort(), path).toEqual(['/', '/players', '/profile/privacy']);
+			// The rating history chart ends with How this works, to openpb.org (frontend#787).
+			const how = path === `${INSIGHTS[0]}?preview=1` ? ['https://openpb.org/#how'] : [];
+			expect(out.sort(), path).toEqual(['/', '/players', '/profile/privacy', ...how]);
 		}
 	});
 

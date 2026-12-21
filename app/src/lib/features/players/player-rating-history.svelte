@@ -9,11 +9,14 @@
 	import type { RatingFormat } from './types.js';
 
 	/**
-	 * The "Rating history" section of a player's Insights page: the chart alone, with its time range select and no Chart or Table switch (the Every change page lists each change). The profile
+	 * The "Rating history" section of a player's Insights page: the chart, with its time range
+	 * select, a summary sentence above it and the table behind "See the numbers" under it. The table
+	 * is a disclosure under the chart, not a Chart or Table switch (frontend#787); the Every change
+	 * page lists each change. The profile
 	 * loads the series and waits for it, so this shows what came back. A 404 (an unknown code or
 	 * an inactive account, which the backend answers alike) leaves the section out and never says
-	 * why. It charts only Singles and Doubles and shows no
-	 * reliability: the profile shows that once, on the rating tiles (maintainer rules, 2026-11-29).
+	 * why. It charts only Singles and Doubles. Its reliability is the level the backend sent with
+	 * each change, in the strip, the point names and the table (frontend#791), never a number.
 	 */
 	let {
 		series,

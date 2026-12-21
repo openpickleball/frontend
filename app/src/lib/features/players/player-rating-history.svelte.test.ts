@@ -57,7 +57,13 @@ describe('PlayerRatingHistory', () => {
 		const series = await loaded([CHANGE]);
 		await render(PlayerRatingHistory, { series, player: OREN, mine: TAMSIN });
 		await expect.element(page.getByTestId('rating-chart')).toBeVisible();
-		expect(page.getByRole('link').elements()).toHaveLength(0);
+		// No match link: the only link is How this works (frontend#787), to openpb.org.
+		expect(
+			page
+				.getByRole('link')
+				.elements()
+				.map((link) => link.getAttribute('href'))
+		).toEqual(['https://openpb.org/#how']);
 	});
 
 	it('links the matches on your own profile, whatever the case of the code', async () => {
@@ -72,7 +78,13 @@ describe('PlayerRatingHistory', () => {
 		const series = await loaded([CHANGE]);
 		await render(PlayerRatingHistory, { series, player: OREN, mine: null });
 		await expect.element(page.getByTestId('rating-chart')).toBeVisible();
-		expect(page.getByRole('link').elements()).toHaveLength(0);
+		// No match link: the only link is How this works (frontend#787), to openpb.org.
+		expect(
+			page
+				.getByRole('link')
+				.elements()
+				.map((link) => link.getAttribute('href'))
+		).toEqual(['https://openpb.org/#how']);
 	});
 
 	it('leaves the section out for a hidden history, and never says why', async () => {
@@ -98,16 +110,20 @@ describe('PlayerRatingHistory', () => {
 		const series = await loaded([CHANGE]);
 		const screen = await render(PlayerRatingHistory, { series, player: OREN, mine: OREN });
 		await expect.element(page.getByTestId('chart-strip')).toBeInTheDocument();
-		expect(screen.container.textContent).toContain('Reliable');
+		expect(page.getByTestId('chart-strip').element().textContent).toContain('Reliable');
 		expect(screen.container.textContent).not.toMatch(/\b72\b|out of 100/);
 	});
 
-	it('shows the chart alone, with no Chart or Table switch', async () => {
+	it('has no Chart or Table switch, and keeps the table behind a closed See the numbers', async () => {
 		const series = await loaded([CHANGE]);
 		await render(PlayerRatingHistory, { series, player: OREN, mine: OREN });
 		await expect.element(page.getByTestId('rating-chart')).toBeVisible();
 		expect(page.getByRole('radio', { name: 'Table' }).elements()).toHaveLength(0);
-		expect(page.getByRole('table').elements()).toHaveLength(0);
+		const numbers = page.getByTestId('chart-numbers').element() as HTMLDetailsElement;
+		expect(numbers.open).toBe(false);
+		await expect.element(numbers.querySelector('table')!).not.toBeVisible();
+		await page.getByText('See the numbers').click();
+		await expect.element(numbers.querySelector('table')!).toBeVisible();
 	});
 
 	it('shows the link the page puts in the header', async () => {
