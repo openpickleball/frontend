@@ -334,7 +334,9 @@ test.describe('links in the preview', () => {
 		await expect(page).toHaveURL('/players');
 	});
 
-	test("lead out through the note and a partner's own profile only", async ({ page }) => {
+	test("lead out through the note, a partner's own profile and How this works only", async ({
+		page
+	}) => {
 		for (const path of [MINE, ...INSIGHTS.map((one) => `${one}?preview=1`)]) {
 			await page.goto(path);
 			await expect(title(page)).toBeVisible();

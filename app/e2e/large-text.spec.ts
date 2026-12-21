@@ -70,9 +70,8 @@ for (const layout of ['standard', 'simple'] as const) {
 	}
 }
 
-/** Relative luminance of an `rgb(...)` string, as WCAG defines it. */
 for (const scheme of ['light', 'dark'] as const) {
-	test(`the open rating history table scrolls in its own box at 200% text, 320px (${scheme})`, async ({
+	test(`with the rating history table open, the page does not scroll sideways at 200% text, 320px (${scheme})`, async ({
 		page
 	}) => {
 		await page.setViewportSize({ width: 320, height: 800 });
@@ -86,9 +85,14 @@ for (const scheme of ['light', 'dark'] as const) {
 		const over = await sideways(page);
 		const who = over === 0 ? '' : await offenders(page);
 		expect(over, `Insights scrolls sideways: ${who}`).toBe(0);
+		// The table's own box holds what does not fit, and scrolls.
+		const box = numbers.locator('[data-slot="table-container"]');
+		const overflows = await box.evaluate((element) => element.scrollWidth > element.clientWidth);
+		expect(overflows, 'the table is wider than its box at 200% text').toBe(true);
 	});
 }
 
+/** Relative luminance of an `rgb(...)` string, as WCAG defines it. */
 function luminance(color: string) {
 	const [r, g, b] = (color.match(/[\d.]+/g) ?? []).slice(0, 3).map((value) => {
 		const c = Number(value) / 255;
