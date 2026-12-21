@@ -62,7 +62,7 @@ afterEach(() => {
 describe('/players in Simple view', () => {
 	it('is Find a player, with the text from the address and no rankings', async () => {
 		simpleView.chosen = true;
-		await render(Page, { data: data('kit') });
+		await render(Page, { data: data('kit') } as never);
 		await expect.element(page.getByText('Simple search for "kit"')).toBeVisible();
 		expect(page.getByText(/Standard search|Rankings search/).elements()).toHaveLength(0);
 		expect(page.getByRole('heading', { name: 'Players' }).elements()).toHaveLength(0);
@@ -71,7 +71,7 @@ describe('/players in Simple view', () => {
 
 	it('writes nothing to the address until Search is pressed', async () => {
 		simpleView.chosen = true;
-		await render(Page, { data: data('') });
+		await render(Page, { data: data('') } as never);
 		await expect.element(page.getByText('Simple search for ""')).toBeVisible();
 		await new Promise((done) => setTimeout(done, 100));
 		expect(goto).not.toHaveBeenCalled();
@@ -79,7 +79,7 @@ describe('/players in Simple view', () => {
 
 	it('replaces the address with only the text on Search, dropping the ranking picks', async () => {
 		simpleView.chosen = true;
-		await render(Page, { data: data('') });
+		await render(Page, { data: data('') } as never);
 		await page.getByRole('button', { name: 'Stand-in Search' }).click();
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledTimes(1));
 		expect(goto).toHaveBeenCalledWith('/players?q=kit', { replace: true, reset: false });
@@ -90,9 +90,9 @@ describe('/players when Simple view turns off', () => {
 	it('keeps the text a Simple search put in the address, and writes nothing', async () => {
 		simpleView.chosen = true;
 		where.url = new URL('http://localhost/players');
-		const screen = await render(Page, { data: data('', 'doubles', 'everywhere') });
+		const screen = await render(Page, { data: data('', 'doubles', 'everywhere') } as never);
 		where.url = new URL('http://localhost/players?q=kit');
-		await screen.rerender({ data: data('kit', 'doubles', 'everywhere') });
+		await screen.rerender({ data: data('kit', 'doubles', 'everywhere') } as never);
 		await expect.element(page.getByText('Simple search for "kit"')).toBeVisible();
 		simpleView.chosen = false;
 		await expect.element(page.getByText('Standard search for "kit"')).toBeVisible();
@@ -103,7 +103,7 @@ describe('/players when Simple view turns off', () => {
 
 describe('/players with Simple view off', () => {
 	it('is the standard Players page: its search and the rankings', async () => {
-		await render(Page, { data: data('') });
+		await render(Page, { data: data('') } as never);
 		await expect.element(page.getByRole('heading', { level: 1, name: 'Players' })).toBeVisible();
 		await expect.element(page.getByText('Standard search for ""')).toBeVisible();
 		await expect.element(page.getByText('Rankings search for ""')).toBeVisible();
