@@ -160,6 +160,11 @@ export interface AccountInfo {
 	signOut: () => void;
 	/** A sign out or a deletion of the account is out: Sign out can't be pressed for now. */
 	signOutHeld?: boolean;
+	/**
+	 * Turns Simple view on (frontend#764): the "Simple view" item, right after Settings. Left out
+	 * where Simple view is not offered, and the menu then has no such item.
+	 */
+	simpleView?: () => void;
 }
 
 /**

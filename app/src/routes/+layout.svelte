@@ -40,7 +40,7 @@
 	import { toast } from 'svelte-sonner';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { initials, isPreview, myCode } from '#lib/features/players/index.js';
-	import { simpleView } from '#lib/features/simple-view/index.js';
+	import { simpleView, simpleViewOffered } from '#lib/features/simple-view/index.js';
 	import { AppShell, focusAccountTrigger } from '#lib/ui/app-shell/index.js';
 	import { Toaster } from '#lib/ui/sonner/index.js';
 	import type { LayoutProps } from './$types';
@@ -56,7 +56,9 @@
 		initials: myCode.displayName ? initials(myCode.displayName) : '',
 		picture: myCode.picture?.small,
 		signOut: () => signOutDialog?.start(),
-		signOutHeld: session.signingOut || session.deleting
+		signOutHeld: session.signingOut || session.deleting,
+		// The "Simple view" item, only where it is offered (frontend#764).
+		simpleView: simpleViewOffered ? () => void simpleView.turnOn() : undefined
 	});
 
 	// The match cache belongs to one account and one player code. session.email is read straight
