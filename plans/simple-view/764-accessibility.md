@@ -1,4 +1,4 @@
-# Plan: Check Simple view for accessibility (issue #764, part one)
+# Plan: Check Simple view for accessibility and turn it on (issue #764)
 
 Risk tier: High. Stateful UI and focus behavior a unit test can only partly cover, existing behavior changed in shared parts (the app shell's Simple header and footer, `ReliabilityMeter`, Settings rows, match tags), new end-to-end tests, and well over a few files. No auth, API, storage or policy change.
 
@@ -14,11 +14,20 @@ Domain skills:
 
 Read before you start: `AGENTS.md`, `app/AGENTS.md` (all of it, above all "Tests on a busy machine", "Reuse before you build", "Layout" and its Simple view bullet), `CONTRIBUTING.md`, `CLAUDE.md` (Attribution, Git exception), `plans/simple-view/plan.md`, and issue #764 with every comment. The backend's `CLAUDE.md` does not govern this repository.
 
-## What this pull request does, and what waits
+## What this pull request does
 
-Simple view stays off for players in this pull request. #761 (Record a match) merged while it was open (#830, merged into this branch), so #758 to #763 are all on `main`. This pull request does the accessibility check of every Simple page, fixes what it found, and adds the end-to-end tests of every task, Record a match included. It says "Part of #764", so the issue stays open.
+The accessibility check of every Simple page, the fixes it found, the end-to-end tests of every task (Record a match included, since #761 merged while this pull request was open), and, by the maintainer's decision on 2026-12-21 ("turn them on now"), the release pieces: the Settings switch for every player, a "Simple view" item in the Account menu, the note on the standard Home, and `SIMPLE_VIEW_RELEASED` set to `true`. It closes #764, except the Privacy Policy row for the new storage name, which goes to frontend#778 by the weekly policy rule.
 
-Deferred to the turn-on pull request: setting `SIMPLE_VIEW_RELEASED` to `true` and changing `flag.test.ts`; showing the Settings switch to everyone; the "Simple view" item in the Account menu (phone sheet and side nav); and the note on the standard Home ("Want bigger text and buttons?") and its storage name, whose Privacy Policy wording goes to frontend#778. It also waits for the backend release that serves `separate_from` in production, which the Simple record form's same-teams question sends. The Simple record form's accessibility check is `e2e/simple-record-match.spec.ts` (#761): every step at 320, 390 and 1280px with 200% text, for AA and 7:1, in both themes.
+Simple view reaches players with the next frontend release. That release waits for the backend release that serves `separate_from` in production, which the Simple record form's same-teams question sends. The Simple record form's accessibility check is `e2e/simple-record-match.spec.ts` (#761): every step at 320, 390 and 1280px with 200% text, for AA and 7:1, in both themes.
+
+### The release pieces (criteria 13 to 18)
+
+13. `SIMPLE_VIEW_RELEASED` is `true`, and `flag.test.ts` pins it at `true` (and that `simpleViewOffered` is `true` in the tests, which run with the mocks off). Tests that need Simple view not offered mock the flag module (`SIMPLE_VIEW_RELEASED: false, simpleViewOffered: false`). The Settings Display section, with its switch, then shows to every player with no other change.
+14. The Account menu has a "Simple view" item, in the phone sheet (`account-tab.svelte`) and the side nav's dropdown (`account-menu.svelte`), right after Settings, in the same order in both: Settings, Simple view, Send feedback, the separator, Sign out. A Lucide icon like the other items. Choosing it calls `simpleView.turnOn()`, which opens "Simple view is on". It shows only where `simpleViewOffered` is true (always, once released). Simple view has no Account menu, so it never shows inside Simple view.
+15. The standard Home (`/`, the player's own Home only, never `/players/[code]` or the preview) starts with a note, a callout above the profile: title "Want bigger text and buttons?", the sentence "Simple view has bigger text, bigger buttons and fewer choices. You can go back to this view at any time.", then a filled "Turn on Simple view" button and an outline "No thanks" button. "Turn on Simple view" calls `simpleView.turnOn()`. "No thanks" hides the note and moves focus to the Home h1 (or `main` if Home has none focusable), and the note does not come back on this device.
+16. The note's choice is kept on the device in `localStorage` as `simple-view-note` = `dismissed`. `simpleView.turnOn()` writes it too, wherever Simple view is turned on (Settings, the Account menu, the note), so once Simple view has been turned on the note never comes back, even after it is turned off. Like `simple-view`, it survives a sign out and an account switch. With blocked storage, "No thanks" hides the note until the page is opened again, and nothing throws. The note shows only where Simple view is offered and not on, and never while a page-level loading or error state shows. Code reads the note's state through `simpleView` (or a small store beside it in `features/simple-view/`), never `localStorage` directly from the route.
+17. No edit under `site/`. The storage name and its wording for the Privacy Policy's "Cookies and browser storage" section are posted on frontend#778, and the pull request says so.
+18. Tests: unit tests for the note's storage (dismiss, turn on writes it, blocked storage), component tests for the note (both buttons, focus after "No thanks", hidden once dismissed or after turning on, hidden on another player's page and the preview), for both Account menu items (present, order, turning on), and e2e: the note turns Simple view on; "No thanks" keeps it away after a reload; turning Simple view on from the Account menu on a phone (the Account tab sheet) and on a desktop width (the side nav menu); the note does not come back after Simple view is turned off. The a11y loop checks standard Home with the note in both themes.
 
 ## The measurement (origin/main at 8c396c21)
 
@@ -48,7 +57,7 @@ A mock dev server, signed in as player@example.com, Simple view on, axe-core 4.1
 9. An end-to-end test of the merged tasks in one Simple session: turn Simple view on with the Settings switch, Simple Home, check a score (confirm it), back to Home, find a player by name and open them, back to Home, Get help, then "Use the standard view", which lands on Settings with the switch off and focused. After #761 merged, the test also records a doubles match (between Find a player and Get help).
 10. An end-to-end check that every merged Simple page scrolls 0px sideways at 320, 390 and 1280 wide with 200% root text. The record form's steps are in `e2e/simple-record-match.spec.ts`.
 11. `app/AGENTS.md`'s Simple view bullet has the rule that a change to one of these tasks in the standard view (seeing your rating, checking a score, recording a match, finding a player, getting help) is checked in Simple view too. `plans/simple-view/plan.md` records the deferral and this pull request's decisions.
-12. `SIMPLE_VIEW_RELEASED` stays `false`, `flag.test.ts` is not changed, no new cookie or storage name, and nothing under `site/` changes.
+12. Nothing under `site/` changes. The one new storage name is the note's (criterion 16), with its policy wording on frontend#778. (Until the maintainer's decision of 2026-12-21 this criterion kept the flag off; criteria 13 to 18 replace that.)
 
 ## Files that change
 
@@ -67,7 +76,7 @@ A mock dev server, signed in as player@example.com, Simple view on, axe-core 4.1
 - New `app/e2e/simple-view-tasks.spec.ts` (criterion 9) and `app/e2e/simple-view-reflow.spec.ts` (criterion 10). Every spec imports `test` and `expect` from `./fixtures`.
 - `app/AGENTS.md`, `plans/simple-view/plan.md`: criterion 11.
 
-Not changed: `flag.ts`, `flag.test.ts`, the Account menu, the standard Home, `site/`.
+For the release pieces (criteria 13 to 18): `flag.ts`, `flag.test.ts`, `simple-view.svelte.ts` (the note's choice), a new note component in `features/simple-view/`, `routes/+page.svelte` (the standard Home), `app-shell/account-tab.svelte`, `app-shell/account-menu.svelte` (or `nav.ts` if the items come from there), their tests, the e2e specs, `app/AGENTS.md` and `plans/simple-view/plan.md`. Not changed: `site/`.
 
 ## Order of work
 
@@ -88,7 +97,7 @@ TDD. Each fix: a failing test first, committed alone (frozen through `.claude/fi
 - **Live region noise.** A region that wraps the visible notice reads the button too, and one that is re-rendered may be read twice. Keep the region in the page from the start, and keep the notice in it through a read again of the Needs you list. As built, the region wraps the visible notice, so it reads the button too (see Departures).
 - **The Settings `afterNavigate`.** It must not steal focus on an ordinary visit to Settings, or after leaving it: only while `offNote` is set, and only on Settings. The off note is cleared on `beforeNavigate`, so check the order of `beforeNavigate`, the redirect and `afterNavigate` in a test (a navigation that ends on Settings again).
 - **Shared parts.** The footer, the wordmark and the meter are on every page. Each change is behind a prop only the Simple layout or Simple pages set; a test checks the standard version is unchanged.
-- **Slow e2e.** The tasks spec walks five tasks. Follow "Tests on a busy machine": no raised timeouts, no retries, change mock state only through `window.__openMock.edit`.
+- **Slow e2e.** The tasks spec walks six tasks. Follow "Tests on a busy machine": no raised timeouts, no retries, change mock state only through `window.__openMock.edit`.
 - **A frozen test.** There is no `.claude/fix-lock` on `main`. If an existing test needs a change, prefer a fix that keeps it; otherwise stop and report it with the exact lines.
 
 What I chose not to do: the standard pages that scroll sideways at 200% text but are not on a Simple task's path (Insights' format picker, Notifications, Profile details) and the Insights chart point's missing focus ring go to frontend#829. The standard Record page's sideways scroll no longer shows in Simple view, where `/record` opens the Simple form (#761). `text-faint` on standard pages (Settings descriptions, Notifications times) passes AA and is a standard page matter. The light theme's `confirmed`, `danger` and `warning` text tokens are under 7:1 but no Simple page shows text in them today; the a11y loop's 7:1 check will catch one that does.
