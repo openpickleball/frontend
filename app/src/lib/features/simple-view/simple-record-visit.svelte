@@ -419,7 +419,8 @@
 		});
 	});
 
-	// A failure belongs to the step it was pressed on.
+	// A failure shows on the step showing when it lands (the form after Back, or after a failed Yes
+	// took the question away), and goes once the player moves on.
 	let failedOn = $state<View | null>(null);
 	$effect(() => {
 		void view;
@@ -453,7 +454,6 @@
 	async function send(again: boolean) {
 		if (form.sending) return;
 		failedOn = null;
-		const pressed = view;
 		const keep: QueueFn = queue;
 		const result = again ? await form.answerAgain(submit, keep) : await form.send(submit, keep);
 		// The match is kept or recorded even when the player left meanwhile: the draft is done, and
@@ -487,7 +487,10 @@
 			return;
 		}
 		if (!form.failure) return;
-		failedOn = pressed;
+		// Once the step the answer left behind is on the page.
+		await tick();
+		if (destroyed) return;
+		failedOn = view;
 		await tick();
 		document.getElementById('record-problem')?.focus();
 	}
@@ -805,6 +808,7 @@
 			{#if otherError}
 				<SimpleError id="record-other-error" tabindex={-1} text={otherError} />
 			{/if}
+			{@render problem()}
 			<SimpleButton type="submit" variant="filled" icon={CheckIcon}>Check the match</SimpleButton>
 		</form>
 	</SimplePage>
