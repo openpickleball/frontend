@@ -106,9 +106,10 @@
 		const typed = text.trim();
 		if (typed.length < MIN_SEARCH_LENGTH) {
 			// The last search goes with its results and any answer on the way, so the field and the
-			// list agree. A wait after too many searches stays.
+			// list agree. Short text drops them; a wait after too many searches stays, with its search
+			// again for the text of a later press.
 			pressed = null;
-			finder.clear();
+			finder.query('');
 			shortError = SHORT_SEARCH;
 			await tick();
 			field?.focus();
