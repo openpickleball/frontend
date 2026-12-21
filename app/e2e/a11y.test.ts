@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { buildCode } from '../src/lib/domain/codes';
 import {
 	BRACKENMOOR,
 	CAPTAIN_EMAIL,
@@ -209,4 +210,118 @@ for (const scheme of ['dark', 'light'] as const) {
 		await emailsLoaded(page);
 		expect((await axe()).violations).toEqual([]);
 	});
+}
+
+// Every merged Simple page (frontend#764), in both themes: WCAG 2.1 A and AA, then 7:1 text
+// (`color-contrast-enhanced`) on its own, since Simple view promises it. Settings opens as a
+// standard page in the Simple layout, so it is checked for AA only. One test per page and theme.
+const OREN = PLAYERS.find((p) => p.key === 'oren')!;
+// A seed match the other side confirmed, waiting on the signed-in player to check.
+const TO_CHECK = buildCode('match', '7QK2H9WD3NF');
+const h1 = (page: Page, name: string | RegExp) =>
+	page.getByRole('heading', { level: 1, name, exact: typeof name === 'string' });
+
+const SIMPLE_PAGES: { name: string; aaa: boolean; open: (page: Page) => Promise<void> }[] = [
+	{
+		name: 'Simple Home',
+		aaa: true,
+		open: async (page) => {
+			await page.goto('/');
+			await expect(h1(page, /^Hello/)).toBeFocused();
+			await expect(page.getByText('Your doubles rating', { exact: true })).toBeVisible();
+			await expect(page.getByRole('link', { name: 'Check the score', exact: true })).toBeVisible();
+		}
+	},
+	{
+		name: 'Check a score',
+		aaa: true,
+		open: async (page) => {
+			await page.goto(`/matches/${TO_CHECK}`);
+			await expect(h1(page, 'Is this score right?')).toBeFocused();
+		}
+	},
+	{
+		name: 'Check a score, done',
+		aaa: true,
+		open: async (page) => {
+			await page.goto(`/matches/${TO_CHECK}`);
+			await page.getByRole('button', { name: 'Yes, the score is right', exact: true }).click();
+			await expect(h1(page, 'Thank you. The score is confirmed.')).toBeFocused();
+		}
+	},
+	{
+		name: 'Find a player with results',
+		aaa: true,
+		open: async (page) => {
+			await page.goto('/players?q=quill');
+			await expect(page.getByRole('heading', { level: 2, name: '1 player found' })).toBeVisible();
+			await expect(page.getByRole('img', { name: /^Reliability: / }).first()).toBeVisible();
+		}
+	},
+	{
+		name: "Another player's Simple page",
+		aaa: true,
+		open: async (page) => {
+			await page.goto(`/players/${OREN.code}`);
+			await expect(h1(page, OREN.displayName)).toBeFocused();
+			await expect(page.getByText('Doubles rating', { exact: true })).toBeVisible();
+		}
+	},
+	{
+		name: 'Get help with a failed copy',
+		aaa: true,
+		open: async (page) => {
+			// The browser refuses the copy, so the error in the status region shows.
+			await page.addInitScript(() => {
+				Object.defineProperty(navigator.clipboard, 'writeText', {
+					value: () => Promise.reject(new Error('Denied'))
+				});
+			});
+			await page.goto('/help');
+			await expect(h1(page, 'Get help')).toBeFocused();
+			await page.getByRole('button', { name: 'Copy the email address', exact: true }).click();
+			await expect(
+				page.getByText("We couldn't copy the address. Write it down instead.")
+			).toBeVisible();
+		}
+	},
+	{
+		name: 'Simple view is on',
+		aaa: true,
+		open: async (page) => {
+			await page.goto('/simple-view');
+			await expect(h1(page, 'Simple view is on')).toBeFocused();
+		}
+	},
+	{
+		name: 'Settings in the Simple layout',
+		aaa: false,
+		open: async (page) => {
+			await page.goto('/settings');
+			await expect(page.getByRole('switch', { name: 'Simple view' })).toBeChecked();
+			await emailsLoaded(page);
+		}
+	}
+];
+
+for (const scheme of ['dark', 'light'] as const) {
+	for (const one of SIMPLE_PAGES) {
+		test(`${one.name} in Simple view has no WCAG 2.1 AA${one.aaa ? ' or 7:1 text' : ''} violations (${scheme})`, async ({
+			page
+		}) => {
+			await page.emulateMedia({ colorScheme: scheme });
+			await page.addInitScript(() => localStorage.setItem('simple-view', 'on'));
+			await signInAsPlayer(page);
+			await one.open(page);
+			const aa = await new AxeBuilder({ page })
+				.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+				.analyze();
+			expect(aa.violations).toEqual([]);
+			if (!one.aaa) return;
+			const enhanced = await new AxeBuilder({ page })
+				.withRules(['color-contrast-enhanced'])
+				.analyze();
+			expect(enhanced.violations).toEqual([]);
+		});
+	}
 }
