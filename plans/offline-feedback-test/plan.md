@@ -25,9 +25,9 @@ Measured on `origin/main` (7bd6eca0), in `app/`:
 
 ## Steps
 
-- [ ] In `app/src/lib/ui/feedback/feedback-button.svelte`, run the per-open reset as `$effect.pre` instead of `$effect`, so `status` is set before the DOM update that renders the dialog content. Update the comment above it to say why it runs before the render: an iframe rendered with a stale status asks Tally for the form even while offline. This is the repo's existing pattern for a dialog's per-open reset (`confirm-dialog.svelte`, `rename-organizer-dialog.svelte`).
-- [ ] Leave the e2e test and the unit tests unchanged. The e2e test is the regression test (frozen); it is not weakened, retried or given longer waits.
-- [ ] Run the full gate.
+- [x] In `app/src/lib/ui/feedback/feedback-button.svelte`, run the per-open reset as `$effect.pre` instead of `$effect`, so `status` is set before the DOM update that renders the dialog content. Update the comment above it to say why it runs before the render: an iframe rendered with a stale status asks Tally for the form even while offline. This is the repo's existing pattern for a dialog's per-open reset (`confirm-dialog.svelte`, `rename-organizer-dialog.svelte`).
+- [x] Leave the e2e test and the unit tests unchanged. The e2e test is the regression test (frozen); it is not weakened, retried or given longer waits.
+- [x] Run the full gate.
 
 ## Proof
 

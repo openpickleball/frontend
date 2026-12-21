@@ -55,8 +55,10 @@
 	let frame = $state<HTMLIFrameElement | null>(null);
 
 	// Each time the dialog opens: start over, wait for Tally to say the form is there, and give up
-	// when the device is offline or the form takes too long.
-	$effect(() => {
+	// when the device is offline or the form takes too long. It runs before the render, so the
+	// dialog never draws the iframe with a stale status: that iframe would ask Tally for the form
+	// even while offline.
+	$effect.pre(() => {
 		if (!open) return;
 		status = navigator.onLine ? 'loading' : 'failed';
 		const fail = () => {
