@@ -13,7 +13,6 @@ const items: RatingChange[] = [2, 1].map((i) => ({
 	kind: 'live_update',
 	value: 3 + i / 10,
 	reliability: 50,
-	importedReliability: null,
 	established: true,
 	reliabilityLevel: 'reliable',
 	demonstration: true,

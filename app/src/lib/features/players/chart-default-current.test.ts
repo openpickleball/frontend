@@ -13,7 +13,6 @@ function change(
 		kind,
 		value: 3,
 		reliability: 50,
-		importedReliability: null,
 		established: true,
 		reliabilityLevel: 'reliable',
 		demonstration: true,

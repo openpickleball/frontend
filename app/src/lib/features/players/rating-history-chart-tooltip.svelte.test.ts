@@ -19,7 +19,6 @@ function change(more: Partial<RatingChange>): RatingChange {
 		kind: 'live_update',
 		value: 3.05,
 		reliability: 72,
-		importedReliability: 30,
 		established: true,
 		reliabilityLevel: 'reliable',
 		demonstration: true,

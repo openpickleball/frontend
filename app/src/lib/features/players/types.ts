@@ -93,8 +93,6 @@ export type Rating = {
 	reliability: number;
 	/** The backend's plain label for that reliability: new, building or reliable. */
 	reliabilityLevel: ReliabilityLevel;
-	/** 0 to 100: the reliability carried from an external rating, or `null` when there is none. */
-	importedReliability: number | null;
 	/** False until the rating rests on enough matches to be established. */
 	established: boolean;
 	/** True while the rating engine is a demonstration package. */
@@ -225,8 +223,6 @@ export type RatingChange = {
 	reliability: number;
 	/** The backend's plain label for that reliability: new, building or reliable. */
 	reliabilityLevel: ReliabilityLevel;
-	/** 0 to 100: the reliability carried from an external rating, or `null` when there is none. */
-	importedReliability: number | null;
 	established: boolean;
 	demonstration: boolean;
 	/** ISO 8601 timestamp: when the change was recorded. */

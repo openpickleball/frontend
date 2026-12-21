@@ -3,8 +3,8 @@ import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import { signIn } from './helpers';
 
-// Runs against PUBLIC_API_MOCK=all. The mock sends no external reliability for Singles or Doubles,
-// so the page adds a made-up one to its answer: the longest the ratings popover gets.
+// Runs against PUBLIC_API_MOCK=all, on a player with both a Singles and a Doubles rating: the longest
+// the ratings popover gets.
 const oren = PLAYERS.find((p) => p.key === 'oren')!;
 
 for (const viewport of [
@@ -14,25 +14,12 @@ for (const viewport of [
 	test(`the ratings popover scrolls by touch at ${viewport.width}x${viewport.height}`, async ({
 		page
 	}) => {
-		await page.addInitScript(() => {
-			const real = window.fetch;
-			window.fetch = async (...args) => {
-				const response = await real(...args);
-				const url = args[0] instanceof Request ? args[0].url : String(args[0]);
-				if (!response.ok || !/\/players\/[^/]+\/ratings/.test(url)) return response;
-				const body = await response.json();
-				for (const format of ['doubles', 'singles']) {
-					if (body.ratings[format]) body.ratings[format].imported_reliability = 45;
-				}
-				return Response.json(body);
-			};
-		});
 		await page.setViewportSize(viewport);
 		await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 		await page.goto(`/players/${oren.code}`);
 		await page.getByRole('button', { name: 'About these ratings' }).tap();
 		const popover = page.getByRole('dialog', { name: 'About these ratings' });
-		const last = popover.getByText('Last played 12 Nov 2026. Reliability from an external rating');
+		const last = popover.getByText('Last played 12 Nov 2026.');
 		await expect(last).toBeAttached();
 
 		const box = (await popover.boundingBox())!;

@@ -12,7 +12,6 @@ const recount = (day: number): RatingChange => ({
 	kind: 'replay',
 	value: 3.2 + day / 100,
 	reliability: 50,
-	importedReliability: null,
 	established: true,
 	reliabilityLevel: 'reliable',
 	demonstration: true,

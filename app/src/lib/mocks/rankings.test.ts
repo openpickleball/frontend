@@ -75,10 +75,9 @@ describe('GET /api/v1/rankings', () => {
 			if (next.rating !== tied.rating) expect(next.rank).toBe(shared + 2);
 		});
 
-		it('has provisional entries and imported reliabilities', async () => {
+		it('has provisional entries', async () => {
 			const { body } = await get({ rating_format: 'doubles' });
 			expect(body.entries.some((entry) => entry.provisional)).toBe(true);
-			expect(body.entries.some((entry) => entry.imported_reliability !== null)).toBe(true);
 		});
 
 		it('pages to the depth of 100, then has no more', async () => {
@@ -199,7 +198,6 @@ describe('GET /api/v1/rankings', () => {
 					expect(ratings.data?.ratings[format]).toMatchObject({
 						rating: entry.rating,
 						reliability: entry.reliability,
-						imported_reliability: entry.imported_reliability,
 						provisional: entry.provisional,
 						established: true,
 						demonstration: true
@@ -207,7 +205,6 @@ describe('GET /api/v1/rankings', () => {
 				};
 				await Promise.all(entries.map(check));
 				if (format === 'doubles') {
-					expect(entries.some((entry) => entry.imported_reliability !== null)).toBe(true);
 					expect(entries.some((entry) => entry.provisional)).toBe(true);
 				}
 			}
