@@ -1,7 +1,9 @@
 <script lang="ts">
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import { onMount, tick } from 'svelte';
-	import { beforeNavigate } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { afterNavigate, beforeNavigate } from '$app/navigation';
+	import { ROUTES } from '#lib/domain/index.js';
 	import { Field, FieldDescription, FieldLabel } from '#lib/ui/field/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import { Switch } from '#lib/ui/switch/index.js';
@@ -26,6 +28,15 @@
 	// Turned off from another page: Settings opens with the note, and focus on the switch.
 	onMount(() => {
 		if (simpleView.offNote) switchRef?.focus();
+	});
+	// Turned on, then off again before `/simple-view` loaded (frontend#764): that load redirects
+	// back to Settings, which is reused, and SvelteKit blurs the switch on the way. A redirect runs
+	// no beforeNavigate, so the note is still set: focus goes back to the switch. An ordinary visit
+	// has no note, and leaving clears it first, so neither moves focus.
+	afterNavigate((navigation) => {
+		if (simpleView.offNote && navigation.to?.url.pathname === resolve(ROUTES.settings)) {
+			switchRef?.focus();
+		}
 	});
 	// The note is for this visit to Settings only, so leaving clears it.
 	beforeNavigate(() => {

@@ -7,7 +7,11 @@ import { simpleView } from './simple-view.svelte.js';
 import SimpleViewSetting from './simple-view-setting.svelte';
 
 vi.mock('./flag.js', () => ({ SIMPLE_VIEW_RELEASED: false, simpleViewOffered: true }));
-vi.mock('$app/navigation', () => ({ beforeNavigate: vi.fn(), goto: vi.fn(async () => {}) }));
+vi.mock('$app/navigation', () => ({
+	afterNavigate: vi.fn(),
+	beforeNavigate: vi.fn(),
+	goto: vi.fn(async () => {})
+}));
 vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/settings') } }));
 
 const OFF_NOTE = 'Simple view is off. You can turn it on again here.';

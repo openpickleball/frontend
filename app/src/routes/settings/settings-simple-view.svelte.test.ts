@@ -10,7 +10,11 @@ vi.mock('#lib/features/simple-view/flag.js', () => ({
 	SIMPLE_VIEW_RELEASED: false,
 	simpleViewOffered: true
 }));
-vi.mock('$app/navigation', () => ({ beforeNavigate: vi.fn(), goto: vi.fn() }));
+vi.mock('$app/navigation', () => ({
+	afterNavigate: vi.fn(),
+	beforeNavigate: vi.fn(),
+	goto: vi.fn()
+}));
 
 /** The block that holds Sign out on the page. */
 const signOutBlock = () =>
