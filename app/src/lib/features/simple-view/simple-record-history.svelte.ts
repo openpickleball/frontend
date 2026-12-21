@@ -1,7 +1,8 @@
 /**
  * A stand-in for SvelteKit's page state and history, for the Simple record form's component tests
  * (frontend#761). `goto` with `shallow` adds or replaces an entry, `back` goes one entry back as the
- * phone's back button does, and `reload` drops `page.state` as a reload does (no `persistState`).
+ * phone's back button does (`forward` one entry on), and `reload` drops `page.state` as a reload
+ * does (no `persistState`).
  */
 /* eslint-disable svelte/prefer-svelte-reactivity -- the made-up page replaces its URL, never changes one */
 // No app module here: the router mocks import this one, and the app's modules import the router.
@@ -48,6 +49,14 @@ export async function fakeGoto(
 export function back(): void {
 	if (at === 0) return;
 	at--;
+	fakePage.url = entries[at].url;
+	fakePage.state = entries[at].state;
+}
+
+/** The browser's forward button. */
+export function forward(): void {
+	if (at === entries.length - 1) return;
+	at++;
 	fakePage.url = entries[at].url;
 	fakePage.state = entries[at].state;
 }
