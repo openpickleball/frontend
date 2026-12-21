@@ -19,7 +19,7 @@ Option A: Home shows the player's rating, then every task as one labeled button.
 ## Steps
 
 - [x] #758: the prototype in `design/`, this plan, the release flag, the stored choice, the Display section in Settings, the "Simple view is on" page, the Simple layout and the shared large parts.
-- [ ] #759: Simple Home.
+- [x] #759: Simple Home.
 - [x] #760: Check a score.
 - [ ] #761: Record a match.
 - [ ] #762: Find a player.
@@ -35,8 +35,10 @@ All of this lands in #758. Read `plans/simple-view/758-switch-and-layout.md` for
 - **A page that has a Simple version** renders it from its own route when `simpleView.active` is true, at the same address, so a link from an email or a push opens the Simple page:
 
   ```svelte
-  {#if simpleView.active}<SimpleHome />{:else}<StandardHome />{/if}
+  {#if simpleView.active}<SimpleX />{:else}<StandardX />{/if}
   ```
+
+  Home (#759) is the exception: it reads `simpleView.active` once, when it mounts, and never swaps. `turnOff()` clears the choice before the app leaves the page, so a branch that follows it live would mount the standard page for the length of the navigation. Home can do this because its view can't change while it is open: turning Simple view off from Home goes to Settings, and turning it on opens another page. Other Simple pages, such as the match page, branch on `simpleView.active` live. `plans/simple-view/759-home.md` (Departures) has the detail, including how Home keeps a scroll position for each view.
 
   A page with no Simple version needs nothing: it opens as the standard page, inside the Simple layout, under the large "Back to Home" button.
 - **The Simple layout** (`AppShell` with `simple`, in `app/src/lib/ui/app-shell/`) is turned on by the root layout. The layout changes only the chrome, so it never mounts the page again on the switch. The Simple layout has the OPEN mark at the top, one column, no tab bar, side nav or bell, and a "Back to Home" button at the top of every page except Home. The site footer stays, for the source code link the license asks for. The account pages, the link pages and the invite pages keep their bare standard layout. A page with a Simple version of its own (the match page, #760) swaps its content on the switch, so that page is mounted again.

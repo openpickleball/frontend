@@ -60,6 +60,7 @@
 	import DisputeSection from './dispute-section.svelte';
 	import MatchTags from './match-tags.svelte';
 	import MatchDetails from './match-details.svelte';
+	import MatchRatingChange from './match-rating-change.svelte';
 	import Scoreboard from './scoreboard.svelte';
 	import SettleSection from './settle-section.svelte';
 	import StatusPanel from './status-panel.svelte';
@@ -675,6 +676,8 @@
 		/>
 	{/if}
 	<Scoreboard {match} {you} />
+
+	<MatchRatingChange {match} />
 
 	<MatchDetails {match} />
 

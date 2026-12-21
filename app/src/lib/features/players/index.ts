@@ -281,6 +281,7 @@ export {
 	CHANGE_KINDS,
 	FORMAT_LABELS,
 	FORMAT_ORDER,
+	LEVEL_MEANINGS,
 	MAIN_FORMATS,
 	formatRating,
 	formatRecordedAt
@@ -342,3 +343,6 @@ export { default as PlayerRow, type PlayerRowRating } from './player-row.svelte'
 export { playerTrail } from './profile-trail.js';
 export { pageOwner } from './page-owner.svelte.js';
 export { isPreview } from './preview.js';
+
+export { default as ShareRatingDialog } from './share-rating-dialog.svelte';
+export { canShareCard } from './share-card.js';

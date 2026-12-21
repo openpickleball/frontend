@@ -1867,3 +1867,34 @@ test.describe('scroll position on the way back', () => {
 		expect(await scrollY(page)).toBe(0);
 	});
 });
+
+test.describe('Your rating on a match page', () => {
+	// Made-up fixture data: counted matches with a change, and a pending one with none.
+	for (const [random, label, text] of [
+		['N3QH7DFR5KZ', 'gain', 'Rating +0.04'],
+		['D9PW5KXE7RM', 'loss', 'Rating −0.03']
+	] as const) {
+		test(`shows a ${label} between Score and Details, the same as on its row`, async ({ page }) => {
+			await page.setViewportSize({ width: 320, height: 740 });
+			await page.goto(`/matches/${matchCode(random)}`);
+			const section = page.getByRole('region', { name: 'Your rating' });
+			await expect(section.getByTestId('match-rating')).toHaveText(text);
+			await expect(
+				section.getByRole('button', { name: 'Demonstration, what this means' })
+			).toBeVisible();
+			const order = await page.locator('main section h2').allTextContents();
+			expect(order.indexOf('Your rating')).toBe(order.indexOf('Score') + 1);
+			expect(order.indexOf('Details')).toBe(order.indexOf('Your rating') + 1);
+			expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+				true
+			);
+		});
+	}
+
+	test('shows nothing on a match with no change', async ({ page }) => {
+		await page.goto(`/matches/${WAITING_ON_ME}`);
+		await expect(page.getByRole('region', { name: 'Score', exact: true })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Your rating' })).toHaveCount(0);
+		await expect(page.getByTestId('match-rating')).toHaveCount(0);
+	});
+});

@@ -13,9 +13,12 @@
 		OwnCodeGate,
 		PlayerProfile,
 		PlayerStatsView,
+		ShareRatingDialog,
+		canShareCard,
 		combineSections,
 		myCode
 	} from '#lib/features/players/index.js';
+	import { SimpleHome, simpleView } from '#lib/features/simple-view/index.js';
 
 	// Home is the player's own profile: the same page as /players/[code], with
 	// the code and its Copy button, links to the public view and the details form, and the recent
@@ -27,10 +30,30 @@
 	const section = combineSections(feed);
 	const stats = new PlayerStatsView();
 
-	// Back on Home, the page returns to where the player left it once the whole profile has
-	// rendered and has its full height. The recent matches are its last part.
+	// The view is read once, when Home mounts (frontend#759). Turning Simple view off from Home
+	// goes to Settings, so the standard Home never mounts here while the app leaves, and turning it
+	// on always opens another page (`turnOn()` goes to the "Simple view is on" page). A remount,
+	// such as the agreements notice's, reads it again.
+	const simple = simpleView.active;
+
+	// Back on Home, the page returns to where the player left it once it has its full height.
+	// Each view keeps its own position under its own id, and an entry the other view left holds
+	// none, so that view opens at the top. Simple Home is ready once its ratings and the Needs you
+	// list have come (`ready`), the standard Home once its recent matches, its last part, have
+	// rendered. Neither signal turns true in the other view, so each id moves only its own view.
+	// Simple Home's is registered first, so the standard Home's stays the last registration.
+	let simpleReady = $state(false);
+	keepScroll(
+		'simple-home',
+		() => simpleReady,
+		() => simple
+	);
 	let rendered = $state(false);
-	keepScroll('home', () => rendered);
+	keepScroll(
+		'home',
+		() => rendered,
+		() => !simple
+	);
 </script>
 
 <svelte:head>
@@ -38,40 +61,51 @@
 	<meta name="description" content="Record and confirm your pickleball matches, always free." />
 </svelte:head>
 
-<OwnCodeGate
-	fallbackClass="mt-8"
-	loading="Loading your profile…"
-	signedOut="Sign in to see your profile."
-	errorText="We can't reach the server, so we can't load your profile. Check your connection and try again."
->
-	{#snippet children(mine)}
-		<PlayerProfile
-			code={mine}
-			{section}
-			{stats}
-			ratingsHref={resolve(ROUTES.playerInsights, { code: mine })}
-			loadingDelay={250}
-		>
-			{#snippet codeRow()}
-				<CodeStrip code={mine} />
-			{/snippet}
-			{#snippet children(profile)}
-				<div
-					{@attach () => {
-						rendered = true;
-						return () => (rendered = false);
-					}}
-				>
-					<PlayerMatches
-						{feed}
-						player={profile.code}
-						name={profile.displayName}
-						cap={RECENT}
-						allHref={matchesAddress(myCode.code)}
-						linkRows
-					/>
-				</div>
-			{/snippet}
-		</PlayerProfile>
-	{/snippet}
-</OwnCodeGate>
+<!-- In Simple view, Home is Simple Home (frontend#759), at the same address. -->
+{#if simple}
+	<SimpleHome bind:ready={simpleReady} />
+{:else}
+	<OwnCodeGate
+		fallbackClass="mt-8"
+		loading="Loading your profile…"
+		signedOut="Sign in to see your profile."
+		errorText="We can't reach the server, so we can't load your profile. Check your connection and try again."
+	>
+		{#snippet children(mine)}
+			<PlayerProfile
+				code={mine}
+				{section}
+				{stats}
+				ratingsHref={resolve(ROUTES.playerInsights, { code: mine })}
+				loadingDelay={250}
+			>
+				{#snippet ratingAction(rating)}
+					<!-- Your own Home only, at 18 and over. Never on another player's page or the preview. -->
+					{#if canShareCard(myCode.birthYear, myCode.birthMonth)}
+						<ShareRatingDialog {rating} name={myCode.displayName} />
+					{/if}
+				{/snippet}
+				{#snippet codeRow()}
+					<CodeStrip code={mine} />
+				{/snippet}
+				{#snippet children(profile)}
+					<div
+						{@attach () => {
+							rendered = true;
+							return () => (rendered = false);
+						}}
+					>
+						<PlayerMatches
+							{feed}
+							player={profile.code}
+							name={profile.displayName}
+							cap={RECENT}
+							allHref={matchesAddress(myCode.code)}
+							linkRows
+						/>
+					</div>
+				{/snippet}
+			</PlayerProfile>
+		{/snippet}
+	</OwnCodeGate>
+{/if}

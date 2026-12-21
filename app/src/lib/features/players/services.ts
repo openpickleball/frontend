@@ -67,7 +67,9 @@ function toMyPlayer(dto: MyPlayerOut): MyPlayer {
 		division: divisionFormat(dto.gender_division),
 		city: dto.city,
 		region: dto.region,
-		picture: toPicture(dto.picture)
+		picture: toPicture(dto.picture),
+		birthYear: dto.birth_year,
+		birthMonth: dto.birth_month
 	};
 }
 

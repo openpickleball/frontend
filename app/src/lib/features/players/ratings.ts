@@ -1,5 +1,6 @@
 import type { OpenComponents } from '#lib/api/index.js';
 import type { InfoTerm } from '#lib/ui/info-popover/index.js';
+import type { ReliabilityLevel } from '#lib/ui/reliability-meter/index.js';
 import type {
 	PlayerRatings,
 	Rating,
@@ -88,6 +89,17 @@ export const RATING_TERMS = {
 		text: 'It is not a measure of skill and does not change the rating.'
 	}
 } as const;
+
+/**
+ * What each reliability level means, in one sentence, for Simple Home (frontend#759). The same
+ * words as the levels in `RATING_TERMS.reliability`, which a test keeps in step.
+ */
+export const LEVEL_MEANINGS: Readonly<Record<ReliabilityLevel, string>> = {
+	new: 'Only a few matches so far.',
+	building: 'More matches, still settling.',
+	reliable:
+		'Settled, with enough matches from a tournament, a league or verified recreational play.'
+};
 
 /** The link after "What reliability is not". */
 export const ENGINE_DOCS_LINK_TEXT = 'See exactly how it is calculated';
