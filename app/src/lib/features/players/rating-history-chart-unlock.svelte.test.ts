@@ -73,4 +73,40 @@ describe('RatingHistoryChart empty states', () => {
 		expect(unlock().element().querySelectorAll('p')).toHaveLength(1);
 		expect(document.body.textContent).not.toContain(UNLOCK);
 	});
+
+	it('with a picked format and a read cut at 500, says nothing about what starts the chart', async () => {
+		// The newest 500 are all Doubles, so older Singles changes may exist.
+		const series = await draw(
+			async (_code, offset) => ({
+				items: Array.from({ length: 100 }, (_, i) => change('doubles', offset + i)),
+				count: 600
+			}),
+			'singles'
+		);
+		expect(series.truncated).toBe(true);
+		await expect.element(unlock().getByText('No Singles rating changes yet.')).toBeVisible();
+		expect(document.body.textContent).not.toContain(UNLOCK);
+	});
+
+	it('with only removals in Singles and Doubles, says nothing about what starts the chart', async () => {
+		// A recount removed the rating, so matches did count before.
+		await draw(async () => ({
+			items: [{ ...change('doubles', 1), kind: 'removed' }],
+			count: 1
+		}));
+		await expect.element(unlock()).toBeVisible();
+		expect(document.body.textContent).not.toContain(UNLOCK);
+	});
+
+	it('with only a removal in the picked format, says nothing about what starts the chart', async () => {
+		await draw(
+			async () => ({
+				items: [change('doubles', 1), { ...change('singles', 2), kind: 'removed' }],
+				count: 2
+			}),
+			'singles'
+		);
+		await expect.element(unlock().getByText('No Singles rating changes yet.')).toBeVisible();
+		expect(document.body.textContent).not.toContain(UNLOCK);
+	});
 });
