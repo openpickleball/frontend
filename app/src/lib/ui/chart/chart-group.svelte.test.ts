@@ -40,6 +40,11 @@ describe('ChartGroup', () => {
 		expect(parts()).toEqual(['Matches by month', 'chart-unlock', 'A note.']);
 	});
 
+	it('draws only what a full group with no summary and no table is given, then its note', async () => {
+		await render(Fixture, { state: 'full', figures: true, note: 'A note.' });
+		expect(parts()).toEqual(['Matches by month', 'made-up-chart', 'A note.']);
+	});
+
 	it('draws what a sparse group is given after its words', async () => {
 		await render(Fixture, { state: 'sparse', unlock: { text: 'One match so far.' } });
 		expect(parts()).toEqual(['Matches by month', 'chart-unlock', 'made-up-chart']);

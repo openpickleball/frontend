@@ -740,9 +740,7 @@ test('How you play says it failed on its own, and loads on Try again', async ({ 
 	// In the app, since a page load would forget the failure asked for.
 	await page.getByRole('link', { name: 'Insights' }).click();
 	await expect(chart(page)).toBeVisible();
-	await expect(
-		howYouPlay(page).getByText("Your close games and points didn't load.")
-	).toBeVisible();
+	await expect(howYouPlay(page).getByText("How you play didn't load.")).toBeVisible();
 	await howYouPlay(page).getByRole('button', { name: 'Try again' }).click();
 	await expect(group(page, 'Close games').getByTestId('chart-summary')).toHaveText(CLOSE_DOUBLES);
 	await expect(howYouPlay(page)).toBeFocused();
@@ -759,7 +757,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
 			await expect(pointsDots(page)).toHaveCount(9);
 			for (const [name, first] of [
 				['Close games', 'Won 5'],
-				['Points won', '8 Nov 2026 13 to 15 46.4% 54.5%']
+				['Points won', '8 Nov 2026 13 to 15 46.4% 54.5%'],
+				['Streaks', '8 Nov 2026 Lost'],
+				['Doubles and singles', 'Doubles 213 122 90 51.5%']
 			]) {
 				const table = group(page, name).getByRole('table');
 				await expect(table).toBeHidden();
@@ -775,6 +775,101 @@ for (const colorScheme of ['light', 'dark'] as const) {
 		});
 	}
 }
+
+// Streaks, Variety of play and Doubles and singles (frontend#789), in the same section.
+const streakMarks = (page: Page) => page.getByTestId('streak-mark');
+const SPLIT = 'You won 51.5% of the points in Doubles and 55.2% in Singles.';
+
+test('Streaks and Variety follow the format, and Doubles and singles holds both, with no more reads', async ({
+	page
+}) => {
+	const reads = summaryReads(page);
+	const statsReads: string[] = [];
+	page.on('request', (request) => {
+		const { pathname } = new URL(request.url());
+		if (pathname.endsWith(`/players/${tamsin.code}/stats`)) statsReads.push(pathname);
+	});
+	await page.goto(PAGE);
+	const streaks = group(page, 'Streaks').getByTestId('chart-summary');
+	const variety = group(page, 'Variety of play');
+	const split = group(page, 'Doubles and singles').getByTestId('chart-summary');
+	await expect(streaks).toHaveText(
+		'Your best run is 4 wins in a row, and your latest run is 1 loss.'
+	);
+	await expect(streakMarks(page)).toHaveText(['W', 'W', 'W', 'L', 'W', 'W', 'W', 'W', 'L']);
+	await expect(variety).toContainText(/Partners\s*5\s*Opponents\s*7/);
+	await expect(split).toHaveText(SPLIT);
+
+	await picker(page).getByRole('radio', { name: 'Singles' }).click();
+	await expect(streaks).toHaveText(
+		'Your best run is 6 wins in a row, and your latest run is 1 win.'
+	);
+	await expect(variety).not.toContainText('Partners');
+	await expect(variety).toContainText(/Opponents\s*6/);
+	await expect(split).toHaveText(SPLIT);
+	// Stats and Points won say the same share for Singles.
+	await expect(stats(page)).toContainText('55.2%');
+	expect(reads).toEqual(['doubles', 'singles']);
+	expect(statsReads).toHaveLength(1);
+});
+
+test('the streak marks are one tab stop, and a mark opens its match', async ({ page }) => {
+	await page.goto(PAGE);
+	const marks = streakMarks(page);
+	await expect(marks).toHaveCount(9);
+	await group(page, 'Points won').locator('summary').focus();
+	await page.keyboard.press('Tab');
+	await expect(marks.last()).toBeFocused();
+	await expect(marks.last()).toHaveAccessibleName('8 Nov 2026: Lost');
+	await page.keyboard.press('Home');
+	await expect(marks.first()).toBeFocused();
+	await page.keyboard.press('Tab');
+	await expect(group(page, 'Streaks').locator('summary')).toBeFocused();
+	const match = await marks.nth(2).getAttribute('href');
+	await marks.nth(2).tap();
+	await expect(page).toHaveURL(match!);
+});
+
+test('a match with no winner is a "-" and leaves no latest run', async ({ page }) => {
+	await page.evaluate(() =>
+		window.__openMock!.edit((state) => {
+			for (const match of state.matches) {
+				if (match.format !== 'doubles' || match.playedOn !== '2026-11-08') continue;
+				match.games = [
+					{ ...match.games[0], a: 11, b: 9 },
+					{ ...match.games[0], a: 9, b: 11 }
+				];
+			}
+		})
+	);
+	await page.goto(PAGE);
+	await expect(streakMarks(page).last()).toHaveText('-');
+	await expect(streakMarks(page).last()).toHaveAccessibleName('8 Nov 2026: No winner');
+	await expect(group(page, 'Streaks').getByTestId('chart-summary')).toHaveText(
+		'Your best run is 4 wins in a row.'
+	);
+});
+
+test('Doubles and singles points to Stats after a failure, and follows its Try again', async ({
+	page
+}) => {
+	// Home reads the same stats, so let it finish first, or its read takes the failure.
+	const link = page.getByRole('link', { name: 'Insights' });
+	await expect(link).toBeVisible();
+	await page.evaluate(
+		(path) => window.__openMock!.failNext('GET', path, 500),
+		`/api/v1/players/${tamsin.code}/stats`
+	);
+	await link.click();
+	const split = group(page, 'Doubles and singles');
+	await expect(split).toContainText("Your stats didn't load. Try again under Stats.");
+	await expect(split.getByRole('button')).toHaveCount(0);
+	await page
+		.getByRole('region', { name: 'Stats' })
+		.getByRole('button', { name: 'Try again' })
+		.click();
+	await expect(split.getByTestId('chart-summary')).toHaveText(SPLIT);
+});
 
 test('How you play is not in the preview of your own Insights, which does not ask for it', async ({
 	page

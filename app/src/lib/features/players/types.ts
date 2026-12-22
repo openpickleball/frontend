@@ -331,11 +331,15 @@ export type PartnerStats = {
 /** How much a part of your insights has to show. The backend decides it. */
 export type ShownState = OpenComponents['schemas']['ShownState'];
 
+/** How a match ended for you: `neither` with equal games won, or with no game. */
+export type MatchResult = OpenComponents['schemas']['MatchResult'];
+
 /** One of your matches in the picked format, from your side (frontend#788). */
 export type InsightsMatch = {
 	code: string;
 	/** The date played, `YYYY-MM-DD`. Kept as text so no time zone shifts it. */
 	playedOn: string;
+	result: MatchResult;
 	pointsWon: number;
 	pointsLost: number;
 };
@@ -353,6 +357,28 @@ export type WonAndLost = {
 	share: number | null;
 };
 
+/** Your runs of wins and losses, as sent. Its state counts matches. A `neither` match ends a run. */
+export type Streaks = {
+	state: ShownState;
+	minimum: number;
+	needed: number;
+	/** What the run up to your newest match is of. Null when that match is `neither`, or with none. */
+	currentResult: MatchResult | null;
+	currentLength: number;
+	/** The most wins in a row, 0 with no win. */
+	bestWin: number;
+};
+
+/** How many different players you played with and against, as sent. Its state counts matches. */
+export type Variety = {
+	state: ShownState;
+	minimum: number;
+	needed: number;
+	/** Null for singles. */
+	partners: number | null;
+	opponents: number;
+};
+
 /** Your own matches in one format, oldest first, and what they add up to (frontend#788). */
 export type InsightsSummary = {
 	format: MatchFormat;
@@ -361,6 +387,8 @@ export type InsightsSummary = {
 	closeGames: WonAndLost;
 	/** Counts points, and its state counts matches. */
 	points: WonAndLost;
+	streaks: Streaks;
+	variety: Variety;
 };
 
 /**

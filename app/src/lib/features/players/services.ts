@@ -541,9 +541,10 @@ export async function fetchRatingHistory(
 }
 
 /**
- * Your own matches in `format`, with your close games and points, from `GET me/insights/summary`
- * (`get_my_insights`). It always answers for the signed-in player, whichever page asks, so only
- * your own page may ask. Everything is as sent. Throws an `AppError` on a failure.
+ * Your own matches in `format`, with your close games, points, streaks and variety of play, from
+ * `GET me/insights/summary` (`get_my_insights`). It always answers for the signed-in player,
+ * whichever page asks, so only your own page may ask. Everything is as sent. Throws an `AppError`
+ * on a failure.
  */
 export async function fetchMyInsights(
 	format: MatchFormat,
@@ -557,11 +558,27 @@ export async function fetchMyInsights(
 		matches: dto.matches.map((match) => ({
 			code: match.code,
 			playedOn: match.played_on,
+			result: match.result,
 			pointsWon: match.points_won,
 			pointsLost: match.points_lost
 		})),
 		closeGames: toWonAndLost(dto.close_games),
-		points: toWonAndLost(dto.points)
+		points: toWonAndLost(dto.points),
+		streaks: {
+			state: dto.streaks.state,
+			minimum: dto.streaks.minimum,
+			needed: dto.streaks.needed,
+			currentResult: dto.streaks.current_result,
+			currentLength: dto.streaks.current_length,
+			bestWin: dto.streaks.best_win
+		},
+		variety: {
+			state: dto.variety.state,
+			minimum: dto.variety.minimum,
+			needed: dto.variety.needed,
+			partners: dto.variety.partners,
+			opponents: dto.variety.opponents
+		}
 	};
 }
 

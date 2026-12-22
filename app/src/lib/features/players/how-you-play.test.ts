@@ -33,6 +33,7 @@ const matches = (...points: [number, number][]): InsightsMatch[] =>
 	points.map(([pointsWon, pointsLost], index) => ({
 		code: `M-${index + 1}`,
 		playedOn: new Date(Date.UTC(2026, 9, index + 1)).toISOString().slice(0, 10),
+		result: 'win',
 		pointsWon,
 		pointsLost
 	}));

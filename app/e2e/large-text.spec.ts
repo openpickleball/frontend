@@ -73,6 +73,8 @@ for (const layout of ['standard', 'simple'] as const) {
 					if (name === 'Insights') {
 						// How you play (frontend#788) loads after the page, in both layouts.
 						await expect(page.getByTestId('points-won').locator('svg')).toBeVisible();
+						await expect(page.getByTestId('streak-mark')).toHaveCount(9);
+						await expect(page.getByTestId('format-split').locator('svg')).toBeVisible();
 						// When you play (frontend#790) loads after the page, in both layouts.
 						await expect(page.getByTestId('activity-note')).toBeVisible();
 					}

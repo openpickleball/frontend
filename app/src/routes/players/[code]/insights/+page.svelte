@@ -74,7 +74,7 @@
 		(query) => owner.query(withRange(query, range))
 	);
 
-	// How you play (frontend#788), in the picked format and on your own view only: the backend
+	// How you play (frontend#788, #789), in the picked format and on your own view only: the backend
 	// answers with the signed-in player's matches, whoever's page asks. It loads apart from the
 	// profile, which can start before the app knows whose page it is.
 	const insights = new InsightsSummaryView();
@@ -138,6 +138,6 @@
 			</SectionLink>
 		{/if}
 	{/snippet}
-	{#if owner.yours}<HowYouPlay view={insights} />{/if}
+	{#if owner.yours}<HowYouPlay view={insights} {stats} />{/if}
 	{#if owner.yours}<ActivityCalendar view={activity} />{/if}
 </PlayerProfile>

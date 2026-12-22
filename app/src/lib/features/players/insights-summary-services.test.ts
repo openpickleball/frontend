@@ -22,7 +22,7 @@ beforeEach(async () => {
 });
 
 describe('fetchMyInsights', () => {
-	it('asks for the format and maps matches, close games and points as sent', async () => {
+	it('asks for the format and maps matches, close games, points, streaks and variety as sent', async () => {
 		let asked: string | null = null;
 		server.use(
 			http.get(PATH, ({ request }) => {
@@ -53,8 +53,8 @@ describe('fetchMyInsights', () => {
 						minimum: 3,
 						needed: 1,
 						current_result: 'loss',
-						current_length: 1,
-						best_win: 1
+						current_length: 4,
+						best_win: 7
 					},
 					variety: { state: 'sparse', minimum: 3, needed: 1, partners: null, opponents: 2 }
 				});
@@ -63,11 +63,32 @@ describe('fetchMyInsights', () => {
 		await expect(fetchMyInsights('singles', { api })).resolves.toEqual({
 			format: 'singles',
 			matches: [
-				{ code: 'M-AAAA-AAAA', playedOn: '2026-11-01', pointsWon: 22, pointsLost: 14 },
-				{ code: 'M-BBBB-BBBB', playedOn: '2026-11-08', pointsWon: 9, pointsLost: 11 }
+				{
+					code: 'M-AAAA-AAAA',
+					playedOn: '2026-11-01',
+					result: 'win',
+					pointsWon: 22,
+					pointsLost: 14
+				},
+				{
+					code: 'M-BBBB-BBBB',
+					playedOn: '2026-11-08',
+					result: 'loss',
+					pointsWon: 9,
+					pointsLost: 11
+				}
 			],
 			closeGames: { state: 'ready', minimum: 5, needed: 0, won: 9, lost: 5, share: 0.25 },
-			points: { state: 'sparse', minimum: 5, needed: 3, won: 31, lost: 25, share: null }
+			points: { state: 'sparse', minimum: 5, needed: 3, won: 31, lost: 25, share: null },
+			streaks: {
+				state: 'sparse',
+				minimum: 3,
+				needed: 1,
+				currentResult: 'loss',
+				currentLength: 4,
+				bestWin: 7
+			},
+			variety: { state: 'sparse', minimum: 3, needed: 1, partners: null, opponents: 2 }
 		});
 		expect(asked).toBe('?format=singles');
 	});
