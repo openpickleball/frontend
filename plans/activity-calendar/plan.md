@@ -14,7 +14,7 @@ Domain skills:
 - frontend-design, impeccable: not applicable, because the chart uses the shared parts, tokens and `Section`, and adds no new visual language.
 - Django, allauth, Celery, ninja, Expo and email skills: not applicable, nothing outside `app/` and `plans/` changes.
 
-Approval: this was an autonomous backlog run. Nobody was there to approve the plan, and Brad has not reviewed it. The wording and the choices under Decisions are open to his review on the pull request.
+Approval: this was an autonomous backlog run. Nobody was there to approve the plan, and Brad has not reviewed it. Two review rounds in a row led to a fix, both about the note's wording. The second one changed docs only, so the run went on instead of stopping to ask. The wording and the choices under Decisions are open to his review on the pull request.
 
 Merge hold: the pull request waits for a backend release with `get_my_activity` in production, and for Privacy Policy version 26 (frontend#840) to be live.
 
@@ -28,7 +28,7 @@ Merge hold: the pull request waits for a backend release with `get_my_activity` 
 
 - **Own page only.** The section shows only while `owner.yours`: never on another player's Insights and never in the preview (`?preview=1`). The app doesn't even ask then, because the endpoint would answer with the viewer's own days.
 - **It loads on its own.** The route loads it in an effect on `owner.yours` and `owner.viewer`, not through `PlayerProfile`'s `section`. On a direct link the page may start its reads before the app knows whose page it is, so a read tied to the profile's load could be skipped and never made. It is the last section, so its loading line moves nothing above it. Its failure has its own Try again.
-- **Title** "When you play", last on the page, through `PlayerProfile`'s `children`. The format pick doesn't change it, since the backend counts both formats together, and a line under the chart says so, after what the calendar leaves out: "Pending, disputed, voided and on hold matches are left out. Singles and doubles are counted together." It doesn't say "matches that count", because the calendar also holds a player's own report that an organizer or an app confirmed, which is not rated until a player on each team confirms it. No Demonstration label: these are plain counts.
+- **Title** "When you play", last on the page, through `PlayerProfile`'s `children`. The format pick doesn't change it, since the backend counts both formats together, and a line under the chart says so, after what the calendar leaves out: "Pending, disputed, voided and on hold matches are left out. Singles and doubles are counted together." It doesn't call the matches it shows "matches that count", because the calendar also holds a player's own report that an organizer or an app confirmed, which is not rated until a player on each team confirms it. No Demonstration label: these are plain counts.
 - **One year of facts at every width, fewer months drawn on a narrow screen.** The summary and the table always cover the whole range the backend sent, so a phone or a zoomed page loses no information. The drawing shows the last 12, 6 or 3 months, the most that fit at 11px a week or more, and 3 when none does. When it draws fewer than 12, a line says "The calendar shows the last 3 months."
 - **Levels are shapes that fill up**, in one tone: a small dot for no match (`subtle`), an outlined square for 1 match, a half-filled square for 2 or 3, and a filled square for 4 or more (`neutral`). Color is never the cue. A key under the chart names the three levels.
 - **Busiest day is the day of the week with the most matches.** One: "Busiest day: Wednesday." Two tied: "Busiest days: Monday and Wednesday." (Monday first). Three or more tied: the sentence is left out, since no day stands out.
@@ -56,7 +56,7 @@ Merge hold: the pull request waits for a backend release with `get_my_activity` 
 
 - `app/src/lib/features/players/types.ts`: `Activity`, `ActivityDay`.
 - `app/src/lib/features/players/services.ts`: `fetchMyActivity`.
-- New `app/src/lib/features/players/activity.ts`: pure helpers (UTC calendar dates, level of a count, the window for a width, the grid's cells and month labels, summary, table rows) with `activity.test.ts`.
+- New `app/src/lib/features/players/activity.ts`: pure helpers (UTC calendar dates, level of a count, the window for a width, the grid's cells and month labels, summary, table rows) with `activity.test.ts`, and `activity-note-left-out.test.ts` for the defect review found in the note.
 - New `app/src/lib/features/players/activity-view.svelte.ts`: `ActivityView`, on the pattern of `PlayerStatsView` (a newer load wins, `retry`, `cancel`), with a test.
 - New `app/src/lib/features/players/activity-calendar.svelte`: the section, with `activity-calendar.svelte.test.ts`.
 - New `app/src/lib/features/players/activity-mark.svelte`: one day's mark, shared by the calendar and its key.
