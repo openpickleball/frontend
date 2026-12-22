@@ -516,6 +516,44 @@ describe('fixtures', () => {
 		}
 	});
 
+	it('writes a recount row for every rated format, and labels provisional by the newest change', () => {
+		// The backend's recount replays the whole ledger: it writes a row for each format the player
+		// is rated in (`_apply_replay`, apps/ratings/services.py), and a rating whose newest change
+		// is a recount is not provisional, while one whose newest change is a live update is.
+		const recount = (kind: string) => kind === 'replay' || kind === 'removed';
+		const keys = new Set([...Object.keys(RATING_HISTORY), ...Object.keys(RATINGS)]);
+		for (const key of keys) {
+			const changes = RATING_HISTORY[key as keyof typeof RATING_HISTORY] ?? [];
+			const ratings = RATINGS[key as keyof typeof RATINGS] ?? {};
+			const moments = new Set(changes.filter((c) => recount(c.kind)).map((c) => c.recorded_at));
+			for (const moment of moments) {
+				// Rated just before the recount: the newest earlier change is not a removal.
+				const before = new Set<string>();
+				for (const format of new Set(changes.map((c) => c.rating_format))) {
+					const earlier = changes.find((c) => c.rating_format === format && c.recorded_at < moment);
+					if (earlier && earlier.kind !== 'removed') before.add(format);
+				}
+				// Rated now with nothing in the history before: its rating counts as of the recount.
+				for (const [format, rating] of Object.entries(ratings)) {
+					if (rating && rating.updated_at <= moment) before.add(format);
+				}
+				const written = changes
+					.filter((c) => c.recorded_at === moment && recount(c.kind))
+					.map((c) => c.rating_format);
+				for (const format of before) expect(written, `${key} ${moment}`).toContain(format);
+			}
+			for (const [format, rating] of Object.entries(ratings)) {
+				const newest = changes.find((c) => c.rating_format === format);
+				expect(newest, `${key} ${format}`).toBeDefined();
+				expect(newest!.recorded_at, `${key} ${format}`).toBe(rating!.updated_at);
+				expect(rating!.provisional, `${key} ${format}`).toBe(newest!.kind === 'live_update');
+			}
+			for (const change of changes) {
+				if (change.kind !== 'live_update') expect(change.provisional, key).toBe(false);
+			}
+		}
+	});
+
 	it('names the match and its change on every live update, and on nothing else', () => {
 		for (const [key, changes] of Object.entries(RATING_HISTORY)) {
 			for (const item of changes ?? []) {
