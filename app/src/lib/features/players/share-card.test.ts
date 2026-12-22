@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SHARE_URL, ageOn, canShareCard, cardFileName, cardSpec, shareText } from './share-card.js';
-import { ratingCard } from './share-card.js';
-import type { Rating } from './types.js';
+import { STREAK_CARD_MINIMUM, bestRunCard, closeGamesCard, ratingCard } from './share-card.js';
+import type { Rating, Streaks, WonAndLost } from './types.js';
 
 const on = (iso: string) => new Date(`${iso}T12:00:00Z`);
 
@@ -113,5 +113,104 @@ describe('ratingCard', () => {
 				cardSpec({ format: 'singles', value: 3.4, level: 'building', name })
 			);
 		}
+	});
+});
+
+const closeGames = (won: number, lost: number): WonAndLost => ({
+	state: 'ready',
+	minimum: 5,
+	needed: 0,
+	won,
+	lost,
+	share: won / (won + lost)
+});
+
+const run = (more: Partial<Streaks>): Streaks => ({
+	state: 'ready',
+	minimum: 3,
+	needed: 0,
+	currentResult: 'loss',
+	currentLength: 1,
+	bestWin: 4,
+	...more
+});
+
+describe('closeGamesCard', () => {
+	it('says the numbers as sent, in the picked format', () => {
+		const card = closeGamesCard(closeGames(5, 3), 'doubles');
+		expect(card.title).toBe('Share your close games');
+		expect(card.fileName).toBe('open-doubles-close-games.png');
+		expect(card.text).toBe('I won 5 of 8 close games in my Doubles matches on OPEN.');
+		expect(card.spec(null)).toEqual({
+			name: null,
+			kicker: 'Doubles',
+			figure: '5 of 8',
+			caption: 'close games won',
+			footer: ['Free, open-source pickleball', 'ratings. Join in the app.'],
+			host: 'openpb.org',
+			description: 'Doubles. 5 of 8 close games won. openpb.org'
+		});
+	});
+
+	it('follows the format', () => {
+		const card = closeGamesCard(closeGames(0, 5), 'singles');
+		expect(card.fileName).toBe('open-singles-close-games.png');
+		expect(card.text).toBe('I won 0 of 5 close games in my Singles matches on OPEN.');
+		expect(card.spec(null)).toMatchObject({ kicker: 'Singles', figure: '0 of 5' });
+		expect(card.spec(null).description).toBe('Singles. 0 of 5 close games won. openpb.org');
+	});
+});
+
+describe('bestRunCard', () => {
+	it('says the best run as sent, in the picked format', () => {
+		const card = bestRunCard(run({ bestWin: 4 }), 'doubles')!;
+		expect(card.title).toBe('Share your best run');
+		expect(card.fileName).toBe('open-doubles-best-run.png');
+		expect(card.text).toBe('My best Doubles run on OPEN is 4 wins in a row.');
+		expect(card.spec(null)).toEqual({
+			name: null,
+			kicker: 'Best Doubles run',
+			figure: '4',
+			caption: 'wins in a row',
+			footer: ['Free, open-source pickleball', 'ratings. Join in the app.'],
+			host: 'openpb.org',
+			description: 'Best Doubles run. 4 wins in a row. openpb.org'
+		});
+	});
+
+	it('follows the format', () => {
+		const card = bestRunCard(run({ bestWin: 6 }), 'singles')!;
+		expect(card.fileName).toBe('open-singles-best-run.png');
+		expect(card.text).toBe('My best Singles run on OPEN is 6 wins in a row.');
+		expect(card.spec(null)).toMatchObject({ kicker: 'Best Singles run', figure: '6' });
+	});
+
+	it('starts at 3 wins, whatever the latest run is', () => {
+		expect(STREAK_CARD_MINIMUM).toBe(3);
+		expect(bestRunCard(run({ bestWin: 3 }), 'doubles')).not.toBeNull();
+		expect(
+			bestRunCard(run({ bestWin: 2, currentResult: 'loss', currentLength: 3 }), 'doubles')
+		).toBeNull();
+		expect(bestRunCard(run({ bestWin: 0 }), 'doubles')).toBeNull();
+	});
+});
+
+describe.each([
+	['close games', closeGamesCard(closeGames(5, 3), 'doubles')],
+	['best run', bestRunCard(run({}), 'doubles')!]
+])('the %s card', (_, card) => {
+	it('has the name only when one is given, and never outside the picture', () => {
+		const named = card.spec(' Riley Marsh ');
+		expect(named.name).toBe('Riley Marsh');
+		expect(named.description).toBe(`Riley Marsh. ${card.spec(null).description}`);
+		expect(card.spec('  ')).toEqual(card.spec(null));
+		expect(card.title + card.text + card.fileName).not.toContain('Riley');
+	});
+
+	it('is not a rating, and holds no code or link beyond the host', () => {
+		const all = JSON.stringify(card.spec('Riley Marsh')) + card.text + card.fileName + card.title;
+		expect(all).not.toMatch(/demonstration|OPEN rating|clutch/i);
+		expect(all).not.toMatch(/[A-Z0-9]{3}-[A-Z0-9]{4}/);
+		expect(all).not.toMatch(/https?:/);
 	});
 });
