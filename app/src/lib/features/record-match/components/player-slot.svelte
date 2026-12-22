@@ -187,12 +187,11 @@
 
 <div class="grid gap-1.5">
 	{#if code}
-		<!-- A container query, so it grows with the text: only at large text do the parts wrap. -->
-		<div class="@container flex min-w-0">
+		<div class="flex min-w-0">
 			<span
 				class={[
-					'@max-3xs:flex-wrap inline-flex min-h-11 max-w-full min-w-0 items-center gap-x-2 rounded-3xl border bg-surface py-1 pl-4 text-secondary',
-					locked || fixed ? 'pr-4' : 'pr-0',
+					'inline-flex min-h-11 max-w-full min-w-0 flex-wrap items-center gap-x-2 rounded-3xl border bg-surface py-1 pl-4 text-secondary @max-3xs:pl-2',
+					locked || fixed ? 'pr-4 @max-3xs:pr-2' : 'pr-0',
 					error ? 'border-danger' : locked || fixed ? 'border-line' : 'border-secondary'
 				]}
 			>
@@ -201,7 +200,9 @@
 				{/if}
 				{#if name}
 					<!-- The name leads, as in the option it was picked from. A long one wraps, the code does not. -->
-					<span class="min-w-0 font-medium break-words" data-testid="chip-name">{name}</span>
+					<span class="min-w-0 flex-1 basis-16 font-medium break-words" data-testid="chip-name">
+						{name}
+					</span>
 				{/if}
 				<span
 					class={[

@@ -28,19 +28,38 @@ export function privacyRows(
 }
 
 /**
+ * What hiding a detail will do to community stats (backend ADR 0153, CS2). None that count players
+ * are shown yet, so these say "will". The backend decides who is counted. A player aged 13 to 17
+ * doesn't get them: nobody under 18 is ever counted.
+ */
+export const COMMUNITY_NOTES = {
+	city_region: 'While this is hidden, the community chart by state will leave you out.',
+	gender_division: 'While this is hidden, the community chart by gender will leave you out.',
+	age_group: 'While this is hidden, the community chart by age will leave you out.'
+} as const satisfies Partial<Record<VisibilityKey, string>>;
+
+/**
  * The ranking switches, in order. The first is the main one: while it is off, the backend lists
  * the player in no ranking, whatever the area one says (backend ADR 0077).
  */
-export const RANKING_ROWS: readonly { key: VisibilityKey; label: string; note: string }[] = [
+export const RANKING_ROWS: readonly {
+	key: VisibilityKey;
+	label: string;
+	note: string;
+	/** What turning it off will do to community stats (ADR 0153, CS1 and CS2). Adults only. */
+	community: string;
+}[] = [
 	{
 		key: 'ranking',
 		label: 'Appear in rankings',
-		note: 'Rankings list players by rating, with their name and OPEN Code.'
+		note: 'Rankings list players by rating, with their name and OPEN Code.',
+		community: 'While this is off, every community chart about players will leave you out.'
 	},
 	{
 		key: 'area_ranking',
 		label: 'Appear in rankings for my area',
-		note: 'Rankings for a region or city. They also need City and region shown.'
+		note: 'Rankings for a region or city. They also need City and region shown.',
+		community: 'While this is off, the community chart by state will leave you out.'
 	}
 ];
 
@@ -75,6 +94,11 @@ export function lockedOff(key: VisibilityKey, shown: boolean, nameLocked: boolea
 	return nameLocked && !shown && LOCKED_BEFORE_18.has(key);
 }
 
+/** A row's note, then what the switch will do to community stats, which is left out before 18. */
+export function withCommunity(note: string, community: string, nameLocked: boolean): string {
+	return nameLocked ? note : `${note} ${community}`;
+}
+
 /**
  * The line under a privacy switch's state, or `null` for none. The gender says what
  * else it hides, since a mixed, men's or women's doubles rating names it (backend ADR 0097). The
@@ -91,17 +115,23 @@ export function privacyNote(
 	const locked = lockedOff(key, shown, nameLocked);
 	switch (key) {
 		case 'city_region':
-			return locked ? CITY_REGION_FROM_18 : null;
+			if (locked) return CITY_REGION_FROM_18;
+			return nameLocked ? null : COMMUNITY_NOTES.city_region;
 		case 'picture':
 			return locked ? PICTURE_FROM_18 : null;
 		case 'gender_division':
-			return locked
-				? "Man or woman. You can show it from age 18. While it is hidden, so are your mixed, men's and women's doubles ratings."
-				: "Man or woman. Hiding it also hides your mixed, men's and women's doubles ratings on your profile. Rankings follow your ranking settings.";
+			if (locked) {
+				return "Man or woman. You can show it from age 18. While it is hidden, so are your mixed, men's and women's doubles ratings.";
+			}
+			return withCommunity(
+				"Man or woman. Hiding it also hides your mixed, men's and women's doubles ratings on your profile. Rankings follow your ranking settings.",
+				COMMUNITY_NOTES.gender_division,
+				nameLocked
+			);
 		case 'age_group':
 			return nameLocked
 				? "Other players can't see your age until you turn 18. This choice applies from then."
-				: 'Your age in years, never your birth month or year.';
+				: `Your age in years, never your birth month or year. ${COMMUNITY_NOTES.age_group}`;
 		case 'search':
 			if (!shown) {
 				return locked

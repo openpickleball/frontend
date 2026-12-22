@@ -113,6 +113,16 @@ test.describe('breadcrumbs go up the fixed parent tree', () => {
 		}
 	});
 
+	test('Community goes to your Insights, then Home', async ({ page }) => {
+		await page.goto('/insights/community');
+		await expectSteps(page, ['Home', 'Insights', 'Community']);
+		expect(await walkUp(page)).toEqual([
+			'/insights/community',
+			`/players/${tamsin.code}/insights`,
+			'/'
+		]);
+	});
+
 	test("another player's pages show the whole trail and walk up to Players", async ({ page }) => {
 		const profile = `/players/${kit.code}`;
 		await page.goto(profile);
@@ -210,6 +220,12 @@ test.describe('breadcrumbs go up the fixed parent tree', () => {
 			await expectSteps(page, ['Settings', title]);
 			expect(await walkUp(page)).toEqual([path, '/settings']);
 		}
+	});
+
+	test('How community stats work goes to Profile visibility, then Settings', async ({ page }) => {
+		await page.goto('/community-stats');
+		await expectSteps(page, ['Settings', 'Profile visibility', 'How community stats work']);
+		expect(await walkUp(page)).toEqual(['/community-stats', '/profile/privacy', '/settings']);
 	});
 
 	test("an organizer's platforms go to Organize", async ({ page }) => {

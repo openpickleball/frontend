@@ -23,7 +23,7 @@ const SINGLES_NOTE =
  * `MATCH_PREDICTIONS_ENABLED` off (`MockState.predictionsOff`): every request is a 404, before
  * sign-in. So it comes before the OPEN handlers in `createHandlers`, whose gates answer 403.
  */
-export function createPredictionsOffHandlers(store: MockStore) {
+export function createMatchPredictionsOffHandlers(store: MockStore) {
 	return [
 		anyHttp.get('*/api/v1/me/match-prediction', () =>
 			store.state.predictionsOff ? notFound() : undefined

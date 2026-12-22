@@ -216,7 +216,8 @@
 	<form {onsubmit} novalidate>
 		<FieldSet class={cn(sectionClass, 'gap-8')}>
 			<FieldLegend>{FORM_TITLE}</FieldLegend>
-			<div class="grid gap-4" role="group" aria-labelledby="{uid}-form-team">
+			<!-- Each team is a container, so its slots can tell large text from the room they have. -->
+			<div class="@container grid gap-4" role="group" aria-labelledby="{uid}-form-team">
 				<h2 id="{uid}-form-team" class="text-base font-semibold text-secondary">{TEAM}</h2>
 				<PlayerSlot
 					id="you"
@@ -228,7 +229,7 @@
 				/>
 				{#each partner as place (place.id)}{@render slotBox(place)}{/each}
 			</div>
-			<div class="grid gap-4" role="group" aria-labelledby="{uid}-form-opponents">
+			<div class="@container grid gap-4" role="group" aria-labelledby="{uid}-form-opponents">
 				<h2 id="{uid}-form-opponents" class="text-base font-semibold text-secondary">
 					{OPPONENTS}
 				</h2>

@@ -20,6 +20,9 @@ export const ROUTES = {
 	profilePrivacy: '/profile/privacy',
 	connectedApps: '/profile/connected-apps',
 	profileData: '/profile/data',
+	communityStats: '/community-stats',
+	/** Under `/insights`, so it is not mixed up with `/community-stats`. `/insights` has no page. */
+	community: '/insights/community',
 	ratings: '/ratings',
 	rankings: '/rankings',
 	players: '/players',

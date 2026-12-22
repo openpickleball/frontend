@@ -4,7 +4,12 @@
 	import { ROUTES } from '#lib/domain/index.js';
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
 	import { SectionLink } from '#lib/ui/section/index.js';
+	import { CommunityLink } from '#lib/features/community/index.js';
 	import {
+		HowYouPlay,
+		InsightsSummaryView,
+		ActivityCalendar,
+		ActivityView,
 		PartnerStatsView,
 		PlayerProfile,
 		PlayerRatingHistory,
@@ -45,6 +50,16 @@
 	const partners = new PartnerStatsView((code) =>
 		fetchPartnerStats(code, { viewAs: owner.viewAs })
 	);
+	// When you play (frontend#790), on your own view only: the backend answers with the signed-in
+	// player's days, whoever's page asks. It loads apart from the profile, which can start before
+	// the app knows whose page it is.
+	const activity = new ActivityView();
+	const player = $derived(owner.yours ? owner.viewer : null);
+	$effect(() => {
+		const mine = player;
+		untrack(() => void activity.load(mine));
+		return () => activity.cancel();
+	});
 	// The chart's time range (frontend#566), kept in the address after the format. It follows the
 	// address after any navigation (a reload, Back, Forward). A pick on the page changes the
 	// address to match, so this only moves the range when a navigation brings another one.
@@ -60,6 +75,17 @@
 		() => data.format,
 		(query) => owner.query(withRange(query, range))
 	);
+
+	// How you play (frontend#788, #789), in the picked format and on your own view only: the backend
+	// answers with the signed-in player's matches, whoever's page asks. It loads apart from the
+	// profile, which can start before the app knows whose page it is.
+	const insights = new InsightsSummaryView();
+	const you = $derived(owner.yours ? owner.viewer : null);
+	$effect(() => {
+		const [mine, format] = [you, pick.group];
+		untrack(() => void insights.load(mine, format));
+		return () => insights.cancel();
+	});
 
 	// Whether "Your chance in a match" shows (frontend#804): on your own page only, once the backend
 	// says that it answers. Asked as soon as the page is known to be yours, so it seldom moves Stats.
@@ -125,4 +151,10 @@
 			</SectionLink>
 		{/if}
 	{/snippet}
+	{#if owner.yours}<HowYouPlay view={insights} {stats} />{/if}
+	{#if owner.yours}<ActivityCalendar view={activity} />{/if}
+	{#if owner.yours}
+		<!-- Your own page only, not its preview: community stats are not about the player shown. -->
+		<CommunityLink query={pick.query} />
+	{/if}
 </PlayerProfile>

@@ -60,6 +60,16 @@ test('from Insights, a doubles match gets one estimate, and the trail goes back'
 	page
 }) => {
 	await page.goto(INSIGHTS);
+	await expect(wayIn(page)).toBeVisible();
+	await expect(page.locator('#main section h2')).toHaveText([
+		'Where you stand',
+		'Rating history',
+		'Your chance in a match',
+		'Stats',
+		'How you play',
+		'When you play',
+		'Community'
+	]);
 	await wayIn(page).getByRole('link', { name: 'Check your chance' }).click();
 	await expect(page).toHaveURL(CHANCE);
 	await expect(page).toHaveTitle('Check your chance · Tamsin Vale · OPEN Pickleball');

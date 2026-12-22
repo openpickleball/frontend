@@ -1,13 +1,17 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
+import { buildCode } from '../src/lib/domain/codes';
 import { signIn } from './helpers';
 
 // Large browser text (frontend#829): with the root font size at 200%, no page scrolls sideways
 // on a 320px or 390px phone, in either theme, in the standard layout and the Simple layout.
 // Runs against PUBLIC_API_MOCK=all, signed in as the made-up player Tamsin Vale.
 
+const codeOf = (key: string) => PLAYERS.find((p) => p.key === key)!.code;
 const tamsin = PLAYERS.find((p) => p.key === 'tamsin')!;
+/** A well-formed code that no player has. */
+const NOBODY = buildCode('player', 'QQQQQQQ');
 const PAGES = [
 	{ name: 'Insights', path: `/players/${tamsin.code}/insights`, ready: 'Rating history' },
 	{
@@ -16,7 +20,10 @@ const PAGES = [
 		ready: "Who's playing?"
 	},
 	{ name: 'Notifications', path: '/notifications', ready: 'Mark all as read' },
-	{ name: 'Profile details', path: '/profile/details', ready: 'Add a picture' }
+	{ name: 'Profile details', path: '/profile/details', ready: 'Add a picture' },
+	{ name: 'Community', path: '/insights/community', ready: "What these results don't show" },
+	{ name: 'Community stats', path: '/community-stats', ready: 'How to opt out' },
+	{ name: 'Profile visibility', path: '/profile/privacy', ready: 'Appear in rankings for my area' }
 ];
 
 async function largeText(page: Page) {
@@ -60,12 +67,22 @@ for (const layout of ['standard', 'simple'] as const) {
 					await page.evaluate(() => localStorage.setItem('simple-view', 'on'));
 				}
 				await largeText(page);
+				// The mock's matches are in 2026, and When you play covers one year.
+				await page.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'));
 				for (const { name, path, ready } of PAGES) {
 					await page.goto(path);
 					await expect(page.getByText(ready, { exact: false }).first(), name).toBeVisible();
 					if (name === 'Insights' && layout === 'standard') {
 						// Where you stand (frontend#366), from the mock's percentile for her Doubles.
 						await expect(page.getByRole('heading', { name: 'Where you stand' })).toBeVisible();
+					}
+					if (name === 'Insights') {
+						// How you play (frontend#788) loads after the page, in both layouts.
+						await expect(page.getByTestId('points-won').locator('svg')).toBeVisible();
+						await expect(page.getByTestId('streak-mark')).toHaveCount(9);
+						await expect(page.getByTestId('format-split').locator('svg')).toBeVisible();
+						// When you play (frontend#790) loads after the page, in both layouts.
+						await expect(page.getByTestId('activity-note')).toBeVisible();
 					}
 					expect(
 						await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)
@@ -99,6 +116,111 @@ for (const scheme of ['light', 'dark'] as const) {
 		const overflows = await box.evaluate((element) => element.scrollWidth > element.clientWidth);
 		expect(overflows, 'the table is wider than its box at 200% text').toBe(true);
 	});
+}
+
+/** Fails when the page scrolls sideways, naming what sticks out. */
+async function expectFits(page: Page, state: string) {
+	const over = await sideways(page);
+	const who = over === 0 ? '' : await offenders(page);
+	expect.soft(over, `Record, ${state}, scrolls sideways: ${who}`).toBe(0);
+}
+
+/** Types a code into a player's box and leaves it, as a player does. */
+async function addPlayer(page: Page, label: string, key: string) {
+	const field = page.getByLabel(label);
+	await field.fill(codeOf(key));
+	await field.blur();
+	await expect(page.getByTestId('chip').filter({ hasText: codeOf(key) })).toBeVisible();
+}
+
+async function fillRecord(page: Page) {
+	await addPlayer(page, 'Your partner: name or OPEN code', 'oren');
+	await addPlayer(page, 'First opponent: name or OPEN code', 'kit');
+	await addPlayer(page, 'Second opponent: name or OPEN code', 'bea');
+	await page.getByLabel("Game 1, your team's points").fill('11');
+	await page.getByLabel("Game 1, opponents' points").fill('6');
+	await page.getByRole('button', { name: 'Add a game' }).click();
+	await page.getByLabel("Game 2, your team's points").fill('11');
+	await page.getByLabel("Game 2, opponents' points").fill('8');
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+	for (const width of [320, 390]) {
+		test(`the record form does not scroll sideways at 200% text in any state: ${scheme}, ${width}px`, async ({
+			page
+		}) => {
+			await page.setViewportSize({ width, height: 800 });
+			await page.emulateMedia({ colorScheme: scheme });
+			await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+			await largeText(page);
+			await page.goto('/record');
+			await expect(page.getByTestId('chip')).toHaveText(tamsin.code);
+			expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe(
+				'32px'
+			);
+			await expectFits(page, 'blank doubles');
+
+			await page.getByRole('radio', { name: 'Singles' }).click();
+			await expectFits(page, 'blank singles');
+			await page.getByRole('radio', { name: 'Doubles' }).click();
+
+			await page.getByRole('button', { name: 'Record and confirm score' }).click();
+			await expect(page.getByText('things to record this match')).toBeVisible();
+			await page.locator('#win-by-and-cap').click();
+			await expectFits(page, 'errors and the score cap open');
+
+			const box = page.getByRole('combobox', { name: 'Your partner: name or OPEN code' });
+			await box.fill('mar');
+			await expect(page.getByRole('option').first()).toBeVisible();
+			await expectFits(page, 'the player list open');
+			await box.fill('zzzz');
+			await expect(page.getByTestId('search-note')).toBeVisible();
+			await expectFits(page, 'no player found');
+			await box.fill('');
+			await box.blur();
+
+			// A code no player has, which gets a note under its chip.
+			await box.fill(NOBODY);
+			await box.blur();
+			await expect(
+				page.getByText("We couldn't find a player with this code.").first()
+			).toBeVisible();
+			await expectFits(page, 'a code no player has');
+			await page.getByRole('button', { name: `Remove ${NOBODY}` }).click();
+
+			await fillRecord(page);
+			await expectFits(page, 'players picked and two games');
+
+			await page.getByRole('button', { name: 'Record and confirm score' }).click();
+			await expect(page).toHaveURL(/\/matches\/M-/);
+			await page.goto('/record');
+			await expect(page.getByTestId('chip')).toHaveText(tamsin.code);
+			await fillRecord(page);
+			await page.getByRole('button', { name: 'Record and confirm score' }).click();
+			await expect(page.getByTestId('same-teams')).toBeVisible();
+			await expectFits(page, 'the same teams question');
+
+			// The same match again, recorded by an organizer: a refusal, not a question.
+			await page.getByRole('button', { name: "No, it's the same match" }).click();
+			await expect(page).toHaveURL(/\/matches\/M-/);
+			const first = new URL(page.url()).pathname.split('/').at(-1)!;
+			await page.evaluate((code) => {
+				window.__openMock!.edit((state) => {
+					state.matches.find((m) => m.code === code)!.event = {
+						code: 'E-MADE-UP01',
+						name: 'Made-up League',
+						organizer: 'O-MADE-UP01'
+					};
+				});
+			}, first);
+			await page.goto('/record');
+			await expect(page.getByTestId('chip')).toHaveText(tamsin.code);
+			await fillRecord(page);
+			await page.getByRole('button', { name: 'Record and confirm score' }).click();
+			await expect(page.getByText('This match was already recorded')).toBeVisible();
+			await expectFits(page, 'already recorded');
+		});
+	}
 }
 
 /** Relative luminance of an `rgb(...)` string, as WCAG defines it. */

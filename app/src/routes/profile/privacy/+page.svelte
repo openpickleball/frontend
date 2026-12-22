@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { OwnCodeGate, SettingsPage, VisibilitySettings } from '#lib/features/players/index.js';
@@ -26,7 +27,7 @@
 						See how others see your profile
 					</SectionLink>
 				</div>
-				<VisibilitySettings class="mt-8" />
+				<VisibilitySettings class="mt-8" focusId={page.url.hash.slice(1)} />
 			{/snippet}
 		</OwnCodeGate>
 	{/if}

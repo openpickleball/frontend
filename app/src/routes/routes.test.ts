@@ -36,6 +36,8 @@ const expected: Record<string, string> = {
 	'./profile/security/+page.svelte': 'Password and security',
 	'./profile/connected-apps/+page.svelte': 'Connected apps',
 	'./profile/data/+page.svelte': 'Copy of your data',
+	'./community-stats/+page.svelte': 'How community stats work',
+	'./insights/community/+page.svelte': 'Community',
 	'./players/+page.svelte': 'Players',
 	'./players/[code]/+page.svelte': 'Player',
 	'./players/[code]/compare/+page.svelte': 'Player',
@@ -81,6 +83,7 @@ const propsFor = (path: string): Record<string, unknown> => {
 	) {
 		return { params: { code: PLAYER_CODE }, data: { format: null } };
 	}
+	if (path === './insights/community/+page.svelte') return { data: { format: null } };
 	if (path === './players/+page.svelte') {
 		return { data: { view: 'search', format: 'doubles', area: 'everywhere' } };
 	}

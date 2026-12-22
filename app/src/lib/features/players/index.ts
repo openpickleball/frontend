@@ -189,6 +189,16 @@
  *   and Singles only, never the breakdown (with only breakdown formats, they say "No counted
  *   Singles or Doubles matches yet."). Both take `view` (the loader) and an optional `name`
  *   (another player's display name) for their copy, and both are left out on a 404.
+ * - How you play (`how-you-play.ts`, frontend#788). `fetchMyInsights(format)` reads `GET
+ *   me/insights/summary`: the signed-in player's own matches, whichever page asks, so only your
+ *   own Insights page asks. `InsightsSummaryView` reads each format once for one player and drops
+ *   late answers. `HowYouPlay` is the section, with a group per question: close games and points,
+ *   then streaks, variety of play, and Doubles beside Singles (`how-you-play-more.ts`,
+ *   frontend#789), which reads the page's own `PlayerStatsView` and asks for nothing more.
+ * - When you play (`activity.ts`, frontend#790). `fetchMyActivity()` reads `GET me/insights/activity`:
+ *   the signed-in player's own days, whichever page asks, so only your own Insights page asks.
+ *   `ActivityView` loads them for one player and drops late answers. `ActivityCalendar` is the
+ *   section.
  * - Partners and head-to-head (`partner-stats.ts`, backend#416, #368). `fetchPartnerStats(code)`
  *   reads `GET players/{code}/stats/partners` (`list_player_partner_stats`): a record per
  *   partner in counted doubles matches of every format, in the backend's order, with every
@@ -223,7 +233,10 @@
  *   last name as an initial (`name_format`), with the name the backend built. It is on and
  *   locked while `name_format_locked` (13 to 17), and the backend refuses the full name then.
  *   A saved change shows the returned name through `myCode.showName`, so Home follows it.
- *   Profile details reads the name again each time it opens.
+ *   Profile details reads the name again each time it opens. `focusId` is the id of a switch to
+ *   scroll to and focus, which the page takes from the address's `#`.
+ * - `CommunityStats` (`/community-stats`, frontend#795) is static text: who community stats will
+ *   count, how to opt out, with a link to each switch, and when it takes effect. It reads nothing.
  *   Matches, rating history and current ratings have no switch: a fixed row says every
  *   signed-in player sees them (backend ADR 0097). Player search, City and region, Gender
  *   division, Appear in rankings and Profile picture are locked off before 18 (`lockedOff`), and
@@ -295,7 +308,11 @@ export {
 } from './ratings.js';
 export { deltaClass, formatDelta } from './rating-history-chart.js';
 export { RANGE_PARAM, parseRange, withRange, type ChartRange } from './chart-range.js';
+export { ActivityView } from './activity-view.svelte.js';
+export { default as ActivityCalendar } from './activity-calendar.svelte';
 export { PlayerStatsView, type StatsFetcher, type StatsStatus } from './stats.svelte.js';
+export { InsightsSummaryView } from './insights-summary.svelte.js';
+export { default as HowYouPlay } from './how-you-play.svelte';
 export {
 	HeadToHeadView,
 	PartnerStatsView,
@@ -321,6 +338,7 @@ export { default as CodeStrip } from './code-strip.svelte';
 export { default as OwnCodeGate } from './own-code-gate.svelte';
 export { default as SettingsPage } from './settings-page.svelte';
 export { default as VisibilitySettings } from './visibility-settings.svelte';
+export { default as CommunityStats } from './community-stats.svelte';
 export { default as EmailSettings } from './email-settings.svelte';
 export { default as ProfileDetails } from './profile-details.svelte';
 export { default as RatingsCard } from './ratings-card.svelte';

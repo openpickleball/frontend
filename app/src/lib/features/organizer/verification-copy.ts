@@ -160,3 +160,25 @@ export const QUESTION_CLOSES =
 	'If no admin answers by then, the request closes and you can apply again.';
 export const ANSWER_BY_UPDATING = 'Answer by updating the form';
 export const BACK_TO_REQUEST = 'Verification request';
+
+// Withdrawing an open request (#752, backend#687).
+
+export const WITHDRAW_TITLE = 'Withdraw this request';
+export const withdrawText = (name: string) =>
+	`Moderators stop reviewing it. Any admin of ${name} can do this, not only the one who sent it. You can send a new request later.`;
+export const WITHDRAW = 'Withdraw request';
+export const WITHDRAW_DIALOG_TITLE = 'Withdraw this verification request?';
+export const WITHDRAW_MEANS =
+	'Moderators will stop reviewing it. OPEN keeps the closed request. It changes nothing else about the organizer.';
+export const WITHDRAW_QUESTION = 'The question a moderator asked will need no answer.';
+export const WITHDRAW_NEW_REQUEST =
+	'You can send a new request, but only a few a day for each organizer, and all its admins share that limit. A new request has a new value to publish for the website check.';
+export const WITHDRAWN = 'Verification request withdrawn';
+export const WITHDRAW_FAILED = 'The request could not be withdrawn. Try again.';
+export const WITHDRAW_GONE = "This request isn't open any more.";
+export const WITHDRAW_GONE_WHY =
+	'It may have been withdrawn, closed or decided already. Close this to see where it stands.';
+export const WITHDRAW_NOT_ADMIN =
+	"You can't withdraw this request. You may no longer be an admin of this organizer.";
+export const dailyLimit = (wait: string) =>
+	`You can't send another request right now. Each organizer can send only a few verification requests a day, and its admins share that. Try again ${wait}.`;

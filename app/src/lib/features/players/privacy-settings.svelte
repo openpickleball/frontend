@@ -1,14 +1,18 @@
 <script lang="ts">
+	import { tick } from 'svelte';
+	import { resolve } from '$app/paths';
+	import { ROUTES } from '#lib/domain/index.js';
 	import { Alert, AlertDescription } from '#lib/ui/alert/index.js';
 	import { Field, FieldDescription, FieldLabel } from '#lib/ui/field/index.js';
 	import { Switch } from '#lib/ui/switch/index.js';
-	import { Section } from '#lib/ui/section/index.js';
+	import { Section, SectionLink } from '#lib/ui/section/index.js';
 	import {
 		CITY_REGION_FROM_18,
 		RANKING_ROWS,
 		lockedOff,
 		privacyNote,
-		privacyRows
+		privacyRows,
+		withCommunity
 	} from './settings.js';
 	import type { Privacy, PrivacyKey } from './types.js';
 
@@ -18,6 +22,7 @@
 		nameLocked,
 		pictureRelevant,
 		error,
+		focusId = '',
 		onchange
 	}: {
 		privacy: Privacy;
@@ -32,18 +37,55 @@
 		pictureRelevant: boolean;
 		/** Why the last change was not saved, or `null`. */
 		error: string | null;
+		/**
+		 * The id of a switch, such as `privacy-age_group`, to scroll to and focus once it shows. How
+		 * community stats work links to each one.
+		 */
+		focusId?: string;
 		onchange: <K extends PrivacyKey>(key: K, value: Privacy[K]) => void;
 	} = $props();
 
 	const initial = $derived(nameLocked || privacy.name === 'first_last_initial');
+
+	let root = $state<HTMLElement | null>(null);
+	// The switches show only after the settings are read, so the browser finds nothing to scroll to
+	// when the page opens. Runs again only for another id, never when a switch changes.
+	$effect(() => {
+		if (focusId) void reveal(focusId, root);
+	});
+
+	async function reveal(id: string, within: HTMLElement | null) {
+		await tick();
+		const control = [...(within?.querySelectorAll('button') ?? [])].find((el) => el.id === id);
+		const row = control?.closest('li');
+		if (!control || !row) return;
+		row.scrollIntoView({ block: 'center' });
+		// A disabled switch takes no focus, so its row does: it says why the switch is off.
+		(control.disabled ? row : control).focus({ preventScroll: true, focusVisible: true });
+	}
 </script>
 
-<div class="grid gap-4">
+<div class="grid gap-4" bind:this={root}>
 	{#if error}
 		<Alert variant="destructive" class="max-w-md">
 			<AlertDescription>{error}</AlertDescription>
 		</Alert>
 	{/if}
+
+	<div class="mb-4 grid max-w-md gap-2" data-testid="community-stats-intro">
+		<p class="text-muted">
+			{#if nameLocked}
+				Community stats will be charts about OPEN as a whole. None that count players are shown yet.
+				Charts about players will never count anyone under 18.
+			{:else}
+				Some of these settings will also decide whether community stats count you. Those will be
+				charts about OPEN as a whole. None that count players are shown yet.
+			{/if}
+		</p>
+		<div>
+			<SectionLink href={resolve(ROUTES.communityStats)}>How community stats work</SectionLink>
+		</div>
+	</div>
 
 	<ul class="grid max-w-md divide-y divide-line border-t border-line">
 		<!--
@@ -82,7 +124,7 @@
 				convenience.
 			-->
 			{@const note = privacyNote(row.key, shown, nameLocked)}
-			<li class="flex items-center justify-between gap-4 py-3">
+			<li tabindex="-1" class="flex items-center justify-between gap-4 py-3">
 				<Field class="gap-0.5">
 					<FieldLabel for="privacy-{row.key}" class="font-semibold">{row.label}</FieldLabel>
 					<FieldDescription id="privacy-{row.key}-state">
@@ -138,7 +180,7 @@
 				-->
 				{@const listed = saved && !inheritsOff && !areaNeedsPlace && !nameLocked}
 				{@const locked = lockedOff(row.key, saved, nameLocked)}
-				<li class="flex items-center justify-between gap-4 py-3">
+				<li tabindex="-1" class="flex items-center justify-between gap-4 py-3">
 					<Field class="gap-0.5">
 						<FieldLabel for="privacy-{row.key}" class="font-semibold">{row.label}</FieldLabel>
 						<FieldDescription id="privacy-{row.key}-state">
@@ -153,7 +195,7 @@
 							{:else if areaNeedsPlace}
 								Turn on City and region above to appear in these.
 							{:else}
-								{row.note}
+								{withCommunity(row.note, row.community, nameLocked)}
 							{/if}
 						</FieldDescription>
 						{#if row.key === 'ranking' && nameLocked}

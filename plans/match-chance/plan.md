@@ -1,6 +1,6 @@
 # Plan: Let a player check their chance in a match (issue #804)
 
-**Status:** done
+**Status:** active
 
 Risk tier: Medium. Low, raised one tier for an interactive page that a unit test cannot fully exercise (player search, focus, 320px, both themes, large text), and one more for touching several files across a new feature, a route, the Insights page and the mocks. Below High: it only reads, the backend checks who may be asked about, and nothing is sent to anyone.
 
@@ -14,7 +14,7 @@ Domain skills:
 - context7: invoke only for a library API the repo does not already use.
 - Django, allauth, Celery, ninja, Expo and email skills: not applicable, nothing outside `app/` and `plans/` changes.
 
-Approval: this is an autonomous backlog run. Nobody was there to approve the plan, and Brad has not reviewed it. The wording and the choices under Decisions are open to his review on the pull request.
+Approval: this is an autonomous backlog run. Nobody was there to approve the plan, and Brad has not reviewed it. The wording and the choices under Decisions are open to his review on the pull request. On 2026-12-22 he answered, through the session that runs the backlog, that this gets one more fix and check and then a pull request on hold, after the third check in the running app found the hidden box. He has not reviewed the plan or the wording.
 
 Merge hold: the pull request waits for a backend release with `get_match_prediction` in production, and for Privacy Policy version 26 (frontend#840) to be live on openpb.org.
 
@@ -30,7 +30,7 @@ Merge hold: the pull request waits for a backend release with `get_match_predict
 ## Decisions
 
 - **Own page, yours only:** `/players/[code]/insights/chance` (`ROUTES.playerInsightsChance`), named "Check your chance". Trail: Home › Insights › Check your chance. It is `PlayerProfile` with `detail` and the usual format picker, so Doubles or Singles is picked where it is on every Insights page and stays in `?format=`. The backend answers only about a match you are in, so another player's code, or your own with `?preview=1`, replaces the address with that player's Insights page, keeping the format and the preview. This works as `/players/[code]/matches` does.
-- **The way in** is a section on your own Insights, "Your chance in a match", right after Rating history: one sentence and a "Check your chance" section link that keeps the format. It shows only when estimates are on and your rating history has a change in the picked format. It is not last on the page, because When you play (#790) will be.
+- **The way in** is a section on your own Insights, "Your chance in a match", right after Rating history: one sentence and a "Check your chance" section link that keeps the format. It shows only when estimates are on and your rating history has a change in the picked format. It is not last on the page: Stats, How you play, When you play and Community follow.
 - **Finding out whether estimates are on.** The app asks one question that is wrong on purpose: singles, with you on both sides. Backend ADR 0146 fixes the order of the checks, so a backend with estimates on answers 422 before it reads any other player or rating, and one with them off answers 404. 422 is on, 404 is off, and anything else is not known. A known answer is kept for the page load, calls that overlap share one question, and an unknown answer is asked again next time. The way in shows only for on. The page shows the form for on and for not known, and "Estimates aren't available yet." for off. Alternatives: a build flag, which needs a frontend release on the day the backend setting changes, or always showing the link, which leads to a page that does nothing while the setting is off.
 - **A 404 to a real question** asks again whether estimates are on, past the kept answer. Off shows the not available state. Otherwise the page says that a player can't be found or their account isn't active, without saying who, since the backend doesn't.
 - **Asking is a press**, never automatic, so typing sends no predictions. Changing a player or the format drops the answer, a late one too: an estimate never shows beside players it isn't about. A press with the pointer leaves focus in the box until the press has checked every box, because a box that loses focus shows its error and moves the button away. Then focus goes to the button, or to the first box that is wrong.
@@ -77,8 +77,7 @@ Final wording goes through the humanizer skill and `app/AGENTS.md`. Departures a
   - `copy.ts`: every string and the sentence builders.
   - `match-chance.svelte`: the form and the answer. `chance-link.svelte`: the way in.
   - `index.ts`, with the feature's doc comment, and tests beside each file. The state class is tested in `match-chance.test.ts` (node) and the component in `match-chance.svelte.test.ts` (browser).
-- `app/src/lib/features/record-match/index.ts`: export `PlayerSlot`. `components/player-slot.svelte`: the parts of a picked player's chip wrap once the slot is narrow for its text (found by the large text test).
-- `app/src/lib/ui/section/section-link.svelte`: the link wraps, because "Check your chance" made Insights scroll sideways at 200% text (found by the same test).
+- `app/src/lib/features/record-match/index.ts`: export `PlayerSlot`.
 - `app/src/lib/ui/app-shell/nav.ts`, with its test: the page marks Home as current, like your other Insights pages.
 - `app/src/lib/features/players/player-row.svelte`: optional `note`, with its test and `player-row-fixture.test.svelte`.
 - `app/src/lib/domain/routes.ts`: `playerInsightsChance`.
@@ -86,9 +85,9 @@ Final wording goes through the humanizer skill and `app/AGENTS.md`. Departures a
 - `app/src/routes/players/[code]/insights/+page.svelte`: the way in, in the `history` snippet after `PlayerRatingHistory`, only while `owner.yours`.
 - `app/src/lib/mocks/handlers/match-prediction.ts` (new, with a test), its line in `handlers/index.ts`, and an optional `predictionsOff` in `MockState` (`mocks/store.ts`). The handler for estimates that are off comes before the handlers with the sign-in gates, because the backend answers that 404 first.
 - `app/e2e/match-chance.spec.ts` and `match-chance-refusal.spec.ts` (new; the second is for a refusal that ended behind the tab bar, found in the live drive), `match-chance-asks-once.spec.ts` (new, with `overlapping-questions.test.ts` beside `services.ts`, for Insights asking twice, found in review), `match-chance-press.spec.ts` (new, for a press by mouse or touch that was lost while a box still had text, found in review), one row in `PAGES` in `large-text.spec.ts`, and one step in `breadcrumbs.spec.ts`.
-- `app/AGENTS.md`: a bullet of its own after the Compare bullet, and the new page in the bullets on Demonstration labels and breadcrumbs.
+- `app/AGENTS.md`: a bullet of its own after the Compare bullet, and the new page in the bullets on Demonstration labels, breadcrumbs and Insights.
 
-PR #842 (#790) changes the Insights and Charts bullets of `app/AGENTS.md`, the Insights route's imports, its script after the partners view and its last line, `players/{index,services,types}.ts`, `handlers/index.ts` (after the player stats handlers) and two e2e files. Stay off those lines so the two merge in either order: leave the Insights bullet alone, import from `match-chance` in a statement of its own, and register the handler next to the link requests' one.
+PR #842 (#790), and #789, #794 and #795 after it, merged while this was open, and main is merged into this branch. Main's versions of `section-link.svelte` and `player-slot.svelte` are kept whole, with their own fix for 200% text, so this change no longer touches either. The page gives the slots the `@container` that main's version needs. The order on your own Insights is Where you stand, Rating history, Your chance in a match, Stats, How you play, When you play, Community.
 
 ## Order of work
 

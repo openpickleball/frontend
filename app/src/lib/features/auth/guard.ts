@@ -16,6 +16,8 @@ const GUARDED_BASES: readonly string[] = [
 	ROUTES.ratings,
 	ROUTES.profile,
 	ROUTES.settings,
+	ROUTES.communityStats,
+	ROUTES.community,
 	ROUTES.simpleViewOn,
 	ROUTES.help,
 	ROUTES.organizer,
@@ -92,7 +94,7 @@ export function isSignedOutOnlyPath(pathname: string): boolean {
 }
 
 /**
- * Does this page need a signed-in player? Home, record, matches, ratings, profile, settings, Simple view, organizer, the
+ * Does this page need a signed-in player? Home, record, matches, ratings, profile, settings, how community stats work, Community, Simple view, organizer, the
  * clubs, the data export link, the signed-in devices page and the link pages do.
  */
 export function isGuardedPath(pathname: string): boolean {
