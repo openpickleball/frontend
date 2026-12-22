@@ -254,7 +254,7 @@ describe('SignedInSessions', () => {
 		await expect
 			.element(
 				screen.getByText(
-					"We can't load your signed-in devices right now. Check your connection and try again."
+					"We can't load your signed-in devices right now. Something went wrong on our side. Wait a moment, then try again."
 				)
 			)
 			.toBeVisible();

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { loadFailedText } from '#lib/api/index.js';
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { invalidateAll } from '$app/navigation';
@@ -269,7 +270,7 @@
 		{:else if store.status === 'error'}
 			<div class="mt-8">
 				<p class="max-w-md text-base text-muted">
-					We can't load your details right now. Check your connection and try again.
+					{loadFailedText(store.errorKind, 'your details')}
 				</p>
 				<Button variant="outline" size="sm" class="mt-4" onclick={() => store.load()}>
 					Try again

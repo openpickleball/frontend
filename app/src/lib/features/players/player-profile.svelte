@@ -1,13 +1,14 @@
 <script lang="ts">
 	import { tick, untrack, type Snippet } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
-	import { AGREEMENTS_REQUIRED_MESSAGE } from '#lib/api/index.js';
+	import { AGREEMENTS_REQUIRED_MESSAGE, failureAdvice } from '#lib/api/index.js';
 	import { failedOnHold } from '#lib/features/auth/index.js';
 	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { NotFound } from '#lib/ui/not-found/index.js';
 	import type { FormatPick } from './format-pick.svelte.js';
+	import { ownPage } from './own-page.js';
 	import type { PageOwner } from './page-owner.svelte.js';
 	import PreviewNote from './preview-note.svelte';
 	import { fetchPlayerProfile, fetchRatings } from './services.js';
@@ -41,6 +42,7 @@
 		detail = false,
 		ratingsHref,
 		pageName,
+		own = false,
 		history,
 		note,
 		codeRow,
@@ -137,7 +139,12 @@
 		 * it changes. In the preview every read goes with `viewAs` and the note shows. Left out on
 		 * Home and Compare, which are never a preview.
 		 */
-		owner?: Pick<PageOwner, 'held' | 'preview' | 'viewAs' | 'errorCode' | 'retry'>;
+		owner?: Pick<
+			PageOwner,
+			'held' | 'preview' | 'yours' | 'viewAs' | 'errorCode' | 'errorKind' | 'retry'
+		>;
+		/** Your own page with no `owner`: Home. A failure then names the page, not a player. */
+		own?: boolean;
 		/** On the Insights page, a link next to the Stats title. */
 		statsAside?: Snippet;
 		/**
@@ -185,6 +192,9 @@
 
 	const status = $derived(held === 'failed' ? 'error' : held === 'ready' ? view.status : 'loading');
 	const errorCode = $derived(held === 'failed' ? (owner?.errorCode ?? null) : view.errorCode);
+	const errorKind = $derived(held === 'failed' ? (owner?.errorKind ?? null) : view.errorKind);
+	// Until the name is here, your own page goes by its own name (`ownPage`), never "Player".
+	const mine = $derived((owner?.yours ?? own) ? ownPage(pageName) : null);
 
 	// The view holds one code's answer, as one viewer. `load` clears it at once, before the page is
 	// drawn, so your own view never shows as the preview, or the preview as yours.
@@ -225,7 +235,7 @@
 			? detail
 				? `${pageName ?? 'Insights'} · ${view.profile.displayName}`
 				: view.profile.displayName
-			: 'Player'
+			: (mine?.title ?? 'Player')
 	);
 	// The page is ready only once the ratings have settled, so a 404 hides the section from the
 	// start. A failure and an empty list are shown.
@@ -319,7 +329,7 @@
 				name={profile.displayName}
 				ratings={view.ratings}
 				loading={view.ratingsLoading}
-				failed={view.ratingsFailed}
+				failure={view.ratingsFailure}
 				engineVersion={deps?.engineVersion}
 				action={ratingAction}
 				aside={stats?.status === 'ready' && ratingsHref && hasInsights ? insightsLink : undefined}
@@ -331,17 +341,15 @@
 	{@render trail?.(null)}
 	{@render previewNote()}
 	<div class="pt-4">
-		<h1 id={TITLE_ID} tabindex="-1" class="page-title outline-none">Player</h1>
+		<h1 id={TITLE_ID} tabindex="-1" class="page-title outline-none">{mine?.title ?? 'Player'}</h1>
 	</div>
 	<div class="mt-8">
 		{#if status === 'error'}
 			<Alert variant="destructive">
 				<CircleAlertIcon aria-hidden="true" />
-				<AlertTitle>This player didn't load.</AlertTitle>
+				<AlertTitle>{mine?.what ?? 'This player'} didn't load.</AlertTitle>
 				<AlertDescription>
-					{failedOnHold(null, errorCode)
-						? AGREEMENTS_REQUIRED_MESSAGE
-						: 'Wait a moment, then try again.'}
+					{failedOnHold(null, errorCode) ? AGREEMENTS_REQUIRED_MESSAGE : failureAdvice(errorKind)}
 				</AlertDescription>
 				<AlertAction>
 					<Button variant="outline" size="sm" onclick={retry}>Try again</Button>
@@ -350,7 +358,7 @@
 		{:else}
 			<!-- Below the note a full-height region would put the spinner behind the tab bar on a phone. -->
 			<LoadingState
-				label="Loading this player…"
+				label={`Loading ${mine ? mine.what.toLowerCase() : 'this player'}…`}
 				variant="page"
 				delay={loadingDelay}
 				class={preview ? 'min-h-0' : undefined}

@@ -2,7 +2,7 @@
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import { onMount, tick } from 'svelte';
-	import { toAppError } from '#lib/api/index.js';
+	import { loadFailedText, toAppError, type AppErrorKind } from '#lib/api/index.js';
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Badge } from '#lib/ui/badge/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -40,7 +40,9 @@
 	} = $props();
 
 	type View =
-		{ status: 'loading' } | { status: 'error' } | { status: 'ready'; sessions: SignedInSession[] };
+		| { status: 'loading' }
+		| { status: 'error'; kind: AppErrorKind }
+		| { status: 'ready'; sessions: SignedInSession[] };
 
 	let view = $state<View>({ status: 'loading' });
 	/** The session being signed out, `all` for every other one, or null. */
@@ -69,7 +71,7 @@
 			view = { status: 'ready', sessions: await (deps.listSessions ?? listSessions)() };
 		} catch (cause) {
 			if (endedHere(cause, sent, deps.invalidateAll)) return;
-			view = { status: 'error' };
+			view = { status: 'error', kind: toAppError(cause).kind };
 		}
 	}
 
@@ -163,7 +165,7 @@
 	{:else if view.status === 'error'}
 		<div class="mt-8">
 			<p class="max-w-md text-base text-muted">
-				We can't load your signed-in devices right now. Check your connection and try again.
+				{loadFailedText(view.kind, 'your signed-in devices')}
 			</p>
 			<Button variant="outline" size="sm" class="mt-4" onclick={() => load()}>Try again</Button>
 		</div>

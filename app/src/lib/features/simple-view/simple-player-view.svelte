@@ -2,7 +2,7 @@
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { AGREEMENTS_REQUIRED_MESSAGE } from '#lib/api/index.js';
+	import { AGREEMENTS_REQUIRED_MESSAGE, failureAdvice, loadFailedText } from '#lib/api/index.js';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { failedOnHold } from '#lib/features/auth/index.js';
 	import {
@@ -33,7 +33,10 @@
 		/** The code in the address, as typed. The backend decides what it accepts. */
 		code: string;
 		/** Whose page it is (the route's `pageOwner`): your own code is the preview. */
-		owner: Pick<PageOwner, 'held' | 'preview' | 'viewer' | 'viewAs' | 'errorCode' | 'retry'>;
+		owner: Pick<
+			PageOwner,
+			'held' | 'preview' | 'viewer' | 'viewAs' | 'errorCode' | 'errorKind' | 'retry'
+		>;
 		/** The reads. The real ones, with the owner's `viewAs`, unless a test gives its own. */
 		deps?: PlayerProfileDeps;
 	} = $props();
@@ -53,6 +56,7 @@
 	const held = $derived(owner.held);
 	const status = $derived(held === 'failed' ? 'error' : held === 'ready' ? view.status : 'loading');
 	const errorCode = $derived(held === 'failed' ? owner.errorCode : view.errorCode);
+	const errorKind = $derived(held === 'failed' ? owner.errorKind : view.errorKind);
 
 	$effect(() => {
 		const current = code;
@@ -126,9 +130,7 @@
 
 		<div class="grid gap-8">
 			{#if view.ratingsFailed}
-				<SimpleError
-					text="We can't load these ratings right now. Check your connection and try again."
-				/>
+				<SimpleError text={loadFailedText(view.ratingsFailure, 'these ratings')} />
 				<SimpleButton onclick={retry}>Try again</SimpleButton>
 			{:else if view.ratings === null}
 				<p>Ratings for {name} are not shown.</p>
@@ -161,7 +163,7 @@
 			role="alert"
 			text={failedOnHold(null, errorCode)
 				? AGREEMENTS_REQUIRED_MESSAGE
-				: "This player didn't load. Wait a moment, then try again."}
+				: `This player didn't load. ${failureAdvice(errorKind)}`}
 		/>
 		<SimpleButton variant="filled" onclick={retry}>Try again</SimpleButton>
 	</SimplePage>

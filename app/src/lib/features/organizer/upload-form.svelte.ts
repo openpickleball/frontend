@@ -5,7 +5,7 @@
  *
  * The file's text is read only to count its match rows. It is never kept here or shown.
  */
-import { MFA_REQUIRED, isAppError, type ApiOption } from '#lib/api/index.js';
+import { MFA_REQUIRED, failureAdvice, isAppError, type ApiOption } from '#lib/api/index.js';
 import {
 	RESULTS_FILE_MAX_BYTES,
 	RESULTS_FILE_MAX_ROWS,
@@ -106,7 +106,7 @@ export class UploadForm {
 		const form = (message: string, twoFactorLink = false) => {
 			this.formError = { message, twoFactorLink };
 		};
-		if (!isAppError(error)) return form(NETWORK_PROBLEM);
+		if (!isAppError(error)) return form(failureAdvice(null));
 		if (error.kind === 'network') return form(NETWORK_PROBLEM);
 		if (error.status === 413) {
 			this.errors = { file: FILE_TOO_LARGE };

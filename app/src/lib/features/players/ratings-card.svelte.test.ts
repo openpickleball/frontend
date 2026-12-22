@@ -225,7 +225,7 @@ describe('RatingsCard', () => {
 		const loading = await render(RatingsCard, { engineVersion: noVersion, loading: true });
 		await expect.element(loading.getByText(/Loading your ratings/)).toBeVisible();
 		loading.unmount();
-		const failed = await render(RatingsCard, { engineVersion: noVersion, failed: true });
+		const failed = await render(RatingsCard, { engineVersion: noVersion, failure: 'server' });
 		await expect.element(failed.getByText(/We can't load your ratings right now/)).toBeVisible();
 	});
 
@@ -258,7 +258,7 @@ describe('RatingsCard', () => {
 			const failed = await render(RatingsCard, {
 				engineVersion: noVersion,
 				name: 'Oren Quill',
-				failed: true
+				failure: 'network'
 			});
 			await expect
 				.element(
@@ -360,7 +360,7 @@ describe('RatingsCard', () => {
 		});
 
 		it('shows no empty tiles while loading, after a failure or on a 404', async () => {
-			for (const props of [{ loading: true }, { failed: true }, { ratings: null }]) {
+			for (const props of [{ loading: true }, { failure: 'server' as const }, { ratings: null }]) {
 				const screen = await render(RatingsCard, props);
 				await expect.element(screen.getByText(/rating yet/)).not.toBeInTheDocument();
 				screen.unmount();

@@ -274,6 +274,7 @@ export {
 } from './format.js';
 export { keepScroll } from './keep-scroll.svelte.js';
 export { matchesAddress } from './list-address.js';
+export { default as AccountError } from './components/account-error.svelte';
 export { default as HistoryView } from './components/history-view.svelte';
 export { default as MatchView } from './components/match-view.svelte';
 export { default as SimpleMatchView } from './components/simple-match-view.svelte';

@@ -2,7 +2,11 @@
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { AGREEMENTS_REQUIRED_MESSAGE, MFA_REQUIRED_MESSAGE } from '#lib/api/index.js';
+	import {
+		AGREEMENTS_REQUIRED_MESSAGE,
+		MFA_REQUIRED_MESSAGE,
+		type AppErrorKind
+	} from '#lib/api/index.js';
 	import { checkMfaEnrolled, requestReauth, session } from '#lib/features/auth/index.js';
 	import { GENDER_OPTIONS, MONTHS, ROUTES } from '#lib/domain/index.js';
 	import type { PlayerCode } from '#lib/domain/index.js';
@@ -12,6 +16,7 @@
 	import { Section } from '#lib/ui/section/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import { cn } from '#lib/ui/utils.js';
+	import { gateErrorText } from './gate-error.js';
 	import { myCode } from './my-code.svelte.js';
 	import PlayerDetailsForm from './player-details-form.svelte';
 	import type { DetailValues } from './settings.js';
@@ -21,7 +26,7 @@
 		children,
 		signedOut,
 		loading = 'Loading…',
-		errorText = "We can't reach the server. Check your connection and try again.",
+		what,
 		error,
 		reloadOnOpen = false,
 		fallbackClass
@@ -32,10 +37,13 @@
 		signedOut: string;
 		/** The status line while the code is being found. */
 		loading?: string;
-		/** The message when the server can't be reached. Ignored when `error` is set. */
-		errorText?: string;
-		/** Replaces the default error message. Call `retry` to look for the code again. */
-		error?: Snippet<[retry: () => void]>;
+		/** What the page shows, such as "your profile", for the error message. Ignored with `error`. */
+		what?: string;
+		/**
+		 * Replaces the default error message. Call `retry` to look for the code again. `kind` says
+		 * why it failed: only `network` is about the connection.
+		 */
+		error?: Snippet<[retry: () => void, kind: AppErrorKind | null]>;
 		/**
 		 * Ask the backend again each time the gate opens, even when the code is already known.
 		 * Without it, the gate asks only when nothing has asked yet, and again after the layout
@@ -149,10 +157,10 @@
 	</section>
 {:else if myCode.status === 'error'}
 	{#if error}
-		{@render error(retry)}
+		{@render error(retry, myCode.errorKind)}
 	{:else}
 		<section class={cn(fallbackClass, 'grid gap-3')} role="alert">
-			<p class="max-w-md text-danger">{errorText}</p>
+			<p class="max-w-md text-danger">{gateErrorText(myCode.errorKind, what)}</p>
 			<div>
 				<Button variant="outline" onclick={retry}>Try again</Button>
 			</div>

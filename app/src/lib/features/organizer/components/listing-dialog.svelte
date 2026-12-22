@@ -18,7 +18,7 @@
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import {
 		LISTING_TWO_FACTOR_TITLE,
-		LISTING_UNCLEAR,
+		listingUnclear,
 		ORGANIZER_LIST_URL,
 		SEE_THE_LIST,
 		listText,
@@ -138,7 +138,8 @@
 			// The failure can have brought a new name: another press must be about that one.
 			const now = session.organizers?.find((m) => m.organizer === target.organizer) ?? target;
 			membership = now;
-			const reason = sent && isUnclear(error) ? LISTING_UNCLEAR : listingProblem(error, now.name);
+			const reason =
+				sent && isUnclear(error) ? listingUnclear(error.kind) : listingProblem(error, now.name);
 			if (error.code === MFA_REQUIRED) needsTwoFactor = true;
 			else problem = reason;
 			// It can also have taken the membership, and the page this dialog with it.

@@ -6,8 +6,8 @@
  * to read, and acts only while the organizer is verified. One with its own approval can still send
  * matches that name no Event, so a removal is always about this organizer.
  */
-import type { AppError, OpenComponents } from '#lib/api/index.js';
-import { waitText } from '#lib/api/index.js';
+import type { AppError, AppErrorKind, OpenComponents } from '#lib/api/index.js';
+import { loadFailedText, waitText } from '#lib/api/index.js';
 import type { BadgeVariant } from '#lib/ui/badge/index.js';
 import { tooManyRequests } from './copy.js';
 
@@ -22,8 +22,7 @@ export const platformsIntro = (organizer: string) =>
 export const platformsEmpty = (organizer: string) => `No platform has access for ${organizer}.`;
 export const platformsEmptyHint = (organizer: string) =>
 	`A platform shows here when an admin grants it access, or when ${organizer} owns it.`;
-export const PLATFORMS_LOAD_FAILED =
-	"We can't load these platforms right now. Check your connection and try again.";
+export const platformsLoadFailed = (kind: AppErrorKind) => loadFailedText(kind, 'these platforms');
 export const platformsNotShown = (organizer: string) =>
 	`We can't show you the platforms of ${organizer}. If you joined lately, you may have to wait before you can see them.`;
 export const PLATFORMS_TRY_AGAIN = 'Try again';

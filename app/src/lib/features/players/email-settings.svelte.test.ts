@@ -123,7 +123,7 @@ describe('EmailSettings', () => {
 		await expect
 			.element(
 				screen.getByText(
-					"We can't load your settings right now. Check your connection and try again."
+					"We can't load your settings right now. Something went wrong on our side. Wait a moment, then try again."
 				)
 			)
 			.toBeVisible();

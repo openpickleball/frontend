@@ -66,7 +66,8 @@ describe('a Simple player page without what was not sent', () => {
 describe('a Simple player page when a read fails', () => {
 	it('says the ratings did not load, and loads them again on Try again', async () => {
 		const { fetchRatings } = await openPlayer({ ratings: new Error('made up') });
-		const message = "We can't load these ratings right now. Check your connection and try again.";
+		const message =
+			"We can't load these ratings right now. Something went wrong on our side. Wait a moment, then try again.";
 		await expect.element(page.getByText(message, { exact: true })).toBeVisible();
 		await expect.element(title()).toBeVisible();
 		fetchRatings.mockResolvedValue(BOTH as never);
@@ -86,7 +87,11 @@ describe('a Simple player page when a read fails', () => {
 	it('says the player did not load, with a filled Try again that loads again', async () => {
 		const { fetchProfile } = await openPlayer({ profile: failure() });
 		await expect
-			.element(page.getByText("This player didn't load. Wait a moment, then try again."))
+			.element(
+				page.getByText(
+					"This player didn't load. Something went wrong on our side. Wait a moment, then try again."
+				)
+			)
 			.toBeVisible();
 		const again = page.getByRole('button', { name: 'Try again', exact: true });
 		await expect.element(again).toHaveClass(/bg-secondary/);
@@ -108,7 +113,11 @@ describe('a Simple player page when a read fails', () => {
 		const who = owner('failed');
 		const { fetchProfile } = await openPlayer({}, who);
 		await expect
-			.element(page.getByText("This player didn't load. Wait a moment, then try again."))
+			.element(
+				page.getByText(
+					"This player didn't load. Something went wrong on our side. Wait a moment, then try again."
+				)
+			)
 			.toBeVisible();
 		expect(fetchProfile).not.toHaveBeenCalled();
 		await page.getByRole('button', { name: 'Try again', exact: true }).click();

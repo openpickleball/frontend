@@ -32,6 +32,7 @@ vi.mock('#lib/features/players/index.js', async (actual) => ({
 		viewAs: undefined,
 		viewer: null,
 		errorCode: null,
+		errorKind: null,
 		retry: async () => {},
 		query: () => ''
 	})

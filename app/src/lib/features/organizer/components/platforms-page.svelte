@@ -30,7 +30,7 @@
 		GRANT_SUBMIT,
 		GRANT_TITLE,
 		PLATFORMS_LOADING,
-		PLATFORMS_LOAD_FAILED,
+		platformsLoadFailed,
 		PLATFORMS_TITLE,
 		PLATFORMS_TRY_AGAIN,
 		PLATFORMS_TWO_FACTOR_TEXT,
@@ -218,7 +218,7 @@
 					{:else if page.loadFailure.kind === 'not_found'}
 						{platformsNotShown(name)}
 					{:else}
-						{PLATFORMS_LOAD_FAILED}
+						{platformsLoadFailed(page.loadFailure.kind)}
 					{/if}
 				</AlertTitle>
 			</Alert>

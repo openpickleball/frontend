@@ -1,4 +1,4 @@
-import { isAppError } from '#lib/api/index.js';
+import { isAppError, toAppError, type AppErrorKind } from '#lib/api/index.js';
 import { fetchMyPlayer, fetchPlayerProfile, fetchRatings } from './services.js';
 import type { PlayerProfile, PlayerRatings, ProfileSection } from './types.js';
 
@@ -27,11 +27,14 @@ export class PlayerProfileView {
 	status = $state<'idle' | 'loading' | 'ready' | 'not-found' | 'error'>('idle');
 	/** The failed profile read's error code, such as `agreements_required`. Null otherwise. */
 	errorCode = $state<string | null>(null);
+	/** The failed profile read's kind: only `network` is about the connection. Null otherwise. */
+	errorKind = $state<AppErrorKind | null>(null);
 	profile = $state<PlayerProfile | null>(null);
 	/** `null` while loading, after a failure, or when the backend has none to show (a 404). */
 	ratings = $state<PlayerRatings | null>(null);
 	ratingsLoading = $state(false);
-	ratingsFailed = $state(false);
+	/** Why the ratings read failed, or null. */
+	ratingsFailure = $state<AppErrorKind | null>(null);
 
 	#deps: PlayerProfileDeps;
 	#section: ProfileSection | null;
@@ -46,6 +49,10 @@ export class PlayerProfileView {
 		this.#section = section;
 	}
 
+	get ratingsFailed(): boolean {
+		return this.ratingsFailure !== null;
+	}
+
 	/**
 	 * Clear what is shown and load the profile and ratings for `code`. Resolves once the page
 	 * settles: at once when the profile is a 404 or fails (the ratings may still be loading), and
@@ -58,9 +65,10 @@ export class PlayerProfileView {
 		this.#code = code;
 		this.status = 'loading';
 		this.errorCode = null;
+		this.errorKind = null;
 		this.profile = null;
 		this.ratings = null;
-		this.ratingsFailed = false;
+		this.ratingsFailure = null;
 		this.ratingsLoading = true;
 
 		// Started first, so every read runs at once. Neither rejects.
@@ -69,8 +77,8 @@ export class PlayerProfileView {
 			try {
 				const found = await this.#deps.fetchRatings(code);
 				if (current()) this.ratings = found;
-			} catch {
-				if (current()) this.ratingsFailed = true;
+			} catch (error) {
+				if (current()) this.ratingsFailure = toAppError(error).kind;
 			} finally {
 				if (current()) this.ratingsLoading = false;
 			}
@@ -83,6 +91,7 @@ export class PlayerProfileView {
 			if (current()) {
 				this.status = 'error';
 				this.errorCode = isAppError(error) ? error.code : null;
+				this.errorKind = toAppError(error).kind;
 			}
 			return current();
 		}

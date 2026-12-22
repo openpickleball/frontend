@@ -6,7 +6,7 @@
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import WifiOffIcon from '@lucide/svelte/icons/wifi-off';
 	import { toast } from 'svelte-sonner';
-	import { AGREEMENTS_REQUIRED_MESSAGE, type AppErrorKind } from '#lib/api/index.js';
+	import { AGREEMENTS_REQUIRED_MESSAGE, failureAdvice, type AppErrorKind } from '#lib/api/index.js';
 	import { failedOnHold } from '#lib/features/auth/index.js';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
@@ -54,8 +54,9 @@
 		// The button stays focusable while busy, so it can still be pressed.
 		if (view.markingAll) return;
 		if (!(await view.markAllRead())) {
+			const kind = view.markAllErrorKind;
 			toast("Your notifications weren't marked read.", {
-				description: 'Check your connection, then try again.'
+				description: failedOnHold(kind) ? AGREEMENTS_REQUIRED_MESSAGE : failureAdvice(kind)
 			});
 			return;
 		}

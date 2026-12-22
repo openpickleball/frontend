@@ -24,6 +24,7 @@ const STANDARD =
 
 function failed() {
 	myCode.status = 'error';
+	myCode.errorKind = 'network';
 }
 
 afterEach(() => {

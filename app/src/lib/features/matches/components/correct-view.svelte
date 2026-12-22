@@ -7,7 +7,14 @@
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { isAppError } from '#lib/api/index.js';
+	import {
+		AGREEMENTS_REQUIRED_MESSAGE,
+		failureAdvice,
+		isAppError,
+		toAppError,
+		type AppErrorKind
+	} from '#lib/api/index.js';
+	import { failedOnHold } from '#lib/features/auth/index.js';
 	import { ROUTES, parseMatchCode, type Match, type PlayerCode } from '#lib/domain/index.js';
 	import {
 		RecordMatchForm,
@@ -51,7 +58,10 @@
 	// The match as the API has it now. The form starts from it, so it is always read fresh: a
 	// cached copy may be out of date, and a match that was confirmed meanwhile can't be corrected.
 	type State =
-		{ kind: 'loading' } | { kind: 'done'; match: Match } | { kind: 'missing' } | { kind: 'error' };
+		| { kind: 'loading' }
+		| { kind: 'done'; match: Match }
+		| { kind: 'missing' }
+		| { kind: 'error'; error: AppErrorKind };
 	let view = $state<State>({ kind: 'loading' });
 	let run = 0;
 
@@ -69,7 +79,9 @@
 		} catch (cause) {
 			if (token !== run) return;
 			view =
-				isAppError(cause) && cause.kind === 'not_found' ? { kind: 'missing' } : { kind: 'error' };
+				isAppError(cause) && cause.kind === 'not_found'
+					? { kind: 'missing' }
+					: { kind: 'error', error: toAppError(cause).kind };
 		}
 	}
 
@@ -147,7 +159,9 @@
 				<Alert variant="destructive">
 					<CircleAlertIcon aria-hidden="true" />
 					<AlertTitle>This match didn't load.</AlertTitle>
-					<AlertDescription>Check your connection, then try again.</AlertDescription>
+					<AlertDescription>
+						{failedOnHold(view.error) ? AGREEMENTS_REQUIRED_MESSAGE : failureAdvice(view.error)}
+					</AlertDescription>
 					<AlertAction>
 						<Button variant="outline" size="sm" onclick={load}>Try again</Button>
 					</AlertAction>

@@ -57,21 +57,19 @@ async function opened() {
 	return { dialog, action: dialog.getByRole('button', { name: 'List organizer' }) };
 }
 
-it.each<[AppErrorKind, number | null]>([
-	['network', null],
-	['server', 503]
+it.each<[AppErrorKind, number | null, string]>([
+	['network', null, 'Check your connection and try again.'],
+	['server', 503, 'Something went wrong on our side. Wait a moment, then try again.']
 ])(
 	'says that it can not tell after a sent change fails with %s, and stays',
-	async (kind, status) => {
+	async (kind, status, advice) => {
 		setListing.mockRejectedValue(
 			new AppError({ kind, status, code: 'x', message: 'It failed.', fields: {} })
 		);
 		const { dialog, action } = await opened();
 		await action.click();
 		const alert = dialog.getByRole('alert');
-		await expect
-			.element(alert)
-			.toMatchTextContent("We can't tell if that worked. Check your connection and try again.");
+		await expect.element(alert).toMatchTextContent(`We can't tell if that worked. ${advice}`);
 		await expect.element(alert).toHaveFocus();
 		await expect.element(action).toHaveAttribute('aria-busy', 'false');
 	}

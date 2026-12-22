@@ -31,6 +31,8 @@ const owner = (held: Held, preview = false, more: object = {}) => ({
 	preview,
 	viewAs: preview ? ('signed_in' as const) : undefined,
 	errorCode: null,
+	errorKind: null,
+	yours: false,
 	retry: async () => {},
 	...more
 });

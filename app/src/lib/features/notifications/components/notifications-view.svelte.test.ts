@@ -154,6 +154,20 @@ describe('NotificationsPage', () => {
 		await expect.element(markAllButton()).toHaveFocus();
 	});
 
+	it.each([
+		['network', null, 'Check your connection and try again.'],
+		['server', 500, 'Something went wrong on our side. Wait a moment, then try again.']
+	] as const)('says why marking all read failed: %s', async (kind, status, description) => {
+		vi.mocked(toast).mockClear();
+		const error = new AppError({ kind, status, code: 'error', fields: {}, message: 'x' });
+		const { view } = viewWith({ markAll: vi.fn(async () => Promise.reject(error)) });
+		render(NotificationsPage, { view });
+		await pressEnter(markAllButton());
+		await expect
+			.poll(() => vi.mocked(toast).mock.calls)
+			.toEqual([["Your notifications weren't marked read.", { description }]]);
+	});
+
 	it('leaves focus where the player moved it while marking all read', async () => {
 		const request = held<number>();
 		const { view } = viewWith({ markAll: vi.fn(() => request.promise) });

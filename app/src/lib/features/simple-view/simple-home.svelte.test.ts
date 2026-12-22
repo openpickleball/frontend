@@ -162,7 +162,7 @@ describe('Simple Home with ratings', () => {
 		await expect
 			.element(
 				page.getByText(
-					"We can't load your ratings right now. Check your connection and try again.",
+					"We can't load your ratings right now. Something went wrong on our side. Wait a moment, then try again.",
 					{ exact: true }
 				)
 			)
@@ -263,6 +263,7 @@ describe('Simple Home when the code cannot be read', () => {
 	it('shows the Simple error with a large Try again, and the way back', async () => {
 		myCode.reset();
 		myCode.status = 'error';
+		myCode.errorKind = 'network';
 		const load = vi.spyOn(myCode, 'load').mockResolvedValue();
 		await open();
 		await expect

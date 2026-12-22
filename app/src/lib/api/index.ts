@@ -19,6 +19,8 @@ export {
 	endsSession,
 	noWayToConfirm,
 	waitText,
+	failureAdvice,
+	loadFailedText,
 	AGREEMENTS_REQUIRED,
 	AGREEMENTS_REQUIRED_MESSAGE,
 	LINK_NOT_ALLOWED,
