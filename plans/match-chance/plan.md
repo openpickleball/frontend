@@ -1,6 +1,6 @@
 # Plan: Let a player check their chance in a match (issue #804)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. Low, raised one tier for an interactive page that a unit test cannot fully exercise (player search, focus, 320px, both themes, large text), and one more for touching several files across a new feature, a route, the Insights page and the mocks. Below High: it only reads, the backend checks who may be asked about, and nothing is sent to anyone.
 
