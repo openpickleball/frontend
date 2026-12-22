@@ -162,6 +162,7 @@ test('the account button looks current on every Settings page, and the row says 
 		'/profile/privacy',
 		'/profile/connected-apps',
 		'/profile/data',
+		'/community-stats',
 		'/account/sessions'
 	]) {
 		await page.goto(path);

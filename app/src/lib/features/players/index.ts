@@ -223,7 +223,10 @@
  *   last name as an initial (`name_format`), with the name the backend built. It is on and
  *   locked while `name_format_locked` (13 to 17), and the backend refuses the full name then.
  *   A saved change shows the returned name through `myCode.showName`, so Home follows it.
- *   Profile details reads the name again each time it opens.
+ *   Profile details reads the name again each time it opens. `focusId` is the id of a switch to
+ *   scroll to and focus, which the page takes from the address's `#`.
+ * - `CommunityStats` (`/community-stats`, frontend#795) is static text: who community stats will
+ *   count, how to opt out, with a link to each switch, and when it takes effect. It reads nothing.
  *   Matches, rating history and current ratings have no switch: a fixed row says every
  *   signed-in player sees them (backend ADR 0097). Player search, City and region, Gender
  *   division, Appear in rankings and Profile picture are locked off before 18 (`lockedOff`), and
@@ -321,6 +324,7 @@ export { default as CodeStrip } from './code-strip.svelte';
 export { default as OwnCodeGate } from './own-code-gate.svelte';
 export { default as SettingsPage } from './settings-page.svelte';
 export { default as VisibilitySettings } from './visibility-settings.svelte';
+export { default as CommunityStats } from './community-stats.svelte';
 export { default as EmailSettings } from './email-settings.svelte';
 export { default as ProfileDetails } from './profile-details.svelte';
 export { default as RatingsCard } from './ratings-card.svelte';

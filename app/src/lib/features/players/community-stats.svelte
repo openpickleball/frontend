@@ -1,0 +1,156 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
+	import { ROUTES } from '#lib/domain/index.js';
+	import {
+		Item,
+		ItemActions,
+		ItemContent,
+		ItemDescription,
+		ItemGroup,
+		ItemTitle
+	} from '#lib/ui/item/index.js';
+	import { Section } from '#lib/ui/section/index.js';
+	import { PRIVACY_ROWS, RANKING_ROWS } from './settings.js';
+	import type { VisibilityKey } from './types.js';
+
+	/**
+	 * How community stats work (frontend#795): who will be counted, how to opt out and when it takes
+	 * effect. The rules are the backend's (ADR 0153, and ADR 0143 for the public totals), and the
+	 * Privacy Policy says the same. No community stats are shown yet, so everything here says
+	 * "will". Change it when the first chart shows.
+	 */
+
+	/** The settings that leave a player out, the widest first. Each row opens its switch. */
+	const WAYS_OUT: readonly { key: VisibilityKey; text: string }[] = [
+		{
+			key: 'ranking',
+			text: 'Turn it off to be left out of every chart about players. You also leave rankings, and you no longer see where you stand.'
+		},
+		{
+			key: 'age_group',
+			text: 'Turn it off to be left out of the chart by age. Other players no longer see your age.'
+		},
+		{
+			key: 'gender_division',
+			text: "Turn it off to be left out of the chart by gender. Other players no longer see your gender, or your mixed, men's and women's doubles ratings."
+		},
+		{
+			key: 'city_region',
+			text: 'Turn it off to be left out of the chart by state. Other players no longer see your city and region, and you leave the rankings for your area.'
+		},
+		{
+			key: 'area_ranking',
+			text: 'Turn it off to be left out of the chart by state, and still show your city and region.'
+		}
+	];
+
+	/** The switch's own label, so a row always has the name the player finds on the page it opens. */
+	const labelOf = (key: VisibilityKey) =>
+		[...PRIVACY_ROWS, ...RANKING_ROWS].find((row) => row.key === key)?.label;
+
+	const text = 'grid max-w-md gap-4 text-muted';
+	const list = 'grid list-disc gap-2 pl-5';
+</script>
+
+<div class={['mt-4', text]}>
+	<p class="font-semibold text-secondary">
+		No community stats are shown in the app yet. This page says how they will work, so you can
+		choose now.
+	</p>
+	<p>
+		Community stats will be charts about OPEN as a whole, such as how ratings are spread. Every
+		signed-in player will be able to see them, counted or not. No chart will name a player or link
+		to one.
+	</p>
+</div>
+
+<Section title="Who will be counted">
+	<div class={text}>
+		<p>A chart about players will count you, unless you opt out, when all of these are true:</p>
+		<ul class={list}>
+			<li>You are 18 or older.</li>
+			<li>You appear in rankings.</li>
+			<li>
+				Your rating has settled. A new rating, or one that just changed after a match, may not be
+				counted yet.
+			</li>
+		</ul>
+		<p>
+			Players under 18 will never be counted in a chart about players. The chart by age will use
+			your age on January 1, so it first counts you the year after you turn 18.
+		</p>
+		<p>
+			A chart by age, gender or state will count you only while other signed-in players can see that
+			detail about you.
+		</p>
+	</div>
+</Section>
+
+<Section title="How to opt out">
+	<p class="max-w-md text-muted">
+		Use the settings you already have. Each row opens its setting. There is no separate setting for
+		community stats.
+	</p>
+	<ItemGroup class="mt-4 border-t border-line">
+		{#each WAYS_OUT as way (way.key)}
+			<li>
+				<Item>
+					{#snippet child({ props })}
+						<a href={resolve(`${ROUTES.profilePrivacy}#privacy-${way.key}`)} {...props}>
+							<ItemContent>
+								<ItemTitle>{labelOf(way.key)}</ItemTitle>
+								<ItemDescription class="max-w-md">{way.text}</ItemDescription>
+							</ItemContent>
+							<ItemActions><ChevronRightIcon aria-hidden="true" /></ItemActions>
+						</a>
+					{/snippet}
+				</Item>
+			</li>
+		{/each}
+	</ItemGroup>
+</Section>
+
+<Section title="When it takes effect">
+	<div class={text}>
+		<p>
+			A change will take effect at each chart's next update, not right away. The same goes for
+			deleting your account.
+		</p>
+		<ul class={list}>
+			<li>How ratings are spread: updated once a week.</li>
+			<li>Charts by age, gender or state: updated once a month.</li>
+		</ul>
+		<p>If an update fails, it can take longer.</p>
+	</div>
+</Section>
+
+<Section title="How small groups are protected">
+	<div class={text}>
+		<p>
+			A range of ratings will show only with at least 10 players. A group by age, gender or state
+			will show only with at least 20. Numbers will be rounded.
+		</p>
+		<p>
+			This lowers the risk that a chart says something about one person. It doesn't remove it.
+			Someone who already knows most of a small group could still learn a little about the rest.
+		</p>
+		<p>To keep players under 18 out, OPEN may check your age even if you hide it.</p>
+	</div>
+</Section>
+
+<Section title="What you can't opt out of">
+	<div class={text}>
+		<p>
+			Totals about matches, such as how many were played in a month, will include every match that
+			counts, whoever played it. That includes matches of players under 18 and of players who left
+			rankings.
+		</p>
+		<p>
+			OPEN will also publish a few rounded totals that anyone can see, such as how many players have
+			a rating. They will include every player with a rating and an active account, whatever their
+			age or settings.
+		</p>
+		<p>These totals name nobody.</p>
+	</div>
+</Section>

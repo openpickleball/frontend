@@ -20,6 +20,7 @@ export const ROUTES = {
 	profilePrivacy: '/profile/privacy',
 	connectedApps: '/profile/connected-apps',
 	profileData: '/profile/data',
+	communityStats: '/community-stats',
 	ratings: '/ratings',
 	rankings: '/rankings',
 	players: '/players',
