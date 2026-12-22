@@ -91,7 +91,7 @@ test('a player disputes a void and withdraws, with the keyboard only', async ({ 
 	await page.keyboard.press('Enter');
 
 	await expect(page.getByText('Void disputed. The match stays voided.')).toBeVisible();
-	await expect(panel(page)).toContainText("The event's organizer can settle it until 11 Jan 2027.");
+	await expect(panel(page)).toContainText("the event's organizer can settle it until 11 Jan 2027.");
 	await expect(page.getByRole('heading', { name: 'Voided' })).toBeFocused();
 
 	// The match is in its own section while the Disputed pill is on.

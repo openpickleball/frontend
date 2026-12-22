@@ -136,7 +136,12 @@ describe('ResultsReport whole-file failure', () => {
 		await render(ResultsReport, {
 			file: sampleResultsFile({ status: 'failed', error: 'voided' })
 		});
-		await expect.element(page.getByRole('alert')).toBeVisible();
+		// The organizer's member or an OPEN moderator can have voided it, so it names neither.
+		await expect
+			.element(page.getByRole('alert'))
+			.toHaveTextContent(
+				"This upload's matches were voided while the file was still being checked, so the rest of it wasn't recorded."
+			);
 		expect(bodyRows()).toHaveLength(3);
 	});
 });

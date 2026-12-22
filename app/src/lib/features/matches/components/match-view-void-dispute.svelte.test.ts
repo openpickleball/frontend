@@ -83,7 +83,7 @@ async function withdraw() {
 }
 
 describe('MatchView, disputing a void', () => {
-	it('asks first, then says the organizer can settle it', async () => {
+	it('asks first, then says that the player disputed it', async () => {
 		mocked.disputeVoid.mockResolvedValue(mine());
 		await open(voided());
 

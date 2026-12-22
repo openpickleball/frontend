@@ -229,7 +229,8 @@ export const FILE_ERRORS: Record<string, string> = {
 	too_many_rows:
 		'The file has more than 1000 match rows. No row was recorded. Split it into smaller files.',
 	expired: "The file couldn't be checked in time. Upload it again.",
-	voided: "An OPEN Moderator voided this upload's matches."
+	voided:
+		"This upload's matches were voided while the file was still being checked, so the rest of it wasn't recorded."
 };
 export const FILE_ERROR_OTHER = "The file couldn't be checked.";
 export const fileErrorCopy = (code: string | null): string =>
