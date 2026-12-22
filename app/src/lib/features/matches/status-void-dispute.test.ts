@@ -43,7 +43,7 @@ const ROWS: [string, Partial<VoidDispute>, string, PanelAction[]][] = [
 	[
 		'expired',
 		{ outcome: 'expired', mine: 'withdrawn', canDisputeUntil: null },
-		"The void was disputed, but the organizer didn't settle it in time, so the match stays voided.",
+		'The void was disputed, but nobody settled the dispute in time, so the match stays voided.',
 		[]
 	],
 	[

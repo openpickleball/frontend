@@ -67,7 +67,7 @@ describe('changeProblem', () => {
 		});
 		expect(changeProblem(cause, 'add')).toMatchObject({
 			kind: 'final',
-			text: "You can't add or change matches while your organizer is in its trial."
+			text: "You can't add or change matches one by one while your organizer is in its trial."
 		});
 	});
 

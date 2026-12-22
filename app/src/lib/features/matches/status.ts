@@ -308,7 +308,7 @@ const VOID_OUTCOME: Record<NonNullable<VoidDispute['outcome']>, string> = {
 	corrected:
 		"The void was disputed, and the event's organizer recorded the right result as a new match, with a new code. If you're in it, it's in your matches.",
 	expired:
-		"The void was disputed, but the organizer didn't settle it in time, so the match stays voided."
+		'The void was disputed, but nobody settled the dispute in time, so the match stays voided.'
 };
 
 /**

@@ -82,6 +82,6 @@ it.each(['voided', 'corrected'] as const)(
 
 it('is what the upload page warns about', () => {
 	expect(UPLOAD_NOTES).toContain(
-		"If you corrected or voided a row's match here, take that row out first, or it will be recorded again."
+		"A row whose match you corrected or voided here is recorded again. If you don't want that, take the row out first."
 	);
 });

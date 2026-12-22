@@ -17,7 +17,7 @@ export const MATCH_LOAD_ERROR = "We couldn't load this match.";
 export const CHANGE_TITLE = 'Change this match';
 export const changeUntil = (date: string) => `You can correct or void this match until ${date}.`;
 export const CHANGES_IN_TRIAL =
-	"You can't add or change matches while your organizer is in its trial.";
+	"You can't add or change matches one by one while your organizer is in its trial.";
 export const CHANGES_CLOSED =
 	'This Event ended more than 30 days ago, so you can no longer add or change its matches.';
 export const ADD_NOT_STARTED = 'You can add matches from the day the event starts.';

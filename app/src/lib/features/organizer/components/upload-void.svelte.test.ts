@@ -141,7 +141,7 @@ describe('the dialog', () => {
 		await expect
 			.element(dialog())
 			.toHaveAccessibleDescription(
-				`This voids up to 2 matches from the file uploaded ${formatWhen(uploadSummary().createdAt)}. They stop counting, and their players are told.`
+				`This voids up to 2 matches from the file uploaded ${formatWhen(uploadSummary().createdAt)}. Voided matches don't count, and their players are told.`
 			);
 		await expect.element(dialog().getByText(/^Wait until the void has finished/)).toBeVisible();
 		await expect.element(reason()).toHaveAccessibleDescription(/player/);

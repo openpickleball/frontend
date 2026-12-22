@@ -68,10 +68,10 @@ export const VOID_UNKNOWN = "We couldn't check whether this upload is being void
 
 export const VOID_UPLOAD_TITLE = 'Void this upload?';
 export const voidUploadMeans = (count: number, when: string) =>
-	`This voids up to ${matchCount(count)} from the file uploaded ${when}. They stop counting, and their players are told.`;
+	`This voids up to ${matchCount(count)} from the file uploaded ${when}. Voided matches don't count, and their players are told.`;
 /** For a file still being checked, which can have more matches than the page shows. */
 export const voidSoFarMeans = (when: string) =>
-	`This voids the matches recorded so far from the file uploaded ${when}. They stop counting, and their players are told.`;
+	`This voids the matches recorded so far from the file uploaded ${when}. Voided matches don't count, and their players are told.`;
 export const VOID_WHILE_CHECKING =
 	'The file is still being checked. No more of its rows will be recorded once the void starts.';
 export const VOID_IN_TRIAL =
@@ -104,7 +104,7 @@ export const matchesVoided = (count: number) => `${matchCount(count)} voided.`;
 export const voidedBefore = (count: number) =>
 	`${count} ${count === 1 ? 'was' : 'were'} voided before.`;
 export const leftAsIs = (count: number) =>
-	`${count} ${count === 1 ? 'was left as it is' : 'were left as they are'}. That happens to a disputed match when the member who voided the upload played in it, and to a match recorded during your organizer's trial once it no longer waits for confirmation.`;
+	`${count} ${count === 1 ? 'was left as it is' : 'were left as they are'}. That can happen when a match is or was disputed and the member who voided the upload played in it (another member can void it), when a match from your organizer's trial no longer waits for confirmation, or when the 30 days after the Event ended during the void.`;
 export const CORRECTED_STAND = 'These matches replaced one that was voided, and they still stand:';
 /** "You can upload the right file now.", with the middle as the link to the Event's upload form. */
 export const UPLOAD_NOW = ['You can', 'upload the right file', 'now.'] as const;

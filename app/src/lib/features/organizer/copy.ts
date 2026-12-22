@@ -139,7 +139,7 @@ export const UPLOAD_NOTES = [
 	'Only rows without problems are recorded.',
 	'A row is a duplicate when OPEN already has its match, from an upload or a confirmed player report. A new matchNumber still makes it a duplicate, unless the file also lists the match OPEN has.',
 	`So you can upload a fixed file again: the rows already recorded show as duplicates, or as too old after ${MATCH_MAX_AGE_DAYS} days.`,
-	"If you corrected or voided a row's match here, take that row out first, or it will be recorded again."
+	"A row whose match you corrected or voided here is recorded again. If you don't want that, take the row out first."
 ] as const;
 /** Two matches of the same teams on one day (frontend#783, backend ADR 0148), under its own title. */
 export const SAME_DAY_TITLE = 'Two matches of the same teams on one day';

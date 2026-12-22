@@ -29,7 +29,10 @@ export const windowClosed = (event: Pick<OrganizerEvent, 'endDate'>): boolean =>
 export const inTrial = (event: Pick<OrganizerEvent, 'organizer'>): boolean =>
 	session.organizers?.find((one) => one.organizer === event.organizer)?.in_trial ?? false;
 
-/** Why none of the Event's matches can change now, or null. The trial first, as the backend checks. */
+/**
+ * Why none of the Event's matches can be added or changed one by one now, or null. The trial first,
+ * as the backend checks. In the trial uploads still work, and so does the void of a whole one.
+ */
 export function changesBlocked(event: OrganizerEvent): string | null {
 	if (inTrial(event)) return CHANGES_IN_TRIAL;
 	if (windowClosed(event)) return CHANGES_CLOSED;
