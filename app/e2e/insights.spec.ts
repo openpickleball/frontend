@@ -848,11 +848,14 @@ test('a match with no winner is a "-" and leaves no latest run', async ({ page }
 test('Doubles and singles points to Stats after a failure, and follows its Try again', async ({
 	page
 }) => {
+	// Home reads the same stats, so let it finish first, or its read takes the failure.
+	const link = page.getByRole('link', { name: 'Insights' });
+	await expect(link).toBeVisible();
 	await page.evaluate(
 		(path) => window.__openMock!.failNext('GET', path, 500),
 		`/api/v1/players/${tamsin.code}/stats`
 	);
-	await page.getByRole('link', { name: 'Insights' }).click();
+	await link.click();
 	const split = group(page, 'Doubles and singles');
 	await expect(split).toContainText("Your stats didn't load. Try again under Stats.");
 	await expect(split.getByRole('button')).toHaveCount(0);
