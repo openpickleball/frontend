@@ -1,6 +1,7 @@
 /**
- * What a password reset does besides the password (review finding 9, frontend#765): the same words
- * for every account, so they say nothing about this one. Made-up data only.
+ * What a password reset does besides the password (review finding 9, frontend#765), and how to
+ * connect a provider again after it (frontend#849): the same words for every account, so they say
+ * nothing about this one. Made-up data only.
  */
 import { beforeEach, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -11,7 +12,12 @@ import ResetForm from './reset-form.svelte';
 vi.mock('../services.js', () => ({ checkResetKey: vi.fn(), resetPassword: vi.fn() }));
 vi.mock('../provider-sign-in.js', () => ({ offeredProviders: vi.fn() }));
 
-const ACCOUNTS = /accounts you connected/;
+/** Any line about accounts at a provider, before saving or after it. */
+const ACCOUNTS = /accounts you connected|also sign in with|connected, you can/;
+const BEFORE =
+	'It may also disconnect accounts you connected to sign in with. You can connect them again after.';
+const GOOGLE = { id: 'google', name: 'Google' };
+const FACEBOOK = { id: 'facebook', name: 'Facebook' };
 const DEVICES = /on every device/;
 const PASSKEYS = /any passkeys/;
 
@@ -43,12 +49,29 @@ it('says before the button and after it that devices and passkeys go', async () 
 	expect(screen.getByText(ACCOUNTS).elements()).toHaveLength(0);
 });
 
-it('says that connected accounts go too, while a provider is offered', async () => {
-	vi.mocked(offeredProviders).mockResolvedValue([{ id: 'made-up', name: 'Made Up' }]);
+it.each([
+	[
+		'one provider',
+		[GOOGLE],
+		'Do you also sign in with Google? Sign in with your new password first. If Google is no longer connected, you can connect it again in Password and security.'
+	],
+	[
+		'two providers',
+		[GOOGLE, FACEBOOK],
+		'Do you also sign in with Google or Facebook? Sign in with your new password first. If Google or Facebook is no longer connected, you can connect it again in Password and security.'
+	]
+])('says how to connect again after it, with %s offered', async (_, offered, note) => {
+	vi.mocked(offeredProviders).mockResolvedValue(offered);
 	const screen = await render(ResetForm, { key: 'abc-123' });
-	await expect.element(screen.getByText(ACCOUNTS)).toBeVisible();
+	await expect.element(screen.getByText(BEFORE, { exact: true })).toBeVisible();
 	await finish(screen);
-	await expect.element(screen.getByText(ACCOUNTS)).toBeVisible();
+	const said = screen.getByText(note, { exact: true });
+	await expect.element(said).toBeVisible();
+	const first = screen.getByText('Sign in with your new password.', { exact: true });
+	await expect.element(first).toBeVisible();
+	const order = first.element().compareDocumentPosition(said.element());
+	expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+	await expect.element(screen.getByText(/Haven't verified your email yet\?/)).toBeVisible();
 });
 
 it.each([

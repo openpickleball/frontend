@@ -31,8 +31,12 @@
 	const form = createAuthForm('newpw', ['password']);
 	let heading = $state<HTMLElement | null>(null);
 
-	/** OPEN has sign-in with a provider on now. It says nothing about this account. */
-	let providersOn = $state(false);
+	/**
+	 * The providers OPEN offers now, as "Google or Facebook", or empty. It says nothing about this
+	 * account: the page doesn't know what the reset disconnects.
+	 */
+	let providers = $state('');
+	const either = new Intl.ListFormat('en', { type: 'disjunction' });
 
 	function show(next: typeof step) {
 		step = next;
@@ -51,7 +55,7 @@
 	// On its own, so the form never waits for it. When it fails, the line about it is left out.
 	onMount(() => {
 		offeredProviders().then(
-			(offered) => (providersOn = offered.length > 0),
+			(offered) => (providers = either.format(offered.map(({ name }) => name))),
 			() => undefined
 		);
 	});
@@ -126,9 +130,9 @@
 				<p class="text-sm text-muted">
 					Saving it signs you out on every device and removes any passkeys you added.
 				</p>
-				{#if providersOn}
+				{#if providers}
 					<p class="text-sm text-muted">
-						It also disconnects any accounts you connected to sign in with. You can connect them
+						It may also disconnect accounts you connected to sign in with. You can connect them
 						again after.
 					</p>
 				{/if}
@@ -164,10 +168,10 @@
 				You're signed out on every device, and any passkeys you added are gone. You can add them
 				again once you sign in.
 			</p>
-			{#if providersOn}
+			{#if providers}
 				<p class="text-sm text-muted">
-					Any accounts you connected to sign in with are disconnected. You can connect them again in
-					Password and security.
+					Do you also sign in with {providers}? Sign in with your new password first. If {providers} is
+					no longer connected, you can connect it again in Password and security.
 				</p>
 			{/if}
 			<!-- A reset never verifies the email. Same text for every account, so it reveals nothing. -->

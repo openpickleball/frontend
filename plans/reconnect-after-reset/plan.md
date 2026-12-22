@@ -1,6 +1,6 @@
 # Plan: Tell players how to reconnect a provider after a password reset (issue #849)
 
-**Status:** in progress
+**Status:** done
 
 Risk tier: Medium. It changes words on pages of the auth feature and no auth logic: no request, session or permission changes. It changes text that already exists, and a wrong claim there would mislead a player about how they can sign in. No provider is on in production, so no player sees any of it yet.
 

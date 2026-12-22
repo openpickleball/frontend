@@ -108,9 +108,9 @@ Under `app/`:
 
 **Set a first password here** (with two-factor). It asks `stillSameAccount()` before each try, the one after the prompt too, because no current password shows whose account it is. When the account got a password in another tab, the form asks for that one, and keeps the new password the player typed.
 
-**The reset page** (`reset-form.svelte`) says before and after that a reset signs the player out on every device and removes any passkeys (true in production today, v0.2.0). While a provider is offered it also says that it disconnects any sign-in accounts. The words are the same for every account.
+**The reset page** (`reset-form.svelte`) says before and after that a reset signs the player out on every device and removes any passkeys (true in production today, v0.2.0). While a provider is offered it also says that it disconnects any sign-in accounts. The words are the same for every account. frontend#849 changed these words: see `plans/reconnect-after-reset/`.
 
-**Set a password by email.** `requestPasswordReset(session.email)` through `stillSameAccount()`. Say before the press that using the link signs the player out everywhere and disconnects their sign-in accounts, which they can connect again after.
+**Set a password by email.** `requestPasswordReset(session.email)` through `stillSameAccount()`. Say before the press that using the link signs the player out everywhere and disconnects their sign-in accounts, which they can connect again after. frontend#849 changed these words: see `plans/reconnect-after-reset/`.
 
 ## Decisions
 
