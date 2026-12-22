@@ -165,6 +165,8 @@ test('two matches of the same teams with the same scores need a matchNumber', as
 test('an old two-factor step asks for a code: Cancel keeps the form, Confirm uploads', async ({
 	page
 }) => {
+	// Days after the Event, so its results are still in time.
+	await page.clock.setFixedTime(new Date('2026-10-20T12:00:00Z'));
 	await signInWithCode(page, MANAGER_EMAIL);
 	await page.goto(EVENT_PATH);
 	await expect(
@@ -192,6 +194,8 @@ test('an old two-factor step asks for a code: Cancel keeps the form, Confirm upl
 });
 
 test('the upload form works by keyboard alone', async ({ page }) => {
+	// Days after the Event, so its results are still in time.
+	await page.clock.setFixedTime(new Date('2026-10-20T12:00:00Z'));
 	await page.setViewportSize({ width: 360, height: 800 });
 	await signInWithCode(page, MANAGER_EMAIL);
 	await page.goto(EVENT_PATH);
@@ -219,6 +223,8 @@ test('the upload form works by keyboard alone', async ({ page }) => {
 });
 
 test('leaving the report to sign out stops the reads', async ({ page }) => {
+	// Days after the Event, so its results are still in time.
+	await page.clock.setFixedTime(new Date('2026-10-20T12:00:00Z'));
 	await signInWithCode(page, MANAGER_EMAIL);
 	await page.goto(EVENT_PATH);
 	await fillUpload(page);
