@@ -3,7 +3,7 @@
  * connection was cut off every time. The upload must wait longer than other calls, and every
  * other call keeps its own timeout.
  */
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createApi, isAppError, type Api } from '#lib/api/index.js';
 import { session } from '#lib/features/auth/index.js';
 import { MANAGER_EMAIL, MOCK_PASSWORD, MOCK_TOTP_CODE } from '#lib/mocks/fixtures.js';
@@ -31,12 +31,17 @@ function slowApi(): Api {
 }
 
 beforeEach(() => {
+	// Days after the Event, so its results are still in time.
+	vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-20T12:00:00Z') });
 	mockStore.login(MANAGER_EMAIL, MOCK_PASSWORD);
 	mockStore.completeMfaLogin(MOCK_TOTP_CODE);
 	session.apply({ status: 'signed_in', email: MANAGER_EMAIL });
 	session.mfaEnrolled = true;
 });
-afterEach(() => session.reset());
+afterEach(() => {
+	session.reset();
+	vi.useRealTimers();
+});
 
 const upload = (api: Api) =>
 	createResultsFile(

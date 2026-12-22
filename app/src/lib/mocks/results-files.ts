@@ -3,7 +3,7 @@ import { buildCode } from '../domain/codes';
 import type { GameTarget } from '../domain/models';
 import { RESULTS_FILE_MAX_BYTES } from '../domain/results-file';
 import { counterCode, looseCode } from './codes';
-import { eventPlace, managedEvent, type MockEvent } from './events';
+import { changeWindowClosed, eventPlace, managedEvent, type MockEvent } from './events';
 import { checkMatch, nextSeq, repeats } from './match-rules';
 import { processResultsCsv, type CsvMatch, type CsvRecorded } from './results-csv';
 import type { MockMatch, MockStore } from './store';
@@ -62,7 +62,7 @@ export type MockFileVoid = {
 /** A results upload's refusal after the form checks: the step-up (403), 404 and 413. */
 export type ResultsUploadResult =
 	| { ok: true; file: MockResultsFile }
-	| { ok: false; kind: 'reauthenticate' | 'not_found' | 'too_large' };
+	| { ok: false; kind: 'reauthenticate' | 'not_found' | 'too_large' | 'change_window_closed' };
 
 /**
  * The file as the API sends it: `accepted` is the 202, pending with no row processed yet;
@@ -178,7 +178,7 @@ export function listEventResultsFiles(
 
 /**
  * After the form checks: the step-up, then the Event (404 for anyone who may not manage it),
- * then the size. The report is worked out now and shown from the second read on.
+ * then the size, then the 30 days after the Event. The report is worked out now and shown from the second read on.
  */
 export function createResultsFile(
 	store: MockStore,
@@ -190,6 +190,8 @@ export function createResultsFile(
 	const event = managedEvent(store, email, eventCode);
 	if (!event) return { ok: false, kind: 'not_found' };
 	if (input.bytes.length > RESULTS_FILE_MAX_BYTES) return { ok: false, kind: 'too_large' };
+	// In the organizer's trial too.
+	if (changeWindowClosed(event)) return { ok: false, kind: 'change_window_closed' };
 	const files = (store.state.resultsFiles ??= []);
 	const next = () => (store.state.resultsCounter = (store.state.resultsCounter ?? 0) + 1);
 	const outcome = processResultsCsv(input.bytes, {

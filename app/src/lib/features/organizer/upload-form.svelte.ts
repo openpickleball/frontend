@@ -26,6 +26,7 @@ import {
 	UPLOAD_NEEDS_TWO_FACTOR,
 	type UploadField
 } from './copy.js';
+import { CHANGES_CLOSED } from './event-match-copy.js';
 import { AccountChanged, UploadAccepted, createResultsFile } from './services.js';
 
 export type UploadFormError = { message: string; twoFactorLink: boolean };
@@ -60,6 +61,8 @@ export class UploadForm {
 	submitting = $state(false);
 	/** The backend took the file, but its answer could not be read: nothing more to send. */
 	received = $state(false);
+	/** The Event ended more than 30 days ago: the backend takes no more files for it. */
+	windowClosed = $state(false);
 
 	constructor(event: string) {
 		this.event = event;
@@ -116,6 +119,10 @@ export class UploadForm {
 		if (error.status === 403 && error.code === MFA_REQUIRED) {
 			return form(UPLOAD_NEEDS_TWO_FACTOR, session.mfaEnrolled !== true);
 		}
+		if (error.status === 409 && error.code === 'change_window_closed') {
+			this.windowClosed = true;
+			return form(CHANGES_CLOSED);
+		}
 		if (error.status === 422) {
 			const errors: Partial<Record<UploadField, string>> = {};
 			const others: string[] = [];
@@ -134,7 +141,7 @@ export class UploadForm {
 	}
 
 	async submit(options: ApiOption = {}): Promise<UploadOutcome> {
-		if (this.submitting || this.received) return { kind: 'busy' };
+		if (this.submitting || this.received || this.windowClosed) return { kind: 'busy' };
 		this.submitting = true;
 		this.errors = {};
 		this.formError = null;

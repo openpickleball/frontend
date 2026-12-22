@@ -39,9 +39,10 @@ From `openapi/openapi.json` on the backend's `main` at `4103979c` (backend#762 a
 10. After the 202 the page shows how far the void is and reads it again until it has finished, with Check again after five minutes. A void started earlier, or by another member, shows the same when the page opens. When it has finished, the page says how many were voided, were voided before, and were left as they are and why, links each corrected match that still counts, says the right file can be uploaded now, and reads the matches again.
 11. An answer for an account, Event or file that the page has left changes nothing. Non-members and members without two-factor get what they get on the Event page today, and no organizer request goes out for them.
 12. The member's own copies of the upload's matches and the bell's count follow a finished void.
-13. A player's page of a voided match, and the text of its dispute, no longer promise that the organizer settles the dispute: for a match recorded in the trial nobody can. The words for a file that failed with `voided` no longer say that a moderator did it.
-14. Nothing here says that a match counts, only its status, because a confirmed match can be on hold. No state is shown by color alone. Nothing is kept in browser storage.
-15. Everything works at 320px, at 200% text, with the keyboard alone, in both themes, with no sideways page scroll and no WCAG 2.1 AA violation, and with 1000 matches.
+13. An upload to an Event that ended more than 30 days ago is refused (409 `change_window_closed`). The form says so in plain words and offers no other try.
+14. A player's page of a voided match, and the text of its dispute, no longer promise that the organizer settles the dispute: for a match recorded in the trial nobody can. The words for a file that failed with `voided` no longer say that a moderator did it.
+15. Nothing here says that a match counts, only its status, because a confirmed match can be on hold. No state is shown by color alone. Nothing is kept in browser storage.
+16. Everything works at 320px, at 200% text, with the keyboard alone, in both themes, with no sideways page scroll and no WCAG 2.1 AA violation, and with 1000 matches.
 
 ## Files that change
 
@@ -56,6 +57,7 @@ All under `app/` unless said otherwise.
 - `src/lib/features/organizer/`: `upload-copy.ts` (every string), `upload-rows.ts` (matches to table rows, groups and status counts), `change-window.ts` (`windowClosed(event)`, used by `changesBlocked` too), `trail.ts`, `event-match-problem.ts` or a sibling for the void's refusals, `index.ts`, `copy.ts` (the `voided` file error), `event-match-answers.ts` and `event-lookup.svelte.ts` (the new `eventLabel`), `results-report.svelte` (the link).
 - `src/routes/organizer/events/[code]/uploads/[file]/+page.svelte` and `+page.ts`, guarded as the Event page is, and the Event page's route, which passes the section in as it does `EventMatches`.
 - `src/lib/features/organizer/components/upload-form.svelte` and `event-matches.svelte`: their buttons wrap, so the Event page fits at 200% text.
+- `src/lib/features/organizer/upload-form.svelte.ts`: the refusal of an upload to an Event that closed.
 - `src/lib/features/matches/status.ts`: the words of a void's dispute.
 - `src/lib/mocks/`: `results-files.ts` (the list, the void and its progress), `event-matches.ts` (`status` and `results_file` filters, file order, `event_label`), `results-csv.ts` and `store.ts` (the label), `handlers/events.ts`, `validation.ts`.
 - `AGENTS.md`, `README.md` if it lists the mocks, `e2e/`, `src/routes/routes.test.ts`.
@@ -112,12 +114,13 @@ Each step: a failing test, then the code. Commit each step.
 | 6 | component test of the report |
 | 7 to 10 | service tests against the mock, component tests of the dialog and the progress with fake timers, e2e with a real two-factor step |
 | 11, 12 | service and component tests with an account change and a late answer, as the event-match tests do |
-| 13, 14 | copy tests |
-| 15 | e2e at 320px and 200% text, axe in both themes, keyboard |
+| 13 | component test of the form, mock test of the order of the refusals |
+| 14, 15 | copy tests |
+| 16 | e2e at 320px and 200% text, axe in both themes, keyboard |
 
 The live drive must show, against the mocks at 320px, Pixel 7 and 1280px in both themes: an upload with recorded, duplicate and failed rows; the same upload as another member; a file with only failed rows; a match corrected and then its upload; a void with the two-factor step cancelled and then confirmed; a void in the trial; a lost answer; a void already running; the window closed; and 1000 matches.
 
-The default branch before the change: `pnpm test` in `app/` on `a6837efb`, 988 files and 9224 tests pass. No planned test says that two inputs behave alike or that a phrase the default branch has is absent, apart from the words in criterion 13. `grep -n "event's organizer" src/lib/features/matches/status.ts` on `a6837efb` finds the promise in `disputeCopy` ("asks the event's organizer to look at the void again") and `voidedCopy` ("The event's organizer can settle it until"), and `copy.ts` has "An OPEN Moderator voided this upload's matches."
+The default branch before the change: `pnpm test` in `app/` on `a6837efb`, 988 files and 9224 tests pass. No planned test says that two inputs behave alike or that a phrase the default branch has is absent, apart from the words in criterion 14. `grep -n "event's organizer" src/lib/features/matches/status.ts` on `a6837efb` finds the promise in `disputeCopy` ("asks the event's organizer to look at the void again") and `voidedCopy` ("The event's organizer can settle it until"), and `copy.ts` has "An OPEN Moderator voided this upload's matches."
 
 Results on 2026-12-22, at `f87104a7`. The gate passed: generated types unchanged, format, lint, check, 998 test files with 9345 tests, a build with the mocks off, `check:build`, 1078 e2e tests and 6 PWA tests.
 
@@ -149,3 +152,4 @@ The Event page scrolled 32px sideways at 320px with 200% text, because the label
 - 2026-12-22: "Void this upload" waits until the void's state is known, because the page must say which void it knew before it sends. A failed read says so, with Try again.
 - 2026-12-22: "Void this upload" sits above the matches, not under them, because an upload can have 1000.
 - 2026-12-22: the finished void's title is "The void finished" and the date, not "This upload was voided", because some of its matches can be left as they are.
+- 2026-12-22: a refused upload to a closed Event shows `CHANGES_CLOSED`, the words the Matches section uses, and Back to Organize instead of Upload results. Before, it said to reload the page and try again, which can't work.

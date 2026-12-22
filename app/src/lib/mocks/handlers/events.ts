@@ -255,8 +255,8 @@ export function createEventHandlers(store: MockStore) {
 		),
 
 		// `create_results_file`: the form's schema (422), then a recent two-factor step (403, before
-		// the Event lookup), then who may manage the Event (404), then the size (413). 202 with the
-		// file pending.
+		// the Event lookup), then who may manage the Event (404), then the size (413), then the
+		// 30 days after the Event (409). 202 with the file pending.
 		http.post(
 			'/api/v1/organizer/events/{code}/results-files',
 			async ({ request, cookies, params, response }) => {
@@ -280,6 +280,10 @@ export function createEventHandlers(store: MockStore) {
 							return response.untyped(notFound());
 						case 'too_large':
 							return response.untyped(ninjaError(413, 'too_large', FILE_TOO_LARGE));
+						case 'change_window_closed':
+							return response.untyped(
+								organizerChangeRefusal(store, { ok: false, kind: result.kind }, email)
+							);
 					}
 				}
 				return response(202).json(resultsFileOut(result.file, 'accepted'));

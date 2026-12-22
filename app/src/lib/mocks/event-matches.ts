@@ -2,7 +2,7 @@ import type { components } from '../api/generated/open';
 import { buildCode } from '../domain/codes';
 import { earliestPlayedOn } from '../domain/scores';
 import { counterCode } from './codes';
-import { eventPlace, managedEvent, type MockEvent } from './events';
+import { changeWindowClosed, eventPlace, managedEvent, type MockEvent } from './events';
 import {
 	checkMatch,
 	earliestCorrection,
@@ -42,9 +42,6 @@ export type OrganizerChangeResult =
 	| { ok: false; kind: 'reauthenticate' | 'conflict' | OrganizerRefusal }
 	| { ok: false; kind: 'validation'; issues: FieldIssue[] }
 	| { ok: false; kind: 'duplicate'; existing: string | null };
-
-/** How many days after an Event ends its organizer may change its matches. */
-const ORGANIZER_CHANGE_WINDOW_DAYS = 30;
 
 /** What `list_event_matches` may be narrowed by. No status lists every one. */
 export type EventMatchFilters = {
@@ -115,14 +112,6 @@ export function organizerRefusal(
 		?.organizers?.find((m) => m.organizer === event.organizer);
 	if (match?.trial || membership?.in_trial) return 'organizer_trial';
 	return changeWindowClosed(event) ? 'change_window_closed' : null;
-}
-
-/** `change_window_closed`: more than 30 days (UTC) after the Event's end date. */
-export function changeWindowClosed(event: MockEvent): boolean {
-	const lastDay = new Date(`${event.endDate}T00:00:00Z`);
-	lastDay.setUTCDate(lastDay.getUTCDate() + ORGANIZER_CHANGE_WINDOW_DAYS);
-	const today = new Date().toISOString().slice(0, 10);
-	return today > lastDay.toISOString().slice(0, 10);
 }
 
 /** `create_event_match`, after the body passed schema validation. */

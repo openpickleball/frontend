@@ -24,6 +24,17 @@ type MatchClubOut = Schemas['MatchClubOut'];
 /** An Event in the store: the fixture's shape, with its creation order for the tie-break. */
 export type MockEvent = FixtureEvent & { seq: number };
 
+/** How many days after an Event ends its organizer may change its matches. */
+const ORGANIZER_CHANGE_WINDOW_DAYS = 30;
+
+/** `change_window_closed`: more than 30 days (UTC) after the Event's end date. */
+export function changeWindowClosed(event: MockEvent): boolean {
+	const lastDay = new Date(`${event.endDate}T00:00:00Z`);
+	lastDay.setUTCDate(lastDay.getUTCDate() + ORGANIZER_CHANGE_WINDOW_DAYS);
+	const today = new Date().toISOString().slice(0, 10);
+	return today > lastDay.toISOString().slice(0, 10);
+}
+
 /** A match's Club. Once a match or an Event names it, its admins can't rename it. */
 function clubOut(clubs: readonly FixtureClub[], code: string): MatchClubOut {
 	const club = clubs.find((c) => c.code === code);

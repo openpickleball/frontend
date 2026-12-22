@@ -218,8 +218,8 @@
 	{/if}
 
 	<div>
-		{#if form.received}
-			<!-- The file was taken: offer the way back, not another upload of it. -->
+		{#if form.received || form.windowClosed}
+			<!-- The file was taken, or the Event takes no more: the way back, not another upload. -->
 			<Button
 				href={resolve(ROUTES.organizer)}
 				variant="outline"

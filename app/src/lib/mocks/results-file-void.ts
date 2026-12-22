@@ -1,6 +1,6 @@
 import type { components } from '../api/generated/open';
-import { changeWindowClosed, organizerRefusal, voidAsOrganizer } from './event-matches';
-import { managedEvent, type MockEvent } from './events';
+import { organizerRefusal, voidAsOrganizer } from './event-matches';
+import { changeWindowClosed, managedEvent, type MockEvent } from './events';
 import {
 	failForVoid,
 	fileMatches,
