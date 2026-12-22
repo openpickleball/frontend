@@ -110,6 +110,16 @@ test.describe('breadcrumbs go up the fixed parent tree', () => {
 		}
 	});
 
+	test('Community goes to your Insights, then Home', async ({ page }) => {
+		await page.goto('/insights/community');
+		await expectSteps(page, ['Home', 'Insights', 'Community']);
+		expect(await walkUp(page)).toEqual([
+			'/insights/community',
+			`/players/${tamsin.code}/insights`,
+			'/'
+		]);
+	});
+
 	test("another player's pages show the whole trail and walk up to Players", async ({ page }) => {
 		const profile = `/players/${kit.code}`;
 		await page.goto(profile);

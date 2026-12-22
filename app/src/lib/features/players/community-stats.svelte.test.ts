@@ -58,11 +58,24 @@ afterEach(async () => {
 });
 
 describe('How community stats work', () => {
-	it('says first that no community stats are shown yet', async () => {
+	it('says first that no community stats about players are shown yet', async () => {
 		const screen = await render(CommunityStats);
 		expect(screen.container.querySelector('p')?.textContent).toMatch(
-			/No community stats are shown in the app yet\./
+			/No community stats about OPEN's players are shown in the app yet\./
 		);
+	});
+
+	it('says what the Community page shows today, and links to it', async () => {
+		const screen = await render(CommunityStats);
+		const today = screen.getByTestId('community-today');
+		await expect
+			.element(today)
+			.toHaveTextContent(
+				"The Community page shows how OPEN's predictions turned out. That chart comes from a published test, not from matches recorded in OPEN."
+			);
+		await expect
+			.element(today.getByRole('link', { name: 'Community page' }))
+			.toHaveAttribute('href', '/insights/community');
 	});
 
 	it('says who will be counted, how to opt out, and when it takes effect', async () => {
@@ -147,7 +160,7 @@ describe('Profile visibility and community stats', () => {
 			.element(
 				screen
 					.getByTestId('community-stats-intro')
-					.getByText('None are shown yet.', { exact: false })
+					.getByText('None that count players are shown yet.', { exact: false })
 			)
 			.toBeVisible();
 		await expect
@@ -165,6 +178,13 @@ describe('Profile visibility and community stats', () => {
 				screen
 					.getByTestId('community-stats-intro')
 					.getByText('Charts about players will never count anyone under 18.', { exact: false })
+			)
+			.toBeVisible();
+		await expect
+			.element(
+				screen
+					.getByTestId('community-stats-intro')
+					.getByText('None that count players are shown yet.', { exact: false })
 			)
 			.toBeVisible();
 		expect(screen.container.textContent).not.toMatch(/will leave you out/);
