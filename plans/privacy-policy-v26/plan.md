@@ -169,7 +169,7 @@ What it holds: "your privacy settings" becomes "your privacy and email settings"
 
 ### Your choices
 
-- Rankings, at the end: "It will also leave you out of community stats about players (see [Community stats](#community-stats) above)."
+- Rankings, at the end: "Turning off the first will also leave you out of community stats about players (see [Community stats](#community-stats) above)."
 - After the rankings item, a new one: "In the app, under Settings, you can turn off two emails: the notice that a match was recorded for you, and the summary of your rating changes."
 
 ## Files that change
