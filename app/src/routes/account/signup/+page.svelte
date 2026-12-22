@@ -14,5 +14,6 @@
 <SignupForm
 	onsuccess={() => void goAfterSignIn(page.url.searchParams)}
 	loginHref={browser ? keepAuthorizeNext(resolve(ROUTES.login), page.url.searchParams) : undefined}
+	next={browser ? page.url.searchParams.get('next') : null}
 	invited={browser && inviteNext(page.url.searchParams.get('next')) !== null}
 />

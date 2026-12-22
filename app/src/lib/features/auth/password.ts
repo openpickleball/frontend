@@ -3,6 +3,7 @@
  */
 import { allauthParams, api as appApi, toAppError, type ApiOption } from '#lib/api/index.js';
 import { fail, settle } from './allauth-call.js';
+import { session } from './session.svelte.js';
 
 /** Ask for a reset link. The answer is the same whether or not the address has an account. */
 export async function requestPasswordReset(
@@ -62,19 +63,25 @@ export async function resetPassword(
  * changed: this session stays signed in, and the backend ends the account's other sessions
  * (ADR 0047). A wrong current password is an `AppError` with `fields.current_password`; a new
  * password the rules refuse has `fields.new_password` (and `fieldCodes`, for a breached one).
+ * An account with no password gives null for the current one and gets its first password.
  * A 401 is this session ended, or a request to reauthenticate (run it through `withReauth`).
  */
 export async function changePassword(
-	currentPassword: string,
+	currentPassword: string | null,
 	newPassword: string,
 	{ api = appApi }: ApiOption = {}
 ): Promise<void> {
+	const sent = session.mark();
 	const result = await settle(
 		api.allauth.POST('/_allauth/{client}/v1/account/password/change', {
 			params: allauthParams,
-			body: { current_password: currentPassword, new_password: newPassword }
+			body: {
+				...(currentPassword === null ? {} : { current_password: currentPassword }),
+				new_password: newPassword
+			}
 		})
 	);
 	// The schema lists only 400 and 401. The backend answers 200 on success.
 	if (result.response.status !== 200) fail(result);
+	if (session.isCurrent(sent)) session.passwordless = false;
 }

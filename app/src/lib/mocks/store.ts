@@ -104,8 +104,10 @@ import {
 	refuseSignup,
 	requestPasswordReset,
 	resetPassword,
-	signup
+	signup,
+	startLogin
 } from './accounts';
+import type { PendingProviderSignup } from './providers';
 import { deleteAttemptThrottled, endSessions, logout, sessionsOf } from './sessions';
 import {
 	REAUTHENTICATION_SECONDS,
@@ -234,7 +236,8 @@ export type MockRecoveryCodes = {
 
 export type MockAccount = {
 	email: string;
-	password: string;
+	/** Null for an account made with a provider, until it sets one (backend ADR 0151). */
+	password: string | null;
 	verified: boolean;
 	active: boolean;
 	/** Two-factor (TOTP), and when it was turned on (seconds since the epoch). */
@@ -271,7 +274,12 @@ export type MockAccount = {
 	passwordStamp?: number;
 	/** The details kept from sign-up until the player exists. Older snapshots have none. */
 	signupDetails?: StoredSignupDetails;
+	/** Its sign-in accounts at a provider (backend ADR 0151). Older snapshots have none. */
+	providers?: MockProviderAccount[];
 };
+
+/** An account at a provider that signs in to an OPEN account. `connectedAt` is in epoch seconds. */
+export type MockProviderAccount = { provider: string; uid: string; connectedAt: number };
 
 /**
  * The browser session. `stage` is `mfa` while a login waits for its code: nobody is signed in
@@ -512,6 +520,10 @@ export type MockState = {
 	signupRefused?: boolean;
 	/** Sign-up details held for the create. Older snapshots have no such field. */
 	signupHold?: SignupHold | null;
+	/** The providers that are on, as the config lists them. Left out: none, as in production. */
+	providers?: { id: string; name: string }[];
+	/** A sign-up with a provider that waits to be finished. Older snapshots have none. */
+	providerSignup?: PendingProviderSignup | null;
 	tokens: MockToken[];
 	outbox: MockMail[];
 	csrfToken: string;
@@ -1211,8 +1223,18 @@ export function createMockStore() {
 			refuseSignup(this);
 		},
 
-		signup(email: string, password: string, details?: SignupDetails): void {
-			signup(this, email, password, details);
+		/** See `accounts.ts`. */
+		startLogin(account: MockAccount): 'mfa' | 'ok' {
+			return startLogin(this, account);
+		},
+
+		signup(
+			email: string,
+			password: string | null,
+			details?: SignupDetails,
+			verified = false
+		): void {
+			signup(this, email, password, details, verified);
 		},
 
 		/** Field errors for an email as the sign-up form checks it, or an empty list. */

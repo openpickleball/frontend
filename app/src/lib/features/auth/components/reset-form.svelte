@@ -19,6 +19,7 @@
 	import { isThrottled } from '../forms.js';
 	import { createAuthForm } from '../form.svelte.js';
 	import { passwordRuleMessage } from '../password-rules.js';
+	import { offeredProviders } from '../provider-sign-in.js';
 	import { checkResetKey, resetPassword } from '../services.js';
 
 	/** The key from the link in the email. */
@@ -29,6 +30,9 @@
 	let password = $state('');
 	const form = createAuthForm('newpw', ['password']);
 	let heading = $state<HTMLElement | null>(null);
+
+	/** OPEN has sign-in with a provider on now. It says nothing about this account. */
+	let providersOn = $state(false);
 
 	function show(next: typeof step) {
 		step = next;
@@ -42,6 +46,14 @@
 			// Can't tell (no network, say). Show the form, and let the submit report the problem.
 			step = 'form';
 		}
+	});
+
+	// On its own, so the form never waits for it. When it fails, the line about it is left out.
+	onMount(() => {
+		offeredProviders().then(
+			(offered) => (providersOn = offered.length > 0),
+			() => undefined
+		);
 	});
 
 	function submit(event: SubmitEvent) {
@@ -110,9 +122,24 @@
 					bind:value={password}
 					error={form.errors.password}
 				/>
+				<!-- The same for every account, so it says nothing about this one. -->
+				<p class="text-sm text-muted">
+					Saving it signs you out on every device and removes any passkeys you added.
+				</p>
+				{#if providersOn}
+					<p class="text-sm text-muted">
+						It also disconnects any accounts you connected to sign in with. You can connect them
+						again after.
+					</p>
+				{/if}
 			</CardContent>
 			<CardFooter>
-				<Button type="submit" aria-disabled={form.busy} aria-busy={form.busy} class="w-full">
+				<Button
+					type="submit"
+					aria-disabled={form.busy}
+					aria-busy={form.busy}
+					class="w-full whitespace-normal"
+				>
 					{#if form.busy}<Spinner />{/if}
 					{form.busy ? 'Saving…' : 'Save new password'}
 				</Button>
@@ -133,6 +160,16 @@
 			<CardDescription>Sign in with your new password.</CardDescription>
 		</CardHeader>
 		<CardContent>
+			<p class="text-sm text-muted">
+				You're signed out on every device, and any passkeys you added are gone. You can add them
+				again once you sign in.
+			</p>
+			{#if providersOn}
+				<p class="text-sm text-muted">
+					Any accounts you connected to sign in with are disconnected. You can connect them again in
+					Password and security.
+				</p>
+			{/if}
 			<!-- A reset never verifies the email. Same text for every account, so it reveals nothing. -->
 			<p class="text-sm text-muted">
 				Haven't verified your email yet? A new password doesn't verify it. When you sign in, we'll
@@ -140,7 +177,9 @@
 			</p>
 		</CardContent>
 		<CardFooter>
-			<Button href={resolve(ROUTES.login)} class="w-full">Sign in</Button>
+			<Button href={resolve(ROUTES.login)} class="w-full text-center whitespace-normal">
+				Sign in
+			</Button>
 		</CardFooter>
 	{:else}
 		<CardHeader>
@@ -152,7 +191,9 @@
 			</CardDescription>
 		</CardHeader>
 		<CardFooter>
-			<Button href={resolve(ROUTES.passwordReset)} class="w-full">Send a new link</Button>
+			<Button href={resolve(ROUTES.passwordReset)} class="w-full text-center whitespace-normal">
+				Send a new link
+			</Button>
 		</CardFooter>
 	{/if}
 </Card>

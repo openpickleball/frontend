@@ -10,6 +10,7 @@
  * Every origin the browser talks to goes here. `src/app.html` keeps no inline script.
  */
 import type { Config } from '@sveltejs/kit/vite';
+import { PROVIDERS, type KnownProvider } from './lib/features/auth/providers.ts';
 import { PHOTON_URL } from './lib/features/places/photon.ts';
 import { FEEDBACK_EMBED_URL } from './lib/ui/feedback/feedback.ts';
 
@@ -29,6 +30,11 @@ export function originOf(url: string): HttpsOrigin {
 	return origin;
 }
 
+/** Where a form may go: this origin, and each sign-in provider's (`features/auth/providers.ts`). */
+export function formAction(providers: readonly KnownProvider[]): ('self' | HttpsOrigin)[] {
+	return ['self', ...providers.flatMap(({ origins }) => origins.map(originOf))];
+}
+
 export const directives = {
 	'default-src': ['self'],
 	'script-src': ['self'],
@@ -40,7 +46,8 @@ export const directives = {
 	'worker-src': ['self'],
 	'object-src': ['none'],
 	'base-uri': ['none'],
-	'form-action': ['self'],
+	// Sign-in with a provider is a form post that the backend sends on to the provider.
+	'form-action': formAction(PROVIDERS),
 	// SvelteKit's route announcer (`#svelte-announcer` in its root.svelte) has a static style
 	// attribute, which Svelte builds from an HTML template, so the browser checks it against the
 	// policy. Only its hash is allowed, not every inline style. csp.test.ts checks the hash against

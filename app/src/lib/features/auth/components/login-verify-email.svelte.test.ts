@@ -104,7 +104,7 @@ describe('LoginForm, sign in before the email is verified', () => {
 		await expect
 			.element(alert)
 			.toMatchTextContent(
-				`We sent a link to ${EMAIL}. Open it to verify your email, then sign in below. Signing in again with the same email sends a new link, at most once every 3 minutes. Check your spam folder too.`
+				`We sent a link to ${EMAIL}. Open it to verify your email, then sign in below. Signing in again the same way sends a new link, at most once every 3 minutes. Check your spam folder too.`
 			);
 		expect(document.activeElement).not.toBe(alert.element());
 		expect(document.activeElement).toBe(document.body);

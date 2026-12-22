@@ -64,6 +64,7 @@ const expected: Record<string, string> = {
 	'./link/continue/+page.svelte': 'Continue linking your account',
 	'./account/login/+page.svelte': 'Sign in',
 	'./account/signup/+page.svelte': 'Create account',
+	'./account/provider/callback/+page.svelte': 'Sign in',
 	'./account/sign-out/+page.svelte': 'Sign out',
 	'./account/verify-email/[key]/+page.svelte': 'Verify your email',
 	'./account/password/reset/+page.svelte': 'Reset your password',

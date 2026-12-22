@@ -1,7 +1,14 @@
 /**
  * Deleting the account, and what this page remembers about a try whose answer was unclear.
  */
-import { api as appApi, isAppError, type Api, type ApiOption } from '#lib/api/index.js';
+import {
+	api as appApi,
+	endsSession,
+	isAppError,
+	toAppError,
+	type Api,
+	type ApiOption
+} from '#lib/api/index.js';
 import { session, type AccountDeleted, type SessionState } from './session.svelte.js';
 import { fail, settle } from './allauth-call.js';
 import { readSession } from './session-read.js';
@@ -98,7 +105,8 @@ async function sendDelete(api: Api, email: string | null): Promise<AccountDelete
 		const result = await settle(api.open.DELETE('/api/v1/accounts/me'));
 		const status = result.response.status;
 		const stillTheirs = !session.signOutPending && !isAnotherAccount(email);
-		if (status === 401 && hadUnclearTry(email) && stillTheirs) return endUnclear(email);
+		const ended = status === 401 && endsSession(toAppError(result.error, result.response));
+		if (ended && hadUnclearTry(email) && stillTheirs) return endUnclear(email);
 		if (status !== 204) fail(result);
 	} catch (cause) {
 		if (!unclearAnswer(cause)) {

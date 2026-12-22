@@ -96,4 +96,5 @@ export function logout(store: MockStore): void {
 	state.pendingEmail = null;
 	state.webauthnChallenge = null;
 	state.signupHold = null;
+	state.providerSignup = null;
 }

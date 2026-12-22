@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page } from '@playwright/test';
-import { MOCK_PASSWORD, MOCK_TOTP_CODE } from '../src/lib/mocks/fixtures';
+import { MOCK_PASSWORD, MOCK_TOTP_CODE, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 
 /** Fill in and submit the sign-in form, which must already be open. */
 export async function submitSignIn(page: Page, email: string, password: string) {
@@ -381,3 +381,109 @@ export async function expectNoSidewaysScroll(
 	);
 	expect(overflow).toBeLessThanOrEqual(0);
 }
+
+/** A made-up answer of allauth's `dummy` provider, which the mocks and this build know. */
+export const DUMMY_ANSWER = {
+	provider: 'dummy',
+	uid: 'made-up-uid',
+	email: 'new.player@example.com',
+	verified: true
+};
+
+/**
+ * Wait until the mocks are set up and their worker controls this page. `__openMock` is there before
+ * the worker starts. A test that leaves in between opens a page that has a registered worker but no
+ * controller, and MSW reloads such a page, under whatever the test does next.
+ */
+async function mocksReady(page: Page) {
+	await page.waitForFunction(
+		() => window.__openMock !== undefined && navigator.serviceWorker.controller !== null
+	);
+}
+
+/** Turn the `dummy` provider on in the mocks (frontend#765). It is off everywhere else. */
+export async function turnOnProvider(page: Page) {
+	if (page.url() === 'about:blank') await page.goto('/account/login');
+	await mocksReady(page);
+	await page.evaluate(() =>
+		window.__openMock!.edit((state) => {
+			state.providers = [{ id: 'dummy', name: 'Dummy' }];
+		})
+	);
+}
+
+/** Do to the mocks' session what the provider's answer does. Gives the `error` it ends with. */
+export async function answerProvider(
+	page: Page,
+	answer: Partial<typeof DUMMY_ANSWER> = {},
+	process: 'login' | 'connect' = 'login'
+) {
+	await mocksReady(page);
+	return page.evaluate(([given, way]) => window.__openMock!.answerProvider(given, way), [
+		{ ...DUMMY_ANSWER, ...answer },
+		process
+	] as const);
+}
+
+/** The screens a sign-in with a provider adds, each opened from nothing. */
+export const PROVIDER_SCREENS: { name: string; open: (page: Page) => Promise<void> }[] = [
+	{
+		name: 'Sign in with a provider button',
+		open: async (page) => {
+			await turnOnProvider(page);
+			await page.goto('/account/login');
+			await expect(page.getByRole('button', { name: 'Continue with Dummy' })).toBeVisible();
+		}
+	},
+	{
+		name: 'Finish creating your account',
+		open: async (page) => {
+			await turnOnProvider(page);
+			await answerProvider(page, { verified: false });
+			await page.goto('/account/provider/callback');
+			await expect(page.getByLabel('Email', { exact: true })).toHaveValue(DUMMY_ANSWER.email);
+			await submitAgeCheck(page);
+			await expect(page.getByRole('radio', { name: 'Woman' })).toBeEnabled();
+		}
+	},
+	{
+		name: 'Check your email after a provider',
+		open: async (page) => {
+			await PROVIDER_SCREENS[1].open(page);
+			await fillSignupDetails(page);
+			await page.getByRole('button', { name: 'Create account' }).click();
+			await expect(page.getByText(/Sign in the same way again/)).toBeVisible();
+		}
+	},
+	{
+		name: 'a sign-in that ended in an error',
+		open: async (page) => {
+			await page.goto('/account/provider/callback?error=connected_other&error_process=connect');
+			await expect(page.getByText(/already connected to another OPEN account/)).toBeVisible();
+		}
+	},
+	{
+		name: 'Password and security with a sign-in account and no password',
+		open: async (page) => {
+			await turnOnProvider(page);
+			await answerProvider(page);
+			await page.goto('/account/provider/callback');
+			await submitAgeCheck(page);
+			await fillSignupDetails(page);
+			await page.getByRole('button', { name: 'Create account' }).click();
+			await expect(page).toHaveURL(/\/$/);
+			await page.goto('/profile/security');
+			await expect(page.getByRole('heading', { name: 'Set a password' })).toBeVisible();
+			await expect(page.getByText(/You can't disconnect it/)).toBeVisible();
+		}
+	},
+	{
+		name: 'Password and security with a sign-in account to connect',
+		open: async (page) => {
+			await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+			await turnOnProvider(page);
+			await page.goto('/profile/security');
+			await expect(page.getByRole('button', { name: 'Connect Dummy' })).toBeVisible();
+		}
+	}
+];

@@ -1,0 +1,63 @@
+/**
+ * What a password reset does besides the password (review finding 9, frontend#765): the same words
+ * for every account, so they say nothing about this one. Made-up data only.
+ */
+import { beforeEach, expect, it, vi } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import { offeredProviders } from '../provider-sign-in.js';
+import { checkResetKey, resetPassword } from '../services.js';
+import ResetForm from './reset-form.svelte';
+
+vi.mock('../services.js', () => ({ checkResetKey: vi.fn(), resetPassword: vi.fn() }));
+vi.mock('../provider-sign-in.js', () => ({ offeredProviders: vi.fn() }));
+
+const ACCOUNTS = /accounts you connected/;
+const DEVICES = /on every device/;
+const PASSKEYS = /any passkeys/;
+
+beforeEach(() => {
+	vi.mocked(checkResetKey).mockReset().mockResolvedValue(true);
+	vi.mocked(resetPassword).mockReset().mockResolvedValue(undefined);
+	vi.mocked(offeredProviders).mockReset().mockResolvedValue([]);
+});
+
+type Screen = Awaited<ReturnType<typeof render>>;
+const save = (screen: Screen) => screen.getByRole('button', { name: 'Save new password' });
+async function finish(screen: Screen) {
+	await screen.getByLabelText('New password', { exact: true }).fill('a-long-enough-pass');
+	await save(screen).click();
+	await expect.element(screen.getByRole('heading', { name: 'Password changed' })).toBeVisible();
+}
+
+it('says before the button and after it that devices and passkeys go', async () => {
+	const screen = await render(ResetForm, { key: 'abc-123' });
+	await expect.element(screen.getByText(DEVICES)).toBeVisible();
+	const said = screen.getByText(PASSKEYS);
+	await expect.element(said).toBeVisible();
+	const after = said.element().compareDocumentPosition(save(screen).element());
+	expect(after & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+	expect(screen.getByText(ACCOUNTS).elements()).toHaveLength(0);
+	await finish(screen);
+	await expect.element(screen.getByText(DEVICES)).toBeVisible();
+	await expect.element(screen.getByText(PASSKEYS)).toBeVisible();
+	expect(screen.getByText(ACCOUNTS).elements()).toHaveLength(0);
+});
+
+it('says that connected accounts go too, while a provider is offered', async () => {
+	vi.mocked(offeredProviders).mockResolvedValue([{ id: 'made-up', name: 'Made Up' }]);
+	const screen = await render(ResetForm, { key: 'abc-123' });
+	await expect.element(screen.getByText(ACCOUNTS)).toBeVisible();
+	await finish(screen);
+	await expect.element(screen.getByText(ACCOUNTS)).toBeVisible();
+});
+
+it.each([
+	['fails', () => Promise.reject(new Error('offline'))],
+	['never answers', () => new Promise<never>(() => {})]
+])('works as before when the read of the providers %s', async (_, read) => {
+	vi.mocked(offeredProviders).mockImplementation(read);
+	const screen = await render(ResetForm, { key: 'abc-123' });
+	await expect.element(screen.getByText(PASSKEYS)).toBeVisible();
+	await finish(screen);
+	expect(screen.getByText(ACCOUNTS).elements()).toHaveLength(0);
+});

@@ -407,12 +407,33 @@ export const signupSchema = z
 	.refine(namesFit, namesTogether)
 	.transform((input) => ({ email: input.email, password: input.password, ...flattenCity(input) }));
 
+/** Finishing a sign-up that started with a provider: the same details, and no password. */
+export const providerSignupSchema = z
+	.object({ email: emailSchema, ...detailsShape })
+	.refine(namesFit, namesTogether)
+	.transform((input) => ({ email: input.email, ...flattenCity(input) }));
+
 export const loginSchema = z.object({ email: canonicalEmailSchema, password: loginPasswordSchema });
 export const passwordResetRequestSchema = z.object({ email: canonicalEmailSchema });
 export const passwordResetSchema = z.object({
 	key: z.string('The reset link is not valid.').min(1, 'The reset link is not valid.'),
 	password: newPasswordSchema
 });
+
+const newPasswordShape = {
+	new_password: newPasswordSchema,
+	new_password_confirm: z.string("The new passwords don't match.")
+};
+
+const newPasswordsMatch = {
+	message: "The new passwords don't match.",
+	path: ['new_password_confirm'],
+	// Also check it when another field is wrong, so every message shows at once.
+	when: ({ value }: { value: unknown }) => {
+		const { new_password, new_password_confirm } = (value ?? {}) as Record<string, unknown>;
+		return typeof new_password === 'string' && typeof new_password_confirm === 'string';
+	}
+};
 
 /**
  * Changing the password while signed in. The new password follows the same rule as sign-up, and
@@ -424,19 +445,16 @@ export const passwordChangeSchema = z
 		current_password: z
 			.string('Enter your current password.')
 			.min(1, 'Enter your current password.'),
-		new_password: newPasswordSchema,
-		new_password_confirm: z.string("The new passwords don't match.")
+		...newPasswordShape
 	})
-	.refine((input) => input.new_password_confirm === input.new_password, {
-		message: "The new passwords don't match.",
-		path: ['new_password_confirm'],
-		// Also check it when another field is wrong, so every message shows at once.
-		when: ({ value }) => {
-			const { new_password, new_password_confirm } = (value ?? {}) as Record<string, unknown>;
-			return typeof new_password === 'string' && typeof new_password_confirm === 'string';
-		}
-	})
+	.refine((input) => input.new_password_confirm === input.new_password, newPasswordsMatch)
 	.transform(({ current_password, new_password }) => ({ current_password, new_password }));
+
+/** The same for an account that has no password yet: there is no current one to send. */
+export const passwordSetSchema = z
+	.object(newPasswordShape)
+	.refine((input) => input.new_password_confirm === input.new_password, newPasswordsMatch)
+	.transform(({ new_password }) => ({ current_password: null, new_password }));
 
 export type SignupInput = z.input<typeof signupSchema>;
 export type SignupAccountInput = z.input<typeof signupAccountSchema>;

@@ -126,6 +126,10 @@ export function parseMfaCode(raw: string, kind: CodeKind): CodeParse {
 	return { success: true, data: { code } };
 }
 
+/** What every new account hears first. Change it when the pilot opens (see `site/AGENTS.md`). */
+export const PILOT_NOTICE =
+	"We'll erase all accounts and matches before OPEN's pilot opens, so you'll need to sign up again then.";
+
 /** For a player who must verify their email on the way to an organizer's or a club's invite. */
 export const INVITE_IN_EMAIL =
 	'Your invite is not lost: once you are signed in, you can open it again from its email.';

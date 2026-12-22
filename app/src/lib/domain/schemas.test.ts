@@ -21,6 +21,7 @@ import {
 	signupAccountSchema,
 	signupAgeSchema,
 	signupDetailsSchema,
+	providerSignupSchema,
 	signupSchema,
 	zodFieldErrors,
 	type MatchInput
@@ -526,6 +527,40 @@ describe('signupDetailsSchema', () => {
 			'accepted_terms',
 			'accepted_privacy'
 		]);
+	});
+});
+
+describe('providerSignupSchema', () => {
+	const input = {
+		email: ' Sam@Example.org ',
+		password: '',
+		password_confirm: '',
+		birth_month: '4',
+		birth_year: '1990',
+		gender_division: 'mens',
+		first_name: 'Sam',
+		last_name: 'Holloway',
+		city: { text: '', chosen: null },
+		accepted_terms: true,
+		accepted_privacy: true
+	};
+
+	it('gives the request body, with no password', () => {
+		expect(providerSignupSchema.parse(input)).toStrictEqual({
+			email: 'sam@example.org',
+			birth_year: 1990,
+			birth_month: 4,
+			gender_division: 'mens',
+			first_name: 'Sam',
+			last_name: 'Holloway',
+			accepted_terms: true,
+			accepted_privacy: true
+		});
+	});
+
+	it('needs an email and both agreements', () => {
+		const result = providerSignupSchema.safeParse({ ...input, email: '', accepted_terms: false });
+		expect(result.error?.issues.map((issue) => issue.path[0])).toEqual(['email', 'accepted_terms']);
 	});
 });
 

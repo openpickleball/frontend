@@ -132,6 +132,21 @@ describe('POST /api/v1/me/export/download', () => {
 		expect((await download(api, MOCK_KEYS.dataExport)).response.status).toBe(404);
 	});
 
+	it('has the sign-in accounts it connected, and an empty list without one', async () => {
+		const { data: none } = await download(await requested(), MOCK_KEYS.dataExport);
+		expect(JSON.parse(none ?? '')).toMatchObject({ connected_providers: [] });
+
+		const account = mockStore.accountByEmail(VERIFIED_EMAIL);
+		if (!account) throw new Error('no account');
+		account.providers = [{ provider: 'dummy', uid: 'made-up-1', connectedAt: 1_790_000_000 }];
+		const { data } = await download(await requested(), MOCK_KEYS.dataExport);
+		expect(JSON.parse(data ?? '')).toMatchObject({
+			connected_providers: [
+				{ provider: 'dummy', uid: 'made-up-1', connected_at: '2026-09-21T14:13:20.000Z' }
+			]
+		});
+	});
+
 	it('has the clubs the account is an admin of, with the role', async () => {
 		const api = await requested(CARETAKER_EMAIL);
 		const { data } = await download(api, MOCK_KEYS.dataExport);

@@ -3,8 +3,9 @@
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import { ROUTES } from '#lib/domain/index.js';
 	import {
-		ChangePasswordForm,
+		ConnectedAccounts,
 		OrganizerMfaPrompt,
+		PasswordSection,
 		passkeyCount,
 		session,
 		twoFactorStatus
@@ -53,7 +54,12 @@
 
 <SettingsPage title="Password and security">
 	{#if session.isSignedIn}
-		<ChangePasswordForm />
+		<!-- New ones for another account, so nothing of the last one's stays. Keyed on nothing else: a
+		first password keeps its notice and focus. -->
+		{#key session.email}
+			<PasswordSection />
+			<ConnectedAccounts />
+		{/key}
 
 		<Section title="Two-factor and devices">
 			<!-- The organizer callout sits above the rows, next to the two-factor row it is about. -->
