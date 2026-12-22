@@ -12,7 +12,16 @@ const summary = (format: MatchFormat, won = 1): InsightsSummary => ({
 	format,
 	matches: [],
 	closeGames: { state: 'sparse', minimum: 5, needed: 4, won, lost: 0, share: null },
-	points: { state: 'sparse', minimum: 5, needed: 4, won: 11, lost: 9, share: null }
+	points: { state: 'sparse', minimum: 5, needed: 4, won: 11, lost: 9, share: null },
+	streaks: {
+		state: 'empty',
+		minimum: 3,
+		needed: 3,
+		currentResult: null,
+		currentLength: 0,
+		bestWin: 0
+	},
+	variety: { state: 'empty', minimum: 3, needed: 3, partners: 0, opponents: 0 }
 });
 
 /** A fetch whose calls the test settles by hand, in any order. */

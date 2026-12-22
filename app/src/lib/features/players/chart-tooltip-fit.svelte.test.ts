@@ -32,11 +32,21 @@ async function pointsWon() {
 		matches: POINTS.map(([pointsWon, pointsLost], index) => ({
 			code: `M-${index + 1}`,
 			playedOn: `2026-10-${10 + index}`,
+			result: pointsWon > pointsLost ? 'win' : 'loss',
 			pointsWon,
 			pointsLost
 		})),
 		closeGames: { ...none, state: 'empty' },
-		points: { ...none, state: 'ready', needed: 0, won: 209, lost: 178, share: 209 / 387 }
+		points: { ...none, state: 'ready', needed: 0, won: 209, lost: 178, share: 209 / 387 },
+		streaks: {
+			state: 'ready',
+			minimum: 3,
+			needed: 0,
+			currentResult: 'loss',
+			currentLength: 1,
+			bestWin: 3
+		},
+		variety: { state: 'ready', minimum: 3, needed: 0, partners: 3, opponents: 5 }
 	}));
 	await view.load(PLAYER, 'doubles');
 	await render(HowYouPlay, { view });

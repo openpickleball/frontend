@@ -5,7 +5,7 @@ import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependenc
 import { AppError, type AppErrorKind } from '#lib/api/index.js';
 import HowYouPlay from './how-you-play.svelte';
 import { InsightsSummaryView } from './insights-summary.svelte.js';
-import type { InsightsMatch, InsightsSummary, WonAndLost } from './types.js';
+import type { InsightsMatch, InsightsSummary, Streaks, Variety, WonAndLost } from './types.js';
 
 // "How you play" on your own Insights page (frontend#788). Made-up matches and codes.
 
@@ -15,6 +15,7 @@ const matches = (...points: [number, number][]): InsightsMatch[] =>
 	points.map(([pointsWon, pointsLost], index) => ({
 		code: `M-${index + 1}`,
 		playedOn: new Date(Date.UTC(2026, 9, index + 1)).toISOString().slice(0, 10),
+		result: pointsWon > pointsLost ? 'win' : pointsWon < pointsLost ? 'loss' : 'neither',
 		pointsWon,
 		pointsLost
 	}));
@@ -29,23 +30,48 @@ const part = (more: Partial<WonAndLost>): WonAndLost => ({
 	...more
 });
 
+const streaks = (more: Partial<Streaks>): Streaks => ({
+	state: 'ready',
+	minimum: 3,
+	needed: 0,
+	currentResult: null,
+	currentLength: 0,
+	bestWin: 0,
+	...more
+});
+
+const variety = (more: Partial<Variety>): Variety => ({
+	state: 'ready',
+	minimum: 3,
+	needed: 0,
+	partners: 0,
+	opponents: 0,
+	...more
+});
+
 const FULL: InsightsSummary = {
 	format: 'doubles',
 	matches: matches([33, 30], [11, 22], [22, 11], [15, 11], [11, 5], [20, 22]),
 	closeGames: part({ won: 9, lost: 5, share: 9 / 14 }),
-	points: part({ won: 112, lost: 101, share: 112 / 213 })
+	points: part({ won: 112, lost: 101, share: 112 / 213 }),
+	streaks: streaks({ currentResult: 'loss', currentLength: 1, bestWin: 3 }),
+	variety: variety({ partners: 3, opponents: 5 })
 };
 const SPARSE: InsightsSummary = {
 	format: 'doubles',
 	matches: matches([22, 20], [30, 26], [11, 11]),
 	closeGames: part({ state: 'sparse', needed: 3, won: 1, lost: 1 }),
-	points: part({ state: 'sparse', needed: 2, won: 63, lost: 57 })
+	points: part({ state: 'sparse', needed: 2, won: 63, lost: 57 }),
+	streaks: streaks({ bestWin: 2 }),
+	variety: variety({ partners: 2, opponents: 4 })
 };
 const NONE: InsightsSummary = {
 	format: 'doubles',
 	matches: [],
 	closeGames: part({ state: 'empty', needed: 5 }),
-	points: part({ state: 'empty', needed: 5 })
+	points: part({ state: 'empty', needed: 5 }),
+	streaks: streaks({ state: 'empty', needed: 3 }),
+	variety: variety({ state: 'empty', needed: 3 })
 };
 
 const failure = (kind: AppErrorKind) =>
