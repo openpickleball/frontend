@@ -189,6 +189,10 @@
  *   and Singles only, never the breakdown (with only breakdown formats, they say "No counted
  *   Singles or Doubles matches yet."). Both take `view` (the loader) and an optional `name`
  *   (another player's display name) for their copy, and both are left out on a 404.
+ * - How you play (`how-you-play.ts`, frontend#788). `fetchMyInsights(format)` reads `GET
+ *   me/insights/summary`: the signed-in player's own matches, whichever page asks, so only your
+ *   own Insights page asks. `InsightsSummaryView` reads each format once for one player and drops
+ *   late answers. `HowYouPlay` is the section, with a group per question: close games and points.
  * - When you play (`activity.ts`, frontend#790). `fetchMyActivity()` reads `GET me/insights/activity`:
  *   the signed-in player's own days, whichever page asks, so only your own Insights page asks.
  *   `ActivityView` loads them for one player and drops late answers. `ActivityCalendar` is the
@@ -305,6 +309,8 @@ export { RANGE_PARAM, parseRange, withRange, type ChartRange } from './chart-ran
 export { ActivityView } from './activity-view.svelte.js';
 export { default as ActivityCalendar } from './activity-calendar.svelte';
 export { PlayerStatsView, type StatsFetcher, type StatsStatus } from './stats.svelte.js';
+export { InsightsSummaryView } from './insights-summary.svelte.js';
+export { default as HowYouPlay } from './how-you-play.svelte';
 export {
 	HeadToHeadView,
 	PartnerStatsView,
