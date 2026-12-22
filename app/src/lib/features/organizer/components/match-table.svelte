@@ -73,7 +73,8 @@
 				{/each}
 			</TableRow>
 		</TableHeader>
-		{#each groups as group (group.label)}
+		<!-- By index: a file can have a label that reads like the heading of the rows without one. -->
+		{#each groups as group, index (index)}
 			<TableBody role="rowgroup" class="block @xl:table-row-group">
 				{#if group.label !== null}
 					<TableRow role="row" class="block @xl:table-row">
@@ -105,7 +106,7 @@
 					{#if noted}
 						<TableRow role="row" class="block pb-2 @xl:table-row">
 							<TableCell role="cell" colspan={COLUMNS.length} class={CELL}>
-								{#each row.notes as note (note)}
+								{#each row.notes as note, index (index)}
 									<p class="max-w-md">{note}</p>
 								{/each}
 							</TableCell>
