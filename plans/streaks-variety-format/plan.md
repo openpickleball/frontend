@@ -1,6 +1,6 @@
 # Plan: Show streaks, variety of play, and the format split (issue #789)
 
-**Status:** in progress
+**Status:** done
 
 Risk tier: Medium. Low, raised one tier for marks and bars that a unit test cannot fully exercise (320px, both themes, large text, keyboard focus), and one more for touching types, services, a shared chart part, a mock fixture and the Insights route. Below High: no auth, data or outward messages, and it only reads.
 
@@ -43,15 +43,15 @@ Branch: cut from `origin/issue-788-show-close-games-and-points-won` (`9fdca32b`)
   - The table holds the same matches, newest first: Date, Result (Won, Lost, No winner).
   - Sparse: "You have played 2 Doubles matches." and "Play 1 more match to see your best run.", then the marks, since the plan's sparse streaks show what exists. No sentence about a run.
 - **Variety of play.**
-  - Ready: two figures in the style of Stats, Partners and Opponents, as sent. Singles sends no partners, so it shows Opponents alone, never 0 partners. Two numbers are not a chart, so there is no summary sentence and no See the numbers table that would only repeat them.
+  - Ready: two figures in the style of Stats, Partners and Opponents, as sent, in a row that wraps, because two fixed columns are too narrow for "Opponents" at 200% text on a 320px phone. Singles sends no partners, so it shows Opponents alone, never 0 partners. Two numbers are not a chart, so there is no summary sentence and no See the numbers table that would only repeat them.
   - Sparse: "You have played with 1 partner and against 2 opponents." (singles: "You have played against 1 opponent.") and "Play 1 more match to see your totals here."
   - Last in both states, the line on reliability: "Playing with and against different people helps raise your reliability." For singles: "Playing against different people helps raise your reliability." This says what `RATING_TERMS.raises` already says, and gives no number, because reliability counts only recent partners and opponents while these figures are over all time.
   - No ranking of partners, and no names.
 - **Doubles and singles.**
-  - Data: the page's own Stats read, so no more requests. Full when each format has 3 matches: "You won 51.5% of the points in Doubles and 55.2% in Singles.", then a bar for each on one scale from 0 to 100%, with the format's name and its percentage over the bar. Doubles comes first. Both percentages are `pointsWonPercentage` as sent. The page never says which format is stronger: it shows the two numbers.
+  - Data: the page's own Stats read, so no more requests. Full when each format has 3 matches: "You won 51.5% of the points in Doubles and 55.2% in Singles.", then a bar for each on one scale from 0 to 100%, with the format's name and its percentage over the bar, a thin line behind it for the whole scale, and "0%" and "100%" under the ends. Doubles comes first. Both percentages are `pointsWonPercentage` as sent. The page never says which format is stronger: it shows the two numbers.
   - Points won, not matches won: the API sends the percentage, a win rate would be worked out here, and a match with no winner has no place in one.
   - Stats sends no minimum, so this one group compares a count with one: `SPLIT_MINIMUM = 3`, from the Insights plan. It is the only one in the section, and a comment says why.
-  - The table: Format, Played, Won, Lost, Points won.
+  - The table: Format, Played, Won, Lost, Points won. On a phone it is wider than the column and scrolls in its own box, as every `ChartNumbers` table may. The points percentages it holds are also in the sentence and over the bars.
   - Sparse: "You have played 9 Doubles matches and 2 Singles matches." ("1 Singles match", "no Singles matches"), and "Play 1 more Singles match to compare them." or, when both are short, "Play 2 more Doubles matches and 1 more Singles match to compare them." No percentage and no chart.
   - 3 in each but no points recorded in one: "Your Singles matches have no points recorded, so there is nothing to compare." (both: "Your matches have no points recorded, so there is nothing to compare.").
   - Stats loading again after its Try again: a loading line. Stats failed: "Your stats didn't load. Try again under Stats." with no second button, because the Stats section above has one. Offline is the same line. Stats idle or hidden: no group.
