@@ -32,9 +32,11 @@
 
 	// The plot, in pixels. The value's label sits over the marker, the ends' labels under the bar.
 	// The labels are in rem, so the pads leave room for them at 200% text (frontend#829): there the
-	// 0 and 100 stay clear of a marker at either end.
-	const HEIGHT = 88;
-	const PAD = { top: 32, right: 8, bottom: 36, left: 8 };
+	// 0 and 100 stay clear of a marker at either end, and the value's label sits far enough above
+	// the marker that its descenders do not reach it.
+	const HEIGHT = 96;
+	const PAD = { top: 40, right: 8, bottom: 36, left: 8 };
+	const LABEL_GAP = 12;
 	const TRACK = 8;
 	const MARKER = { width: 4, height: 20 };
 	// Near an end, the value's label lines up with the marker instead of centring on it, so it
@@ -96,7 +98,7 @@
 						: anchor === 'end'
 							? x + MARKER.width / 2
 							: x}
-					y={plot.top - 8}
+					y={plot.top - LABEL_GAP}
 					text-anchor={anchor}
 					class={[CHART_TONES.neutral.fill, 'text-sm font-semibold tabular-nums']}
 				>
