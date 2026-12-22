@@ -4,9 +4,9 @@ import { AppError, allauthParams, type Api } from '#lib/api/index.js';
 import { MOCK_PASSWORD, VERIFIED_EMAIL } from '#lib/mocks/fixtures.js';
 import { cookieJarApi, server, useMockApi } from '#lib/mocks/node.js';
 import { PREDICTION_RESULTS } from '#lib/mocks/predictions.js';
-import { PredictionResultsView } from './prediction-results.svelte.js';
 import { toPredictionResults } from './predictions.js';
 import { fetchPredictionResults } from './services.js';
+import { StatRead } from './stat-read.svelte.js';
 import type { PredictionResults } from './types.js';
 
 useMockApi();
@@ -42,19 +42,19 @@ describe('fetchPredictionResults', () => {
 	});
 });
 
-describe('PredictionResultsView', () => {
+describe('StatRead', () => {
 	it('loads the results', async () => {
-		const view = new PredictionResultsView(async () => RESULTS);
+		const view = new StatRead(async () => RESULTS);
 		expect(view.status).toBe('loading');
 		await expect(view.load()).resolves.toBe(true);
 		expect(view.status).toBe('ready');
-		expect(view.results).toEqual(RESULTS);
+		expect(view.value).toEqual(RESULTS);
 		expect(view.errorKind).toBeNull();
 	});
 
 	it('keeps why it failed, and loads again on retry()', async () => {
 		let calls = 0;
-		const view = new PredictionResultsView(async () => {
+		const view = new StatRead(async () => {
 			if (++calls === 1) throw failure('network');
 			return RESULTS;
 		});
@@ -67,7 +67,7 @@ describe('PredictionResultsView', () => {
 	});
 
 	it('takes a failure that is not an AppError as one on our side', async () => {
-		const view = new PredictionResultsView(async () => {
+		const view = new StatRead(async () => {
 			throw new Error('bad json');
 		});
 		await view.load();
@@ -76,7 +76,7 @@ describe('PredictionResultsView', () => {
 
 	it('lets a newer load win over a late answer and a late failure', async () => {
 		const waiting: PromiseWithResolvers<PredictionResults>[] = [];
-		const view = new PredictionResultsView(() => {
+		const view = new StatRead(() => {
 			const next = Promise.withResolvers<PredictionResults>();
 			waiting.push(next);
 			return next.promise;
@@ -89,16 +89,16 @@ describe('PredictionResultsView', () => {
 		await expect(loads[0]).resolves.toBe(false);
 		await expect(loads[1]).resolves.toBe(false);
 		expect(view.status).toBe('ready');
-		expect(view.results?.matchesCount).toBe(285);
+		expect(view.value?.matchesCount).toBe(285);
 	});
 
 	it('drops an answer that lands after cancel()', async () => {
 		const answer = Promise.withResolvers<PredictionResults>();
-		const view = new PredictionResultsView(() => answer.promise);
+		const view = new StatRead(() => answer.promise);
 		const loading = view.load();
 		view.cancel();
 		answer.resolve(RESULTS);
 		await expect(loading).resolves.toBe(false);
-		expect(view.results).toBeNull();
+		expect(view.value).toBeNull();
 	});
 });

@@ -18,9 +18,9 @@
 	/**
 	 * How community stats work (frontend#795): who will be counted, how to opt out and when it takes
 	 * effect. The rules are the backend's (ADR 0153, and ADR 0143 for the public totals), and the
-	 * Privacy Policy says the same. No chart about players and no match total is shown yet,
-	 * so everything about them says "will". Change it when the first one shows. The Community page's
-	 * one chart (frontend#794) comes from a published test and counts nobody in OPEN.
+	 * Privacy Policy says the same. The Community page has charts of matches (frontend#793) and of a
+	 * published test (frontend#794). No chart that counts players is shown yet, nor the totals that
+	 * anyone can see, so everything about those says "will". Change it when the first one shows.
 	 */
 
 	/** The settings that leave a player out, the widest first. Each row opens its switch. */
@@ -57,20 +57,19 @@
 
 <div class={['mt-4', text]}>
 	<p class="font-semibold text-secondary">
-		No community stats about OPEN's players are shown in the app yet. This page says how they will
+		No chart that counts OPEN's players is in the app yet. This page says how those charts will
 		work, so you can choose now.
 	</p>
 	<p data-testid="community-today">
 		The <Button variant="link" size="inline" href={resolve(ROUTES.community)}>
 			Community page
 		</Button>
-		shows how OPEN's predictions turned out. That chart comes from a published test, not from matches
-		recorded in OPEN.
+		shows how many matches are played in OPEN, and how OPEN's predictions turned out in a published test.
+		Neither counts players.
 	</p>
 	<p>
-		Community stats will be charts about OPEN as a whole, such as how ratings are spread. Every
-		signed-in player will be able to see them, counted or not. No chart will name a player or link
-		to one.
+		Community stats are charts about OPEN as a whole. Every signed-in player can see them, counted
+		or not. No chart names a player or links to one.
 	</p>
 </div>
 
@@ -151,10 +150,11 @@
 <Section title="What you can't opt out of">
 	<div class={text}>
 		<p>
-			Totals about matches, such as how many were played in a month, will include every match that
-			counts, whoever played it. That includes matches of players under 18 and of players who left
-			rankings.
+			Totals about matches, such as how many were played in a month, include every confirmed match
+			that isn't disputed or on hold as a possible repeat, whoever played it. That includes matches
+			of players under 18 and of players who left rankings.
 		</p>
+		<p>The Community page shows them rounded down, and says "fewer than 10" for a small number.</p>
 		<p>
 			OPEN will also publish a few rounded totals that anyone can see, such as how many players have
 			a rating. They will include every player with a rating and an active account, whatever their

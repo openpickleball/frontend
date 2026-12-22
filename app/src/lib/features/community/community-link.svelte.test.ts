@@ -9,9 +9,12 @@ describe('CommunityLink', () => {
 		const section = page.getByRole('region', { name: 'Community' });
 		await expect
 			.element(
-				section.getByText("See how OPEN's predictions turned out in a published test.", {
-					exact: true
-				})
+				section.getByText(
+					"See how many matches are played in OPEN, and how OPEN's predictions turned out in a published test.",
+					{
+						exact: true
+					}
+				)
 			)
 			.toBeVisible();
 		await expect

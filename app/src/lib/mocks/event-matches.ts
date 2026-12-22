@@ -64,7 +64,12 @@ export function eventMatchOut(
 	match: MockMatch,
 	viewerEmail: string
 ): Schemas['EventMatchOut'] {
-	return { ...store.matchOut(match, viewerEmail), results_file: match.resultsFile ?? null };
+	return {
+		...store.matchOut(match, viewerEmail),
+		results_file: match.resultsFile ?? null,
+		// No match here has a label, and no screen shows one.
+		event_label: ''
+	};
 }
 /**
  * `organizer_change_refusal`: who may not change the Event's matches (404), then the trial of

@@ -51,7 +51,7 @@ it.each([
 ])('keeps the way to Insights, with the format pick, after %s', async (_, answer) => {
 	const fetch = vi.fn(answer);
 	vi.stubGlobal('fetch', fetch);
-	await render(CommunityPage, { format: 'singles', fetchPredictions: never });
+	await render(CommunityPage, { format: 'singles', fetchPredictions: never, fetchCharts: never });
 	await expect.element(trail()).toBeVisible();
 	await expect.poll(steps).toEqual([
 		['Home', '/'],

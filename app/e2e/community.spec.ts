@@ -64,6 +64,50 @@ test.describe('signed in', () => {
 		await expect(page).toHaveURL(COMMUNITY);
 	});
 
+	test('shows the matches played in OPEN, in the words of the API', async ({ page }) => {
+		await page.goto(COMMUNITY);
+		const matches = page.getByRole('region', { name: 'Matches in OPEN' });
+		await expect(matches.getByTestId('chart-summary')).toHaveText([
+			'The busiest of these 12 months was October 2026, with 120 or more matches.',
+			'Saturday is the busiest day, with 130 or more matches.',
+			'Most matches are doubles: 490 or more, against 90 or more in singles.'
+		]);
+		await expect(matches.getByText('Dec so far', { exact: true })).toBeVisible();
+		await expect(matches.getByRole('button', { name: /^Demonstration/ })).toHaveCount(0);
+	});
+
+	for (const [failing, shown] of [
+		['predictions', 'Matches in OPEN'],
+		['community', 'How our predictions turned out']
+	]) {
+		test(`a failure of ${failing} leaves the other stat, and Try again brings it back`, async ({
+			page
+		}) => {
+			// The mock worker answers in the page, so fail the read there.
+			await page.addInitScript((name) => {
+				const real = window.fetch;
+				(window as unknown as { failStat: boolean }).failStat = true;
+				window.fetch = (input, init) => {
+					const url = input instanceof Request ? input.url : String(input);
+					return url.includes(`/insights/${name}`) &&
+						(window as unknown as { failStat: boolean }).failStat
+						? Promise.resolve(new Response('{}', { status: 500 }))
+						: real(input, init);
+				};
+			}, failing);
+			await page.goto(COMMUNITY);
+			await expect(
+				page.getByRole('region', { name: shown }).getByTestId('chart-summary').first()
+			).toBeVisible();
+			await expect(page.getByTestId('chart-numbers')).toHaveCount(failing === 'community' ? 1 : 3);
+			await page.evaluate(() => {
+				(window as unknown as { failStat: boolean }).failStat = false;
+			});
+			await page.getByRole('button', { name: 'Try again' }).click();
+			await expect(page.getByTestId('chart-numbers')).toHaveCount(4);
+		});
+	}
+
 	for (const scheme of ['light', 'dark'] as const) {
 		for (const width of [320, 375, 1280]) {
 			test(`fits ${width}px with no sideways scroll or AA violation, the table open by keyboard (${scheme})`, async ({
@@ -74,10 +118,15 @@ test.describe('signed in', () => {
 				await page.goto(COMMUNITY);
 				await expect(page.getByTestId('prediction-group')).toHaveCount(9);
 				await expect(page.getByTestId('prediction-limits').getByRole('listitem')).toHaveCount(6);
-				const summary = page.getByTestId('chart-numbers').locator('summary');
-				await tabTo(page, summary);
-				await page.keyboard.press('Enter');
-				await expect(page.getByRole('table')).toBeVisible();
+				await expect(page.getByTestId('count-row')).toHaveCount(21);
+				// Every table on the page: the predictions, then the matches by month, day and format.
+				const tables = page.getByTestId('chart-numbers');
+				await expect(tables).toHaveCount(4);
+				for (const table of await tables.all()) {
+					await tabTo(page, table.locator('summary'));
+					await page.keyboard.press('Enter');
+					await expect(table.getByRole('table')).toBeVisible();
+				}
 				const over = await page.evaluate(
 					() => document.documentElement.scrollWidth - document.documentElement.clientWidth
 				);

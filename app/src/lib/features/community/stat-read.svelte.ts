@@ -1,40 +1,38 @@
 import { isAppError, type AppErrorKind } from '#lib/api/index.js';
-import { fetchPredictionResults } from './services.js';
-import type { PredictionResults } from './types.js';
 
-export type PredictionResultsStatus = 'loading' | 'ready' | 'error';
+export type StatReadStatus = 'loading' | 'ready' | 'error';
 
 /**
- * How the predictions turned out, for the Community page. A newer `load` wins, and an answer that
- * lands after `cancel()` is dropped.
+ * One stat's read on the Community page. Each section has its own, so a failure of one never hides
+ * another. A newer `load` wins, and an answer that lands after `cancel()` is dropped.
  */
-export class PredictionResultsView {
-	status = $state<PredictionResultsStatus>('loading');
+export class StatRead<T> {
+	status = $state<StatReadStatus>('loading');
 	/** Null unless `status` is `ready`. */
-	results = $state.raw<PredictionResults | null>(null);
+	value = $state.raw<T | null>(null);
 	/** Why the load failed. Null unless `status` is `error`. */
 	errorKind = $state<AppErrorKind | null>(null);
 
 	#run = 0;
-	#fetch: () => Promise<PredictionResults>;
+	#fetch: () => Promise<T>;
 
-	constructor(fetch: () => Promise<PredictionResults> = fetchPredictionResults) {
+	constructor(fetch: () => Promise<T>) {
 		this.#fetch = fetch;
 	}
 
 	/**
-	 * Load the results. Never rejects. Resolves `true` when the answer was kept, and `false` when a
+	 * Load the stat. Never rejects. Resolves `true` when the answer was kept, and `false` when a
 	 * later `load` or `cancel()` dropped it.
 	 */
 	async load(): Promise<boolean> {
 		const run = ++this.#run;
-		this.results = null;
+		this.value = null;
 		this.errorKind = null;
 		this.status = 'loading';
 		try {
 			const found = await this.#fetch();
 			if (run !== this.#run) return false;
-			this.results = found;
+			this.value = found;
 			this.status = 'ready';
 			return true;
 		} catch (error) {

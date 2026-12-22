@@ -469,6 +469,45 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/insights/community': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get Community Insights
+		 * @description Charts about OPEN as a whole: matches by month, weekday, and format.
+		 *
+		 *     The same for everyone signed in. The charts count every match that
+		 *     counts toward ratings, singles and doubles together, and name nobody.
+		 *     matches_by_month covers 12 calendar months. The last one was not over
+		 *     on released_on, so mark it as so far. The other two charts cover every
+		 *     match so far. Each match goes by the date played as recorded with it.
+		 *
+		 *     Every count is rounded, and comes in one of two forms: at_least 30 means
+		 *     "30 or more", and fewer_than 10 means "fewer than 10", which can be
+		 *     none. Do not show it as zero, and do not add the counts up: the total
+		 *     would be wrong.
+		 *
+		 *     The charts are made at most once a week and never live, so a new match
+		 *     shows up with the next release. A chart is sparse until OPEN has enough
+		 *     matches for it. A chart that is missing from the list has no release
+		 *     now, because none was made yet or because it was withdrawn: say that it
+		 *     is not available, not that there are too few matches. The list can be
+		 *     empty. Not stored by clients: the answer is sent with Cache-Control:
+		 *     no-store.
+		 */
+		get: operations['get_community_insights'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/insights/predictions': {
 		parameters: {
 			query?: never;
@@ -2038,13 +2077,19 @@ export interface paths {
 		};
 		/**
 		 * List Event Matches
-		 * @description Every match of your Event, in any status, newest first.
+		 * @description The matches of your Event, filtered by status and results file.
+		 *
+		 *     Without a filter, every match is listed, in any status, newest first.
+		 *     With results_file, only the matches that file recorded are listed, in
+		 *     the order of the file. A code that is not one of this Event's results
+		 *     files gets 422, and so does an unknown status.
 		 *
 		 *     For a member, either role, of the verified organizer that runs the
 		 *     Event, with two-factor authentication. This works during the
 		 *     organizer's trial too. Each match is shown as elsewhere, plus
-		 *     results_file: the OPEN Code of the CSV results file that recorded it,
-		 *     or null. Anyone else gets 404, as for an unknown Event.
+		 *     results_file, the OPEN Code of the CSV results file that recorded it,
+		 *     or null, and event_label, its label, such as a round. Anyone else
+		 *     gets 404, as for an unknown Event.
 		 */
 		get: operations['list_event_matches'];
 		put?: never;
@@ -2086,7 +2131,21 @@ export interface paths {
 			path?: never;
 			cookie?: never;
 		};
-		get?: never;
+		/**
+		 * List Event Results Files
+		 * @description The results files uploaded for your Event, newest first.
+		 *
+		 *     For a member, either role, of the verified organizer that runs the
+		 *     Event, with two-factor authentication. This works during the
+		 *     organizer's trial too. Each file has its status and how many of its
+		 *     rows were recorded, were duplicates, or failed: a pending file counts
+		 *     the rows processed so far. can_read_report is true for a file you
+		 *     uploaded: only its uploader can read the report, through
+		 *     get_results_file. To see the matches a file recorded, pass its code
+		 *     as results_file to list_event_matches. Anyone else gets 404, as for
+		 *     an unknown Event.
+		 */
+		get: operations['list_event_results_files'];
 		put?: never;
 		/**
 		 * Create Results File
@@ -4438,6 +4497,81 @@ export interface components {
 			region?: string | null;
 		};
 		/**
+		 * CommunityChartOut
+		 * @description One community chart, as of its last release.
+		 */
+		CommunityChartOut: {
+			/**
+			 * Chart
+			 * @enum {string}
+			 */
+			chart: 'matches_by_month' | 'matches_by_weekday' | 'matches_by_format';
+			/**
+			 * Demonstration
+			 * @description Whether the chart shows demonstration ratings or predictions. False for a chart of plain match counts.
+			 */
+			demonstration: boolean;
+			/**
+			 * Groups
+			 * @description Every group of the chart, in the order to show them. Empty when the chart is sparse.
+			 */
+			groups: components['schemas']['CommunityGroupOut'][];
+			/**
+			 * Methods Version
+			 * @description The version of the rounding and hiding rules that made it.
+			 */
+			methods_version: string;
+			/** @description Set only on a sparse chart, and null there once the minimum is met. */
+			progress: components['schemas']['CommunityProgressOut'] | null;
+			/**
+			 * Released On
+			 * Format: date
+			 * @description The UTC date the chart was made. The numbers do not change until the next release.
+			 */
+			released_on: string;
+			/**
+			 * Status
+			 * @description published: show the groups. sparse: OPEN has too few matches for this chart yet, so show the progress.
+			 * @enum {string}
+			 */
+			status: 'published' | 'sparse';
+		};
+		/**
+		 * CommunityGroupOut
+		 * @description One group of a chart, and how many matches it has.
+		 */
+		CommunityGroupOut: {
+			count: components['schemas']['RoundedCountOut'];
+			/**
+			 * Name
+			 * @description A month as YYYY-MM, a weekday in English from monday to sunday, or singles or doubles.
+			 */
+			name: string;
+		};
+		/**
+		 * CommunityInsightsOut
+		 * @description The community charts, the same for everyone.
+		 */
+		CommunityInsightsOut: {
+			/**
+			 * Charts
+			 * @description The released charts. One that has no release now is left out.
+			 */
+			charts: components['schemas']['CommunityChartOut'][];
+		};
+		/**
+		 * CommunityProgressOut
+		 * @description How close a sparse chart is to its minimum.
+		 */
+		CommunityProgressOut: {
+			/**
+			 * Minimum
+			 * @description How many matches the chart needs to show.
+			 */
+			minimum: number;
+			so_far: components['schemas']['RoundedCountOut'];
+		};
+		/**
 		 * ConfirmationDecision
 		 * @description What a participant said about a Match.
 		 * @enum {string}
@@ -4666,8 +4800,9 @@ export interface components {
 		/**
 		 * EventMatchOut
 		 * @description A match of the Organizer's Event, as ``list_event_matches`` shows it
-		 *     (#566): ``MatchOut`` and ``results_file``, the OPEN Code of the CSV
-		 *     results file that recorded it, null for any other match.
+		 *     (#566): ``MatchOut``, ``results_file``, the OPEN Code of the CSV
+		 *     results file that recorded it, null for any other match, and
+		 *     ``event_label`` (#762), its label, empty when it has none.
 		 */
 		EventMatchOut: {
 			/**
@@ -4696,6 +4831,11 @@ export interface components {
 			 */
 			created_at: string;
 			event: components['schemas']['MatchEventOut'] | null;
+			/**
+			 * Event Label
+			 * @description The match's label, such as a round, from the event column of a results file or from the app that sent the match. Empty when there is none.
+			 */
+			event_label: string;
 			format: components['schemas']['MatchFormat'];
 			game_target: components['schemas']['GameTarget'];
 			/** Games */
@@ -7331,6 +7471,13 @@ export interface components {
 			/** Items */
 			items: components['schemas']['RatingHistoryItemOut'][];
 		};
+		/** PagedResultsFileSummaryOut */
+		PagedResultsFileSummaryOut: {
+			/** Count */
+			count: number;
+			/** Items */
+			items: components['schemas']['ResultsFileSummaryOut'][];
+		};
 		/** PagedSubmittedMatchOut */
 		PagedSubmittedMatchOut: {
 			/** Count */
@@ -9059,6 +9206,37 @@ export interface components {
 		 */
 		ResultsFileStatus: 'pending' | 'done' | 'failed';
 		/**
+		 * ResultsFileSummaryOut
+		 * @description A results file of the Organizer's Event, without its rows (#762).
+		 *
+		 *     ``status``, ``error``, and the counts are as in ``ResultsFileOut``: a
+		 *     pending file counts the rows processed so far. ``can_read_report`` is
+		 *     true when the signed-in Account uploaded the file: only its uploader
+		 *     reads the report (``get_results_file``). The uploader is never named.
+		 */
+		ResultsFileSummaryOut: {
+			/** Can Read Report */
+			can_read_report: boolean;
+			/** Code */
+			code: string;
+			/**
+			 * Created At
+			 * Format: date-time
+			 */
+			created_at: string;
+			/** Duplicates */
+			duplicates: number;
+			/** Error */
+			error: string | null;
+			/** Failed */
+			failed: number;
+			/** Processed At */
+			processed_at: string | null;
+			/** Recorded */
+			recorded: number;
+			status: components['schemas']['ResultsFileStatus'];
+		};
+		/**
 		 * ResultsIssueOut
 		 * @description One issue or warning on a row: the columns it concerns (canonical
 		 *     names such as ``playerB1Id``, empty for the whole row), a code, and a
@@ -9092,6 +9270,22 @@ export interface components {
 			sequence: number;
 			/** Warnings */
 			warnings: components['schemas']['ResultsIssueOut'][];
+		};
+		/**
+		 * RoundedCountOut
+		 * @description A rounded number of matches. Exactly one of the two is set.
+		 */
+		RoundedCountOut: {
+			/**
+			 * At Least
+			 * @description The count rounded down to the nearest 10: show 30 as "30 or more". Null when fewer_than is set.
+			 */
+			at_least: number | null;
+			/**
+			 * Fewer Than
+			 * @description The count is under this, zero included: show 10 as "fewer than 10". Null when at_least is set.
+			 */
+			fewer_than: number | null;
 		};
 		/**
 		 * ScopeSet
@@ -11103,6 +11297,55 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['ReadyOut'];
+				};
+			};
+		};
+	};
+	get_community_insights: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['CommunityInsightsOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
 		};
@@ -15025,6 +15268,10 @@ export interface operations {
 	list_event_matches: {
 		parameters: {
 			query?: {
+				/** @description List only matches with this status. Repeat it to list matches with any of several statuses. Leave it out to list every status. */
+				status?: components['schemas']['MatchStatus'][] | null;
+				/** @description The OPEN Code of one of the Event's results files: list only the matches it recorded, in the order of the file. A match that replaced one of them, by a correction or because a disputed void was restored, is not part of the file: the file lists the voided match and not the one that replaced it. It combines with status: a match must meet both. */
+				results_file?: string | null;
 				limit?: number;
 				offset?: number;
 			};
@@ -15158,6 +15405,79 @@ export interface operations {
 			};
 			/** @description Conflict. Code `organizer_trial`: the organizer is in its trial, or the match was recorded during it. Code `change_window_closed`: the Event ended more than 30 days ago, so its matches cannot change. Code `duplicate_match`: the match repeats one already recorded, or its external ID does. */
 			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	list_event_results_files: {
+		parameters: {
+			query?: {
+				limit?: number;
+				offset?: number;
+			};
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a event. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PagedResultsFileSummaryOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
 				headers: {
 					[name: string]: unknown;
 				};

@@ -522,6 +522,116 @@
 				"title": "ClubUpdateIn",
 				"type": "object"
 			},
+			"CommunityChartOut": {
+				"description": "One community chart, as of its last release.",
+				"properties": {
+					"chart": {
+						"enum": ["matches_by_month", "matches_by_weekday", "matches_by_format"],
+						"title": "Chart",
+						"type": "string"
+					},
+					"demonstration": {
+						"description": "Whether the chart shows demonstration ratings or predictions. False for a chart of plain match counts.",
+						"title": "Demonstration",
+						"type": "boolean"
+					},
+					"groups": {
+						"description": "Every group of the chart, in the order to show them. Empty when the chart is sparse.",
+						"items": {
+							"$ref": "#/components/schemas/CommunityGroupOut"
+						},
+						"title": "Groups",
+						"type": "array"
+					},
+					"methods_version": {
+						"description": "The version of the rounding and hiding rules that made it.",
+						"title": "Methods Version",
+						"type": "string"
+					},
+					"progress": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/CommunityProgressOut"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "Set only on a sparse chart, and null there once the minimum is met."
+					},
+					"released_on": {
+						"description": "The UTC date the chart was made. The numbers do not change until the next release.",
+						"format": "date",
+						"title": "Released On",
+						"type": "string"
+					},
+					"status": {
+						"description": "published: show the groups. sparse: OPEN has too few matches for this chart yet, so show the progress.",
+						"enum": ["published", "sparse"],
+						"title": "Status",
+						"type": "string"
+					}
+				},
+				"required": [
+					"chart",
+					"status",
+					"released_on",
+					"methods_version",
+					"demonstration",
+					"progress",
+					"groups"
+				],
+				"title": "CommunityChartOut",
+				"type": "object"
+			},
+			"CommunityGroupOut": {
+				"description": "One group of a chart, and how many matches it has.",
+				"properties": {
+					"count": {
+						"$ref": "#/components/schemas/RoundedCountOut"
+					},
+					"name": {
+						"description": "A month as YYYY-MM, a weekday in English from monday to sunday, or singles or doubles.",
+						"title": "Name",
+						"type": "string"
+					}
+				},
+				"required": ["name", "count"],
+				"title": "CommunityGroupOut",
+				"type": "object"
+			},
+			"CommunityInsightsOut": {
+				"description": "The community charts, the same for everyone.",
+				"properties": {
+					"charts": {
+						"description": "The released charts. One that has no release now is left out.",
+						"items": {
+							"$ref": "#/components/schemas/CommunityChartOut"
+						},
+						"title": "Charts",
+						"type": "array"
+					}
+				},
+				"required": ["charts"],
+				"title": "CommunityInsightsOut",
+				"type": "object"
+			},
+			"CommunityProgressOut": {
+				"description": "How close a sparse chart is to its minimum.",
+				"properties": {
+					"minimum": {
+						"description": "How many matches the chart needs to show.",
+						"title": "Minimum",
+						"type": "integer"
+					},
+					"so_far": {
+						"$ref": "#/components/schemas/RoundedCountOut"
+					}
+				},
+				"required": ["so_far", "minimum"],
+				"title": "CommunityProgressOut",
+				"type": "object"
+			},
 			"ConfirmationDecision": {
 				"description": "What a participant said about a Match.",
 				"enum": ["confirm", "dispute", "withdraw"],
@@ -1032,7 +1142,7 @@
 				"type": "string"
 			},
 			"EventMatchOut": {
-				"description": "A match of the Organizer's Event, as ``list_event_matches`` shows it\n(#566): ``MatchOut`` and ``results_file``, the OPEN Code of the CSV\nresults file that recorded it, null for any other match.",
+				"description": "A match of the Organizer's Event, as ``list_event_matches`` shows it\n(#566): ``MatchOut``, ``results_file``, the OPEN Code of the CSV\nresults file that recorded it, null for any other match, and\n``event_label`` (#762), its label, empty when it has none.",
 				"properties": {
 					"another_match": {
 						"description": "The player who reported this match said it is another match than one already reported for the same teams and date (separate_from). Show it to the other team before they confirm. Always false for a match an organizer or an app sent.",
@@ -1090,6 +1200,11 @@
 								"type": "null"
 							}
 						]
+					},
+					"event_label": {
+						"description": "The match's label, such as a round, from the event column of a results file or from the app that sent the match. Empty when there is none.",
+						"title": "Event Label",
+						"type": "string"
 					},
 					"format": {
 						"$ref": "#/components/schemas/MatchFormat"
@@ -1225,7 +1340,8 @@
 					"void_dispute",
 					"can_dispute",
 					"can_withdraw_dispute",
-					"results_file"
+					"results_file",
+					"event_label"
 				],
 				"title": "EventMatchOut",
 				"type": "object"
@@ -6021,6 +6137,24 @@
 				"title": "PagedRatingHistoryItemOut",
 				"type": "object"
 			},
+			"PagedResultsFileSummaryOut": {
+				"properties": {
+					"count": {
+						"title": "Count",
+						"type": "integer"
+					},
+					"items": {
+						"items": {
+							"$ref": "#/components/schemas/ResultsFileSummaryOut"
+						},
+						"title": "Items",
+						"type": "array"
+					}
+				},
+				"required": ["items", "count"],
+				"title": "PagedResultsFileSummaryOut",
+				"type": "object"
+			},
 			"PagedSubmittedMatchOut": {
 				"properties": {
 					"count": {
@@ -8998,6 +9132,75 @@
 				"title": "ResultsFileStatus",
 				"type": "string"
 			},
+			"ResultsFileSummaryOut": {
+				"description": "A results file of the Organizer's Event, without its rows (#762).\n\n``status``, ``error``, and the counts are as in ``ResultsFileOut``: a\npending file counts the rows processed so far. ``can_read_report`` is\ntrue when the signed-in Account uploaded the file: only its uploader\nreads the report (``get_results_file``). The uploader is never named.",
+				"properties": {
+					"can_read_report": {
+						"title": "Can Read Report",
+						"type": "boolean"
+					},
+					"code": {
+						"title": "Code",
+						"type": "string"
+					},
+					"created_at": {
+						"format": "date-time",
+						"title": "Created At",
+						"type": "string"
+					},
+					"duplicates": {
+						"title": "Duplicates",
+						"type": "integer"
+					},
+					"error": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"title": "Error"
+					},
+					"failed": {
+						"title": "Failed",
+						"type": "integer"
+					},
+					"processed_at": {
+						"anyOf": [
+							{
+								"format": "date-time",
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"title": "Processed At"
+					},
+					"recorded": {
+						"title": "Recorded",
+						"type": "integer"
+					},
+					"status": {
+						"$ref": "#/components/schemas/ResultsFileStatus"
+					}
+				},
+				"required": [
+					"code",
+					"status",
+					"error",
+					"created_at",
+					"processed_at",
+					"recorded",
+					"duplicates",
+					"failed",
+					"can_read_report"
+				],
+				"title": "ResultsFileSummaryOut",
+				"type": "object"
+			},
 			"ResultsIssueOut": {
 				"description": "One issue or warning on a row: the columns it concerns (canonical\nnames such as ``playerB1Id``, empty for the whole row), a code, and a\nfixed message. Never a cell value.",
 				"properties": {
@@ -9063,6 +9266,38 @@
 				},
 				"required": ["row", "sequence", "result", "match", "issues", "warnings"],
 				"title": "ResultsRowOut",
+				"type": "object"
+			},
+			"RoundedCountOut": {
+				"description": "A rounded number of matches. Exactly one of the two is set.",
+				"properties": {
+					"at_least": {
+						"anyOf": [
+							{
+								"type": "integer"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The count rounded down to the nearest 10: show 30 as \"30 or more\". Null when fewer_than is set.",
+						"title": "At Least"
+					},
+					"fewer_than": {
+						"anyOf": [
+							{
+								"type": "integer"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The count is under this, zero included: show 10 as \"fewer than 10\". Null when at_least is set.",
+						"title": "Fewer Than"
+					}
+				},
+				"required": ["at_least", "fewer_than"],
+				"title": "RoundedCountOut",
 				"type": "object"
 			},
 			"ScopeSet": {
@@ -12122,6 +12357,74 @@
 				},
 				"summary": "Ready",
 				"tags": ["health"]
+			}
+		},
+		"/api/v1/insights/community": {
+			"get": {
+				"description": "Charts about OPEN as a whole: matches by month, weekday, and format.\n\nThe same for everyone signed in. The charts count every match that\ncounts toward ratings, singles and doubles together, and name nobody.\nmatches_by_month covers 12 calendar months. The last one was not over\non released_on, so mark it as so far. The other two charts cover every\nmatch so far. Each match goes by the date played as recorded with it.\n\nEvery count is rounded, and comes in one of two forms: at_least 30 means\n\"30 or more\", and fewer_than 10 means \"fewer than 10\", which can be\nnone. Do not show it as zero, and do not add the counts up: the total\nwould be wrong.\n\nThe charts are made at most once a week and never live, so a new match\nshows up with the next release. A chart is sparse until OPEN has enough\nmatches for it. A chart that is missing from the list has no release\nnow, because none was made yet or because it was withdrawn: say that it\nis not available, not that there are too few matches. The list can be\nempty. Not stored by clients: the answer is sent with Cache-Control:\nno-store.",
+				"operationId": "get_community_insights",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/CommunityInsightsOut"
+								}
+							}
+						},
+						"description": "OK"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not authenticated."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Too many requests. Retry after the seconds in Retry-After.",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets.",
+								"schema": {
+									"minimum": 1,
+									"type": "integer"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"SessionTokenAuth": []
+					},
+					{
+						"SessionAuth": []
+					}
+				],
+				"summary": "Get Community Insights",
+				"tags": ["insights"]
 			}
 		},
 		"/api/v1/insights/predictions": {
@@ -18021,7 +18324,7 @@
 		},
 		"/api/v1/organizer/events/{code}/matches": {
 			"get": {
-				"description": "Every match of your Event, in any status, newest first.\n\nFor a member, either role, of the verified organizer that runs the\nEvent, with two-factor authentication. This works during the\norganizer's trial too. Each match is shown as elsewhere, plus\nresults_file: the OPEN Code of the CSV results file that recorded it,\nor null. Anyone else gets 404, as for an unknown Event.",
+				"description": "The matches of your Event, filtered by status and results file.\n\nWithout a filter, every match is listed, in any status, newest first.\nWith results_file, only the matches that file recorded are listed, in\nthe order of the file. A code that is not one of this Event's results\nfiles gets 422, and so does an unknown status.\n\nFor a member, either role, of the verified organizer that runs the\nEvent, with two-factor authentication. This works during the\norganizer's trial too. Each match is shown as elsewhere, plus\nresults_file, the OPEN Code of the CSV results file that recorded it,\nor null, and event_label, its label, such as a round. Anyone else\ngets 404, as for an unknown Event.",
 				"operationId": "list_event_matches",
 				"parameters": [
 					{
@@ -18039,6 +18342,45 @@
 							"examples": ["E-7K3M-QX9S"],
 							"title": "Code",
 							"type": "string"
+						}
+					},
+					{
+						"description": "List only matches with this status. Repeat it to list matches with any of several statuses. Leave it out to list every status.",
+						"in": "query",
+						"name": "status",
+						"required": false,
+						"schema": {
+							"anyOf": [
+								{
+									"items": {
+										"$ref": "#/components/schemas/MatchStatus"
+									},
+									"type": "array"
+								},
+								{
+									"type": "null"
+								}
+							],
+							"description": "List only matches with this status. Repeat it to list matches with any of several statuses. Leave it out to list every status.",
+							"title": "Status"
+						}
+					},
+					{
+						"description": "The OPEN Code of one of the Event's results files: list only the matches it recorded, in the order of the file. A match that replaced one of them, by a correction or because a disputed void was restored, is not part of the file: the file lists the voided match and not the one that replaced it. It combines with status: a match must meet both.",
+						"in": "query",
+						"name": "results_file",
+						"required": false,
+						"schema": {
+							"anyOf": [
+								{
+									"type": "string"
+								},
+								{
+									"type": "null"
+								}
+							],
+							"description": "The OPEN Code of one of the Event's results files: list only the matches it recorded, in the order of the file. A match that replaced one of them, by a correction or because a disputed void was restored, is not part of the file: the file lists the voided match and not the one that replaced it. It combines with status: a match must meet both.",
+							"title": "Results File"
 						}
 					},
 					{
@@ -18285,6 +18627,134 @@
 			}
 		},
 		"/api/v1/organizer/events/{code}/results-files": {
+			"get": {
+				"description": "The results files uploaded for your Event, newest first.\n\nFor a member, either role, of the verified organizer that runs the\nEvent, with two-factor authentication. This works during the\norganizer's trial too. Each file has its status and how many of its\nrows were recorded, were duplicates, or failed: a pending file counts\nthe rows processed so far. can_read_report is true for a file you\nuploaded: only its uploader can read the report, through\nget_results_file. To see the matches a file recorded, pass its code\nas results_file to list_event_matches. Anyone else gets 404, as for\nan unknown Event.",
+				"operationId": "list_event_results_files",
+				"parameters": [
+					{
+						"description": "An OPEN Code for a event. Any case, with or without hyphens and the prefix.",
+						"examples": {
+							"example0": {
+								"value": "E-7K3M-QX9S"
+							}
+						},
+						"in": "path",
+						"name": "code",
+						"required": true,
+						"schema": {
+							"description": "An OPEN Code for a event. Any case, with or without hyphens and the prefix.",
+							"examples": ["E-7K3M-QX9S"],
+							"title": "Code",
+							"type": "string"
+						}
+					},
+					{
+						"in": "query",
+						"name": "limit",
+						"required": false,
+						"schema": {
+							"default": 20,
+							"maximum": 100,
+							"minimum": 1,
+							"title": "Limit",
+							"type": "integer"
+						}
+					},
+					{
+						"in": "query",
+						"name": "offset",
+						"required": false,
+						"schema": {
+							"default": 0,
+							"maximum": 9223372036854775807,
+							"minimum": 0,
+							"title": "Offset",
+							"type": "integer"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PagedResultsFileSummaryOut"
+								}
+							}
+						},
+						"description": "OK"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not authenticated."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry."
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not valid."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Too many requests. Retry after the seconds in Retry-After.",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets.",
+								"schema": {
+									"minimum": 1,
+									"type": "integer"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"SessionTokenAuth": []
+					},
+					{
+						"SessionAuth": []
+					}
+				],
+				"summary": "List Event Results Files",
+				"tags": ["matches"]
+			},
 			"post": {
 				"description": "Upload a CSV results file for an Event of your verified Organizer.\n\nThe file is in the CSV results format (``docs/csv-format.md``), at\nmost 1 MiB and 1000 match rows. Every player needs an OPEN player\nID, which only a player 13 or older can have, so the upload asks for\nno age confirmation; a row without a known player ID fails. A\nsession whose latest two-factor step (any sign-in step, without\ntwo-factor authentication) is older than a few minutes gets 403 with code\n`reauthentication_required`: confirm through\n`auth/2fa/reauthenticate` or `auth/webauthn/reauthenticate` (or\n`auth/reauthenticate` without two-factor authentication), then\nretry. ``game_target`` (11, 15, or 21), ``win_by`` (1 or 2, default\n2), ``score_cap`` (above the game target, or left out for none), and\n``location`` apply to every row. Anyone who may not manage the\nEvent's matches gets the same 404 as an unknown Event. A larger file\ngets 413. An Event that ended more than 30 days ago (UTC) gets 409\nwith code `change_window_closed`, during the organizer's trial too,\nafter the size checks; nothing is stored. The file is processed in\nthe background: the response is 202 with the file pending, and\n``get_results_file`` shows the report. Only the good rows are\nrecorded. A row played more than 30 days before the upload (UTC)\nfails with `too_old`. A row that repeats a match already recorded, a pending one\nincluded, is reported as a duplicate, unless it is too old by then.\nTwo rows with the same teams, date, and scores are two matches when\neach has its own `matchNumber`. A player's unconfirmed report of a\nrow's match does not stop the row, except during the organizer's\ntrial, or when you play in the match. While a match is disputed, the\nfile does not tell a row apart from it: one with its scores is a\nduplicate, and one with other scores is held.\nA row may name your own player: a member may upload matches they played in.",
 				"operationId": "create_results_file",
@@ -25857,7 +26327,7 @@
 			"name": "ratings"
 		},
 		{
-			"description": "The signed-in player's own matches per day, for an activity calendar, their summary of close games, points, streaks, and variety of play, their recap of one calendar year, and how the engine's published predictions turned out. Used by the OPEN app. Not part of the partner contract; may change without notice.",
+			"description": "The signed-in player's own matches per day, for an activity calendar, their summary of close games, points, streaks, and variety of play, their recap of one calendar year, how the engine's published predictions turned out, and weekly charts of the matches played across OPEN. Used by the OPEN app. Not part of the partner contract; may change without notice.",
 			"name": "insights"
 		},
 		{
