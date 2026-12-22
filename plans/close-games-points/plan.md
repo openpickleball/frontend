@@ -1,6 +1,6 @@
 # Plan: Show close games and points won on Insights (issue #788)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. Low, raised one tier for charts that a unit test cannot fully exercise (SVG layout, 320px, both themes, large text, pointer and keyboard focus), and one more for touching the schema snapshot, mocks, services, chart parts and the Insights route. Below High: no auth, data or outward messages, and the operation only reads.
 
@@ -93,8 +93,8 @@ All under `app/` unless noted.
 
 ## Order of work
 
-1. Refresh the schema: `BACKEND_DIR=/tmp/claude-1000/s/862177571615/scratchpad/backend-main pnpm api:pull && pnpm api:gen`, then the export mock. Type check.
-2. The mock handler, test first. Order played: `playedOn`, then `seq` (the store has no time played). Port `insights_summary` in the backend's `apps/insights/personal.py` (a copy is at `/tmp/claude-1000/s/862177571615/scratchpad/be_personal.py`).
+1. Refresh the schema: `BACKEND_DIR=<backend checkout> pnpm api:pull && pnpm api:gen`, then the export mock. Type check.
+2. The mock handler, test first. Order played: `playedOn`, then `seq` (the store has no time played). Port `insights_summary` in the backend's `apps/insights/personal.py`.
 3. The mapper, the service, the view, then `how-you-play.ts`, each test first.
 4. `ChartGroup`, then the two groups and the section, state by state.
 5. The route, then e2e.
