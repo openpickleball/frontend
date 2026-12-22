@@ -1,0 +1,125 @@
+# Show an upload's matches after they are recorded (issue #838, part 2)
+
+**Status:** active
+
+Risk tier: High. An organizer can void up to 1000 other players' matches in one press (the backend decides who and which), it needs a recent two-factor step, it polls a background job, and it adds a route and a schema refresh.
+
+Domain skills: superpowers:test-driven-development (invoke), chrome-devtools-mcp:a11y-debugging (invoke for the live drive). frontend-design and impeccable (not applicable: the page reuses Section, Table, Badge, Dialog and the void dialog). dataviz (not applicable: no chart). django and its API, Celery and allauth skills (not applicable: the backend doesn't change). security-review (not applicable as a skill: the Phase 5 security finder covers it).
+
+This run was autonomous. Brad has not reviewed this plan.
+
+## Goal
+
+An organizer can open a past upload, see each match it recorded as it stands now, see why rows failed, and void a wrong upload in one action.
+
+Part 1 of the issue (the review before recording) waits for backend#760. The table built here takes plain rows, so part 1 can use it.
+
+## What the API says
+
+From `openapi/openapi.json` on the backend's `main` at `4103979c` (backend#762 and backend#761, not released).
+
+- `list_event_results_files`: `GET organizer/events/{code}/results-files`, newest first, `limit` (20, at most 100) and `offset`. Items: `code`, `status` (`pending`, `done`, `failed`), `error`, `created_at`, `processed_at`, `recorded`, `duplicates`, `failed`, `can_read_report`. A pending file counts the rows so far.
+- `list_event_matches` with `results_file`: only that file's matches, in the order of the file. Unknown for this Event: 422 on `query.results_file`. Each match has `event_label`, empty when there is none. A corrected match stays as `voided`, and its replacement is not in this list.
+- `get_results_file`: the uploader only, 404 for anyone else.
+- `void_results_file`: `POST organizer/results-files/{code}/void` with `reason` (1 to 1000), 202 with the run. Refusals: 403 `reauthentication_required` before any lookup, 404, 409 `change_window_closed`, 409 `conflict` while an earlier void runs, 422. It works in the organizer's trial, where only a match still waiting for confirmation is voided. It works on a pending file, which then fails with `voided`.
+- `get_results_file_void`: `status` (`running`, `finished`), `total`, `voided`, `already_voided`, `refused`, `corrected_matches`, `created_at`, `finished_at`. 404 until a member voided the file.
+- Any member of the verified organizer with two-factor may do all of it except read the report. There is no read of a single file's summary.
+
+## Acceptance criteria
+
+1. The Event page has an Uploads section between the upload form and Matches: newest first, 20 at a time with Newer and Older, and loading, empty, past the end and error states of its own. A failure there never hides the form or the matches. Each row shows when the file was uploaded, its counts (recorded, duplicates, failed) and, in words, whether it is still being checked or failed as a whole. The row opens the upload.
+2. `/organizer/events/{code}/uploads/{file}` shows the upload to any member: when it was uploaded, the counts from when it was processed, and the counts of its matches now by status (Confirmed, Pending, Disputed, Voided). The second set is counted from the matches, never from the file. Trail: Organize › Event › Upload.
+3. All of the upload's matches (up to 1000) show in one table, in the order of the file, grouped by the file's event column. Each row has the winners, the losers, the date, the game scores and a badge in words with the status now. The winners come first and their column says so. A match with no winner says so and names the teams without calling either the winners. The row links to the match's organizer page, where it can be corrected or voided. With no labels there are no group headings.
+4. The rows that failed show under the matches for the uploader, with the row number and each reason in words. Another member sees how many failed and that only the member who uploaded the file can see why, and no request for the report is sent. No name shows for a failed row.
+5. States: a file still being checked (with Check again), a file that failed as a whole (with the reason), a file with only failed rows, a file with no recorded match, a file that isn't one of the Event's (not found), loading, and an error with Try again.
+6. The results file report links to its upload page.
+7. "Void this upload" shows while the change window is open and a match that isn't voided, or a file still being checked, is left. After the window one sentence says why it can't be voided. It opens a dialog that says up to how many matches it voids, that they stop counting and their players are told, and asks for a reason, with the note that it is kept for good and must not name a player.
+8. The dialog also says, only when it applies: that a match played more than 30 days ago can't be uploaded again and is better corrected; and that in the organizer's trial only matches still waiting for confirmation are voided and none can be corrected. It always says to wait until the void has finished before uploading the right file.
+9. Every void asks for a two-factor step when the backend wants one, keeps the reason on Cancel, and sends once more after it. Each refusal has its own message next to the reason and takes focus. After an answer that got lost, the app reads the void's state and shows it when a new one started, and otherwise says that it can't tell.
+10. After the 202 the page shows how far the void is and reads it again until it has finished, with Check again after five minutes. A void started earlier, or by another member, shows the same when the page opens. When it has finished, the page says how many were voided, were voided before, and were left as they are and why, links each corrected match that still counts, says the right file can be uploaded now, and reads the matches again.
+11. An answer for an account, Event or file that the page has left changes nothing. Non-members and members without two-factor get what they get on the Event page today, and no organizer request goes out for them.
+12. The member's own copies of the upload's matches and the bell's count follow a finished void.
+13. A player's page of a voided match, and the text of its dispute, no longer promise that the organizer settles the dispute: for a match recorded in the trial nobody can. The words for a file that failed with `voided` no longer say that a moderator did it.
+14. Nothing here says that a match counts, only its status, because a confirmed match can be on hold. No state is shown by color alone. Nothing is kept in browser storage.
+15. Everything works at 320px, at 200% text, with the keyboard alone, in both themes, with no sideways page scroll and no WCAG 2.1 AA violation, and with 1000 matches.
+
+## Files that change
+
+All under `app/` unless said otherwise.
+
+- `src/lib/api/schema/open.json` and `generated/open.d.ts`: copied from the backend's `main` at `4103979c` (`git show`, not a checkout), then `pnpm api:gen`.
+- `src/lib/domain/`: `EventMatch.eventLabel` (string, empty for none), `UploadSummary` and `UploadVoid` types beside `ResultsFile`, and their mappers. An unknown status is a `MappingError`, as for `ResultsFile`.
+- `src/lib/features/organizer/services.ts`: `listEventUploads`, `findEventUpload` (pages the list, as `findEventMatch` does, matching with `looseCode`), `listUploadMatches` (every page of 100, one after the other, at most 10), `getUploadVoid` (null on 404) and `voidUpload`. Reads go through `forThisAccount` and `readOrRefresh`, and the void also through `withReauth` with `stepUp()`.
+- `src/lib/features/organizer/poller.svelte.ts`: the timing, account and error rules of `ResultsPoller`, made generic. `ResultsPoller` keeps its public shape on top of it, and its tests stay as they are. `VoidPoller` follows a void.
+- `src/lib/features/organizer/paged-list.svelte.ts` and `components/page-nav.svelte`: the read, turn and focus logic of `EventMatches`, shared with the Uploads section. `EventMatches` keeps its behavior and its tests.
+- `src/lib/features/organizer/components/`: `event-uploads.svelte` (the section), `upload-page.svelte` (the page body: `EventLookup`, `LookupGate`, then the upload), `upload-matches.svelte` (its content), `match-table.svelte` (the table), `failed-rows.svelte`, `void-upload-dialog.svelte`, `void-progress.svelte`.
+- `src/lib/features/organizer/`: `upload-copy.ts` (every string), `upload-rows.ts` (matches to table rows, groups and status counts), `change-window.ts` (`windowClosed(event)`, used by `changesBlocked` too), `trail.ts`, `event-match-problem.ts` or a sibling for the void's refusals, `index.ts`, `copy.ts` (the `voided` file error), `event-match-answers.ts` and `event-lookup.svelte.ts` (the new `eventLabel`), `results-report.svelte` (the link).
+- `src/routes/organizer/events/[code]/uploads/[file]/+page.svelte` and `+page.ts`, guarded as the Event page is, and the Event page's route, which passes the section in as it does `EventMatches`.
+- `src/lib/features/matches/status.ts`: the words of a void's dispute.
+- `src/lib/mocks/`: `results-files.ts` (the list, the void and its progress), `event-matches.ts` (`status` and `results_file` filters, file order, `event_label`), `results-csv.ts` and `store.ts` (the label), `handlers/events.ts`, `validation.ts`.
+- `AGENTS.md`, `README.md` if it lists the mocks, `e2e/`, `src/routes/routes.test.ts`.
+
+## Design
+
+**The table** (`match-table.svelte`) takes rows with plain values: a key, an optional `href`, the two teams' names, which one won or none, the date, the scores, a badge (label and variant), and notes in words. It knows no `Match` and no service. Part 1 can then pass rows it read from the chosen file, with "Check name" as the badge and the reason as a note. Notes render under the row's other values, never behind an icon. Part 2 passes none.
+
+It is the shared shadcn `Table`. From a container width of `@xl` (36rem) it is five columns. Below that each row is a block with a small visible label before each value, so nothing is off the side of a phone. The container query grows with the text, as the top bar's does, so it isn't a new breakpoint. A `display` change takes a table's roles away in some browsers, so the elements carry their roles. The column heads stay for a screen reader and the small labels are hidden from it. The link is on the winners' names (for a row with no winner, the first team's), with an accessible name that has both teams and the date.
+
+**1000 rows.** The app reads every page (10 at most) and draws each row as plain markup, as the report does. The per-status counts need all of them anyway. The matches of a file are never deleted and keep the file's order, so the pages line up.
+
+**The void's state** belongs to the page: one `VoidPoller` per account, Event and file. It reads once when the page opens. `voidUpload` remembers the run the page knew (its `created_at`) before it sends. After a network error or a 5xx it reads the state, and a run with another `created_at` means that the void started. A 409 `conflict` reads the state and shows the void that is running.
+
+**After it has finished** in this visit: read the upload and its matches again, `matchCache.forget` each match of the file the member played in, and `needsYou.refresh()`.
+
+**The count in the dialog** is "up to N": matches not voided yet, leaving out a disputed one the member played in, and in the trial only the pending ones. The backend can still refuse some, for example a match recorded in a trial that has ended, which the API doesn't show.
+
+## Order of work
+
+1. Schema, types, mappers and mocks, with tests against the mock in the backend's order of checks.
+2. `poller` and `paged-list`, extracted with the existing tests green and unchanged.
+3. Services.
+4. The table, its rows and groups.
+5. The Uploads section, the upload page and its states, the report's link, the trail and the route.
+6. The void: dialog, refusals, progress, end.
+7. The words of a void's dispute, and the file error.
+8. e2e, `AGENTS.md`.
+
+Each step: a failing test, then the code. Commit each step.
+
+## Risks
+
+- **A void of the wrong upload.** It can't be undone in one press. The dialog names the upload by its date and says how many matches, and a reason is required.
+- **A void sent twice.** The backend refuses a second one while the first runs, and one after that voids nothing twice.
+- **The extraction from `ResultsPoller` and `EventMatches`.** Their tests don't change, which proves it.
+- **Release order.** The app must not be released before a backend with `list_event_results_files`, the `results_file` filter and `event_label` of `list_event_matches`, `void_results_file` and `get_results_file_void`. The PR is held for it.
+- **PR 886** refreshes the same schema files and changes `event-matches.ts` in the mocks and `AGENTS.md`. Whichever merges second takes the newer schema and runs `pnpm api:gen` again, and keeps this change's `event_label`.
+
+## Not in this change
+
+- Part 1: the review before recording (backend#760).
+- Filtering the table by status. The counts and the badges in words are there, and the browser's search finds a status.
+- Warnings on recorded rows. They stay in the uploader's report, which the page links.
+- A link from a match's page to its upload.
+
+## Proof
+
+| Criterion | Proof |
+| --- | --- |
+| 1, 5 | component tests of the section and the page, one per state |
+| 2, 3 | unit tests of `upload-rows.ts` (groups, counts from matches, no winner), component test of the table, 1000 rows included |
+| 4 | component test as uploader (reasons shown) and as another member (no request for the report) |
+| 6 | component test of the report |
+| 7 to 10 | service tests against the mock, component tests of the dialog and the progress with fake timers, e2e with a real two-factor step |
+| 11, 12 | service and component tests with an account change and a late answer, as the event-match tests do |
+| 13, 14 | copy tests |
+| 15 | e2e at 320px and 200% text, axe in both themes, keyboard |
+
+The live drive must show, against the mocks at 320px, Pixel 7 and 1280px in both themes: an upload with recorded, duplicate and failed rows; the same upload as another member; a file with only failed rows; a match corrected and then its upload; a void with the two-factor step cancelled and then confirmed; a void in the trial; a lost answer; a void already running; the window closed; and 1000 matches.
+
+The default branch before the change: `pnpm test` in `app/` on `a6837efb`, 988 files and 9224 tests pass. No planned test says that two inputs behave alike or that a phrase the default branch has is absent, apart from the words in criterion 13. `grep -n "event's organizer" src/lib/features/matches/status.ts` on `a6837efb` finds the promise in `disputeCopy` ("asks the event's organizer to look at the void again") and `voidedCopy` ("The event's organizer can settle it until"), and `copy.ts` has "An OPEN Moderator voided this upload's matches."
+
+## Decisions
+
+- 2026-12-22: "Void this upload" is part of this change. It shares the page, the table and the poller, so leaving it out would save little review.
+- 2026-12-22: the upload has a page under its Event, beside the report at `/organizer/results-files/{code}`. The report is for its uploader only and follows the file while it is checked. Its address has no Event, which any other member's read needs.
+- 2026-12-22: the existing status words are kept ("Pending" for a match that waits), so an upload and the Event's Matches section say the same.
