@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
+import '../../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
 import type { MatchTableRow } from '../match-table.js';
 import MatchTable from './match-table.svelte';
 

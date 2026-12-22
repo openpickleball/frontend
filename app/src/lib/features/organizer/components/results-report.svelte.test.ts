@@ -27,6 +27,14 @@ describe('ResultsReport summary', () => {
 	});
 });
 
+it("links to the upload's page, where its matches are", async () => {
+	const file = sampleResultsFile();
+	await render(ResultsReport, { file });
+	await expect
+		.element(page.getByRole('link', { name: "See this upload's matches" }))
+		.toHaveAttribute('href', `/organizer/events/${file.event}/uploads/${file.code}`);
+});
+
 describe('ResultsReport rows', () => {
 	it('lists the rows in file order with their number, result, match and details', async () => {
 		await render(ResultsReport, { file: sampleResultsFile() });

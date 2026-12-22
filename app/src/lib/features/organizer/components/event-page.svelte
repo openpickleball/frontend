@@ -11,7 +11,7 @@
 
 	/**
 	 * The Event page, `/organizer/events/{code}`: the Event, its results upload form, and below it
-	 * what the route adds (`matches`, the Matches section). Display only: the backend decides who
+	 * what the route adds (`matches`, the Uploads and Matches sections). Display only: the backend decides who
 	 * may upload.
 	 */
 	let { code, matches }: { code: string; matches?: Snippet<[OrganizerEvent]> } = $props();
