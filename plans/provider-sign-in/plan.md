@@ -1,0 +1,131 @@
+# Plan: Build the shared parts of sign-in with Google and Facebook (issue #765)
+
+**Status:** active
+
+Risk tier: High. Auth is a forced High: this adds a way to sign in, a way to create an account, and changes to how an account signs in.
+
+This was an autonomous run. Brad has not reviewed this plan.
+
+Domain skills:
+
+- superpowers:test-driven-development: invoke.
+- django-allauth: invoke, for the headless `browser` client's behavior (read only, the backend does not change).
+- chrome-devtools-mcp:a11y-debugging: not applicable because e2e checks axe, focus and keyboard use.
+- frontend-design, impeccable, dataviz: not applicable because every screen reuses the account card, fields, `Section` and `Item`.
+- django, django-ninja-api, django-celery: not applicable because no backend code changes.
+
+## What the backend does
+
+Read on backend `main` (aa80861d): ADR 0151, `apps/accounts/social_views.py`, `social_adapter.py`, `social_urls.py`, and allauth 65.22.1. Merged in backend PR 749, not released. No provider is on.
+
+- `GET /_allauth/browser/v1/config` has `data.socialaccount.providers`, each `{id, name, flows, client_id?}`. Merged backend with no provider: an empty list. Production (v0.2.0, checked 2026-12-21): no `socialaccount` key, and `account/providers` is a 404.
+- `POST /_allauth/browser/v1/auth/provider/redirect` takes a form (`provider`, `process` = `login` or `connect`, `callback_url`, `csrfmiddlewaretoken`) and answers 302. `callback_url` may be a path starting with one `/`. It stays in the backend's session: the provider gets only a state id. The way back is `callback_url`, with its query kept, plus `error` and `error_process` on a failure.
+- Errors: `cancelled`, `denied`, `unknown` (provider errors), `signup_closed`, `permission_denied`, `reauthentication_required`, `connected_other`. A lost state, or a provider that is not on, goes to `/account/provider/callback?error=unknown&error_process=login`, with no `next`, for a connect too. A connect with no recent reauthentication comes back with `reauthentication_required`, before the provider. A signed-out connect comes back with `permission_denied`.
+- `GET auth/session` after a login: 200, or 401 whose flows have a pending `provider_signup` (`{id, provider: {id, name, ...}, is_pending}`), `verify_email` or `mfa_authenticate`. The `provider_signup` flow is listed only while a provider is on.
+- `GET auth/provider/signup`: 200 `{data: {user, account, email: [{email, verified, primary}]}}`, or 409 with nothing pending. `POST`: email sign-up's body without the password. In order: 429, 409 signed in, 403 closed, 409 nothing pending, the age screen (400 `signup_refused` with no `param`, which ends the pending sign-up), then field errors, 400 `connected_other` (ends it too), then 200 (the provider verified that address: signed in, the player exists) or 401 with a pending `verify_email`. A taken address gets that 401 too.
+- `GET account/providers`: `{data: [{uid, provider, display}]}`. `DELETE` with `{provider, account: uid}`: 200 with those left, 400 `no_password`, `no_verified_email` or `account_not_found` (checked before the reauthentication), or allauth's 401 for a reauthentication.
+- `user.has_usable_password` is in the session payload. An account with no password and no two-factor has no way to reauthenticate: allauth answers 401 with `meta.is_authenticated` true and no reauthentication flow. It sets its first password through the emailed reset (backend#176, decision 1). A reset disconnects every provider account and ends every session. An account with no password but with two-factor can set one with `account/password/change`, without `current_password`, after a two-factor reauthentication.
+
+## Acceptance criteria
+
+1. With no provider in the backend's config, on production's backend (no `socialaccount` key), or with no provider known to the app, Sign in, Create account and Password and security show nothing new, and the app makes no new call that could fail there.
+2. A provider button shows only for a provider that is both in the app's own list and in the config with the `provider_redirect` flow. It submits a real form with a CSRF token read right before, once, and works again after the back button.
+3. `/account/provider/callback` handles: signed in, finish sign-up, check your email, the two-factor step, each error above, any other error, no pending step and no error, and a session that could not be read. Each has something the player can go on with. The `error` value itself is never shown.
+4. Finish sign-up asks for the email, the age, the details and both agreements once. Only the email is suggested from the provider: no name or other detail. Under 13 gets email sign-up's refusal.
+5. A player with two-factor gets the code step, then goes on to `next`.
+6. `next` survives the round trip: any address `safeNext` allows. An invite, a link request or the authorize address is never sent to the provider (not in the form's redirect, not in a Referer), and never stays in a history entry of ours.
+7. Password and security lists the connected sign-in accounts by provider name only (never the uid or `display`), with Connect and Disconnect, each after "Confirm it's you" and only for the account the page belongs to. It says why the last way to sign in can't be disconnected.
+8. An account with no password sees "Set a password", not "Change password". Without two-factor: a button that emails the reset link, with what it does (signs out every device, disconnects the sign-in accounts). With two-factor: the new password twice, after a two-factor confirmation.
+9. An account with no way to confirm is told to set a password first, wherever a call asks to confirm. It is never signed out here for that.
+10. `form-action` is `'self'` plus the origins of the app's own provider list, from one constant. The list is empty now, so the shipped policy does not change.
+11. The API snapshots and types match backend `main`, `connected_providers` included.
+12. Nothing new is stored in the browser.
+13. New screens fit 320px, at 200% text too, work by keyboard, and axe finds no WCAG 2.1 AA violation in either theme.
+
+Not possible in this run: the real iPhone and Android check with a live provider. The PR lists it as not done.
+
+## Files that change
+
+Under `app/`:
+
+- `src/lib/api/schema/open.json`, `src/lib/api/schema/allauth.json`, `src/lib/api/generated/*`: from backend `main`. The mock export gets `connected_providers`.
+- `src/lib/features/auth/providers.ts` (new, pure, no imports, no `__API_MOCKS__`: `csp.ts` loads it in node): `PROVIDERS`, a list of `{ id, origins }`, empty. #766 and #767 add their entries. `src/csp.ts` adds the origins to `form-action`.
+- `src/lib/features/auth/provider-sign-in.ts` (new): the providers to offer (config read, narrowed to the known ones; no call when the app knows none), the start of a round trip, the pending sign-up's email, finish sign-up, and the connected accounts list and disconnect. In dev, tests and mock builds (`__API_MOCKS__`) allauth's `dummy` provider is known too.
+- `src/lib/features/auth/provider-errors.ts` (new): the words for each error.
+- `src/lib/features/auth/session.svelte.ts`, `session-read.ts`: `session.hasPassword` (null when the backend does not say, treated as today), and `session.providerSignup` (`{id, name}` or null) beside `signed_out`, so no other status check changes. Two-factor and email steps win over it.
+- `src/lib/api/errors.ts`: `NO_WAY_TO_CONFIRM` for the 401 with `is_authenticated` true and no way to reauthenticate, with its own message, and one `endsSession(error)` in place of the copies in `change-password-form.svelte`, `signed-in-sessions.svelte`, `email-change.svelte.ts` and `delete-account.ts`. `reauth.svelte.ts`: no password step for an account known to have none, and that error when nothing is left.
+- `src/lib/features/auth/navigation.ts`: `goAfterSignIn` can always replace the entry. `guard.ts`: only if a test shows the callback address needs it (it already counts as holding `next`).
+- Components in `src/lib/features/auth/components/` (new): `provider-buttons.svelte`, `provider-callback.svelte`, `finish-signup.svelte`, `connected-accounts.svelte`, `set-password.svelte`. Changed: `login-form.svelte`, `signup-form.svelte`, `signup-account-step.svelte`, `signup-details-step.svelte`, `check-email.svelte`, `change-password-form.svelte`.
+- `src/lib/domain/schemas.ts` (the sign-up schema without a password), `src/lib/domain/routes.ts` (`providerCallback`, next to the account pages).
+- `src/routes/account/provider/callback/+page.svelte` (new), `src/routes/account/login/+page.svelte`, `src/routes/account/signup/+page.svelte`, `src/routes/profile/security/+page.svelte`.
+- Mocks: the store, `responses.ts`, `handlers/allauth.ts` or a new `handlers/providers.ts`. Off by default (`providers: []` in the config).
+- `AGENTS.md` (one bullet, away from the lines #841, #842 and #843 change), and the pilot line in `site/AGENTS.md`.
+- Tests beside each file, `e2e/provider-sign-in.spec.ts`, `e2e/a11y.test.ts`, `e2e/large-text.spec.ts`.
+
+## Order of work
+
+1. [ ] Snapshots, types and the export mock. Allauth's document is already made from backend `main` (path in the brief). Check that the diff has only the provider parts and the 401s that changed since.
+2. [ ] The provider list, the CSP, and a test that the list is empty and `form-action` is `'self'`, plus one that an entry's origin would reach it.
+3. [ ] Session fields, the 401 with no way to confirm, `endsSession`, the reauthentication change.
+4. [ ] Mocks for config, session flow, `auth/provider/signup`, `account/providers`, passwordless accounts, and a password change with no current password.
+5. [ ] The services in `provider-sign-in.ts`.
+6. [ ] Provider buttons on Sign in and screen 1 of Create account.
+7. [ ] The callback page and finish sign-up.
+8. [ ] Connected sign-in accounts and Set a password.
+9. [ ] e2e, docs.
+10. [ ] The gate, then the live drive against backend `main` with the `dummy` provider.
+
+## Details
+
+**Starting a round trip.** On a press: hold the button and the page's other ways to sign in, read the config again (it sets the CSRF cookie, and proves there is a connection and the provider is still on, because a failure after the form is sent is a bare backend page, with no way back in an installed app), read the token with `readCsrfToken(document.cookie)`, build a hidden form, submit it. A failed read shows a message and sends nothing. The button works again after 5 seconds, or on `pageshow` from the back-forward cache.
+
+**Referer and Origin.** On a page whose address holds a secret the policy is `no-referrer`. A form post then carries `Origin: null`, which Django's CSRF check refuses. So right before the submit, add a referrer meta with `strict-origin`: the backend and the provider can see only the app's origin, never a path or query. Set it for every start, so there is one path. Prove it in real Chromium.
+
+**`next`.** `callback_url` is `/account/provider/callback`, plus `?next=` with `safeNext`'s answer. That stays between the app and the backend. A page whose address holds a link address must not leave it in the history: replace the entry's address with the page's bare one right before the submit. The callback always replaces its own entry on the way out, for any `next`, or the back button would send the player forward again.
+
+**The callback page**, in this order:
+
+| State | Shows or does |
+| --- | --- |
+| `error` in the address | The error's words. A connect (`error_process=connect`, or the player is signed in): a link to Password and security. A login: Try again, to Sign in with `next`. |
+| Session not read | "We couldn't check your sign-in", Try again reads it again. |
+| Signed in | `goAfterSignIn`, replacing. |
+| `pending_mfa` | Sign in with `next`, replacing, which shows the code step. |
+| `pending_verification` | Check your email, worded for a player with no password: sign in the same way again for a new link. |
+| `providerSignup` | Finish sign-up. |
+| Nothing | The `unknown` words. |
+
+**Finish sign-up.** One screen. Title "Finish creating your account", one line that names the provider, the email (suggested, editable, said to need a check by email when it is not the one the provider verified), then `SignupDetailsStep` without "Step 2 of 2" and Back. It has the pilot line screen 1 has (one shared constant), because a player who starts from Sign in never sees screen 1. It says: already have an OPEN account? Sign in to it first, then connect the provider in Password and security. "Use another way to sign in" ends the pending sign-up on the backend (`DELETE auth/session`), then goes to Sign in with `next`. `connected_other` and a sign-up that is no longer pending show the callback's words for them. The provider's names in the answer are never read.
+
+**Password and security.** "Sign-in accounts", after the password section, only when there is a provider to offer. Never "Connected apps" words: one line says that these are ways to sign in to OPEN. Connect asks to confirm, checks `stillSameAccount()`, then starts the round trip with `process=connect` and `next=/profile/security`. Disconnect asks in a dialog, checks the account, and runs through `withReauth`. Its answer is the new list. `account_not_found` reads the list again. With no password and one account left there is no Disconnect but the reason. With no way to confirm there is no Connect either, and the reason points to Set a password. A failed read has its own text and Try again.
+
+**Set a password by email.** `requestPasswordReset(session.email)` through `stillSameAccount()`. Say before the press that using the link signs the player out everywhere and disconnects their sign-in accounts, which they can connect again after.
+
+## Decisions
+
+- **Off until a provider is live: two conditions.** The backend's config list alone would nearly do it, but Chrome blocks the redirect to a provider whose origin is not in the app's `form-action`. If the backend turned a provider on first, its button would show and do nothing. So a provider also needs an entry in `PROVIDERS`, which holds its origins and is what `form-action` reads. It is empty, so nothing can show and no call is made. #766 and #767 each add one entry. No environment variable or switch is needed.
+- **The buttons sit below the form's own button.** They come after a read, so above the fields they would push the form down while a player types.
+- **`next` goes in `callback_url`, not in the browser's storage**, so the app stores nothing new and the Privacy Policy needs no change here. After a lost state the player starts again without it.
+- **`dummy` is known only where the mocks are** (dev, tests, mock builds). A production build drops it.
+- **Always ask to confirm before a connect.** The redirect is a page load, so the app can't see a 401 and ask then.
+
+## Risks
+
+- `Origin: null` on the form post. Covered above.
+- A passwordless account treated as signed out by a 401. Covered by criterion 9, on every caller of `withReauth`.
+- Another tab changes the account before a connect, which would give the wrong account a way in. `stillSameAccount()` narrows it, and the backend decides.
+- The mocks can't answer a page load (MSW skips navigations), so e2e answers the form post itself, and the live drive covers the real one.
+- Held PRs #841, #842, #843 and a local branch for #804 also change `app/AGENTS.md`, and #843 and #804 `routes.ts` and `nav.ts`. This leaves `nav.ts` alone.
+
+## Proof
+
+- 1, 10: unit tests of the offer and `csp.ts`; e2e with the default mocks; `pnpm build` and `pnpm check:build`, then the built policy and no `dummy` in `build/`.
+- 2: component tests; e2e catches the POST and checks its fields.
+- 3, 4, 5: component tests per row of the table and per error; e2e for each pending step.
+- 6: unit tests of the callback address; e2e of an invite and the authorize address, with the history and the Referer checked; the live drive with a real backend.
+- 7, 8, 9: component tests, service tests, e2e.
+- 11: `pnpm api:gen` with no diff, `schema-drift.test.ts`.
+- 12: a test that no storage name is set by the round trip.
+- 13: `a11y.test.ts` and `large-text.spec.ts`.
+
+The live drive must show, against backend `main` with `dummy`: sign-up with a verified and an unverified address, under 13, login, login with two-factor, cancel, lost state, connect, connect without a confirmation, disconnect, the last way refused, a passwordless account's reset, an invite in `next` from a page with `no-referrer`, and a backend with no provider.
