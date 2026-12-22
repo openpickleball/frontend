@@ -115,7 +115,9 @@ export async function startRoundTrip(
 		throw problem(
 			'not_found',
 			'provider_off',
-			"You can't sign in this way right now. Use another way."
+			process === 'connect'
+				? "You can't connect this account right now. Try again later."
+				: "You can't sign in this way right now. Use another way."
 		);
 	}
 	const token = readCsrfToken(document.cookie);

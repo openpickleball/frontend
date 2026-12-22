@@ -35,7 +35,7 @@ Read on backend `main` (aa80861d): ADR 0151, `apps/accounts/social_views.py`, `s
 5. A player with two-factor gets the code step, then goes on to `next`.
 6. `next` survives the round trip: any address `safeNext` allows. An invite, a link request or the authorize address is never sent to the provider (not in the form's redirect, not in a Referer), and never stays in a history entry of ours.
 7. Password and security lists the connected sign-in accounts by provider name only (never the uid or `display`), with Connect and Disconnect, each after "Confirm it's you" and only for the account the page belongs to. It says why the last way to sign in can't be disconnected.
-8. An account with no password sees "Set a password", not "Change password". Without two-factor: a button that emails the reset link, with what it does (signs out every device, disconnects the sign-in accounts). With two-factor: the new password twice, after a two-factor confirmation.
+8. An account with no password sees "Set a password", not "Change password". Without two-factor (`set-password.svelte`): a button that emails the reset link, with what it does (signs out every device, disconnects the sign-in accounts). With two-factor (`change-password-form.svelte`, with no current password): the new password twice, after a two-factor confirmation.
 9. An account with no way to confirm is told to set a password first, wherever a call asks to confirm. It is never signed out here for that.
 10. `form-action` is `'self'` plus the origins of the app's own provider list, from one constant. The list is empty now, so the shipped policy does not change.
 11. The API snapshots and types match backend `main`, `connected_providers` included.
@@ -55,6 +55,7 @@ Under `app/`:
 - `src/lib/features/auth/session.svelte.ts`, `session-read.ts`: `session.passwordless` (true only when the backend says so, because an account with a password and one it says nothing about are treated the same), and `session.providerSignup` (`{id, name}` or null) beside `signed_out`, so no other status check changes. Two-factor and email steps win over it.
 - `src/lib/api/errors.ts`: `NO_WAY_TO_CONFIRM` for the 401 with `is_authenticated` true and no way to reauthenticate, with its own message, and one `endsSession(error)` in place of the copies in `change-password-form.svelte`, `signed-in-sessions.svelte`, `email-change.svelte.ts` and `delete-account.ts`. `reauth.svelte.ts`: no password step for an account known to have none, and that error when nothing is left.
 - `src/lib/features/auth/navigation.ts`: `goAfterSignIn` can always replace the entry. `guard.ts`: only if a test shows the callback address needs it (it already counts as holding `next`).
+- `src/lib/features/auth/round-trip.svelte.ts` (new): one round trip at a time, for the buttons and for Connect. `session-ended.ts` (new): the one `endedHere` that `change-password-form.svelte` and `signed-in-sessions.svelte` each had, now also for the connected accounts.
 - `src/lib/features/auth/signup-details.svelte.ts` (new): the age check that `signup-form.svelte` had, now shared with finish sign-up.
 - Components in `src/lib/features/auth/components/` (new): `provider-buttons.svelte`, `provider-callback.svelte`, `finish-signup.svelte`, `connected-accounts.svelte`, `set-password.svelte`. Changed: `login-form.svelte`, `signup-form.svelte`, `signup-account-step.svelte`, `signup-details-step.svelte`, `check-email.svelte`, `change-password-form.svelte`.
 - `src/lib/domain/schemas.ts` (the sign-up schema without a password), `src/lib/domain/routes.ts` (`providerCallback`, next to the account pages).
@@ -72,7 +73,7 @@ Under `app/`:
 5. [x] The services in `provider-sign-in.ts`.
 6. [x] Provider buttons on Sign in and screen 1 of Create account.
 7. [x] The callback page and finish sign-up.
-8. [ ] Connected sign-in accounts and Set a password.
+8. [x] Connected sign-in accounts and Set a password.
 9. [ ] e2e, docs.
 10. [ ] The gate, then the live drive against backend `main` with the `dummy` provider.
 

@@ -4,7 +4,9 @@
 	import { ROUTES } from '#lib/domain/index.js';
 	import {
 		ChangePasswordForm,
+		ConnectedAccounts,
 		OrganizerMfaPrompt,
+		SetPassword,
 		passkeyCount,
 		session,
 		twoFactorStatus
@@ -53,7 +55,16 @@
 
 <SettingsPage title="Password and security">
 	{#if session.isSignedIn}
-		<ChangePasswordForm />
+		<!-- With no password and no two-factor, the first password comes from an emailed link. -->
+		{#if session.passwordless && session.mfaEnrolled !== true}
+			<SetPassword />
+		{:else}
+			<ChangePasswordForm />
+		{/if}
+		<!-- A new one for another account, so nothing of the last one's stays. -->
+		{#key session.email}
+			<ConnectedAccounts />
+		{/key}
 
 		<Section title="Two-factor and devices">
 			<!-- The organizer callout sits above the rows, next to the two-factor row it is about. -->
