@@ -38,7 +38,7 @@ Checked on 2026-12-22 against backend `main` at 2ce26ed1 and frontend `main` at 
 
 ### Found while checking
 
-- **Which matches the stats count.** The policy says that stats come from "your matches that count toward ratings". They also hold a player's own report that an organizer or an app confirmed, which isn't rated until a player on each team confirms it. #778 asks not to say this of the recap, and the recap sits in the same item, so the item's own sentence changes.
+- **Which matches the stats count.** The policy says that stats come from "your matches that count toward ratings". They also hold a player's own report that an organizer confirmed, which isn't rated until a player on each team confirms it. An app's match used to confirm a report too, until backend ADR 0148, so the text names nobody. #778 asks not to say this of the recap, and the recap sits in the same item, so the item's own sentence changes.
 - **An event's results files.** Since backend PR 772, everyone who can manage an event's matches can list its results files, without who uploaded them, and sees each match's label. The policy names neither.
 - **Where you scrolled.** Since frontend PR 878, the same session storage also holds a key for the rankings list a player left. The key is a time and a number, and the rows stay in memory. No storage name is new.
 
@@ -59,9 +59,9 @@ Checked on 2026-12-22 against backend `main` at 2ce26ed1 and frontend `main` at 
 
 **Version line:** "Version 27 · Effective January 2, 2027".
 
-**What OPEN records, Stats.** The second sentence, "It works them out from your matches that count toward ratings each time they are asked for.", becomes two sentences:
+**What OPEN records, Stats.** The second sentence, "It works them out from your matches that count toward ratings each time they are asked for.", becomes three sentences:
 
-> It works them out from your confirmed matches each time they are asked for, and leaves out matches that are disputed, held as a possible repeat or voided. If an organizer or a partner app confirms a match that a player reported, it is in your stats even before a player on each team has confirmed it, although it doesn't count toward ratings until then.
+> It works them out from your confirmed matches each time they are asked for, and leaves out matches that are disputed, held as a possible repeat or voided. A match that a player reported can be confirmed, and in your stats, before a player on each team has confirmed it. It doesn't count toward ratings until then.
 
 The next sentence's "For each format they show matches played" becomes "For each format, your stats show matches played".
 
