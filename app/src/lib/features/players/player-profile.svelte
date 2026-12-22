@@ -50,7 +50,7 @@
 		trail,
 		lead,
 		fixedPick = false,
-		standing = false,
+		standing,
 		ratingAction,
 		children
 	}: {
@@ -160,7 +160,8 @@
 		/**
 		 * On the Insights page (`detail`), "Where you stand" right after the picker, for the picked
 		 * format (frontend#366). Only your own page as you see it asks for it: never another
-		 * player's, the preview, the profile or Home.
+		 * player's, the preview, the profile or Home. Insights passes false for those, since it reads
+		 * the ratings before it knows whose page it is. Left out, the page reads no ratings.
 		 */
 		standing?: boolean;
 		/** A control in each rating tile, given the rating: Share, on Home only (frontend#797). */
@@ -182,7 +183,13 @@
 			fetchProfile: (code) => fetchPlayerProfile(code, { viewAs: owner?.viewAs }),
 			fetchRatings: (code) => fetchRatings(code, { viewAs: owner?.viewAs })
 		};
-		return new PlayerProfileView(reads, sections.length > 0 ? combineSections(...sections) : null);
+		// A detail page shows a rating only in "Where you stand", so the others read none
+		// (frontend#864).
+		const showsRating = !Detail || standing !== undefined;
+		return new PlayerProfileView(
+			showsRating ? reads : { ...reads, fetchRatings: async () => null },
+			sections.length > 0 ? combineSections(...sections) : null
+		);
 	});
 
 	const detail = $derived(!!Detail);
@@ -318,7 +325,7 @@
 			ratings={view.ratings}
 			{pick}
 			{fixedPick}
-			{standing}
+			standing={standing ?? false}
 			{history}
 			{stats}
 			{statsAside}

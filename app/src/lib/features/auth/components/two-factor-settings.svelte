@@ -151,13 +151,13 @@
 	 * Read the page. `quiet` keeps what is shown until the new state is in, so a change made here
 	 * keeps the player's place (review C10). A quiet read that fails keeps the page and says so.
 	 */
-	async function load({ quiet = false }: { quiet?: boolean } = {}) {
+	async function load({ quiet = false, opening = false } = {}) {
 		// Only the newest read writes the page: an older one that answers late is dropped (review D3).
 		const seq = ++loadSeq;
 		const newest = () => seq === loadSeq;
 		if (!quiet) view = { status: 'loading' };
 		try {
-			const authenticators = await listAuthenticators();
+			const authenticators = await listAuthenticators({ opening });
 			if (!newest()) return;
 			// The list is newer than what the session knows, if that differs.
 			const none = !authenticators.totp && authenticators.passkeys.length === 0;
@@ -199,7 +199,8 @@
 		}
 	}
 
-	onMount(() => void load());
+	// The root layout reads the same list as the app opens, so this read joins that one.
+	onMount(() => void load({ opening: true }));
 
 	// It can now, with a password set in another tab say: read the page again, with the setup.
 	$effect(() => {

@@ -1,9 +1,9 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import { signIn } from './helpers';
 
-// Each read of a player page goes out once per load (frontend#655). Runs against
+// Each read of a page goes out once per load (frontend#655, frontend#864). Runs against
 // PUBLIC_API_MOCK=all, signed in as Tamsin Vale (player@example.com).
 
 const tamsin = PLAYERS.find((p) => p.key === 'tamsin')!;
@@ -46,7 +46,6 @@ test('Partners sends each read once', async ({ page }) => {
 	await expect(page.getByTestId('partner-records')).toBeVisible();
 	expect(reads).toEqual({
 		[player]: 1,
-		[`${player}/ratings`]: 1,
 		[`${player}/stats/partners`]: 1
 	});
 });
@@ -57,8 +56,57 @@ test('Compare sends each read once', async ({ page }) => {
 	await expect(page.getByTestId('your-record')).toBeVisible();
 	expect(reads).toEqual({
 		[player]: 1,
-		[`${player}/ratings`]: 1,
 		[`${player}/stats/partners`]: 1,
 		[`/api/v1/players/${tamsin.code}/stats/head-to-head/${oren.code}`]: 1
 	});
 });
+
+/** Every read of the API, with its query, from this call on. */
+function recordAll(page: Page): string[] {
+	const reads: string[] = [];
+	page.on('request', (request) => {
+		const { pathname, search } = new URL(request.url());
+		if (request.method() === 'GET' && /^\/(api|_allauth)\//.test(pathname))
+			reads.push(pathname + search);
+	});
+	return reads;
+}
+
+const MY_PLAYER = '/api/v1/me/player';
+const AUTHENTICATORS = '/_allauth/browser/v1/account/authenticators';
+const own = `/players/${tamsin.code}`;
+
+// The page, its address, and something that shows once it is ready.
+const opened: [string, string, (page: Page) => Locator][] = [
+	['Players', '/players', (page) => page.getByRole('heading', { name: /rankings/i })],
+	['Matches', `${own}/matches`, (page) => page.getByRole('heading', { name: 'Your matches' })],
+	['Insights', `${own}/insights`, (page) => page.getByTestId('player-rating-history')],
+	[
+		'Rating history',
+		`${own}/insights/history`,
+		(page) => page.getByRole('heading', { name: 'All changes' })
+	],
+	['Partners', `${own}/insights/partners`, (page) => page.getByTestId('partner-records')],
+	['the preview of your profile', own, (page) => page.getByTestId('own-profile-note')],
+	['another player', `/players/${oren.code}`, (page) => page.getByTestId('ratings')],
+	['Compare', `/players/${oren.code}/compare`, (page) => page.getByTestId('your-record')],
+	['Settings', '/settings', (page) => page.getByRole('switch', { name: /recorded/i })],
+	['Profile visibility', '/profile/privacy', (page) => page.getByTestId('settings')],
+	['Profile details', '/profile/details', (page) => page.locator('#profile-city')],
+	['Two-factor', '/profile/two-factor', (page) => page.locator('#totp-code')],
+	['Passkeys', '/profile/passkeys', (page) => page.getByRole('heading', { name: 'Your passkeys' })]
+];
+
+for (const [name, address, ready] of opened) {
+	test(`${name} sends no read twice as it opens`, async ({ page }) => {
+		const reads = recordAll(page);
+		await page.goto(address);
+		await expect(ready(page).first()).toBeVisible();
+		// Every page reads both for the nav, and a second read would follow them.
+		await expect.poll(() => reads).toContain(MY_PLAYER);
+		await expect.poll(() => reads).toContain(AUTHENTICATORS);
+		await page.waitForLoadState('networkidle');
+		expect(reads.filter((read, index) => reads.indexOf(read) !== index)).toEqual([]);
+		if (name === 'Matches') expect(reads.filter((read) => read.includes('/ratings'))).toEqual([]);
+	});
+}

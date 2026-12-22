@@ -4,7 +4,7 @@
 	import { goto, invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { onDestroy, untrack } from 'svelte';
+	import { onDestroy, onMount, untrack } from 'svelte';
 	import {
 		AgreementsNotice,
 		ReauthPrompt,
@@ -13,6 +13,7 @@
 		holdsLinkAddress,
 		isAccountPath,
 		isBarePath,
+		appOpened,
 		loadAccountState,
 		onSignOut,
 		passkeysSupported,
@@ -40,13 +41,16 @@
 	import { clearAllDrafts } from '#lib/features/record-match/index.js';
 	import { toast } from 'svelte-sonner';
 	import { ROUTES } from '#lib/domain/index.js';
-	import { initials, isPreview, myCode } from '#lib/features/players/index.js';
+	import { forgetOwnPlayerRead, initials, isPreview, myCode } from '#lib/features/players/index.js';
 	import { simpleView, simpleViewOffered } from '#lib/features/simple-view/index.js';
 	import { AppShell, focusAccountTrigger } from '#lib/ui/app-shell/index.js';
 	import { Toaster } from '#lib/ui/sonner/index.js';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	// The first page has read what it needs by now: a child mounts before its layout.
+	onMount(appOpened);
 
 	// The account menu's name, before the player's details are read. The button names the account.
 	let signOutDialog = $state<ReturnType<typeof SignOutButton>>();
@@ -247,6 +251,8 @@
 		'/api/v1/clubs'
 	];
 	function readAgain() {
+		// One sent before the accept may still be refused, so nothing joins it now.
+		forgetOwnPlayerRead();
 		void invalidateAll();
 		// The organizers and clubs the hold refused, so a new one or a verified one shows.
 		void loadAccountState();

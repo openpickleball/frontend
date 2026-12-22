@@ -6,7 +6,7 @@ import type { EmailChoices, EmailKey } from './types.js';
 
 export type EmailSettingsDeps = {
 	/** `null` when the account has no player. Throws an `AppError` for other failures. */
-	fetchMyEmails: () => Promise<EmailChoices | null>;
+	fetchMyEmails: (options?: { fresh?: boolean }) => Promise<EmailChoices | null>;
 	updateMyEmail: (key: EmailKey, on: boolean) => Promise<EmailChoices>;
 };
 
@@ -45,12 +45,14 @@ export class EmailSettingsStore {
 
 	async load(): Promise<void> {
 		const run = ++this.#run;
+		// The first read joins the nav's, which goes out as Settings opens. Try again asks again.
+		const fresh = this.status !== 'idle';
 		this.status = 'loading';
 		this.errorCode = null;
 		this.errorKind = null;
 		this.#emails.drop();
 		try {
-			const emails = await this.#deps.fetchMyEmails();
+			const emails = await this.#deps.fetchMyEmails({ fresh });
 			if (run !== this.#run) return;
 			if (!emails) {
 				this.status = 'unavailable';

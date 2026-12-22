@@ -130,9 +130,10 @@ for (const scheme of ['light', 'dark'] as const) {
 		// The mock worker answers in the page, so fail the read there.
 		await page.addInitScript(() => {
 			const real = window.fetch;
+			// Read it once: the page soon drops it from its address, maybe before the read goes out.
+			const failing = new URLSearchParams(location.search).get('failing');
 			window.fetch = async (input, init) => {
 				const url = input instanceof Request ? input.url : String(input);
-				const failing = new URLSearchParams(location.search).get('failing');
 				return failing && url.endsWith(failing)
 					? new Response('{}', { status: 500 })
 					: real(input, init);

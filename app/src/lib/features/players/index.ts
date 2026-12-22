@@ -389,6 +389,7 @@ export type {
 
 export { default as PlayerRow, type PlayerRowRating } from './player-row.svelte';
 export { playerTrail } from './profile-trail.js';
+export { forgetOwnPlayerRead } from './own-player-read.js';
 export { pageOwner } from './page-owner.svelte.js';
 export { isPreview } from './preview.js';
 

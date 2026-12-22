@@ -14,7 +14,7 @@ export type SettingsStatus = 'idle' | 'loading' | 'ready' | 'unavailable' | 'err
 
 export type SettingsDeps = {
 	/** `null` when `me/player` is not available. Throws an `AppError` for other failures. */
-	fetchMySettings: () => Promise<MySettings | null>;
+	fetchMySettings: (options?: { fresh?: boolean }) => Promise<MySettings | null>;
 	updateMySettings: (change: MySettingsChange) => Promise<MySettings>;
 };
 
@@ -62,12 +62,14 @@ export class SettingsStore {
 
 	async load(): Promise<void> {
 		const run = ++this.#run;
+		// The first read joins the one that found the player's code. Try again asks again.
+		const fresh = this.status !== 'idle';
 		this.status = 'loading';
 		this.#privacy.drop();
 		this.errorCode = null;
 		this.errorKind = null;
 		try {
-			const settings = await this.#deps.fetchMySettings();
+			const settings = await this.#deps.fetchMySettings({ fresh });
 			if (run !== this.#run) return;
 			if (!settings) {
 				this.status = 'unavailable';
