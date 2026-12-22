@@ -17,6 +17,7 @@
 		onsuccess,
 		loginHref = resolve(ROUTES.login),
 		invited = false,
+		next = null,
 		places = new PlaceSearch()
 	}: {
 		/** Called if the backend signs the player in straight away. Normally they check their email. */
@@ -25,6 +26,8 @@
 		loginHref?: string;
 		/** The player is on the way to an organizer's or a club's invite. */
 		invited?: boolean;
+		/** Where the player was going, for a sign-in with a provider: `next` in the address. */
+		next?: string | null;
 		/** City suggestions. Tests pass one with a stand-in search. */
 		places?: PlaceSearch;
 	} = $props();
@@ -146,6 +149,7 @@
 				errors={form.errors}
 				busy={form.busy}
 				{loginHref}
+				{next}
 				oncontinue={continueToDetails}
 			/>
 		{:else}

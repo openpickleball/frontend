@@ -46,6 +46,7 @@
 		signupHref={browser
 			? keepAuthorizeNext(resolve(ROUTES.signup), page.url.searchParams)
 			: undefined}
+		next={browser ? page.url.searchParams.get('next') : null}
 		invited={browser && inviteNext(page.url.searchParams.get('next')) !== null}
 	/>
 {/if}

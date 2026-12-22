@@ -11,6 +11,7 @@
 	} from '#lib/ui/card/index.js';
 	import { TextField } from '#lib/ui/field/index.js';
 	import { PILOT_NOTICE } from '../forms.js';
+	import ProviderButtons from './provider-buttons.svelte';
 	import type { SignupValues } from './signup-details-step.svelte';
 
 	let {
@@ -18,6 +19,7 @@
 		errors,
 		busy,
 		loginHref,
+		next,
 		oncontinue
 	}: {
 		values: SignupValues;
@@ -27,9 +29,19 @@
 		busy: boolean;
 		/** Where Sign in goes. */
 		loginHref: string;
+		/** Where the player was going, for a sign-in with a provider. */
+		next: string | null;
 		/** The form was sent: check these fields and move on. */
 		oncontinue: (event: SubmitEvent) => void;
 	} = $props();
+
+	/** The player is leaving for a provider: the form waits. */
+	let providerBusy = $state(false);
+
+	function submit(event: SubmitEvent) {
+		if (providerBusy) return event.preventDefault();
+		oncontinue(event);
+	}
 </script>
 
 <!-- Screen 1 of sign-up: the account. Only the password check is sent from here. -->
@@ -43,7 +55,7 @@
 	<CardDescription>It's free. We'll send you a link to verify your email.</CardDescription>
 	<CardDescription>{PILOT_NOTICE}</CardDescription>
 </CardHeader>
-<form method="post" onsubmit={oncontinue} novalidate class="grid gap-8">
+<form method="post" onsubmit={submit} novalidate class="grid gap-8">
 	<CardContent>
 		<TextField
 			id="signup-email"
@@ -78,10 +90,11 @@
 		/>
 	</CardContent>
 	<CardFooter>
-		<Button type="submit" aria-disabled={busy} aria-busy={busy} class="w-full">
+		<Button type="submit" aria-disabled={busy || providerBusy} aria-busy={busy} class="w-full">
 			{#if busy}<Spinner />{/if}
 			{busy ? 'Checking…' : 'Continue'}
 		</Button>
+		<ProviderButtons {next} bind:busy={providerBusy} blocked={busy} />
 		<p class="flex flex-wrap items-center gap-x-1 text-sm text-muted">
 			Already have an account?
 			<Button variant="link" href={loginHref} class="min-h-10 px-0 text-sm">Sign in</Button>

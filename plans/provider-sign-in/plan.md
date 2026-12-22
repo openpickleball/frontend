@@ -70,7 +70,7 @@ Under `app/`:
 3. [x] Session fields, the 401 with no way to confirm, `endsSession`, the reauthentication change.
 4. [x] Mocks for config, session flow, `auth/provider/signup`, `account/providers`, passwordless accounts, and a password change with no current password.
 5. [x] The services in `provider-sign-in.ts`.
-6. [ ] Provider buttons on Sign in and screen 1 of Create account.
+6. [x] Provider buttons on Sign in and screen 1 of Create account.
 7. [x] The callback page and finish sign-up.
 8. [ ] Connected sign-in accounts and Set a password.
 9. [ ] e2e, docs.
