@@ -250,9 +250,10 @@ describe('the bars', () => {
 		await page.viewport(width, 800);
 		document.documentElement.style.fontSize = `${size}%`;
 		try {
-			const screen = await show([LONGEST, DAYS, FORMATS]);
-			// The page's own gutter.
-			screen.container.style.paddingInline = '20px';
+			// The page's own gutter, there before the charts measure themselves. Added after, the
+			// charts wait for the browser to report the new width, which can take long on a busy machine.
+			document.body.style.paddingInline = '20px';
+			await show([LONGEST, DAYS, FORMATS]);
 			await expect.poll(() => drawn(byDay())).toHaveLength(7);
 			const wrong = () =>
 				charts()
@@ -292,6 +293,7 @@ describe('the bars', () => {
 				document.documentElement.clientWidth
 			);
 		} finally {
+			document.body.style.paddingInline = '';
 			document.documentElement.style.fontSize = '';
 			await page.viewport(1024, 768);
 		}
