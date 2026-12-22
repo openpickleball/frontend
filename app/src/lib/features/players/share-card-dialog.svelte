@@ -148,7 +148,8 @@
 			</Button>
 		{/snippet}
 	</DialogTrigger>
-	<DialogContent class="max-h-svh overflow-y-auto" data-testid="share-dialog">
+	<!-- One column that can shrink, and buttons that wrap, so large text fits a phone. -->
+	<DialogContent class="max-h-svh grid-cols-1 overflow-y-auto" data-testid="share-dialog">
 		<DialogHeader class="relative pr-12">
 			<DialogTitle>{card.title}</DialogTitle>
 			<DialogDescription>This is the exact picture you'll share.</DialogDescription>
@@ -184,7 +185,12 @@
 
 		<div class="grid gap-3 sm:grid-cols-2">
 			{#if canShare}
-				<Button onclick={share} aria-disabled={!blob || sharing} data-testid="share-button">
+				<Button
+					onclick={share}
+					aria-disabled={!blob || sharing}
+					class="min-w-0 flex-wrap whitespace-normal"
+					data-testid="share-button"
+				>
 					<ShareIcon aria-hidden="true" />Share
 				</Button>
 			{/if}
@@ -192,7 +198,7 @@
 				variant={canShare ? 'outline' : 'default'}
 				onclick={save}
 				aria-disabled={!blob}
-				class={canShare ? '' : 'sm:col-span-2'}
+				class={['min-w-0 flex-wrap whitespace-normal', !canShare && 'sm:col-span-2']}
 				data-testid="save-button"
 			>
 				<DownloadIcon aria-hidden="true" />Save picture

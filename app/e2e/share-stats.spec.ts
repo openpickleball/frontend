@@ -183,6 +183,32 @@ for (const [colorScheme, color] of [
 	}
 }
 
+for (const there of [true, false]) {
+	for (const width of [320, 390]) {
+		test(`the dialog does not scroll sideways at 200% text, ${width}px, ${there ? 'with' : 'without'} a share menu`, async ({
+			page
+		}) => {
+			await page.setViewportSize({ width, height: 800 });
+			await shareSheet(page, there);
+			await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+			await page.goto(INSIGHTS);
+			for (const { title } of CARDS) {
+				await entry(page, title).click();
+				const dialog = page.getByRole('dialog', { name: title, exact: true });
+				await expect(dialog.getByRole('button', { name: 'Share', exact: true })).toHaveCount(
+					there ? 1 : 0
+				);
+				await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+				const over = await dialog.evaluate((d) => d.scrollWidth - d.clientWidth);
+				expect(over, title).toBe(0);
+				await page.keyboard.press('Escape');
+				await expect(dialog).toHaveCount(0);
+				await page.evaluate(() => (document.documentElement.style.fontSize = ''));
+			}
+		});
+	}
+}
+
 test('has no card in the preview or on another player', async ({ page }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	await page.goto(INSIGHTS);
