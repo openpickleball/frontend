@@ -1,6 +1,7 @@
 import { api as appApi, unwrap, type ApiOption } from '#lib/api/index.js';
+import { toMatchCharts } from './match-charts.js';
 import { toPredictionResults } from './predictions.js';
-import type { PredictionResults } from './types.js';
+import type { MatchChart, PredictionResults } from './types.js';
 
 /**
  * How the engine's predictions turned out, from `GET insights/predictions`
@@ -11,4 +12,16 @@ export async function fetchPredictionResults({
 	api = appApi
 }: ApiOption = {}): Promise<PredictionResults> {
 	return toPredictionResults(await unwrap(api.open.GET('/api/v1/insights/predictions')));
+}
+
+/**
+ * How many matches are played in OPEN, from `GET insights/community` (`get_community_insights`,
+ * backend#722). The same rounded counts for every signed-in account, made once a week. A chart
+ * that has no release now is not in the list. Throws an `AppError` for any failed request, and a
+ * plain error for a count the page can't read.
+ */
+export async function fetchCommunityCharts({ api = appApi }: ApiOption = {}): Promise<
+	MatchChart[]
+> {
+	return toMatchCharts(await unwrap(api.open.GET('/api/v1/insights/community')));
 }

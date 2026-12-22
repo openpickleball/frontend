@@ -33,3 +33,28 @@ export type PredictionResults = {
 	/** Lowest predicted chance first. */
 	groups: readonly PredictionGroup[];
 };
+
+export type CommunityInsightsOut = OpenComponents['schemas']['CommunityInsightsOut'];
+export type MatchChartName = CommunityInsightsOut['charts'][number]['chart'];
+
+/**
+ * A number of matches as the API rounds it. Exactly one of the two is set: 30 or more, or fewer
+ * than 10, which can be none.
+ */
+export type RoundedCount = { atLeast: number | null; fewerThan: number | null };
+
+/** One bar of a match chart, such as a month. The name is the API's: `2026-12`, `monday`. */
+export type MatchGroup = RoundedCount & { name: string };
+
+/** One chart of how many matches are played in OPEN, as of its last release. */
+export type MatchChart = {
+	name: MatchChartName;
+	/** OPEN has too few matches for the chart yet, so it has no groups. */
+	sparse: boolean;
+	/** The UTC date of the release, `YYYY-MM-DD`. */
+	releasedOn: string;
+	demonstration: boolean;
+	/** Only on a sparse chart, and null there once it has enough. */
+	progress: { soFar: RoundedCount; minimum: number } | null;
+	groups: readonly MatchGroup[];
+};
