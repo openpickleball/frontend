@@ -39,6 +39,45 @@ export type ResultsRow = {
 	warnings: ResultsIssue[];
 };
 
+/**
+ * A results file as every member of its Event's organizer sees it (`ResultsFileSummaryOut`): no
+ * rows. `canReadReport` is true for the member who uploaded it. A pending file counts the rows so
+ * far.
+ */
+export type UploadSummary = {
+	code: string;
+	status: ResultsFileStatus;
+	/** The code of a file that failed as a whole, else null. */
+	error: string | null;
+	createdAt: string;
+	processedAt: string | null;
+	recorded: number;
+	duplicates: number;
+	failed: number;
+	canReadReport: boolean;
+};
+
+/** Whether the void of a whole results file still runs (`ResultsFileVoidStatus`). */
+export const UPLOAD_VOID_STATUSES = ['running', 'finished'] as const;
+export type UploadVoidStatus = (typeof UPLOAD_VOID_STATUSES)[number];
+
+/**
+ * How far the latest void of a results file is, by any member (`ResultsFileVoidOut`). Each of the
+ * `total` matches ends as `voided`, `alreadyVoided` or `refused`, which the void left as it was.
+ */
+export type UploadVoid = {
+	status: UploadVoidStatus;
+	total: number;
+	voided: number;
+	alreadyVoided: number;
+	refused: number;
+	/** The matches that replaced a voided one of the file and still stand, in the file's order. */
+	correctedMatches: string[];
+	/** Tells one void of a file from the next. */
+	createdAt: string;
+	finishedAt: string | null;
+};
+
 export type ResultsFile = {
 	code: string;
 	/** The Event's OPEN code. */

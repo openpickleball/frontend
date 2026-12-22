@@ -188,9 +188,10 @@ export type Match = {
 
 /**
  * A match of an organizer's Event, as its organizer sees it. `resultsFile` is the code of the CSV
- * results file that recorded it, or null.
+ * results file that recorded it, or null. `eventLabel` is its label, such as a round, from the
+ * file's event column or from the app that sent it, and empty when it has none.
  */
-export type EventMatch = Match & { resultsFile: string | null };
+export type EventMatch = Match & { resultsFile: string | null; eventLabel: string };
 
 /**
  * A held match the signed-in account may vouch for (`HoldOut`). A possible duplicate hold keeps

@@ -33,10 +33,14 @@ import { DEFAULT_WIN_BY } from './scores';
 import {
 	RESULT_ROWS,
 	RESULTS_FILE_STATUSES,
+	UPLOAD_VOID_STATUSES,
 	type ResultRowKind,
 	type ResultsFile,
 	type ResultsFileStatus,
-	type ResultsIssue
+	type ResultsIssue,
+	type UploadSummary,
+	type UploadVoid,
+	type UploadVoidStatus
 } from './results-file';
 
 type Schemas = components['schemas'];
@@ -48,7 +52,7 @@ export type PagedMyMatchDto = Schemas['PagedMyMatchOut'];
 export type ParticipantDto = Schemas['ParticipantOut'];
 export type GameDto = Schemas['GameOut'];
 export type PagedMatchDto = Schemas['PagedMatchOut'];
-/** A match of an organizer's Event: a `MatchOut` plus the results file that recorded it. */
+/** A match of an organizer's Event: a `MatchOut`, the results file that recorded it and its label. */
 export type EventMatchDto = Schemas['EventMatchOut'];
 export type PagedEventMatchDto = Schemas['PagedEventMatchOut'];
 export type HoldDto = Schemas['HoldOut'];
@@ -56,6 +60,9 @@ export type PagedHoldDto = Schemas['PagedHoldOut'];
 export type EventDto = Schemas['EventOut'];
 export type PagedEventDto = Schemas['PagedEventOut'];
 export type ResultsFileDto = Schemas['ResultsFileOut'];
+export type UploadSummaryDto = Schemas['ResultsFileSummaryOut'];
+export type PagedUploadSummaryDto = Schemas['PagedResultsFileSummaryOut'];
+export type UploadVoidDto = Schemas['ResultsFileVoidOut'];
 
 /** The API sent something the app cannot read. This is a bug on one side, not a user mistake. */
 export class MappingError extends Error {
@@ -162,7 +169,11 @@ export function toMatchPage(dto: PagedMatchDto | PagedMyMatchDto): MatchPage {
 }
 
 export function toEventMatch(dto: EventMatchDto): EventMatch {
-	return { ...toMatch(dto), resultsFile: dto.results_file ?? null };
+	return {
+		...toMatch(dto),
+		resultsFile: dto.results_file ?? null,
+		eventLabel: dto.event_label ?? ''
+	};
 }
 
 /** One page of an Event's matches and the total across all pages. */
@@ -248,5 +259,48 @@ export function toResultsFile(dto: ResultsFileDto): ResultsFile {
 				warnings: row.warnings.map(toIssue)
 			};
 		})
+	};
+}
+
+export function toUploadSummary(dto: UploadSummaryDto): UploadSummary {
+	if (!isResultsFileStatus(dto.status)) {
+		throw new MappingError('The API sent a results file with an unknown status.');
+	}
+	return {
+		code: dto.code,
+		status: dto.status,
+		error: dto.error ?? null,
+		createdAt: dto.created_at,
+		processedAt: dto.processed_at ?? null,
+		recorded: dto.recorded,
+		duplicates: dto.duplicates,
+		failed: dto.failed,
+		canReadReport: dto.can_read_report
+	};
+}
+
+/** One page of an Event's results files and the total across all pages. */
+export type UploadPage = { items: UploadSummary[]; count: number };
+
+export function toUploadPage(dto: PagedUploadSummaryDto): UploadPage {
+	return { items: dto.items.map(toUploadSummary), count: dto.count };
+}
+
+const isUploadVoidStatus = (status: string): status is UploadVoidStatus =>
+	(UPLOAD_VOID_STATUSES as readonly string[]).includes(status);
+
+export function toUploadVoid(dto: UploadVoidDto): UploadVoid {
+	if (!isUploadVoidStatus(dto.status)) {
+		throw new MappingError('The API sent the void of a results file with an unknown status.');
+	}
+	return {
+		status: dto.status,
+		total: dto.total,
+		voided: dto.voided,
+		alreadyVoided: dto.already_voided,
+		refused: dto.refused,
+		correctedMatches: [...dto.corrected_matches],
+		createdAt: dto.created_at,
+		finishedAt: dto.finished_at ?? null
 	};
 }

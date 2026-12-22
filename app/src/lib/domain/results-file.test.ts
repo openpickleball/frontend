@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { components } from '../api/generated/open';
-import { MappingError, toResultsFile } from './mappers';
+import { MappingError, toResultsFile, toUploadPage, toUploadVoid } from './mappers';
 import { RESULTS_FILE_MAX_BYTES, RESULTS_FILE_MAX_ROWS } from './results-file';
 
 type ResultsFileDto = components['schemas']['ResultsFileOut'];
@@ -86,6 +86,76 @@ describe('toResultsFile', () => {
 		const [first] = dto().rows;
 		const bad = dto({ rows: [{ ...first, result: 'skipped' as typeof first.result }] });
 		expect(() => toResultsFile(bad)).toThrow(MappingError);
+	});
+});
+
+describe('toUploadPage', () => {
+	const summary: components['schemas']['ResultsFileSummaryOut'] = {
+		code: 'F-MOCK-0001',
+		status: 'failed',
+		error: 'bad_header',
+		created_at: '2026-11-28T10:00:00Z',
+		processed_at: null,
+		recorded: 3,
+		duplicates: 2,
+		failed: 1,
+		can_read_report: true
+	};
+
+	it('renames the fields to camelCase', () => {
+		expect(toUploadPage({ items: [summary], count: 7 })).toEqual({
+			items: [
+				{
+					code: 'F-MOCK-0001',
+					status: 'failed',
+					error: 'bad_header',
+					createdAt: '2026-11-28T10:00:00Z',
+					processedAt: null,
+					recorded: 3,
+					duplicates: 2,
+					failed: 1,
+					canReadReport: true
+				}
+			],
+			count: 7
+		});
+	});
+
+	it('refuses an unknown status', () => {
+		const bad = { ...summary, status: 'queued' as typeof summary.status };
+		expect(() => toUploadPage({ items: [bad], count: 1 })).toThrow(MappingError);
+	});
+});
+
+describe('toUploadVoid', () => {
+	const run: components['schemas']['ResultsFileVoidOut'] = {
+		results_file: 'F-MOCK-0001',
+		status: 'finished',
+		total: 6,
+		voided: 3,
+		already_voided: 2,
+		refused: 1,
+		corrected_matches: ['M-MOCK'],
+		created_at: '2026-11-28T10:00:00Z',
+		finished_at: '2026-11-28T10:00:05Z'
+	};
+
+	it('renames the fields to camelCase', () => {
+		expect(toUploadVoid(run)).toEqual({
+			status: 'finished',
+			total: 6,
+			voided: 3,
+			alreadyVoided: 2,
+			refused: 1,
+			correctedMatches: ['M-MOCK'],
+			createdAt: '2026-11-28T10:00:00Z',
+			finishedAt: '2026-11-28T10:00:05Z'
+		});
+	});
+
+	it('refuses an unknown status', () => {
+		const bad = { ...run, status: 'paused' as typeof run.status };
+		expect(() => toUploadVoid(bad)).toThrow(MappingError);
 	});
 });
 

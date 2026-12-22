@@ -15,6 +15,7 @@ import {
 	VERIFIED_EMAIL
 } from './fixtures';
 import { cookieJarApi } from './node';
+import type { MockResultsFile } from './results-files';
 import { mockStore, type MockMatch } from './store';
 
 /** Larkspur Winter League, 2026-11-02 to 2026-12-14, so its matches can change until 2027-01-13. */
@@ -98,6 +99,52 @@ export function leagueMatch(random: string, overrides: Partial<MockMatch> = {}):
 	mockStore.state.matches.push(match);
 	return match;
 }
+
+/**
+ * Puts a results file in the league that recorded `matches`, one row each, in their order. The
+ * backend is done with it unless `overrides` says otherwise. Rows after them can be added there.
+ */
+export function leagueUpload(
+	code: string,
+	matches: readonly MockMatch[],
+	overrides: Partial<MockResultsFile> = {}
+): MockResultsFile {
+	for (const match of matches) match.resultsFile = code;
+	const file: MockResultsFile = {
+		code,
+		event: LEAGUE,
+		uploader: ORGANIZER_EMAIL,
+		gameTarget: 11,
+		location: '',
+		createdAt: '2026-11-20T10:00:00Z',
+		processedAt: '2026-11-20T10:00:05Z',
+		reads: 2,
+		status: 'done',
+		error: null,
+		rows: matches.map((match, index) => ({
+			row: index + 2,
+			sequence: index + 1,
+			result: 'recorded',
+			match: match.code,
+			issues: [],
+			warnings: []
+		})),
+		recorded: matches.map((match) => ({ key: match.code, match: match.code })),
+		...overrides
+	};
+	(mockStore.state.resultsFiles ??= []).push(file);
+	return file;
+}
+
+/** A row of a results file that failed, for `leagueUpload`'s rows. */
+export const failedRow = (row: number): MockResultsFile['rows'][number] => ({
+	row,
+	sequence: row - 1,
+	result: 'failed',
+	match: null,
+	issues: [{ columns: ['date'], code: 'invalid_date', message: 'Enter the date as YYYY-MM-DD.' }],
+	warnings: []
+});
 
 export type NewMatch = components['schemas']['MatchCreateIn'];
 
