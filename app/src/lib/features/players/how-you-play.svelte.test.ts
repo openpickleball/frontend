@@ -398,8 +398,8 @@ describe('How you play, while it loads or after it fails', () => {
 	});
 
 	it.each([
-		['network', "You're offline.", 'Your close games and points need a connection.'],
-		['server', "Your close games and points didn't load.", 'Something went wrong on our side.']
+		['network', "You're offline.", 'How you play needs a connection.'],
+		['server', "How you play didn't load.", 'Something went wrong on our side.']
 	] as const)('says why it failed: %s', async (kind, title, text) => {
 		await show(await loaded(failure(kind)));
 		await expect.element(section().getByText(title)).toBeVisible();

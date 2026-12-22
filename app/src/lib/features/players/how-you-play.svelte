@@ -48,8 +48,8 @@
 		{#if view.status === 'error'}
 			<StatsAlert
 				kind={view.errorKind}
-				failed="Your close games and points didn't load."
-				offline="Your close games and points need a connection."
+				failed="How you play didn't load."
+				offline="How you play needs a connection."
 				onretry={retry}
 			/>
 		{:else if view.status === 'loading' || !view.summary}

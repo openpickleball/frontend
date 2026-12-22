@@ -192,7 +192,9 @@
  * - How you play (`how-you-play.ts`, frontend#788). `fetchMyInsights(format)` reads `GET
  *   me/insights/summary`: the signed-in player's own matches, whichever page asks, so only your
  *   own Insights page asks. `InsightsSummaryView` reads each format once for one player and drops
- *   late answers. `HowYouPlay` is the section, with a group per question: close games and points.
+ *   late answers. `HowYouPlay` is the section, with a group per question: close games and points,
+ *   then streaks, variety of play, and Doubles beside Singles (`how-you-play-more.ts`,
+ *   frontend#789), which reads the page's own `PlayerStatsView` and asks for nothing more.
  * - Partners and head-to-head (`partner-stats.ts`, backend#416, #368). `fetchPartnerStats(code)`
  *   reads `GET players/{code}/stats/partners` (`list_player_partner_stats`): a record per
  *   partner in counted doubles matches of every format, in the backend's order, with every
