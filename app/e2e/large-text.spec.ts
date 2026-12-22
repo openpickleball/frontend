@@ -16,6 +16,7 @@ const PAGES = [
 	{ name: 'Insights', path: `/players/${tamsin.code}/insights`, ready: 'Rating history' },
 	{ name: 'Notifications', path: '/notifications', ready: 'Mark all as read' },
 	{ name: 'Profile details', path: '/profile/details', ready: 'Add a picture' },
+	{ name: 'Community', path: '/insights/community', ready: "What these results don't show" },
 	{ name: 'Community stats', path: '/community-stats', ready: 'How to opt out' },
 	{ name: 'Profile visibility', path: '/profile/privacy', ready: 'Appear in rankings for my area' }
 ];

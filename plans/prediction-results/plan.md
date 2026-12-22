@@ -1,6 +1,6 @@
 # Plan: Show how our predictions turned out, on a new Community page (issue #794)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. Low, raised one tier for a chart that a unit test cannot fully exercise (SVG layout, 320px, both themes, large text), and one more for touching several files across the guard, the nav, the mocks, a new feature and the Insights route. Below High: the backend enforces the sign-in, and the page only reads numbers that are already public.
 
@@ -37,11 +37,12 @@ Merge hold: the pull request waits for a backend release with `get_prediction_re
 - **A new feature, `features/community/`.** Later community stats are not about one player, and it keeps this work out of files three open pull requests change. It may import `features/players` (`StatsAlert`, `myCode`, `viewerCode`), never the other way.
 - **The shell** is `community-page.svelte`: the trail, the h1, an intro, the link to How community stats work, then one component per stat. A later stat is its own component with its own `Section`, its own read, its own states and at most one Demonstration label, added as one line in `community-page.svelte`. There is no registry and no shared loader: a failure of one stat never hides another.
 - **Intro:** "Charts about OPEN as a whole, never about one player. None of them counts OPEN's players yet." and then the link "How community stats work".
-- **`/community-stats` stays true.** It says "No community stats are shown in the app yet." With a chart on a page called Community that would read as false, so it becomes "No community stats about OPEN's players are shown in the app yet. This page says how they will work, so you can choose now." and gains "The Community page shows how OPEN's predictions turned out. That chart comes from a published test, not from matches recorded in OPEN." The rest is about charts of players and match totals, none of which show yet, so it keeps "will".
+- **`/community-stats` stays true.** It says "No community stats are shown in the app yet." With a chart on a page called Community that would read as false, so it becomes "No community stats about OPEN's players are shown in the app yet. This page says how they will work, so you can choose now." and gains "The Community page shows how OPEN's predictions turned out. That chart comes from a published test, not from matches recorded in OPEN." "Community page" there is a link. Profile visibility said "None are shown yet" about "charts about OPEN as a whole", which would be false too, so it says "None that count players are shown yet." The rest is about charts of players and match totals, none of which show yet, so it keeps "will".
 - **States.** Loading: `LoadingState` in the section. Error: `StatsAlert` with Try again, which moves focus to the section once it settles; offline has its own words. Empty (no groups): "No prediction results to show yet." and nothing else, no badge. Sparse (every group is small): "Every group here is small, so these results say little." in place of the summary, then the chart, the limits, the table and the links. Full: the summary, then the same.
 - **Summary, full state:** "Teams won more often than predicted in 5 of 9 groups, less often in 3, and as often as predicted in 1." It compares each group's `win_rate` with its `predicted_chance` as sent and counts the groups: no rate, difference or score is worked out. A part with no group is left out. It takes no side on whether that is good. It never says accurate, accuracy, proven, trust or confidence.
 - **Where the numbers come from** is the next line, always visible: "Based on 285 doubles matches at 1 club, from a published test. They are not matches recorded in OPEN."
 - **The chart:** across, the mean chance the engine gave (`predicted_chance`); up, how often that team won (`win_rate`); both 0 to 100%. A dashed diagonal is where the two are equal. Each group is a dot with a thin vertical line for its 95% range. A small group is a hollow dot: shape, not color. Colors come from `CHART_TONES` only: dots `neutral`, ranges and the diagonal `subtle`. No green or red.
+- **Axis names** are text above and under the drawing, "Up: how often teams won" and "Across: average chance the engine gave", so they wrap at large text. They are hidden from screen readers, which get the caption and the table.
 - **How to read it, one sentence under the chart:** "A dot on the dashed line means teams won as often as the engine predicted, above it more often, and below it less often." Then a note: "Each dot is a group of matches where the engine gave one team a similar chance to win. The thin line is the 95% range for how often they won. A hollow dot is a small group, with fewer than 20 matches, so it says little." The last sentence shows only when a group is small, and 20 is `small_group_matches`.
 - **Limits** are always visible, under a group label "What these results don't show" (`h3`), as a list of the API's own sentences, in order, unchanged. With no limits sent, the heading is left out.
 - **Table** behind See the numbers: Chance given ("10% to 20%"), Average chance, Won, 95% range ("0% to 60%"), Matches ("5 (small group)"). Lowest chance first, as sent. Percentages show up to one decimal ("14.6%", "20%").
@@ -76,17 +77,17 @@ All under `app/`.
 - New `src/routes/insights/community/+page.svelte` and `+page.ts`.
 - `src/routes/players/[code]/insights/+page.svelte`: `CommunityLink` in `PlayerProfile`'s children while `owner.yours`.
 - `src/lib/domain/routes.ts`, `src/lib/features/auth/guard.ts`, `src/lib/ui/app-shell/nav.ts`, with their tests and `src/routes/routes.test.ts`.
-- `src/lib/ui/chart/chart-point.svelte`: a `hollow` option, page color inside and the tone as its outline.
-- `src/lib/features/players/community-stats.svelte` and its test: the two sentences above and the comment.
-- New `src/lib/mocks/handlers/predictions.ts`, registered in `handlers/index.ts`, and `src/lib/mocks/predictions.test.ts`.
-- New `e2e/community.spec.ts`. `e2e/breadcrumbs.spec.ts` (the trail), `e2e/large-text.spec.ts` (the page), `e2e/a11y.test.ts` if it lists pages.
+- `src/lib/ui/chart/chart-point.svelte`: a `hollow` option, page color inside and the tone as its outline, drawn no larger than a filled dot looks, so a small group never weighs more. `src/lib/ui/chart/colors.ts`: the class for its inside.
+- `src/lib/features/players/community-stats.svelte` and its test: the sentences above and the comment. `privacy-settings.svelte` and the comment in `settings.ts` in the same folder.
+- New `src/lib/mocks/predictions.ts` (the published table) and `src/lib/mocks/handlers/predictions.ts`, registered in `handlers/index.ts`, and `src/lib/mocks/predictions.test.ts`.
+- New `e2e/community.spec.ts`. `e2e/breadcrumbs.spec.ts` (the trail), `e2e/large-text.spec.ts` (the page), `e2e/a11y.test.ts` (the page), `e2e/helpers.ts` (Home as a nav page).
 - `AGENTS.md`: a Community page bullet, and the line on How community stats work.
 
 ## Order of work
 
-1. Route constant, guard, nav, tests.
-2. Mock, types, service, helpers, view, tests.
-3. Chart and section with every state, then the page and the route.
+1. Mock, types, service, helpers, view, tests.
+2. Chart and section with every state.
+3. The page and the route with its constant, guard and nav. They go together, because `routes.test.ts` wants a page for every constant.
 4. The link on Insights and the text on `/community-stats`.
 5. e2e, `AGENTS.md`, live drive at 320, 375 and 1280px in both themes and at 200% text.
 
