@@ -146,6 +146,15 @@ The Event page scrolled 32px sideways at 320px with 200% text, because the label
 
 After the rebase onto `7685bff3` and the review's first fixes, at `88f64adf`: generated types unchanged, format, lint and check passed, with 1003 test files (9417 tests) and 1081 e2e tests. The live drive was not repeated.
 
+After the second review round, at `2b3de61c`: format, lint and check passed, with 1009 test files (9443 tests) and the 85 e2e tests of the uploads, breadcrumbs, large text, void disputes, results files, Event matches and Events specs. The rest of the e2e tests, the build with the mocks off, `check:build` and the PWA tests were not repeated. A live drive of the changed paths, in the dark theme at 412px unless it says otherwise, with no page error where it looked for them:
+
+- A 409 for a void that was over already (the drive gave the 409, because the mock starts a new void then): after Close the page said "4 matches voided.", the table and the counts showed 4 voided, and the button was gone.
+- A file still being checked, at 320px in both themes: the dialog gave no number. Another member's void was found on Check again, the button went, and the counts followed at the end. With no match yet the page said "No matches recorded yet."
+- A final refusal, at 320px in both themes: the 30 days ended while the dialog was open. The reason took the button's place, with focus. The two-factor link of a refusal is in component tests only.
+- The read before the send failed: "The void wasn't sent.", and no POST went out.
+- A file with a row labelled "No label" and one with no label: two groups with that heading.
+- The trial: 1 voided and 3 left, with the reasons, and the Event page said that matches can't be added or changed one by one.
+
 ## Decisions
 
 - 2026-12-22: "Void this upload" is part of this change. It shares the page, the table and the poller, so leaving it out would save little review.
