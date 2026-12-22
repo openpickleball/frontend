@@ -125,6 +125,15 @@
 	let answerBox = $state<HTMLElement | null>(null);
 	let offBox = $state<HTMLElement | null>(null);
 
+	/**
+	 * A box that loses focus shows its error, which would move the button away before the pointer
+	 * comes up, and the press would be lost. So a press leaves focus where it is, and `onsubmit`
+	 * checks every box.
+	 */
+	function keepFocus(event: MouseEvent) {
+		event.preventDefault();
+	}
+
 	async function onsubmit(event: SubmitEvent) {
 		event.preventDefault();
 		// The button is aria-disabled while it waits, so a press can still land here.
@@ -138,11 +147,13 @@
 			return;
 		}
 		pressed = false;
+		// A press leaves focus in the box it came from (`keepFocus`), which is a chip from now on.
+		event.submitter?.focus({ preventScroll: true });
 		if (!(await check.ask(question))) return;
 		await tick();
 		// The form and its button are gone once estimates are off.
 		offBox?.focus();
-		// Focus stays on the button, and the answer can be under a phone's tab bar.
+		// Focus is on the button, and the answer can be under a phone's tab bar.
 		answerBox?.scrollIntoView({ block: 'nearest' });
 	}
 
@@ -225,7 +236,12 @@
 			</div>
 			<div>
 				<!-- Wraps at large text, so it never widens the page. -->
-				<Button type="submit" aria-disabled={check.status === 'checking'} class="whitespace-normal">
+				<Button
+					type="submit"
+					aria-disabled={check.status === 'checking'}
+					class="whitespace-normal"
+					onmousedown={keepFocus}
+				>
 					{#if check.status === 'checking'}<Spinner />{/if}
 					{PAGE_NAME}
 				</Button>
