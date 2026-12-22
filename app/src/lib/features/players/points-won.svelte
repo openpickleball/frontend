@@ -53,7 +53,9 @@
 		rem: number;
 	} = $props();
 
-	const HEIGHT = 192;
+	// Grows with the text, so the tooltip fits in it. At 200% text on a 320px phone its first line
+	// wraps for a score such as 105 to 100, and the box is 210px tall.
+	const height = $derived(Math.max(192, rem * 7));
 	// Keeps the ring around the first and the last dot off the axis labels and inside the chart.
 	const INSET = 10;
 	let width = $state(0);
@@ -68,7 +70,7 @@
 			[pad.left + INSET, Math.max(pad.left + INSET, width - INSET)]
 		)
 	);
-	const yOf = $derived(scaleLinear([axis.min, axis.max], [HEIGHT - pad.bottom, pad.top]));
+	const yOf = $derived(scaleLinear([axis.min, axis.max], [height - pad.bottom, pad.top]));
 	const dots = $derived(
 		trend.points.map((point, index) => ({
 			point,
@@ -112,7 +114,7 @@
 		caption="Your share of points in {dots.length} {FORMAT_LABELS[format]} {dots.length === 1
 			? 'match'
 			: 'matches'}, oldest first."
-		height={HEIGHT}
+		{height}
 		{pad}
 		label="Your {FORMAT_LABELS[format]} matches"
 		{pointer}
