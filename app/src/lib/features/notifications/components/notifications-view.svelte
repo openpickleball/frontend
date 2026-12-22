@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import BellIcon from '@lucide/svelte/icons/bell';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -42,12 +42,43 @@
 	// The times are worked out at render. A page left open keeps them until it reloads.
 	const now = new Date();
 
+	let heading = $state<HTMLHeadingElement | null>(null);
+	let list = $state<HTMLUListElement | null>(null);
+	let olderProblem = $state<HTMLDivElement | null>(null);
+
+	// The buttons here go away after a press. Each handler then moves focus to something that
+	// stays, but only if focus fell to the page: a player who moved on keeps their place.
+	const focusLost = () => !document.activeElement || document.activeElement === document.body;
+
 	async function markAll() {
+		// The button stays focusable while busy, so it can still be pressed.
+		if (view.markingAll) return;
 		if (!(await view.markAllRead())) {
 			toast("Your notifications weren't marked read.", {
 				description: 'Check your connection, then try again.'
 			});
+			return;
 		}
+		await tick();
+		// Not the unread line: a screen reader would say "All read" twice.
+		if (focusLost()) list?.focus({ preventScroll: true });
+	}
+
+	async function retry() {
+		await view.load();
+		await tick();
+		if (focusLost()) (list ?? heading)?.focus({ preventScroll: true });
+	}
+
+	// Focus moves to the first row the older page added, or to Try again when it didn't load.
+	async function showOlder() {
+		if (view.loadingMore) return;
+		const shown = view.items.length;
+		await view.loadMore();
+		await tick();
+		if (!focusLost()) return;
+		const added = list?.querySelectorAll('a')[shown];
+		(added ?? olderProblem?.querySelector('button') ?? list)?.focus({ preventScroll: true });
 	}
 
 	const unreadLabel = $derived(view.unreadCount === 0 ? 'All read' : `${view.unreadCount} unread`);
@@ -57,7 +88,7 @@
 	<title>Notifications · OPEN Pickleball</title>
 </svelte:head>
 
-<h1 class="page-title">Notifications</h1>
+<h1 bind:this={heading} tabindex="-1" class="page-title outline-none">Notifications</h1>
 
 <NeedsYouRow count={needsYouCount} href={needsYouHref} />
 
@@ -100,7 +131,7 @@
 
 {#if view.status === 'error'}
 	<div class="mt-8">
-		{@render loadError(view.errorKind, 'Your notifications', () => void view.load())}
+		{@render loadError(view.errorKind, 'Your notifications', retry)}
 	</div>
 {:else if view.status === 'loading'}
 	<LoadingState label="Loading your notifications…" variant="list" class="mt-8" />
@@ -133,13 +164,18 @@
 				size="sm"
 				class="whitespace-normal"
 				onclick={markAll}
-				disabled={view.markingAll}
+				aria-disabled={view.markingAll}
 			>
 				Mark all as read
 			</Button>
 		{/if}
 	</div>
-	<ul class="mt-4 grid border-b border-line" aria-label="Notifications">
+	<ul
+		bind:this={list}
+		tabindex="-1"
+		class="mt-4 grid border-b border-line outline-none"
+		aria-label="Notifications"
+	>
 		{#each view.items as notification (notification.handle)}
 			{@const copy = notificationCopy(notification.kind)}
 			{@const unread = notification.readAt === null}
@@ -186,17 +222,12 @@
 		{/each}
 	</ul>
 	{#if view.moreErrorKind}
-		<div class="mt-4">
-			{@render loadError(view.moreErrorKind, 'Older notifications', () => void view.loadMore())}
+		<div bind:this={olderProblem} class="mt-4">
+			{@render loadError(view.moreErrorKind, 'Older notifications', showOlder)}
 		</div>
 	{:else if view.hasMore}
 		<div class="mt-4 flex justify-center">
-			<Button
-				variant="outline"
-				size="sm"
-				onclick={() => void view.loadMore()}
-				disabled={view.loadingMore}
-			>
+			<Button variant="outline" size="sm" onclick={showOlder} aria-disabled={view.loadingMore}>
 				Show older
 			</Button>
 		</div>

@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
+import { toast } from 'svelte-sonner';
 import { AppError } from '#lib/api/index.js';
 import { NotificationsView, type NotificationsApi } from '../notifications.svelte.js';
 import type { AppNotification, NotificationPage } from '../services.js';
 import NotificationsPage from './notifications-view.svelte';
+
+vi.mock('svelte-sonner', () => ({ toast: vi.fn() }));
 
 const recent = new Date(Date.now() - 12 * 60_000).toISOString();
 
@@ -99,6 +102,70 @@ describe('NotificationsPage', () => {
 			.not.toBeInTheDocument();
 	});
 
+	const markAllButton = () => page.getByRole('button', { name: 'Mark all as read' });
+	const list = () => page.getByRole('list', { name: 'Notifications' });
+
+	/** Press a button with the keyboard, as the player who needs focus to stay would. */
+	async function pressEnter(button: ReturnType<typeof page.getByRole>) {
+		await expect.element(button).toBeVisible();
+		(button.element() as HTMLElement).focus();
+		await userEvent.keyboard('{Enter}');
+	}
+
+	/** A request the test answers when it is ready to. */
+	function held<T>() {
+		let answer!: (value: T) => void;
+		let refuse!: (reason: Error) => void;
+		const promise = new Promise<T>((resolve, reject) => {
+			answer = resolve;
+			refuse = reject;
+		});
+		return { promise, answer, refuse };
+	}
+
+	it('keeps focus on the button while busy, then moves it to the list', async () => {
+		vi.mocked(toast).mockClear();
+		const request = held<number>();
+		const { view, calls } = viewWith({ markAll: vi.fn(() => request.promise) });
+		render(NotificationsPage, { view });
+		await pressEnter(markAllButton());
+		await expect.element(markAllButton()).toHaveAttribute('aria-disabled', 'true');
+		await expect.element(markAllButton()).toHaveFocus();
+		// A second press does nothing: no second call and no failure message.
+		(markAllButton().element() as HTMLElement).click();
+		expect(calls.markAll).toHaveBeenCalledTimes(1);
+		expect(toast).not.toHaveBeenCalled();
+		request.answer(2);
+		await expect.element(list()).toHaveFocus();
+		// The unread line says "All read" as a live region, so focus must not read it again.
+		await expect.element(page.getByTestId('unread-count')).toHaveTextContent('All read');
+		expect(list().element().textContent).not.toContain('All read');
+	});
+
+	it('leaves focus on the button when marking all read fails', async () => {
+		vi.mocked(toast).mockClear();
+		const request = held<number>();
+		const { view } = viewWith({ markAll: vi.fn(() => request.promise) });
+		render(NotificationsPage, { view });
+		await pressEnter(markAllButton());
+		request.refuse(new Error('no'));
+		await expect.poll(() => vi.mocked(toast).mock.calls.length).toBe(1);
+		await expect.element(markAllButton()).toHaveAttribute('aria-disabled', 'false');
+		await expect.element(markAllButton()).toHaveFocus();
+	});
+
+	it('leaves focus where the player moved it while marking all read', async () => {
+		const request = held<number>();
+		const { view } = viewWith({ markAll: vi.fn(() => request.promise) });
+		render(NotificationsPage, { view });
+		await pressEnter(markAllButton());
+		const row = page.getByTestId('notification-row').nth(0);
+		(row.element() as HTMLElement).focus();
+		request.answer(2);
+		await expect.element(markAllButton()).not.toBeInTheDocument();
+		await expect.element(row).toHaveFocus();
+	});
+
 	it('says when there are none', async () => {
 		const { view } = viewWith({ list: vi.fn(async () => pageOf([])) });
 		render(NotificationsPage, { view });
@@ -119,8 +186,9 @@ describe('NotificationsPage', () => {
 		render(NotificationsPage, { view });
 		const alert = page.getByRole('alert');
 		await expect.element(alert.getByText("Your notifications didn't load.")).toBeVisible();
-		await alert.getByRole('button', { name: 'Try again' }).click();
+		await pressEnter(alert.getByRole('button', { name: 'Try again' }));
 		await expect.element(page.getByTestId('unread-count')).toHaveTextContent('2 unread');
+		await expect.element(page.getByRole('list', { name: 'Notifications' })).toHaveFocus();
 	});
 
 	it('shows older notifications on request', async () => {
@@ -130,8 +198,23 @@ describe('NotificationsPage', () => {
 			.mockResolvedValueOnce(pageOf(ITEMS.slice(2), 3));
 		const { view } = viewWith({ list });
 		render(NotificationsPage, { view });
-		await page.getByRole('button', { name: 'Show older' }).click();
-		await expect.element(page.getByTestId('notification-row').nth(2)).toBeVisible();
+		await pressEnter(page.getByRole('button', { name: 'Show older' }));
+		await expect.element(page.getByTestId('notification-row').nth(2)).toHaveFocus();
 		await expect.element(page.getByRole('button', { name: 'Show older' })).not.toBeInTheDocument();
+	});
+
+	it('moves focus to Try again when older notifications do not load', async () => {
+		const listCall = vi
+			.fn<NotificationsApi['list']>()
+			.mockResolvedValueOnce(pageOf(ITEMS.slice(0, 2), 3))
+			.mockRejectedValueOnce(new Error('no'))
+			.mockResolvedValueOnce(pageOf(ITEMS.slice(2), 3));
+		const { view } = viewWith({ list: listCall });
+		render(NotificationsPage, { view });
+		await pressEnter(page.getByRole('button', { name: 'Show older' }));
+		const again = page.getByRole('button', { name: 'Try again' });
+		await expect.element(again).toHaveFocus();
+		await userEvent.keyboard('{Enter}');
+		await expect.element(page.getByTestId('notification-row').nth(2)).toHaveFocus();
 	});
 });
