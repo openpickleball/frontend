@@ -94,7 +94,7 @@ export const VOIDING = "Voiding this upload's matches…";
 export const voidDone = (done: number, total: number) => `${done} of ${matchCount(total)} done.`;
 export const VOID_STALLED = 'This is taking longer than usual. Check again in a minute.';
 export const VOID_READ_ERROR = "We couldn't read how far it is.";
-export const voidFinished = (when: string) => `This upload was voided ${when}`;
+export const voidFinished = (when: string) => `The void finished ${when}`;
 export const matchesVoided = (count: number) => `${matchCount(count)} voided.`;
 export const voidedBefore = (count: number) =>
 	`${count} ${count === 1 ? 'was' : 'were'} voided before.`;

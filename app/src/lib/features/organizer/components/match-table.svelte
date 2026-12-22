@@ -50,9 +50,12 @@
 				{:else if column === 'Losers'}
 					{row.second}
 				{:else if column === 'Date'}
-					{row.date}
+					<span class="whitespace-nowrap">{row.date}</span>
 				{:else if column === 'Score'}
-					{row.scores}
+					<!-- A line may end between two games, never inside one. -->
+					{#each row.scores.split(' ') as game, index (index)}
+						{index > 0 ? ' ' : ''}<span class="whitespace-nowrap">{game}</span>
+					{/each}
 				{:else}
 					<Badge variant={row.badge.variant}>{row.badge.label}</Badge>
 				{/if}

@@ -276,6 +276,8 @@ describe('the void', () => {
 		);
 		await open();
 		await expect.element(progress().getByText('1 match voided.')).toBeVisible();
+		// Some are left, so it doesn't say that the upload is voided.
+		await expect.element(progress().getByText(/^The void finished /)).toBeVisible();
 		await expect.element(progress().getByText('2 were voided before.')).toBeVisible();
 		await expect.element(progress().getByText(/^2 were left as they are/)).toBeVisible();
 		await expect

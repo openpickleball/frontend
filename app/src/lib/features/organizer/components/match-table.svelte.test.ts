@@ -89,6 +89,27 @@ describe('MatchTable', () => {
 		await expect.element(page.getByRole('rowheader')).not.toBeInTheDocument();
 	});
 
+	it('never breaks a line inside a game or a date', async () => {
+		await page.viewport(660, 800);
+		await open([row('a', { scores: '11-7, 9-11, 11-4, 10-12, 12-10' })]);
+		await expect.element(table()).toBeVisible();
+		const lines = (text: string) => {
+			const walker = document.createTreeWalker(table().element(), NodeFilter.SHOW_TEXT);
+			while (walker.nextNode()) {
+				const at = walker.currentNode.textContent!.indexOf(text);
+				if (at < 0) continue;
+				const range = document.createRange();
+				range.setStart(walker.currentNode, at);
+				range.setEnd(walker.currentNode, at + text.length);
+				return new Set([...range.getClientRects()].map((box) => box.top)).size;
+			}
+			return 0;
+		};
+		for (const text of ['11-7', '9-11', '11-4', '10-12', '12-10', '14 Nov 2026']) {
+			expect(lines(text), text).toBe(1);
+		}
+	});
+
 	it('draws 1000 rows', async () => {
 		await open(Array.from({ length: 1000 }, (_, n) => row(`m${n}`)));
 		await expect.element(table()).toBeVisible();
