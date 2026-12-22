@@ -1,6 +1,6 @@
 # Plan: Show an activity calendar (issue #790)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. Low, raised one tier for a new chart that a unit test cannot fully exercise (SVG layout, 320px, both themes, large text, screen reader), and one more for touching several files across the mocks, the services, the chart parts and the Insights route. Below High: no auth, data or outward messages.
 
