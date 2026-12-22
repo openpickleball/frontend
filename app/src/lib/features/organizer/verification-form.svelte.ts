@@ -44,6 +44,7 @@ import {
 	SEND_NEEDS_TWO_FACTOR,
 	alreadyOpen,
 	alreadyVerified,
+	dailyLimit,
 	enterCount,
 	type AttestationField,
 	type SubmissionMethod
@@ -310,7 +311,11 @@ export class VerificationForm {
 				return;
 			}
 			case 429:
-				return form(tooManyRequests(waitText(error.retryAfter ?? null)));
+				return form(
+					this.mode === 'apply'
+						? dailyLimit(waitText(error.retryAfter ?? null))
+						: tooManyRequests(waitText(error.retryAfter ?? null))
+				);
 		}
 		form(error.message || SEND_FAILED);
 	}

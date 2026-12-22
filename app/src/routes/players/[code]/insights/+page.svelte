@@ -7,6 +7,8 @@
 	import {
 		HowYouPlay,
 		InsightsSummaryView,
+		ActivityCalendar,
+		ActivityView,
 		PartnerStatsView,
 		PlayerProfile,
 		PlayerRatingHistory,
@@ -48,6 +50,16 @@
 	const partners = new PartnerStatsView((code) =>
 		fetchPartnerStats(code, { viewAs: owner.viewAs })
 	);
+	// When you play (frontend#790), on your own view only: the backend answers with the signed-in
+	// player's days, whoever's page asks. It loads apart from the profile, which can start before
+	// the app knows whose page it is.
+	const activity = new ActivityView();
+	const player = $derived(owner.yours ? owner.viewer : null);
+	$effect(() => {
+		const mine = player;
+		untrack(() => void activity.load(mine));
+		return () => activity.cancel();
+	});
 	// The chart's time range (frontend#566), kept in the address after the format. It follows the
 	// address after any navigation (a reload, Back, Forward). A pick on the page changes the
 	// address to match, so this only moves the range when a navigation brings another one.
@@ -133,4 +145,5 @@
 		{/if}
 	{/snippet}
 	{#if owner.yours}<HowYouPlay view={insights} {stats} {sharer} />{/if}
+	{#if owner.yours}<ActivityCalendar view={activity} />{/if}
 </PlayerProfile>
