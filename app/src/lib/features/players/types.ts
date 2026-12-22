@@ -391,6 +391,9 @@ export type InsightsSummary = {
 	variety: Variety;
 };
 
+/** Who a share card is for (frontend#805): the display name, drawn only when the player says so. */
+export type Sharer = { name: string | null };
+
 /**
  * A player's record against one opponent, from that player's side, from
  * `GET players/{code}/stats/head-to-head/{opponent_code}`. Counted matches on opposite teams only,

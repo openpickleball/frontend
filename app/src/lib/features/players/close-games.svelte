@@ -10,21 +10,26 @@
 		closeGamesSummary,
 		closeGamesUnlock
 	} from './how-you-play.js';
-	import type { WonAndLost } from './types.js';
+	import ShareCardDialog from './share-card-dialog.svelte';
+	import { closeGamesCard } from './share-card.js';
+	import type { Sharer, WonAndLost } from './types.js';
 
 	/**
 	 * "Close games" in "How you play" (frontend#788): one bar in two parts, Won from the left and
 	 * Lost to the right, each named under its end. Place and words tell them apart, never color.
+	 * With enough games, a player who may share gets a card for them (frontend#805).
 	 */
 	let {
 		part,
 		format,
-		rem
+		rem,
+		sharer
 	}: {
 		part: WonAndLost;
 		format: MatchFormat;
 		/** The root font size in pixels, which the labels grow with. */
 		rem: number;
+		sharer?: Sharer;
 	} = $props();
 
 	const BAR = 16;
@@ -40,6 +45,16 @@
 	const height = $derived(BAR + 8 + rem * 0.75 + 8);
 </script>
 
+{#snippet share()}
+	{#if sharer}
+		<ShareCardDialog
+			card={closeGamesCard(part, format)}
+			name={sharer.name}
+			testid="share-close-games"
+		/>
+	{/if}
+{/snippet}
+
 <ChartGroup
 	title={CLOSE_GAMES_TITLE}
 	state={ready ? 'full' : 'empty'}
@@ -49,6 +64,7 @@
 	rows={closeGamesRows(part)}
 	unlock={closeGamesUnlock(part, format)}
 	note={CLOSE_GAMES_NOTE}
+	action={sharer && ready ? share : undefined}
 >
 	<ChartFrame
 		caption={summary}
