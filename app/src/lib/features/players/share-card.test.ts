@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SHARE_URL, ageOn, canShareCard, cardFileName, cardSpec, shareText } from './share-card.js';
+import { ratingCard } from './share-card.js';
+import type { Rating } from './types.js';
 
 const on = (iso: string) => new Date(`${iso}T12:00:00Z`);
 
@@ -84,5 +86,32 @@ describe('cardFileName', () => {
 	it('names the format and nothing else', () => {
 		expect(cardFileName('doubles')).toBe('open-doubles-rating.png');
 		expect(cardFileName('mixed_doubles')).toBe('open-mixed-doubles-rating.png');
+	});
+});
+
+describe('ratingCard', () => {
+	const rating: Rating = {
+		format: 'singles',
+		value: 3.4,
+		reliability: 40,
+		reliabilityLevel: 'building',
+		established: false,
+		demonstration: true,
+		updatedAt: '2026-11-15T09:00:00Z',
+		matchesPlayed: 12,
+		lastPlayed: '2026-11-02',
+		percentile: null
+	};
+
+	it("has the rating's own title, file, words and picture", () => {
+		const card = ratingCard(rating);
+		expect(card.title).toBe('Share your Singles rating');
+		expect(card.fileName).toBe('open-singles-rating.png');
+		expect(card.text).toBe('My Singles rating on OPEN. It is a demonstration rating.');
+		for (const name of [null, 'Riley Marsh']) {
+			expect(card.spec(name)).toEqual(
+				cardSpec({ format: 'singles', value: 3.4, level: 'building', name })
+			);
+		}
 	});
 });

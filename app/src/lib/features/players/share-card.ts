@@ -1,7 +1,7 @@
 import type { ReliabilityLevel } from '#lib/ui/reliability-meter/index.js';
 import markSvg from '#lib/assets/mark.svg?raw';
 import { FORMAT_LABELS, formatRating } from './ratings.js';
-import type { RatingFormat } from './types.js';
+import type { Rating, RatingFormat } from './types.js';
 
 /** The picture's size: 4:5, which fits feeds and stories. */
 export const CARD_WIDTH = 1080;
@@ -61,7 +61,7 @@ export type CardInput = {
 	name: string | null;
 };
 
-export type CardSpec = {
+export type RatingCardSpec = {
 	name: string | null;
 	format: string;
 	rating: string;
@@ -74,13 +74,27 @@ export type CardSpec = {
 	description: string;
 };
 
+export type CardSpec = RatingCardSpec;
+
+/** One card in the share dialog: its words, and the picture with a name or without. */
+export type ShareCard = {
+	/** Names the button and the dialog. */
+	title: string;
+	/** The picture's file name. Never a name or a code. */
+	fileName: string;
+	/** Goes with the picture in a share sheet. No link in it: `SHARE_URL` is sent beside it. */
+	text: string;
+	/** What the picture says. `name` is the display name, or null to leave it off. */
+	spec: (name: string | null) => CardSpec;
+};
+
 const LEVEL_WORDS: Readonly<Record<ReliabilityLevel, string>> = {
 	new: 'New',
 	building: 'Building',
 	reliable: 'Reliable'
 };
 
-export function cardSpec({ format, value, level, name }: CardInput): CardSpec {
+export function cardSpec({ format, value, level, name }: CardInput): RatingCardSpec {
 	const trimmed = name?.trim() ? name.trim() : null;
 	const formatLabel = FORMAT_LABELS[format];
 	const rating = formatRating(value);
@@ -114,6 +128,16 @@ export function cardFileName(format: RatingFormat): string {
 /** The text that goes with the picture in a share sheet. No link in it: `url` carries that. */
 export function shareText(format: RatingFormat): string {
 	return `My ${FORMAT_LABELS[format]} rating on OPEN. It is a demonstration rating.`;
+}
+
+export function ratingCard(rating: Rating): ShareCard {
+	const { format, value, reliabilityLevel: level } = rating;
+	return {
+		title: `Share your ${FORMAT_LABELS[format]} rating`,
+		fileName: cardFileName(format),
+		text: shareText(format),
+		spec: (name) => cardSpec({ format, value, level, name })
+	};
 }
 
 /** The theme's colors, resolved to values a canvas can paint with. */
