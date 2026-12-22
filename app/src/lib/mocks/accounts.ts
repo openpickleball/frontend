@@ -55,7 +55,17 @@ export function checkLogin(store: MockStore, email: string, password: string): L
 		store.sendMail('verify_email', account.email);
 		return 'unverified';
 	}
+	return startLogin(store, account);
+}
+
+/**
+ * Sign a verified account in, with the password or a provider. It ends any sign-up with a provider
+ * that was waiting in this browser session.
+ */
+export function startLogin(store: MockStore, account: MockAccount): 'mfa' | 'ok' {
+	const state = store.state;
 	state.pendingEmail = null;
+	state.providerSignup = null;
 	// An account with two-factor stops at the code step: nobody is signed in yet.
 	const stage = hasMfa(account) ? 'mfa' : null;
 	state.session = {
@@ -112,12 +122,16 @@ export function refuseSignup(store: MockStore): void {
  * held for the new account. A taken address holds them bound to no account, unless the
  * session already holds details for that address (a repeated sign-up): those are kept,
  * as the backend's `_is_held_for_login` does.
+ *
+ * A sign-up with a provider has no password. When the provider `verified` its address, there is
+ * nothing to email and nothing to wait for.
  */
 export function signup(
 	store: MockStore,
 	email: string,
-	password: string,
-	details?: SignupDetails
+	password: string | null,
+	details?: SignupDetails,
+	verified = false
 ): void {
 	const state = store.state;
 	const normalized = normalizeEmail(email);
@@ -130,7 +144,7 @@ export function signup(
 			email: normalized,
 			password,
 			passwordStamp,
-			verified: false,
+			verified,
 			active: true,
 			...(details
 				? {
@@ -142,6 +156,7 @@ export function signup(
 					}
 				: {})
 		});
+		if (verified) return;
 		store.sendMail('verify_email', normalized);
 		if (details) store.holdSignup(normalized, details);
 	}
@@ -167,6 +182,8 @@ export function resetPassword(store: MockStore, key: string, password: string): 
 	if (state.loginFailures) delete state.loginFailures[account.email.toLowerCase()];
 	// Proving the mailbox is enough to count the address as verified.
 	account.verified = true;
+	// It disconnects every provider account (backend ADR 0151).
+	if (account.providers) account.providers = [];
 	state.tokens = state.tokens.filter((t) => t.key !== key);
 	// A reset ends every session of the account (backend ADR 0047).
 	state.otherSessions = (state.otherSessions ?? []).filter((o) => o.email !== account.email);

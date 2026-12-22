@@ -49,6 +49,20 @@ describe('changePassword', () => {
 		expect(body).toStrictEqual({ current_password: MOCK_PASSWORD, new_password: NEW_PASSWORD });
 	});
 
+	it('leaves the current password out for a first one, and then knows the account has one', async () => {
+		let body: unknown;
+		server.use(
+			http.post(CHANGE_URL, async ({ request }) => {
+				body = await request.json();
+				return HttpResponse.json({ status: 200 });
+			})
+		);
+		session.passwordless = true;
+		await changePassword(null, NEW_PASSWORD, { api });
+		expect(body).toStrictEqual({ new_password: NEW_PASSWORD });
+		expect(session.passwordless).toBe(false);
+	});
+
 	it('changes the password and keeps this device signed in', async () => {
 		await expect(changePassword(MOCK_PASSWORD, NEW_PASSWORD, { api })).resolves.toBeUndefined();
 		expect(session.isSignedIn).toBe(true);

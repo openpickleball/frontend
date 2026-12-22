@@ -804,6 +804,157 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/_allauth/browser/v1/auth/provider/redirect': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Provider redirect
+		 * @description Initiates the third-party provider authentication redirect flow. As calling
+		 *     this endpoint results in a user facing redirect (302), this call is only
+		 *     available in a browser, and must be called in a synchronous (non-XHR)
+		 *     manner.
+		 */
+		post: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path?: never;
+				cookie?: never;
+			};
+			requestBody: components['requestBodies']['ProviderRedirect'];
+			responses: {
+				/** @description The provider authorization URL to which the client should be redirected. */
+				302: {
+					headers: {
+						/** @description The redirect URL. */
+						location?: string;
+						[name: string]: unknown;
+					};
+					content?: never;
+				};
+			};
+		};
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/_allauth/{client}/v1/auth/provider/signup': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Provider signup information
+		 * @description If, while signing up using a third-party provider account, there is
+		 *     insufficient information received from the provider to automatically
+		 *     complete the signup process, an additional step is needed to complete
+		 *     the missing data before the user is fully signed up and authenticated.
+		 *     The information available so far, such as the pending provider account,
+		 *     can be retrieved via this endpoint.
+		 *
+		 *     Social login is served on the browser client only (#176, ADR 0151): on the app client this path answers 404.
+		 */
+		get: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path: {
+					/** @description The type of client accessing the API. */
+					client: components['parameters']['Client'];
+				};
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: components['responses']['ProviderSignup'];
+				/** @description Conflict. The provider signup flow is not pending. */
+				409: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json': components['schemas']['ConflictResponse'];
+					};
+				};
+			};
+		};
+		put?: never;
+		/**
+		 * Provider signup
+		 * @description If, while signing up using a third-party provider account, there is
+		 *     insufficient information received from the provider to automatically
+		 *     complete the signup process, an additional step is needed to complete
+		 *     the missing data before the user is fully signed up and authenticated.
+		 *
+		 *     Social login is served on the browser client only (#176, ADR 0151): on the app client this path answers 404.
+		 */
+		post: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path: {
+					/** @description The type of client accessing the API. */
+					client: components['parameters']['Client'];
+				};
+				cookie?: never;
+			};
+			requestBody: components['requestBodies']['ProviderSignup'];
+			responses: {
+				200: components['responses']['Authenticated'];
+				/** @description An input error occurred. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json': components['schemas']['ErrorResponse'];
+					};
+				};
+				/** @description Not authenticated, more steps are required to be completed. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json': components['schemas']['AuthenticationResponse'];
+					};
+				};
+				/** @description Forbidden. For example, when signup is closed. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json': components['schemas']['ForbiddenResponse'];
+					};
+				};
+				/** @description Conflict. The provider signup flow is not pending. */
+				409: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json': components['schemas']['ConflictResponse'];
+					};
+				};
+			};
+		};
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/_allauth/{client}/v1/auth/2fa/authenticate': {
 		parameters: {
 			query?: never;
@@ -1233,6 +1384,72 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/_allauth/{client}/v1/account/providers': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * List the connected third-party provider accounts
+		 * @description Social login is served on the browser client only (#176, ADR 0151): on the app client this path answers 404.
+		 */
+		get: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path: {
+					/** @description The type of client accessing the API. */
+					client: components['parameters']['Client'];
+				};
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: components['responses']['ProviderAccounts'];
+			};
+		};
+		put?: never;
+		post?: never;
+		/**
+		 * Disconnect a third-party provider account
+		 * @description Disconnect a third-party provider account, returning the remaining
+		 *     accounts that are still connected. The disconnect is not allowed if it
+		 *     would leave the account unusable. For example, if no password was
+		 *     set up yet.
+		 *
+		 *     Social login is served on the browser client only (#176, ADR 0151): on the app client this path answers 404.
+		 */
+		delete: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path: {
+					/** @description The type of client accessing the API. */
+					client: components['parameters']['Client'];
+				};
+				cookie?: never;
+			};
+			requestBody?: components['requestBodies']['ProviderAccount'];
+			responses: {
+				200: components['responses']['ProviderAccounts'];
+				/** @description An input error occurred. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json': components['schemas']['ErrorResponse'];
+					};
+				};
+			};
+		};
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/_allauth/{client}/v1/account/email': {
 		parameters: {
 			query?: never;
@@ -1331,7 +1548,17 @@ export interface paths {
 						'application/json': components['schemas']['ErrorResponse'];
 					};
 				};
-				401: components['responses']['AuthenticationOrReauthentication'];
+				/** @description Authentication or reauthentication is required. Adding an address needs a reauthentication within the reauthentication timeout. For an Account with two-factor on (TOTP or a passkey), the latest reauthentication must be a two-factor one: `auth/2fa/reauthenticate` with a TOTP code or a recovery code, or `auth/webauthn/reauthenticate` with a passkey (the `mfa_reauthenticate` flow). A password reauthentication (`reauthenticate`) is not enough there, so this 401 comes back until the two-factor step is done; then send the request again. Nothing is added or mailed before that. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json':
+							| components['schemas']['AuthenticationResponse']
+							| components['schemas']['ReauthenticationResponse'];
+					};
+				};
 				/** @description Conflict. For example, when no user is authenticated and no email verification flow is pending. */
 				409: {
 					headers: {
@@ -1586,7 +1813,15 @@ export interface paths {
 						'application/json': components['schemas']['ErrorResponse'];
 					};
 				};
-				401: components['responses']['ReauthenticationRequired'];
+				/** @description Reauthentication is required. For an Account with two-factor on (TOTP or a passkey), adding or removing TOTP or a passkey (the passkey creation options included) and making new recovery codes need the latest reauthentication, within the reauthentication timeout, to be a two-factor one: `auth/2fa/reauthenticate` with a TOTP code or a recovery code, or `auth/webauthn/reauthenticate` with a passkey (the `mfa_reauthenticate` flow, the only flow this 401 lists). A password reauthentication is not enough. An Account setting up its first method needs a recent reauthentication of any kind. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json': components['schemas']['ReauthenticationResponse'];
+					};
+				};
 				409: components['responses']['AddAuthenticatorConflict'];
 			};
 		};
@@ -1608,7 +1843,15 @@ export interface paths {
 			requestBody?: never;
 			responses: {
 				200: components['responses']['StatusOK'];
-				401: components['responses']['ReauthenticationRequired'];
+				/** @description Reauthentication is required. For an Account with two-factor on (TOTP or a passkey), adding or removing TOTP or a passkey (the passkey creation options included) and making new recovery codes need the latest reauthentication, within the reauthentication timeout, to be a two-factor one: `auth/2fa/reauthenticate` with a TOTP code or a recovery code, or `auth/webauthn/reauthenticate` with a passkey (the `mfa_reauthenticate` flow, the only flow this 401 lists). A password reauthentication is not enough. An Account setting up its first method needs a recent reauthentication of any kind. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json': components['schemas']['ReauthenticationResponse'];
+					};
+				};
 			};
 		};
 		options?: never;
@@ -1640,7 +1883,15 @@ export interface paths {
 			requestBody?: never;
 			responses: {
 				200: components['responses']['RecoveryCodes'];
-				401: components['responses']['ReauthenticationRequired'];
+				/** @description Reauthentication is required. Recovery codes that have not been viewed yet are shown after a reauthentication of any kind only within the reauthentication timeout of when they were made (an enrollment or new codes). After that, the latest reauthentication must be a TOTP or passkey one (`auth/2fa/reauthenticate` with a TOTP code, or `auth/webauthn/reauthenticate`; the `mfa_reauthenticate` flow, the only flow this 401 lists). A recovery code does not reveal recovery codes. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json': components['schemas']['ReauthenticationResponse'];
+					};
+				};
 				404: components['responses']['NotFound'];
 			};
 		};
@@ -1667,7 +1918,15 @@ export interface paths {
 						'application/json': components['schemas']['ErrorResponse'];
 					};
 				};
-				401: components['responses']['ReauthenticationRequired'];
+				/** @description Reauthentication is required. For an Account with two-factor on (TOTP or a passkey), adding or removing TOTP or a passkey (the passkey creation options included) and making new recovery codes need the latest reauthentication, within the reauthentication timeout, to be a two-factor one: `auth/2fa/reauthenticate` with a TOTP code or a recovery code, or `auth/webauthn/reauthenticate` with a passkey (the `mfa_reauthenticate` flow, the only flow this 401 lists). A password reauthentication is not enough. An Account setting up its first method needs a recent reauthentication of any kind. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json': components['schemas']['ReauthenticationResponse'];
+					};
+				};
 			};
 		};
 		delete?: never;
@@ -1707,7 +1966,15 @@ export interface paths {
 			requestBody?: never;
 			responses: {
 				200: components['responses']['WebAuthnCreationOptionsResponse'];
-				401: components['responses']['ReauthenticationRequired'];
+				/** @description Reauthentication is required. For an Account with two-factor on (TOTP or a passkey), adding or removing TOTP or a passkey (the passkey creation options included) and making new recovery codes need the latest reauthentication, within the reauthentication timeout, to be a two-factor one: `auth/2fa/reauthenticate` with a TOTP code or a recovery code, or `auth/webauthn/reauthenticate` with a passkey (the `mfa_reauthenticate` flow, the only flow this 401 lists). A password reauthentication is not enough. An Account setting up its first method needs a recent reauthentication of any kind. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json': components['schemas']['ReauthenticationResponse'];
+					};
+				};
 				409: components['responses']['AddAuthenticatorConflict'];
 			};
 		};
@@ -1747,7 +2014,15 @@ export interface paths {
 			requestBody?: components['requestBodies']['AddWebAuthnAuthenticator'];
 			responses: {
 				200: components['responses']['AddWebAuthnAuthenticator'];
-				401: components['responses']['ReauthenticationRequired'];
+				/** @description Reauthentication is required. For an Account with two-factor on (TOTP or a passkey), adding or removing TOTP or a passkey (the passkey creation options included) and making new recovery codes need the latest reauthentication, within the reauthentication timeout, to be a two-factor one: `auth/2fa/reauthenticate` with a TOTP code or a recovery code, or `auth/webauthn/reauthenticate` with a passkey (the `mfa_reauthenticate` flow, the only flow this 401 lists). A password reauthentication is not enough. An Account setting up its first method needs a recent reauthentication of any kind. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json': components['schemas']['ReauthenticationResponse'];
+					};
+				};
 				409: components['responses']['AddAuthenticatorConflict'];
 			};
 		};
@@ -1765,7 +2040,15 @@ export interface paths {
 			requestBody?: components['requestBodies']['DeleteWebAuthn'];
 			responses: {
 				200: components['responses']['StatusOK'];
-				401: components['responses']['ReauthenticationRequired'];
+				/** @description Reauthentication is required. For an Account with two-factor on (TOTP or a passkey), adding or removing TOTP or a passkey (the passkey creation options included) and making new recovery codes need the latest reauthentication, within the reauthentication timeout, to be a two-factor one: `auth/2fa/reauthenticate` with a TOTP code or a recovery code, or `auth/webauthn/reauthenticate` with a passkey (the `mfa_reauthenticate` flow, the only flow this 401 lists). A password reauthentication is not enough. An Account setting up its first method needs a recent reauthentication of any kind. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json': components['schemas']['ReauthenticationResponse'];
+					};
+				};
 			};
 		};
 		options?: never;

@@ -101,8 +101,11 @@ export function takeDataExport(store: MockStore, email: string, key: string): Da
 		audit_events: [],
 		club_roles: myClubs(store, email).map(({ club, name }) => ({ club, name, role: 'admin' })),
 		confirmations: [],
-		// The mock has no sign in with another company's account.
-		connected_providers: [],
+		connected_providers: (account.providers ?? []).map(({ provider, uid, connectedAt }) => ({
+			provider,
+			uid,
+			connected_at: new Date(connectedAt * 1000).toISOString()
+		})),
 		matches: [],
 		mfa_methods: [],
 		notifications: [],

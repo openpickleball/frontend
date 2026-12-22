@@ -50,6 +50,7 @@ export const ROUTES = {
 	verifyEmail: '/account/verify-email/[key]',
 	passwordReset: '/account/password/reset',
 	passwordResetKey: '/account/password/reset/key/[key]',
+	providerCallback: '/account/provider/callback',
 	dataExport: '/account/export',
 	sessions: '/account/sessions',
 	linkConsent: '/link/consent',

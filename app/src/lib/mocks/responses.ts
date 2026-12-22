@@ -12,7 +12,13 @@ import { HttpResponse } from 'msw';
 import { CSRF_COOKIE_NAME } from '../api/csrf';
 import type { OrganizerChangeResult } from './event-matches';
 import { hasMfa } from './mfa';
-import { mfaTypesOf, type FieldIssue, type MfaGuard, type MockStore } from './store';
+import {
+	mfaTypesOf,
+	type FieldIssue,
+	type MfaGuard,
+	type MockAccount,
+	type MockStore
+} from './store';
 
 // OPEN API (ninja)
 
@@ -127,11 +133,26 @@ export const invalidEmail = (): AllauthIssue => ({
 export const allauthStatus = (store: MockStore, status: number) =>
 	allauthJson(store, status, { status });
 
-export function userOut(email: string) {
-	return { display: email, email, has_usable_password: true };
+export function userOut(store: MockStore, email: string) {
+	const has_usable_password = store.accountByEmail(email)?.password !== null;
+	return { display: email, email, has_usable_password };
 }
 
-type MockFlow = { id: string; is_pending?: true; types?: string[] };
+/** allauth's `_provider_data` for a provider that redirects, as Google and Facebook do. */
+export function providerOut(store: MockStore, id: string) {
+	const name = store.state.providers?.find((provider) => provider.id === id)?.name ?? id;
+	return { id, name, flows: ['provider_redirect', 'provider_token'] };
+}
+
+/** allauth's `get_reauthentication_flows`: every way the account has, which can be none. */
+export function waysToReauthenticate(account: MockAccount): string[] {
+	return [
+		...(account.password === null ? [] : ['reauthenticate']),
+		...(hasMfa(account) ? ['mfa_reauthenticate'] : [])
+	];
+}
+
+type MockFlow = { id: string; is_pending?: true; types?: string[]; provider?: object };
 
 /**
  * The flows an unauthenticated session can start, plus the pending email verification, or the
@@ -142,6 +163,12 @@ export function flows(store: MockStore) {
 	if (store.state.pendingEmail) list.push({ id: 'verify_email', is_pending: true });
 	const pending = store.pendingMfaAccount();
 	if (pending) list.push({ id: 'mfa_authenticate', is_pending: true, types: mfaTypesOf(pending) });
+	const signup = store.state.providerSignup;
+	// allauth lists it only while a provider is on.
+	if (signup && store.state.providers?.length) {
+		const provider = providerOut(store, signup.provider);
+		list.push({ id: 'provider_signup', is_pending: true, provider });
+	}
 	return list;
 }
 
@@ -166,7 +193,7 @@ function methods(store: MockStore, email: string, at: number) {
 export function authenticated(store: MockStore, email: string, at: number): Response {
 	return allauthJson(store, 200, {
 		status: 200,
-		data: { user: userOut(email), methods: methods(store, email, at) },
+		data: { user: userOut(store, email), methods: methods(store, email, at) },
 		meta: { is_authenticated: true }
 	});
 }
@@ -185,7 +212,7 @@ export function reauthenticationRequired(
 		status: 401,
 		data: {
 			flows: ids.map((id) => (id === 'mfa_reauthenticate' ? { id, types } : { id })),
-			user: userOut(email),
+			user: userOut(store, email),
 			methods: methods(store, email, at)
 		},
 		meta: { is_authenticated: true }

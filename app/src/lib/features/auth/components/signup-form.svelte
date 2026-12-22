@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { tick } from 'svelte';
-	import { ROUTES, signupAccountSchema, signupAgeSchema, signupSchema } from '#lib/domain/index.js';
+	import { ROUTES, signupAccountSchema, signupSchema } from '#lib/domain/index.js';
 	import { PlaceSearch } from '#lib/features/places/index.js';
 	import { Card } from '#lib/ui/card/index.js';
-	import { asAppError, issueMessages, serverMessages } from '../forms.js';
 	import { createAuthForm } from '../form.svelte.js';
 	import { passwordRuleMessage } from '../password-rules.js';
 	import { session } from '../session.svelte.js';
-	import { checkSignupAge, checkSignupPassword, signup } from '../services.js';
+	import { checkSignupPassword, signup } from '../services.js';
+	import { BIRTH_FIELDS, DETAILS_FIELDS, createAgeCheck } from '../signup-details.svelte.js';
 	import CheckEmail from './check-email.svelte';
 	import SignupAccountStep from './signup-account-step.svelte';
 	import SignupDetailsStep, { type SignupValues } from './signup-details-step.svelte';
@@ -17,6 +17,7 @@
 		onsuccess,
 		loginHref = resolve(ROUTES.login),
 		invited = false,
+		next = null,
 		places = new PlaceSearch()
 	}: {
 		/** Called if the backend signs the player in straight away. Normally they check their email. */
@@ -25,24 +26,14 @@
 		loginHref?: string;
 		/** The player is on the way to an organizer's or a club's invite. */
 		invited?: boolean;
+		/** Where the player was going, for a sign-in with a provider: `next` in the address. */
+		next?: string | null;
 		/** City suggestions. Tests pass one with a stand-in search. */
 		places?: PlaceSearch;
 	} = $props();
 
 	/** Screen 1's fields, in page order. */
 	const ACCOUNT_FIELDS = ['email', 'password', 'password_confirm'];
-	/** Screen 2's fields, in page order. Focus goes to the first one with an error. */
-	const DETAILS_FIELDS = [
-		'birth_month',
-		'birth_year',
-		'gender_division',
-		'first_name',
-		'last_name',
-		'city',
-		'accepted_terms',
-		'accepted_privacy'
-	];
-	const BIRTH_FIELDS = ['birth_month', 'birth_year'];
 
 	// One state for both screens, so every value survives Back and a server error.
 	let values = $state<SignupValues>({
@@ -59,13 +50,8 @@
 		accepted_privacy: false
 	});
 	let step = $state<'account' | 'details'>('account');
-	/**
-	 * Whether the backend's age check passed for the birth month and year shown. A convenience
-	 * that unlocks the rest of the form: the backend checks the age again on sign-up.
-	 */
-	let agePassed = $state(false);
-	let ageBusy = $state(false);
 	const form = createAuthForm('signup', [...ACCOUNT_FIELDS, ...DETAILS_FIELDS]);
+	const age = createAgeCheck(form, () => values);
 
 	/** Show the screen and focus its heading, once the page has updated. */
 	async function goTo(next: 'account' | 'details') {
@@ -84,7 +70,7 @@
 			step = 'account';
 			await tick();
 		}
-		if (BIRTH_FIELDS.some((name) => messages[name])) agePassed = false;
+		if (BIRTH_FIELDS.some((name) => messages[name])) age.unlock();
 		await tick();
 		form.showFields(messages);
 	}
@@ -109,50 +95,6 @@
 				void goTo('details');
 			}
 		});
-	}
-
-	async function checkAge() {
-		if (ageBusy) return;
-		form.problem = null;
-		const parsed = signupAgeSchema.safeParse(values);
-		if (!parsed.success) {
-			form.showFields(issueMessages(parsed.error.issues));
-			return;
-		}
-		ageBusy = true;
-		try {
-			await checkSignupAge(parsed.data);
-			form.showFields({});
-			// Only the values that were checked unlock the rest.
-			const now = signupAgeSchema.safeParse(values);
-			agePassed =
-				now.success &&
-				now.data.birth_month === parsed.data.birth_month &&
-				now.data.birth_year === parsed.data.birth_year;
-			if (!agePassed) return;
-			await tick();
-			document.getElementById('signup-gender_division')?.focus();
-		} catch (cause) {
-			const error = asAppError(cause);
-			const fields = serverMessages(error);
-			if (BIRTH_FIELDS.some((name) => fields[name])) {
-				form.showFields(fields);
-			} else {
-				// The client checks passed, so an older field message no longer holds. A refusal has
-				// no field: its fixed message goes in the form alert.
-				form.showFields({});
-				form.problem = { title: error.message };
-			}
-		} finally {
-			ageBusy = false;
-		}
-	}
-
-	async function changeAge() {
-		agePassed = false;
-		form.problem = null;
-		await tick();
-		document.getElementById('signup-birth_month')?.focus();
 	}
 
 	function createAccount(event: SubmitEvent) {
@@ -207,6 +149,7 @@
 				errors={form.errors}
 				busy={form.busy}
 				{loginHref}
+				{next}
 				oncontinue={continueToDetails}
 			/>
 		{:else}
@@ -215,12 +158,12 @@
 				errors={form.errors}
 				problem={form.problem}
 				busy={form.busy}
-				{agePassed}
-				{ageBusy}
+				agePassed={age.passed}
+				ageBusy={age.busy}
 				{places}
 				onback={() => goTo('account')}
-				oncheckage={checkAge}
-				onchangeage={changeAge}
+				oncheckage={age.check}
+				onchangeage={age.change}
 				oncreate={createAccount}
 			/>
 		{/if}

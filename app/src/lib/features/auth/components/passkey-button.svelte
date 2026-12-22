@@ -67,7 +67,7 @@
 		onclick={use}
 		aria-disabled={busy || blocked}
 		aria-busy={busy}
-		class="w-full"
+		class="w-full whitespace-normal"
 	>
 		{#if busy}<Spinner />{:else}<KeyRoundIcon aria-hidden="true" />{/if}
 		{busy ? busyLabel : label}

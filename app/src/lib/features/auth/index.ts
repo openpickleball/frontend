@@ -70,6 +70,9 @@
  *   `delete`, runs `deleteAccount()` through `withReauth`, then goes to sign in, unless
  *   another account signed in here meanwhile. Profile renders its row as the `trigger`, and Profile
  *   details renders the "delete your account" words in its lines as inline link triggers.
+ * - `ProviderCallback`, `ConnectedAccounts` and `PasswordSection`: sign-in with a provider (frontend#765),
+ *   for the page a provider sends the player back to and for Password and security. All of it is off
+ *   until a provider is live (`providers.ts`). `session.passwordless` is an account with no password.
  * - `goAfterSignIn(searchParams)`: go to `next`, or home, once signed in. The sign-in and
  *   sign-up pages call it. `next` at the backend's authorize address (Log in with OPEN) is loaded
  *   from the server.
@@ -129,7 +132,7 @@
  *   worthless too, so before a change that must not reach another account use `stillSameAccount()`.
  * - `OrganizerMfaPrompt`: tells an organizer member without two-factor that organizer actions
  *   need it. Display only.
- * - `ChangePasswordForm`: the change password form on Password and security
+ * - `ChangePasswordForm` (through `PasswordSection`): the change password form on Password and security
  *   (`/profile/security`). It runs `changePassword(current, next)` through `withReauth`. On
  *   success this session stays signed in, and the backend ends the account's other sessions.
  * - `LocationField`: sign-up's City field with suggestions. Profile details reuses it.
@@ -210,6 +213,7 @@ export { watchSameAccount } from './same-account.js';
 export { default as AgreementsNotice } from './components/agreements-notice.svelte';
 export { default as DeleteAccountDialog } from './components/delete-account-dialog.svelte';
 export { default as LoginForm } from './components/login-form.svelte';
+export { default as ProviderCallback } from './components/provider-callback.svelte';
 export { default as SignupForm } from './components/signup-form.svelte';
 export { default as VerifyEmail } from './components/verify-email.svelte';
 export { default as ResetRequestForm } from './components/reset-request-form.svelte';
@@ -220,7 +224,8 @@ export { default as TwoFactorSettings } from './components/two-factor-settings.s
 export { default as PasskeyOffer } from './components/passkey-offer.svelte';
 export { default as OrganizerMfaPrompt } from './components/organizer-mfa-prompt.svelte';
 export { default as SignedInSessions } from './components/signed-in-sessions.svelte';
-export { default as ChangePasswordForm } from './components/change-password-form.svelte';
+export { default as ConnectedAccounts } from './components/connected-accounts.svelte';
+export { default as PasswordSection } from './components/password-section.svelte';
 export { default as LocationField } from './components/location-field.svelte';
 export {
 	REAUTH_FAILED_CODE,

@@ -20,12 +20,20 @@ export type SessionStatus =
 /** What the two-factor step accepts: a code from the app, a recovery code, or a passkey. */
 export type MfaType = 'totp' | 'recovery_codes' | 'webauthn';
 
-/** What the backend says the session is. `email` is only known when it is signed in. */
+/** A provider the player can sign in with, as the backend names it. */
+export type Provider = { id: string; name: string };
+
+/**
+ * What the backend says the session is. `email` is only known when it is signed in. `passwordless`
+ * is there when the account has no password, and `providerSignup` when a sign-up with that provider
+ * waits to be finished. Nobody is signed in then. It can be there beside an email or a code that waited
+ * already: the sign-in page follows those, and the page a provider sends the player back to follows it.
+ */
 export type SessionState =
-	| { status: 'signed_out' }
-	| { status: 'pending_verification' }
-	| { status: 'pending_mfa'; types: MfaType[] }
-	| { status: 'signed_in'; email: string };
+	| { status: 'signed_out'; providerSignup?: Provider }
+	| { status: 'pending_verification'; providerSignup?: Provider }
+	| { status: 'pending_mfa'; types: MfaType[]; providerSignup?: Provider }
+	| { status: 'signed_in'; email: string; passwordless?: true };
 
 /**
  * How sure this device is that the player's account was deleted here: `deleted` after the
@@ -63,6 +71,13 @@ class Session {
 	 * just typed, when this page knows it (a page reload forgets it). Otherwise null.
 	 */
 	email = $state<string | null>(null);
+	/**
+	 * Signed in: the account is known to have no password, because it signs in with a provider only.
+	 * Without two-factor it has no way to confirm that it is them. False while unknown.
+	 */
+	passwordless = $state(false);
+	/** Not signed in: the provider whose sign-up waits to be finished, or null. */
+	providerSignup = $state<Provider | null>(null);
 	/** True when the session ended while the app was open, so sign-in can say why it is back. */
 	expired = $state(false);
 	/**
@@ -235,9 +250,9 @@ class Session {
 	/**
 	 * Take the backend's answer. `typedEmail` is kept while verification is pending. Without one, the
 	 * address of an account that was signed in here is forgotten: the pending one may be another
-	 * account's, from another tab (frontend#277).
+	 * account's, from another tab (frontend#277). Null forgets the address this page knew.
 	 */
-	apply(state: SessionState, typedEmail?: string): void {
+	apply(state: SessionState, typedEmail?: string | null): void {
 		const left =
 			this.status === 'signed_in' && !(state.status === 'signed_in' && this.email === state.email);
 		const sameAccount =
@@ -252,6 +267,8 @@ class Session {
 		this.signOutNext = null;
 		this.mfaTimedOut = false;
 		this.mfaTypes = state.status === 'pending_mfa' ? state.types : [];
+		this.passwordless = state.status === 'signed_in' && state.passwordless === true;
+		this.providerSignup = (state.status !== 'signed_in' && state.providerSignup) || null;
 		if (!sameAccount) {
 			this.organizers = null;
 			this.organizersFailed = false;
@@ -266,7 +283,7 @@ class Session {
 		}
 		if (state.status === 'signed_in') this.email = state.email;
 		else if (state.status === 'pending_verification')
-			this.email = typedEmail ?? (left ? null : this.email);
+			this.email = typedEmail !== undefined ? typedEmail : left ? null : this.email;
 		else this.email = null;
 		if (left) for (const listener of this.#leaveListeners) listener();
 	}
@@ -335,6 +352,8 @@ class Session {
 		this.signOutNext = null;
 		this.mfaTimedOut = false;
 		this.mfaTypes = [];
+		this.passwordless = false;
+		this.providerSignup = null;
 		this.organizers = null;
 		this.organizersFailed = false;
 		this.organizersHeld = false;

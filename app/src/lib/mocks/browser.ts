@@ -14,7 +14,8 @@
  * accepts it. `confirmReport(code)` confirms a pending match as an organizer or an app that sends
  * the same result does, and tells its players. `failNext(method, path, status)` answers the next
  * such call with that status, once, because the worker answers before Playwright's `page.route`
- * could. Kept in memory only. `edit(change)` gives the live state to `change` and saves it. Don't
+ * could. Kept in memory only. `answerProvider(answer)` does what a sign-in with a provider does to the
+ * session, because the mocks can't answer its page load. `edit(change)` gives the live state to `change` and saves it. Don't
  * edit the copy in sessionStorage: the mocks save their own over it after every answer.
  */
 import { HttpResponse, http } from 'msw';
@@ -22,6 +23,7 @@ import { setupWorker } from 'msw/browser';
 import { createHandlers, createMissingHandlers } from './handlers';
 import type { MockMode } from './mode';
 import type { AgreementName } from './fixtures';
+import { answerProvider, type ProviderAnswer } from './providers';
 import { mockStore, type MockState } from './store';
 
 /** Bump the suffix when the shape of the mock state changes. */
@@ -39,6 +41,7 @@ declare global {
 			moveAgreementVersion: (agreement: AgreementName) => void;
 			confirmReport: (code: string) => void;
 			failNext: (method: string, path: string, status: number) => void;
+			answerProvider: (answer: ProviderAnswer, process?: 'login' | 'connect') => string | null;
 			edit: (change: (state: MockState) => void) => void;
 		};
 	}
@@ -128,6 +131,11 @@ export async function startMocks(
 		},
 		failNext: (method, path, status) => {
 			failures.push({ method: method.toUpperCase(), path, status });
+		},
+		answerProvider: (answer, process) => {
+			const error = answerProvider(mockStore, answer, process);
+			save();
+			return error;
 		},
 		edit: (change) => {
 			change(mockStore.state);

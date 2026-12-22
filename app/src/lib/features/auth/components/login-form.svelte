@@ -26,12 +26,14 @@
 	import { passkeysSupported } from '../webauthn.js';
 	import MfaCodeForm from './mfa-code-form.svelte';
 	import PasskeyButton from './passkey-button.svelte';
+	import ProviderButtons from './provider-buttons.svelte';
 	import SessionCheck from './session-check.svelte';
 
 	let {
 		onsuccess,
 		signupHref = resolve(ROUTES.signup),
-		invited = false
+		invited = false,
+		next = null
 	}: {
 		/** Called once the player is signed in. The page decides where they go next. */
 		onsuccess: () => void;
@@ -39,6 +41,8 @@
 		signupHref?: string;
 		/** The player is on the way to an organizer's or a club's invite. */
 		invited?: boolean;
+		/** Where the player was going, for a sign-in with a provider: `next` in the address. */
+		next?: string | null;
 	} = $props();
 
 	let email = $state('');
@@ -66,6 +70,8 @@
 	const passkeys = passkeysSupported();
 	/** The passkey is running: the password sign-in waits (review C9). */
 	let passkeyBusy = $state(false);
+	/** The player is leaving for a provider: the other ways wait. */
+	let providerBusy = $state(false);
 
 	/** Sign in with a passkey alone. A sign-in still waiting on the email link shows the notice. */
 	async function signInWithPasskey() {
@@ -91,8 +97,8 @@
 	}
 
 	function submit(event: SubmitEvent) {
-		// One sign-in at a time: none with the password while the passkey runs.
-		if (passkeyBusy) {
+		// One sign-in at a time: none with the password while another way is out.
+		if (passkeyBusy || providerBusy) {
 			event.preventDefault();
 			return;
 		}
@@ -204,8 +210,8 @@
 								{#if verifyAttempts === 0}
 									<p>
 										We sent a link to {@render address()}. Open it to verify your email, then sign
-										in below. Signing in again with the same email sends a new link, at most once
-										every 3 minutes. Check your spam folder too.
+										in below. Signing in again the same way sends a new link, at most once every 3
+										minutes. Check your spam folder too.
 									</p>
 								{:else}
 									<p>
@@ -267,7 +273,7 @@
 						problemOf={passkeyProblem}
 						or
 						bind:busy={passkeyBusy}
-						blocked={form.busy}
+						blocked={form.busy || providerBusy}
 					/>
 				{/if}
 				<TextField
@@ -293,7 +299,7 @@
 					<Button
 						variant="link"
 						href={resolve(ROUTES.passwordReset)}
-						class="min-h-10 justify-self-start px-0 text-sm"
+						class="min-h-10 justify-self-start px-0 text-left text-sm whitespace-normal"
 					>
 						Forgot your password?
 					</Button>
@@ -302,7 +308,7 @@
 			<CardFooter>
 				<Button
 					type="submit"
-					aria-disabled={form.busy || passkeyBusy}
+					aria-disabled={form.busy || passkeyBusy || providerBusy}
 					aria-busy={form.busy}
 					class="w-full"
 				>
@@ -326,6 +332,7 @@
 						{/if}
 					</Alert>
 				{/if}
+				<ProviderButtons {next} bind:busy={providerBusy} blocked={form.busy || passkeyBusy} />
 				<p class="flex flex-wrap items-center gap-x-1 text-sm text-muted">
 					New to OPEN?
 					<Button variant="link" href={signupHref} class="min-h-10 px-0 text-sm">

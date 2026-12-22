@@ -19,6 +19,7 @@ import { createVoidDisputeHandlers } from './void-disputes';
 import { createPictureHandlers } from './pictures';
 import { createPlayerStatsHandlers } from './player-stats';
 import { createPredictionHandlers } from './predictions';
+import { createProviderHandlers } from './providers';
 import { createSearchHandlers } from './search';
 import { createPhotonHandlers } from './photon';
 
@@ -33,6 +34,7 @@ export function createHandlers(store: MockStore = mockStore) {
 	return [
 		...createAllauthHandlers(store),
 		...createPasskeyHandlers(store),
+		...createProviderHandlers(store),
 		...createSearchHandlers(store),
 		...createMatchPredictionsOffHandlers(store),
 		...createOpenHandlers(store),

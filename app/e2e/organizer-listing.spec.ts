@@ -39,6 +39,9 @@ test('an admin lists a verified organizer by keyboard, then takes it off, at 320
 	await page.reload();
 	await takeOffButton(page).click();
 	const takeOff = page.getByRole('dialog', { name: `Take ${ORG} off openpb.org?` });
+	// It opens only after the press has read the membership again. Before that there is no fade-in
+	// to settle, and axe could read its colors part way through.
+	await expect(takeOff).toBeVisible();
 	await expectNoSidewaysScroll(page);
 	await expectNoAxeViolations(page, { settle: 'finite' });
 	await takeOff.getByRole('button', { name: 'Take off', exact: true }).click();

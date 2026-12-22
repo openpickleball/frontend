@@ -1,7 +1,9 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { onMount, tick, untrack } from 'svelte';
 	import { isAppError } from '#lib/api/index.js';
+	import { ROUTES } from '#lib/domain/index.js';
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import {
 		AlertDialog,
@@ -18,7 +20,7 @@
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import { asAppError, parseMfaCode } from '../forms.js';
-	import { ReauthCancelled, withReauth } from '../reauth.svelte.js';
+	import { ReauthCancelled, canConfirm, withReauth } from '../reauth.svelte.js';
 	import {
 		activateTotp,
 		deactivateTotp,
@@ -48,6 +50,8 @@
 				email: string | null;
 		  }
 		| { status: 'on'; authenticators: Authenticators }
+		/** No method, and no way to confirm that it's them to add one. No setup key was read. */
+		| { status: 'no-way'; authenticators: Authenticators }
 		/** With `only`: the passkeys, whatever the app is. No setup key was read. */
 		| { status: 'passkeys'; authenticators: Authenticators };
 
@@ -100,7 +104,11 @@
 	 */
 	function nextControl(): HTMLElement | null {
 		if (only) return document.querySelector('h1');
-		return document.getElementById('totp-code') ?? document.getElementById('totp-turn-off');
+		return (
+			document.getElementById('totp-code') ??
+			document.getElementById('totp-turn-off') ??
+			document.querySelector('h1')
+		);
 	}
 	/** Turning the app off leaves two-factor on, with the account's passkeys. */
 	const keepsPasskeys = $derived(view.status === 'on' && view.authenticators.passkeys.length > 0);
@@ -151,6 +159,12 @@
 		try {
 			const authenticators = await listAuthenticators();
 			if (!newest()) return;
+			// The list is newer than what the session knows, if that differs.
+			const none = !authenticators.totp && authenticators.passkeys.length === 0;
+			if (none && session.passwordless) {
+				view = { status: 'no-way', authenticators };
+				return;
+			}
 			if (only) {
 				view = { status: 'passkeys', authenticators };
 				return;
@@ -186,6 +200,11 @@
 	}
 
 	onMount(() => void load());
+
+	// It can now, with a password set in another tab say: read the page again, with the setup.
+	$effect(() => {
+		if (view.status === 'no-way' && canConfirm() === true) untrack(() => void load());
+	});
 
 	/**
 	 * This tab's session left the account the page shows (a sign out, an expiry or another
@@ -382,6 +401,22 @@
 				</form>
 			</div>
 		</Section>
+	{:else if view.status === 'no-way'}
+		<Section title={only ? 'Your passkeys' : 'Authenticator app'}>
+			<div class="grid max-w-md justify-items-start gap-4">
+				<p class="text-base text-muted">
+					Your account has no password, so we can't confirm it's you. Set a password first. Then you
+					can {only ? 'add a passkey' : 'turn on two-factor authentication'}.
+				</p>
+				<Button
+					variant="outline"
+					class="max-w-full whitespace-normal"
+					href={resolve(ROUTES.security)}
+				>
+					Password and security
+				</Button>
+			</div>
+		</Section>
 	{:else if view.status === 'on'}
 		<Section title="Authenticator app">
 			<div class="grid gap-4">
@@ -404,7 +439,7 @@
 			</div>
 		</Section>
 	{/if}
-	{#if shown && (only || passkeys || shown.passkeys.length > 0)}
+	{#if shown && view.status !== 'no-way' && (only || passkeys || shown.passkeys.length > 0)}
 		<PasskeySettings
 			title={only ? 'Your passkeys' : undefined}
 			firstNote={only && addsFirst ? FIRST_NOTE : undefined}

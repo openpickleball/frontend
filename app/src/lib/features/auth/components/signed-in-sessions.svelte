@@ -1,9 +1,8 @@
 <script lang="ts">
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
-	import { invalidateAll } from '$app/navigation';
 	import { onMount, tick } from 'svelte';
-	import { reauthFlowsOf, toAppError } from '#lib/api/index.js';
+	import { toAppError } from '#lib/api/index.js';
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Badge } from '#lib/ui/badge/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -18,8 +17,9 @@
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
-	import { REAUTH_FAILED_CODE, ReauthCancelled, withReauth } from '../reauth.svelte.js';
-	import { session, type AccountMark } from '../session.svelte.js';
+	import { ReauthCancelled, withReauth } from '../reauth.svelte.js';
+	import { endedHere } from '../session-ended.js';
+	import { session } from '../session.svelte.js';
 	import { approximateTime, endSessions, listSessions, type SignedInSession } from '../sessions.js';
 
 	/**
@@ -62,33 +62,13 @@
 		return session.device ?? (session.userAgent.trim() || 'Unknown browser');
 	}
 
-	/**
-	 * A 401 that is not a request to reauthenticate: this session has ended, here or from another
-	 * device. allauth's answers don't reach `watchSessionExpiry`, which watches the OPEN API, so
-	 * mark this device signed out and re-run the guard, which sends the player to sign in and back.
-	 * `sent` is the session's mark from when the call was sent: an answer for an account that has
-	 * left since changes nothing for whoever is signed in now (frontend#609).
-	 */
-	function endedHere(cause: unknown, sent: AccountMark): boolean {
-		const error = toAppError(cause);
-		// A refusal right after the prompt (`reauthentication_failed`) keeps the 401 status but no
-		// flows: the session is still live, so it is an error to show, not an ended session.
-		if (error.status !== 401 || error.code === REAUTH_FAILED_CODE || reauthFlowsOf(error)) {
-			return false;
-		}
-		if (!session.isCurrent(sent)) return true;
-		if (session.isSignedIn) session.expire(sent);
-		void (deps.invalidateAll ?? invalidateAll)();
-		return true;
-	}
-
 	async function load() {
 		view = { status: 'loading' };
 		const sent = session.mark();
 		try {
 			view = { status: 'ready', sessions: await (deps.listSessions ?? listSessions)() };
 		} catch (cause) {
-			if (endedHere(cause, sent)) return;
+			if (endedHere(cause, sent, deps.invalidateAll)) return;
 			view = { status: 'error' };
 		}
 	}
@@ -110,7 +90,7 @@
 			noticeElement?.focus();
 		} catch (cause) {
 			// Cancelling the prompt changed nothing, so the page stays as it was.
-			if (cause instanceof ReauthCancelled || endedHere(cause, sent)) return;
+			if (cause instanceof ReauthCancelled || endedHere(cause, sent, deps.invalidateAll)) return;
 			const error = toAppError(cause);
 			notice = null;
 			problems += 1;
