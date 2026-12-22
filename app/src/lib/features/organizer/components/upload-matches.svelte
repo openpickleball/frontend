@@ -172,6 +172,7 @@
 			{event}
 			run={poller.value}
 			phase={poller.phase}
+			sure={poller.sure}
 			oncheck={() => poller.checkAgain()}
 			bind:ref={progress}
 		/>

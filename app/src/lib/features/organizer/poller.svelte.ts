@@ -15,7 +15,10 @@ import { AccountChanged } from './services.js';
 export type PollerPhase =
 	/** Not started, or stopped after the account left. */
 	| 'idle'
-	/** The first read is on its way, or failed on the network and is being tried again. */
+	/**
+	 * The first read, or the one after a failure with no work going on, is on its way, or failed on
+	 * the network and is being tried again.
+	 */
 	| 'loading'
 	/** The backend is still working on it. */
 	| 'following'
@@ -75,6 +78,7 @@ export class Poller<T> {
 		// Show that it goes on at once, not the stalled or error state until the answer.
 		if (this.value === null) this.phase = 'loading';
 		else if (this.#source.goesOn(this.value)) this.phase = 'following';
+		else if (this.phase !== 'settled') this.phase = 'loading';
 		this.#unsubscribe ??= session.onLeaveSignedIn(() => this.#leave());
 		void this.#tick(this.#run);
 	}

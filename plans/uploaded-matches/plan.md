@@ -76,6 +76,8 @@ It is the shared shadcn `Table`. From a container width of `@xl` (36rem) it is f
 
 **A final refusal** takes the button's place, with focus and the two-factor link when it has one. After a 409 `conflict` the button comes back once the other void is over.
 
+**Not sure of the state** (`VoidPoller.sure`): before the first answer, after a failed read, and from a 409 `conflict` until the next answer. The button waits then, also with an older finished void on screen, and after a failure the section says that it couldn't check, with Try again. The older result stays, since it is dated, without "You can upload the right file now." An ordinary read that is out changes nothing on screen.
+
 **The count in the dialog** is "up to N", except for a file still being checked, whose matches the page may not all have: matches not voided yet, leaving out a disputed one the member played in, and in the trial only the pending ones. The backend can still refuse some, for example a match recorded in a trial that has ended, which the API doesn't show.
 
 ## Order of work
@@ -154,6 +156,8 @@ After the second review round, at `2b3de61c`: format, lint and check passed, wit
 - The read before the send failed: "The void wasn't sent.", and no POST went out.
 - A file with a row labelled "No label" and one with no label: two groups with that heading.
 - The trial: 1 voided and 3 left, with the reasons, and the Event page said that matches can't be added or changed one by one.
+
+After the fix of a hidden failed read: format, lint, check, the 1008 tests of the organizer feature and routes, and the 7 e2e tests of the uploads passed. The live drive, at 320px in both themes, with an older finished void on screen and a void by another member: the mock answered 409, and the drive made the read after it fail with a 500. After Close the section said "We couldn't check whether this upload is being voided.", with focus, Try again and no button, and "upload the right file" was gone. Try again showed the other void's result, and the button came back.
 
 ## Decisions
 

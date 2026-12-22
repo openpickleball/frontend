@@ -27,12 +27,15 @@
 		event,
 		run,
 		phase,
+		sure,
 		oncheck,
 		ref = $bindable(null)
 	}: {
 		event: OrganizerEvent;
 		run: UploadVoid;
 		phase: PollerPhase;
+		/** False when another void may run by now, so nothing may say that a file can be uploaded. */
+		sure: boolean;
 		oncheck: () => void;
 		/** Takes focus when a void starts. */
 		ref?: HTMLDivElement | null;
@@ -91,7 +94,7 @@
 						{/each}
 					</ul>
 				{/if}
-				{#if !windowClosed(event)}
+				{#if sure && !windowClosed(event)}
 					<p>
 						{UPLOAD_NOW[0]}
 						<Button
