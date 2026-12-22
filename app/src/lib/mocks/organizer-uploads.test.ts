@@ -161,6 +161,29 @@ describe("list_event_matches with a file's code", () => {
 		const corrected = all.data?.items.find((m) => m.status === 'confirmed' && m.event_label);
 		expect(corrected).toMatchObject({ event_label: 'Final', results_file: null });
 	});
+
+	it('keeps the label when a new score settles a dispute, or the dispute of a void', async () => {
+		const disputed = leagueMatch('AAAAAAAAAA1', { eventLabel: 'Final', status: 'disputed' });
+		const voided = leagueMatch('AAAAAAAAAA2', {
+			eventLabel: 'Semifinal',
+			status: 'voided',
+			voidDisputes: [{ player: codeOf('bea'), openedAt: DURING.toISOString(), outcome: null }]
+		});
+		const api = await signedIn(adminWithTwoFactor());
+		const params = (code: string) => ({ params: { path: { code } } });
+		const { teamA: team_a, teamB: team_b } = disputed;
+		const body = { ...newMatch({ team_a, team_b }), reason: 'The sheet shows other scores.' };
+		const settled = await api.open.POST('/api/v1/matches/{code}/dispute-correction', {
+			...params(disputed.code),
+			body
+		});
+		const restored = await api.open.POST('/api/v1/matches/{code}/void-dispute/resolve', {
+			...params(voided.code),
+			body: { outcome: 'restored', reason: 'It was played.' }
+		});
+		const labels = [settled, restored].map(({ data }) => mockStore.matchByCode(data!.code));
+		expect(labels.map((match) => match?.eventLabel)).toEqual(['Final', 'Semifinal']);
+	});
 });
 
 describe('void_results_file', () => {

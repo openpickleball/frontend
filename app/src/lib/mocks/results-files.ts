@@ -22,7 +22,8 @@ type ResultsRowOut = Schemas['ResultsRowOut'];
 
 /**
  * A CSV results file and its report, worked out at upload (`results-csv.ts`). `reads` counts the
- * uploader's reads: the first shows it pending, part way through, and later ones show it done.
+ * uploader's reads and those of the Event's list of uploads: the first shows it pending, part way
+ * through, and later ones show it done.
  * `recorded` keys each recorded row's match, so a later upload of the same match is a duplicate.
  */
 export type MockResultsFile = {
@@ -59,7 +60,8 @@ export type MockFileVoid = {
 	refused: number;
 };
 
-/** A results upload's refusal after the form checks: the step-up (403), 404 and 413. */
+/** A results upload's refusal after the form checks: the step-up (403), 404, 413 and the
+ * 409 once the Event's 30 days are over. */
 export type ResultsUploadResult =
 	| { ok: true; file: MockResultsFile }
 	| { ok: false; kind: 'reauthenticate' | 'not_found' | 'too_large' | 'change_window_closed' };
