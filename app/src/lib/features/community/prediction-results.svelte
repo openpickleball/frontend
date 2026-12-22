@@ -9,7 +9,6 @@
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import PredictionChart from './prediction-chart.svelte';
-	import { PredictionResultsView } from './prediction-results.svelte.js';
 	import {
 		HOW_TO_READ,
 		LIMITS_TITLE,
@@ -24,6 +23,8 @@
 		predictionState,
 		predictionSummary
 	} from './predictions.js';
+	import { fetchPredictionResults } from './services.js';
+	import { StatRead } from './stat-read.svelte.js';
 	import type { PredictionResults } from './types.js';
 
 	/**
@@ -33,19 +34,19 @@
 	 * and no place for the limits or a second link.
 	 */
 	let {
-		fetch
+		fetch = fetchPredictionResults
 	}: {
-		/** `fetchPredictionResults` when left out. A seam for tests. */
+		/** A seam for tests. */
 		fetch?: () => Promise<PredictionResults>;
 	} = $props();
 
-	const view = new PredictionResultsView(untrack(() => fetch));
+	const view = new StatRead(untrack(() => fetch));
 	onMount(() => {
 		void view.load();
 		return () => view.cancel();
 	});
 
-	const shown = $derived(view.results && view.results.groups.length > 0 ? view.results : null);
+	const shown = $derived(view.value && view.value.groups.length > 0 ? view.value : null);
 
 	let root = $state<HTMLElement | null>(null);
 
