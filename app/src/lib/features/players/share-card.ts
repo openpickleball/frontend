@@ -89,7 +89,31 @@ export type StatCardSpec = {
 	description: string;
 };
 
-export type CardSpec = RatingCardSpec | StatCardSpec;
+/** One of the two ratings on a season recap's card, with its own reliability level. */
+export type RecapCardRating = {
+	/** When it is from, such as "Before 2026". */
+	label: string;
+	rating: string;
+	level: ReliabilityLevel;
+	levelLabel: string;
+};
+
+/**
+ * A card of the ratings around one year, side by side (frontend#807): one or two. OPEN sends no
+ * difference between them, and the picture shows none.
+ */
+export type RecapRatingCardSpec = {
+	name: string | null;
+	format: string;
+	ratings: readonly RecapCardRating[];
+	pill: string;
+	footer: readonly string[];
+	host: string;
+	/** What a screen reader hears for the picture. */
+	description: string;
+};
+
+export type CardSpec = RatingCardSpec | StatCardSpec | RecapRatingCardSpec;
 
 /** One card in the share dialog: its words, and the picture with a name or without. */
 export type ShareCard = {
@@ -108,6 +132,8 @@ const FOOTER = ['Free, open-source pickleball', 'ratings. Join in the app.'] as 
 /** The name to draw: null for none, or for a blank one. */
 const nameOrNull = (name: string | null) => name?.trim() || null;
 
+const PILL = 'Demonstration rating';
+
 const LEVEL_WORDS: Readonly<Record<ReliabilityLevel, string>> = {
 	new: 'New',
 	building: 'Building',
@@ -118,21 +144,20 @@ export function cardSpec({ format, value, level, name }: CardInput): RatingCardS
 	const trimmed = nameOrNull(name);
 	const formatLabel = FORMAT_LABELS[format];
 	const rating = formatRating(value);
-	const pill = 'Demonstration rating';
 	return {
 		name: trimmed,
 		format: formatLabel,
 		rating,
 		level,
 		levelLabel: LEVEL_WORDS[level],
-		pill,
+		pill: PILL,
 		footer: FOOTER,
 		host: SHARE_HOST,
 		description: [
 			trimmed,
 			`${formatLabel} rating ${rating}`,
 			`Reliability: ${LEVEL_WORDS[level]}`,
-			pill,
+			PILL,
 			SHARE_HOST
 		]
 			.filter(Boolean)
@@ -160,7 +185,41 @@ export function ratingCard(rating: Rating): ShareCard {
 	};
 }
 
-function statSpec(
+/** What the picture of a year's ratings says (frontend#807). The ratings are drawn in order. */
+export function recapRatingSpec(
+	name: string | null,
+	format: RatingFormat,
+	ratings: readonly { label: string; value: number; level: ReliabilityLevel }[]
+): RecapRatingCardSpec {
+	const trimmed = nameOrNull(name);
+	const label = FORMAT_LABELS[format];
+	const drawn = ratings.map((one) => ({
+		label: one.label,
+		rating: formatRating(one.value),
+		level: one.level,
+		levelLabel: LEVEL_WORDS[one.level]
+	}));
+	return {
+		name: trimmed,
+		format: label,
+		ratings: drawn,
+		pill: PILL,
+		footer: FOOTER,
+		host: SHARE_HOST,
+		description: [
+			trimmed,
+			`${label} rating`,
+			...drawn.map((one) => `${one.label}: ${one.rating}, Reliability: ${one.levelLabel}`),
+			PILL,
+			SHARE_HOST
+		]
+			.filter(Boolean)
+			.join('. ')
+	};
+}
+
+/** What the picture of one number and one line says. */
+export function statSpec(
 	name: string | null,
 	words: Pick<StatCardSpec, 'kicker' | 'figure' | 'caption'>
 ): StatCardSpec {
@@ -176,6 +235,12 @@ function statSpec(
 		description: [trimmed, kicker, `${figure} ${caption}`, SHARE_HOST].filter(Boolean).join('. ')
 	};
 }
+
+/**
+ * The fewest close games that get a card on the season recap (frontend#807), which sends no `state`
+ * for them. It is the backend's own minimum for close games on Insights.
+ */
+export const CLOSE_GAMES_CARD_MINIMUM = 5;
 
 /** Close games (frontend#805). Offered when the backend's `state` for them is `ready`. */
 export function closeGamesCard({ won, lost }: WonAndLost, format: MatchFormat): ShareCard {
@@ -327,13 +392,13 @@ function drawRing(
 /**
  * Draw the card on a 1080 x 1350 canvas: the mark and wordmark, then (name, format, rating,
  * reliability, Demonstration label) in the middle, and the line and host at the foot. A stat card
- * has its kicker, figure and caption in the same places, with no ring and no label.
+ * has its kicker, figure and caption in the same places, with no ring and no label. A recap's card
+ * has its ratings side by side there, each with its ring, and the label under them.
  */
 export function drawCard(ctx: CanvasRenderingContext2D, spec: CardSpec, colors: CardColors): void {
 	const W = CARD_WIDTH;
 	const H = CARD_HEIGHT;
-	const [kicker, figure] =
-		'figure' in spec ? [spec.kicker, spec.figure] : [spec.format, spec.rating];
+	const kicker = 'figure' in spec ? spec.kicker : spec.format;
 	ctx.save();
 	ctx.fillStyle = colors.primary;
 	ctx.fillRect(0, 0, W, H);
@@ -379,36 +444,21 @@ export function drawCard(ctx: CanvasRenderingContext2D, spec: CardSpec, colors: 
 
 	y += 21;
 	ctx.fillStyle = colors.secondary;
-	drawFigure(ctx, figure, y + 232, W - PAD * 2);
+	if ('ratings' in spec) drawRatings(ctx, spec.ratings, y, colors);
+	else drawFigure(ctx, 'figure' in spec ? spec.figure : spec.rating, y + 232, W - PAD * 2);
 	y += 270 + 27;
 
 	if ('figure' in spec) {
 		ctx.font = `600 54px ${BODY}`;
 		ctx.textBaseline = 'middle';
-		ctx.fillText(spec.caption, PAD, y + 42);
+		wrap(ctx, spec.caption, W - PAD * 2).forEach((line, index) =>
+			ctx.fillText(line, PAD, y + 42 + 66 * index)
+		);
 		ctx.textBaseline = 'alphabetic';
 	} else {
-		drawRing(ctx, PAD, y, 80, spec.level, colors);
-		ctx.fillStyle = colors.secondary;
-		ctx.font = `600 54px ${BODY}`;
-		ctx.textBaseline = 'middle';
-		ctx.fillText(spec.levelLabel, PAD + 80 + 24, y + 42);
-		ctx.textBaseline = 'alphabetic';
+		if ('level' in spec) drawLevel(ctx, PAD, y, spec, colors);
 		y += relH + 50;
-
-		// The Demonstration label: an outlined pill.
-		ctx.font = `600 36px ${BODY}`;
-		const textW = ctx.measureText(spec.pill).width;
-		const pillW = textW + 2 * 36;
-		const h = 84;
-		ctx.lineWidth = 6;
-		ctx.strokeStyle = colors.line;
-		roundRect(ctx, PAD + 3, y + 3, pillW - 6, h - 6, (h - 6) / 2);
-		ctx.stroke();
-		ctx.fillStyle = colors.secondary;
-		ctx.textBaseline = 'middle';
-		ctx.fillText(spec.pill, PAD + 36, y + h / 2 + 1);
-		ctx.textBaseline = 'alphabetic';
+		drawPill(ctx, spec.pill, y, colors);
 	}
 
 	// Foot.
@@ -425,6 +475,69 @@ export function drawCard(ctx: CanvasRenderingContext2D, spec: CardSpec, colors: 
 	ctx.restore();
 }
 
+/** A reliability ring with its level in words. */
+function drawLevel(
+	ctx: CanvasRenderingContext2D,
+	x: number,
+	y: number,
+	{ level, levelLabel }: Pick<RatingCardSpec, 'level' | 'levelLabel'>,
+	colors: CardColors
+): void {
+	drawRing(ctx, x, y, 80, level, colors);
+	ctx.fillStyle = colors.secondary;
+	ctx.font = `600 54px ${BODY}`;
+	ctx.textBaseline = 'middle';
+	ctx.fillText(levelLabel, x + 80 + 24, y + 42);
+	ctx.textBaseline = 'alphabetic';
+}
+
+/** The Demonstration label: an outlined pill. */
+function drawPill(
+	ctx: CanvasRenderingContext2D,
+	text: string,
+	y: number,
+	colors: CardColors
+): void {
+	ctx.font = `600 36px ${BODY}`;
+	const width = ctx.measureText(text).width + 2 * 36;
+	const h = 84;
+	ctx.lineWidth = 6;
+	ctx.strokeStyle = colors.line;
+	roundRect(ctx, PAD + 3, y + 3, width - 6, h - 6, (h - 6) / 2);
+	ctx.stroke();
+	ctx.fillStyle = colors.secondary;
+	ctx.textBaseline = 'middle';
+	ctx.fillText(text, PAD + 36, y + h / 2 + 1);
+	ctx.textBaseline = 'alphabetic';
+}
+
+/** The gap between two ratings side by side. */
+const COLUMN_GAP = 60;
+
+/**
+ * A recap's ratings, each in its own column: its label, the number and its reliability. All in one
+ * size, the largest that fits a column, so neither looks like the one that matters. `y` is the top
+ * of the number's place.
+ */
+function drawRatings(
+	ctx: CanvasRenderingContext2D,
+	ratings: readonly RecapCardRating[],
+	y: number,
+	colors: CardColors
+): void {
+	const room = CARD_WIDTH - PAD * 2;
+	const column = (room - COLUMN_GAP * (ratings.length - 1)) / ratings.length;
+	const size = Math.min(...ratings.map(({ rating }) => figureSize(ctx, rating, column, 170)));
+	ratings.forEach((one, index) => {
+		const x = PAD + index * (column + COLUMN_GAP);
+		ctx.fillStyle = colors.secondary;
+		ctx.font = `600 42px ${BODY}`;
+		ctx.fillText(one.label, x, y + 62);
+		paintFigure(ctx, one.rating, x, y + 252, size);
+		drawLevel(ctx, x, y + 270 + 27, one, colors);
+	});
+}
+
 /** The big number, as large as fits `max` pixels, and never larger than a rating. */
 function drawFigure(
 	ctx: CanvasRenderingContext2D,
@@ -432,15 +545,51 @@ function drawFigure(
 	baseline: number,
 	max: number
 ): void {
-	const at = (size: number) => {
-		ctx.font = `400 ${size}px ${KRONA}`;
-		setSpacing(ctx, (-5 * size) / 270);
-		return ctx.measureText(text).width;
-	};
-	let size = 270;
-	while (at(size) > max && size > 1) size--;
-	ctx.fillText(text, PAD - (11 * size) / 270, baseline);
+	paintFigure(ctx, text, PAD, baseline, figureSize(ctx, text, max, 270));
+}
+
+/** The largest font size, up to `most`, at which a number fits `max` pixels. */
+function figureSize(
+	ctx: CanvasRenderingContext2D,
+	text: string,
+	max: number,
+	most: number
+): number {
+	let size = most;
+	while (figureWidth(ctx, text, size) > max && size > 1) size--;
 	setSpacing(ctx, 0);
+	return size;
+}
+
+/** Sets the number's font and spacing at `size`, and measures it. */
+function figureWidth(ctx: CanvasRenderingContext2D, text: string, size: number): number {
+	ctx.font = `400 ${size}px ${KRONA}`;
+	setSpacing(ctx, (-5 * size) / 270);
+	return ctx.measureText(text).width;
+}
+
+/** Draws the number, moved left so that its first digit lines up with the text at `x`. */
+function paintFigure(
+	ctx: CanvasRenderingContext2D,
+	text: string,
+	x: number,
+	baseline: number,
+	size: number
+): void {
+	figureWidth(ctx, text, size);
+	ctx.fillText(text, x - (11 * size) / 270, baseline);
+	setSpacing(ctx, 0);
+}
+
+/** `text` in lines of at most `max` pixels, broken between words. */
+function wrap(ctx: CanvasRenderingContext2D, text: string, max: number): string[] {
+	const lines: string[] = [];
+	for (const word of text.split(' ')) {
+		const longer = lines.length > 0 ? `${lines.at(-1)} ${word}` : word;
+		if (lines.length > 0 && ctx.measureText(longer).width <= max) lines[lines.length - 1] = longer;
+		else lines.push(word);
+	}
+	return lines;
 }
 
 /** `text`, cut with an ellipsis until it fits `max` pixels. */
