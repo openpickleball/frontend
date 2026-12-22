@@ -59,21 +59,21 @@ Checked on 2026-12-22 against backend `main` at 2ce26ed1 and frontend `main` at 
 
 **Version line:** "Version 27 · Effective January 2, 2027".
 
-**What OPEN records, Stats.** The second sentence, "It works them out from your matches that count toward ratings each time they are asked for.", becomes:
+**What OPEN records, Stats.** The second sentence, "It works them out from your matches that count toward ratings each time they are asked for.", becomes two sentences:
 
-> It works them out from your matches each time they are asked for, and leaves out matches that are waiting for confirmation, disputed, held as a possible repeat or voided.
+> It works them out from your confirmed matches each time they are asked for, and leaves out matches that are disputed, held as a possible repeat or voided. If an organizer or a partner app confirms a match that a player reported, it is in your stats even before a player on each team has confirmed it, although it doesn't count toward ratings until then.
 
 A new last paragraph in the item:
 
-> OPEN can also work out a recap of one calendar year of your matches, singles and doubles together: how many matches and days you played, your longest run of wins, your close games, and how many of your doubles matches were with your most frequent partner. It never says who that partner is. From 5 matches, the recap also shows your singles and doubles ratings from around that year, if OPEN has them. Only you can ask OPEN for your recap.
+> OPEN can also work out a recap of one calendar year of your matches, singles and doubles together: how many matches and days you played, your longest run of wins, your close games, and how many of your doubles matches were with your most frequent partner. It never says who that partner is. From 5 matches, the recap also shows your singles and doubles ratings from around that year, if OPEN has ones that still fit your matches. Only you can ask OPEN for your recap.
 
 **If you run events, CSV results files.** "Only you see it in the app." becomes "Only you see that report in the app." At the end:
 
-> Everyone who can manage the event's matches can also get a list of its files from OPEN: when each one was uploaded and processed, whether that worked, and how many rows were recorded, were repeats or failed. The list doesn't say who uploaded a file.
+> Everyone who can manage the event's matches can also get a list of its files from OPEN: when each one was uploaded and processed, whether that worked, and how many rows were recorded, were repeats or failed. The list doesn't name who uploaded a file.
 
 **Sharing a picture of your rating.** At the end:
 
-> Once the app shows your recap of a year, you will also be able to make pictures from it in the same way. A picture will show one figure from your year, such as how many matches you played or how often you played with your most frequent partner, or your ratings in one format around that year, with how reliable each one is. It will never name your partner.
+> Once the app shows your recap of a year, you will also be able to make pictures from it in the same way, from 18. A picture will show one figure from your year, such as how many matches you played or how often you played with your most frequent partner, or your ratings in one format around that year, with how reliable each one is. It will never name your partner.
 
 **Who can see what, Matches from an event.** "They see the display names and OPEN Codes of its players, and the date and scores." becomes:
 
@@ -105,14 +105,15 @@ A new last paragraph in the item:
 
 1. Both pages, in one commit.
 2. The docs, in one commit, with this plan's status set to done.
+3. Review fixes, each round as its own commit.
 
 ## Risks
 
 - A false public promise is the main one, so each line is checked against its source.
 - **The date.** Version 26 takes effect on December 26, 2026, and there is at most one new version of each page a week, so January 2, 2027 is the earliest date. It has to be right on the day this merges: if the pages go live later, change both dates first.
-- Merging doesn't publish the site. This merges only after the steward signs off on the text and the backend release that asks for 27 and 9 is in production. `open-sites` is deployed right after the merge.
+- Merging doesn't publish the site. This merges only after three things: the steward signs off on the text, the backend release that asks for 27 and 9 is in production, and the app release that contains frontend PR 878 is live, because the policy describes in the present what the rankings keep. `open-sites` is deployed right after the merge.
 - The recap page (frontend PR 883) doesn't have to be live first, because the text about it is conditional. The backend release makes the recap's data reachable, so the two belong close together.
-- PR 878's rankings list and the results file list go live with the next app and backend releases. If those are not live when this merges, the lines about them are early, not wrong about what is kept.
+- The results file list and the recap's data need the backend release cut from `main` at 2ce26ed1 or later, so the release that asks for 27 and 9 has to be one of those.
 - The policy promises an email before a change that matters to a player takes effect, and nothing sends one. The steward confirms at sign-off that OPEN has no real players, or emails them first.
 
 ## Proof
