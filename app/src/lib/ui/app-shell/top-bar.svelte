@@ -21,6 +21,7 @@
 
 <!-- Mobile only: from 1024px the side nav takes over, unless `always` (pages with no side nav). -->
 <header
+	data-sticky-bar
 	class={[
 		'@container sticky top-0 z-20 flex h-(--header-height) items-center justify-between gap-4 bg-primary/80 pr-[max(var(--spacing-gutter),env(safe-area-inset-right))] pl-[max(var(--spacing-gutter),env(safe-area-inset-left))] backdrop-blur-md',
 		!always && 'lg:hidden'

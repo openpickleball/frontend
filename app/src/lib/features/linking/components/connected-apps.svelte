@@ -115,12 +115,7 @@
 <div bind:this={content} tabindex="-1" class="flow-root outline-none">
 	{#key removals}
 		{#if removed !== null}
-			<!-- Focus scrolls here, so leave room for the sticky top bar. -->
-			<div
-				bind:this={notice}
-				tabindex="-1"
-				class="my-8 max-w-md scroll-mt-(--header-height) outline-none"
-			>
+			<div bind:this={notice} tabindex="-1" class="my-8 max-w-md outline-none">
 				<Alert variant="success">
 					<CircleCheckIcon aria-hidden="true" />
 					<AlertTitle class="wrap-anywhere">

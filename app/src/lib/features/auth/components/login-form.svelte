@@ -192,7 +192,7 @@
 						<Alert
 							bind:ref={verifyAlert}
 							tabindex={-1}
-							class="animate-fade-in scroll-mt-(--header-height)"
+							class="animate-fade-in"
 							aria-labelledby="login-verify-title"
 							aria-describedby="login-verify-detail"
 						>
