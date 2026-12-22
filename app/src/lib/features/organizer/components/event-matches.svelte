@@ -1,9 +1,8 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { isAppError, type AppErrorKind } from '#lib/api/index.js';
 	import type { EventMatch, OrganizerEvent } from '#lib/domain/index.js';
-	import { LoadError, MatchList, PlayerMatchRow, rangeLabel } from '#lib/features/matches/index.js';
+	import { LoadError, MatchList, PlayerMatchRow } from '#lib/features/matches/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import {
 		Empty,
@@ -26,7 +25,9 @@
 		NO_MATCHES_TEXT,
 		NO_MATCHES_TITLE
 	} from '../event-match-copy.js';
-	import { AccountChanged, EVENT_MATCHES_PAGE_SIZE, listEventMatches } from '../services.js';
+	import { PagedList } from '../paged-list.svelte.js';
+	import { EVENT_MATCHES_PAGE_SIZE, listEventMatches } from '../services.js';
+	import PageNav from './page-nav.svelte';
 
 	/**
 	 * The Event page's Matches section: every match of the Event, in any status, newest first, 20
@@ -37,44 +38,14 @@
 
 	const blocked = $derived(addBlocked(event));
 
-	let status = $state<'loading' | 'ready' | 'error'>('loading');
-	let items = $state.raw<EventMatch[]>([]);
-	let count = $state(0);
-	let offset = $state(0);
-	let errorKind = $state<AppErrorKind | null>(null);
-	let range = $state<HTMLElement>();
-	let reads = 0;
-
-	/** Resolves `false` when the answer was dropped. */
-	async function load(from: number): Promise<boolean> {
-		const mine = ++reads;
-		status = 'loading';
-		offset = from;
-		try {
-			const page = await listEventMatches(event.code, from);
-			if (mine !== reads) return false;
-			items = page.items;
-			count = page.count;
-			status = 'ready';
-		} catch (error) {
-			// For an account that is gone: the page is on its way out, so say nothing.
-			if (mine !== reads || error instanceof AccountChanged) return false;
-			errorKind = isAppError(error) ? error.kind : null;
-			status = 'error';
-		}
-		return true;
-	}
-
-	/** Newer and Older go away while the page loads, so focus moves to what it shows. */
-	async function turn(from: number) {
-		await load(from);
-		await tick();
-		range?.focus();
-	}
+	const list = new PagedList<EventMatch>(
+		(offset) => listEventMatches(event.code, offset),
+		EVENT_MATCHES_PAGE_SIZE
+	);
 
 	onMount(() => {
-		void load(0);
-		return () => reads++;
+		void list.load(0);
+		return () => list.stop();
 	});
 </script>
 
@@ -91,29 +62,29 @@
 			</Button>
 		{/if}
 	</div>
-	{#if status === 'error'}
-		<LoadError kind={errorKind} onretry={() => load(offset)} own={false} />
-	{:else if status === 'loading'}
+	{#if list.status === 'error'}
+		<LoadError kind={list.errorKind} onretry={list.retry} own={false} />
+	{:else if list.status === 'loading'}
 		<LoadingState label={LOADING_MATCHES} variant="list" />
-	{:else if count === 0}
+	{:else if list.count === 0}
 		<Empty>
 			<EmptyHeader>
 				<EmptyTitle>{NO_MATCHES_TITLE}</EmptyTitle>
 				<EmptyDescription>{NO_MATCHES_TEXT}</EmptyDescription>
 			</EmptyHeader>
 		</Empty>
-	{:else if items.length === 0}
+	{:else if list.items.length === 0}
 		<!-- A page past the end: the list got shorter meanwhile. -->
 		<Empty>
 			<EmptyHeader>
 				<EmptyTitle>{MATCHES_PAST_THE_END}</EmptyTitle>
 			</EmptyHeader>
 			<EmptyContent>
-				<Button variant="outline" onclick={() => turn(0)}>{BACK_TO_NEWEST}</Button>
+				<Button variant="outline" onclick={() => list.turn(0)}>{BACK_TO_NEWEST}</Button>
 			</EmptyContent>
 		</Empty>
 	{:else}
-		<MatchList matches={items} label={MATCHES_LABEL} underTitle inSection>
+		<MatchList matches={list.items} label={MATCHES_LABEL} underTitle inSection>
 			{#snippet row(match)}
 				<PlayerMatchRow
 					{match}
@@ -126,37 +97,6 @@
 				/>
 			{/snippet}
 		</MatchList>
-		{#if count > EVENT_MATCHES_PAGE_SIZE}
-			<nav
-				class="mt-4 flex flex-wrap items-center justify-between gap-3"
-				aria-label={MATCH_PAGES_LABEL}
-			>
-				<span
-					bind:this={range}
-					tabindex="-1"
-					class="text-base text-muted outline-none focus-visible:focus-ring"
-				>
-					{rangeLabel(offset, items.length, count)}
-				</span>
-				<div class="flex gap-2">
-					<Button
-						variant="outline"
-						size="sm"
-						disabled={offset === 0}
-						onclick={() => turn(Math.max(0, offset - EVENT_MATCHES_PAGE_SIZE))}
-					>
-						Newer
-					</Button>
-					<Button
-						variant="outline"
-						size="sm"
-						disabled={offset + items.length >= count}
-						onclick={() => turn(offset + EVENT_MATCHES_PAGE_SIZE)}
-					>
-						Older
-					</Button>
-				</div>
-			</nav>
-		{/if}
+		<PageNav {list} label={MATCH_PAGES_LABEL} />
 	{/if}
 </Section>

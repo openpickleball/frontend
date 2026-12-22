@@ -26,6 +26,8 @@ import {
 	toOrganizerEvent,
 	toOrganizerEventPage,
 	toResultsFile,
+	toUploadPage,
+	toUploadVoid,
 	type EventCreateBody,
 	type EventMatch,
 	type EventMatchPage,
@@ -35,7 +37,10 @@ import {
 	type MatchInput,
 	type OrganizerEvent,
 	type OrganizerEventPage,
-	type ResultsFile
+	type ResultsFile,
+	type UploadPage,
+	type UploadSummary,
+	type UploadVoid
 } from '#lib/domain/index.js';
 import {
 	dropMembershipsRead,
@@ -1080,4 +1085,164 @@ export async function getResultsFile(
 			)
 		)
 	);
+}
+
+// An Event's uploads: every member sees each results file, its matches, and may void it whole
+// (plan `uploaded-matches`, backend ADR 0154)
+
+/** How many of an Event's uploads one page shows, the API's default. */
+export const EVENT_UPLOADS_PAGE_SIZE = 20;
+
+/**
+ * One page of the files uploaded for an Event, newest first, whoever uploaded them. A 404 reads the
+ * memberships again first, as a removed member gets one. Throws `AccountChanged` as the others do.
+ */
+export async function listEventUploads(
+	event: string,
+	offset: number,
+	{ limit = EVENT_UPLOADS_PAGE_SIZE, ...options }: ApiOption & { limit?: number } = {}
+): Promise<UploadPage> {
+	const { api = appApi } = options;
+	return forThisAccount((changed) =>
+		readOrRefresh(
+			async () =>
+				toUploadPage(
+					await unwrap(
+						api.open.GET('/api/v1/organizer/events/{code}/results-files', {
+							params: { path: { code: event }, query: { limit, offset } }
+						})
+					)
+				),
+			changed,
+			options
+		)
+	);
+}
+
+/**
+ * One of an Event's uploads, by its code, or null when the list doesn't have it. Only its uploader
+ * may read a single file, so this pages the list, at most 10 pages of 100.
+ */
+export async function findEventUpload(
+	event: string,
+	code: string,
+	options: ApiOption = {}
+): Promise<UploadSummary | null> {
+	const wanted = looseCode(code);
+	return forThisAccount(async () => {
+		for (let pages = 0; pages < LOOKUP_MAX_PAGES; pages++) {
+			const offset = pages * LOOKUP_PAGE;
+			const page = await listEventUploads(event, offset, { limit: LOOKUP_PAGE, ...options });
+			const found = page.items.find((upload) => looseCode(upload.code) === wanted);
+			if (found) return found;
+			if (page.items.length === 0 || offset + page.items.length >= page.count) return null;
+		}
+		return null;
+	});
+}
+
+/**
+ * Every match an upload recorded, as it stands now, in the order of the file. A file has at most
+ * 1000 rows, so 10 pages of 100 are all of them.
+ */
+export async function listUploadMatches(
+	event: string,
+	file: string,
+	options: ApiOption = {}
+): Promise<EventMatch[]> {
+	const { api = appApi } = options;
+	return forThisAccount((changed) =>
+		readOrRefresh(
+			async () => {
+				const matches: EventMatch[] = [];
+				for (let pages = 0; pages < LOOKUP_MAX_PAGES; pages++) {
+					const query = { limit: LOOKUP_PAGE, offset: pages * LOOKUP_PAGE, results_file: file };
+					const page = toEventMatchPage(
+						await unwrap(
+							api.open.GET('/api/v1/organizer/events/{code}/matches', {
+								params: { path: { code: event }, query }
+							})
+						)
+					);
+					matches.push(...page.items);
+					if (page.items.length === 0 || matches.length >= page.count) break;
+				}
+				return matches;
+			},
+			changed,
+			options
+		)
+	);
+}
+
+/** How far the latest void of an upload is, by any member, or null when none voided it (404). */
+export async function getUploadVoid(
+	file: string,
+	{ api = appApi }: ApiOption = {}
+): Promise<UploadVoid | null> {
+	return forThisAccount(async () => {
+		try {
+			return toUploadVoid(
+				await unwrap(
+					api.open.GET('/api/v1/organizer/results-files/{code}/void', {
+						params: { path: { code: file } }
+					})
+				)
+			);
+		} catch (error) {
+			if (isAppError(error) && error.status === 404) return null;
+			throw error;
+		}
+	});
+}
+
+/**
+ * `void_results_file`: starts the void of every match the upload recorded, and gives its state.
+ * `reason` is kept for good. It needs a recent two-factor step, so it runs through `withReauth`.
+ * Throws `ReauthCancelled` on Cancel, `AccountChanged` when another account signed in meanwhile, and
+ * an `AppError` otherwise. A 404 reads the memberships again first.
+ *
+ * `known` is the `createdAt` of the last void the page knows, null for none. With no clear answer
+ * the void may have started, so its state is read: another one than `known` means that it did.
+ */
+export async function voidUpload(
+	file: string,
+	reason: string,
+	{ known, ...options }: ApiOption & { known: string | null }
+): Promise<UploadVoid> {
+	const { api = appApi } = options;
+	const send = () =>
+		unwrap(
+			api.open.POST('/api/v1/organizer/results-files/{code}/void', {
+				params: { path: { code: file } },
+				body: { reason }
+			})
+		);
+	return forThisAccount((changed) =>
+		readOrRefresh(
+			async () => {
+				try {
+					return toUploadVoid(await withReauth(send, { only: stepUp() }));
+				} catch (error) {
+					if (changed() || !isAppError(error) || !isUnclear(error)) throw error;
+					const now = await getUploadVoid(file, options).catch(() => null);
+					if (now && now.createdAt !== known) return now;
+					throw error;
+				}
+			},
+			changed,
+			options
+		)
+	);
+}
+
+/**
+ * Keeps the member's own matches current after the void of an upload has finished: their copies of
+ * its matches go, and the bell's list is read again. A void can end the hold on another match too.
+ */
+export function noteVoidedUpload(matches: readonly Match[]): void {
+	for (const match of matches) {
+		if (match.viewerSide !== null) matchCache.forget(match.code);
+	}
+	void needsYou.refresh();
 }
