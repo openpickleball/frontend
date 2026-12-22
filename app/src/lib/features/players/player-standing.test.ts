@@ -55,8 +55,9 @@ describe('the section', () => {
 		expect(STANDING_TITLE).toBe('Where you stand');
 	});
 
-	it('links to the rankings in the picked format', () => {
-		expect(rankingsQuery('doubles')).toBe('?format=doubles');
+	it('links to the rankings in the picked format, at the address the Players page keeps', () => {
+		// Doubles is the Players page's default, which it leaves out of the address.
+		expect(rankingsQuery('doubles')).toBe('');
 		expect(rankingsQuery('singles')).toBe('?format=singles');
 	});
 });

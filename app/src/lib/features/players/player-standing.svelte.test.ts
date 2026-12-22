@@ -70,7 +70,7 @@ describe('Where you stand', () => {
 		await shown();
 		await expect
 			.element(section().getByRole('link', { name: 'Rankings' }))
-			.toHaveAttribute('href', '/players?format=doubles');
+			.toHaveAttribute('href', '/players');
 	});
 
 	it('links to the Singles rankings when Singles is picked', async () => {

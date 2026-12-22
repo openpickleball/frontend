@@ -571,9 +571,10 @@ test('Where you stand shows first after the picker, then goes with Singles and c
 test('Where you stand links to the Doubles rankings', async ({ page }) => {
 	await page.goto(PAGE);
 	const link = standing(page).getByRole('link', { name: 'Rankings' });
-	await expect(link).toHaveAttribute('href', '/players?format=doubles');
+	// Doubles is the Players page's default, which it leaves out of the address.
+	await expect(link).toHaveAttribute('href', '/players');
 	await link.click();
-	await expect(page).toHaveURL('/players?format=doubles');
+	await expect(page).toHaveURL('/players');
 });
 
 test("Where you stand is not in the preview or on another player's Insights", async ({ page }) => {
