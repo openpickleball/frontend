@@ -15,9 +15,11 @@
 		PlayerRatingHistory,
 		PlayerStatsView,
 		RatingHistorySeries,
+		canShareCard,
 		fetchPartnerStats,
 		fetchPlayerStats,
 		fetchRatingHistory,
+		myCode,
 		pageOwner,
 		parseRange,
 		playerTrail,
@@ -85,6 +87,10 @@
 		untrack(() => void insights.load(mine, format));
 		return () => insights.cancel();
 	});
+	// The share cards (frontend#805) are offered from 18, like the rating's card on Home.
+	const sharer = $derived(
+		canShareCard(myCode.birthYear, myCode.birthMonth) ? { name: myCode.displayName } : undefined
+	);
 </script>
 
 <PlayerProfile
@@ -139,7 +145,7 @@
 			</SectionLink>
 		{/if}
 	{/snippet}
-	{#if owner.yours}<HowYouPlay view={insights} {stats} />{/if}
+	{#if owner.yours}<HowYouPlay view={insights} {stats} {sharer} />{/if}
 	{#if owner.yours}<ActivityCalendar view={activity} />{/if}
 	{#if owner.yours}
 		<!-- Your own page only, not its preview: community stats are not about the player shown. -->

@@ -49,4 +49,26 @@ describe('ChartGroup', () => {
 		await render(Fixture, { state: 'sparse', unlock: { text: 'One match so far.' } });
 		expect(parts()).toEqual(['Matches by month', 'chart-unlock', 'made-up-chart']);
 	});
+
+	it.each(['full', 'sparse', 'empty'] as const)(
+		'has its action after the title, and outside the heading, when %s',
+		async (state) => {
+			await render(Fixture, { state, action: true });
+			const share = group().getByRole('button', { name: 'Share' });
+			await expect.element(share).toBeVisible();
+			const heading = group().getByRole('heading', { level: 3, name: 'Matches by month' });
+			expect(heading.element().contains(share.element())).toBe(false);
+			expect(
+				heading.element().compareDocumentPosition(share.element()) &
+					Node.DOCUMENT_POSITION_FOLLOWING
+			).toBeTruthy();
+			expect(group().element().firstElementChild?.contains(share.element())).toBe(true);
+		}
+	);
+
+	it('has no button without an action', async () => {
+		await render(Fixture, { state: 'full' });
+		await expect.element(group()).toBeVisible();
+		expect(group().getByRole('button').elements()).toHaveLength(0);
+	});
 });
