@@ -4,6 +4,7 @@
 	import { ROUTES } from '#lib/domain/index.js';
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
 	import { SectionLink } from '#lib/ui/section/index.js';
+	import { CommunityLink } from '#lib/features/community/index.js';
 	import {
 		PartnerStatsView,
 		PlayerProfile,
@@ -113,4 +114,8 @@
 			</SectionLink>
 		{/if}
 	{/snippet}
+	{#if owner.yours}
+		<!-- Your own page only, not its preview: community stats are not about the player shown. -->
+		<CommunityLink query={pick.query} />
+	{/if}
 </PlayerProfile>
