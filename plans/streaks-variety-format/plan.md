@@ -39,7 +39,7 @@ Branch: cut from `origin/issue-788-show-close-games-and-points-won` (`9fdca32b`)
   - The marks are an HTML list, not an SVG: letters in an SVG row would not fit at 200% text, and a list wraps. Each mark is 1.5rem with a 0.25rem gap, so 10 fit on one line at 320px and wrap when the text grows. Colors are the `neutral` and `subtle` tones' tokens.
   - Each mark links to its match, named "8 Nov 2026: Won", with one tab stop, arrow keys, Home and End (`RovingFocus`), like the dots in Points won. It starts on the newest. There is no tooltip: the marks hold nothing more than the table under them.
   - A key under the marks, hidden from screen readers: the W mark and "Won", the L mark and "Lost", and "-" and "No winner" only when one is shown.
-  - A line under it: "Your latest 10 matches, oldest first. Your best run can be older." when there are more than 10, else "Your matches, oldest first."
+  - A line under it: "Your latest 10 matches, oldest first. Your best run can be older." when there are more than 10, without the second sentence when there is no win, else "Your matches, oldest first."
   - The table holds the same matches, newest first: Date, Result (Won, Lost, No winner).
   - Sparse: "You have played 2 Doubles matches." and "Play 1 more match to see your best run.", then the marks, since the plan's sparse streaks show what exists. No sentence about a run.
 - **Variety of play.**

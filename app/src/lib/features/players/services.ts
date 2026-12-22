@@ -540,9 +540,10 @@ export async function fetchRatingHistory(
 }
 
 /**
- * Your own matches in `format`, with your close games and points, from `GET me/insights/summary`
- * (`get_my_insights`). It always answers for the signed-in player, whichever page asks, so only
- * your own page may ask. Everything is as sent. Throws an `AppError` on a failure.
+ * Your own matches in `format`, with your close games, points, streaks and variety of play, from
+ * `GET me/insights/summary` (`get_my_insights`). It always answers for the signed-in player,
+ * whichever page asks, so only your own page may ask. Everything is as sent. Throws an `AppError`
+ * on a failure.
  */
 export async function fetchMyInsights(
 	format: MatchFormat,

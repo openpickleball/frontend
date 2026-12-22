@@ -97,9 +97,9 @@ describe('streaks', () => {
 		);
 		expect(latestMatches(wins(2))).toHaveLength(2);
 		const all = 'Your matches, oldest first.';
-		expect(latestNote(wins(2))).toBe(all);
-		expect(latestNote(wins(10))).toBe(all);
-		expect(latestNote(wins(11))).toBe(
+		expect(latestNote(streaks(), wins(2))).toBe(all);
+		expect(latestNote(streaks(), wins(10))).toBe(all);
+		expect(latestNote(streaks(), wins(11))).toBe(
 			'Your latest 10 matches, oldest first. Your best run can be older.'
 		);
 		expect(streaksCaption(wins(10), 'doubles')).toBe('Your Doubles matches, newest first');

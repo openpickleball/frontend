@@ -100,5 +100,5 @@
 			</li>
 		{/each}
 	</ul>
-	<p class="max-w-md text-sm text-muted">{latestNote(matches)}</p>
+	<p class="max-w-md text-sm text-muted">{latestNote(part, matches)}</p>
 </ChartGroup>

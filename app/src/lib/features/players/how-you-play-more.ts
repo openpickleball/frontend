@@ -60,10 +60,11 @@ export const streaksUnlock = (
 });
 
 /** What the marks are, under them. */
-export const latestNote = (matches: readonly InsightsMatch[]) =>
-	hasOlder(matches)
-		? `Your latest ${MOST_MARKS} matches, oldest first. Your best run can be older.`
-		: 'Your matches, oldest first.';
+export function latestNote({ bestWin }: Streaks, matches: readonly InsightsMatch[]): string {
+	if (!hasOlder(matches)) return 'Your matches, oldest first.';
+	const older = bestWin > 0 ? ' Your best run can be older.' : '';
+	return `Your latest ${MOST_MARKS} matches, oldest first.${older}`;
+}
 
 export const streaksCaption = (matches: readonly InsightsMatch[], format: MatchFormat) =>
 	`Your ${hasOlder(matches) ? `latest ${MOST_MARKS} ` : ''}${FORMAT_LABELS[format]} matches, newest first`;
