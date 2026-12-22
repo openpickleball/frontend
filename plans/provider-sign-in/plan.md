@@ -65,7 +65,7 @@ Under `app/`:
 ## Order of work
 
 1. [x] Snapshots, types and the export mock. Allauth's document is already made from backend `main` (path in the brief). Check that the diff has only the provider parts and the 401s that changed since.
-2. [ ] The provider list, the CSP, and a test that the list is empty and `form-action` is `'self'`, plus one that an entry's origin would reach it.
+2. [x] The provider list, the CSP, and a test that the list is empty and `form-action` is `'self'`, plus one that an entry's origin would reach it.
 3. [ ] Session fields, the 401 with no way to confirm, `endsSession`, the reauthentication change.
 4. [ ] Mocks for config, session flow, `auth/provider/signup`, `account/providers`, passwordless accounts, and a password change with no current password.
 5. [ ] The services in `provider-sign-in.ts`.

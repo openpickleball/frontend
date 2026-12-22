@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { directives, originOf } from './csp';
+import { directives, formAction, originOf } from './csp';
 
 const PLATFORM_FALLBACK = ['self'];
 
@@ -30,6 +30,27 @@ describe('directives', () => {
 		expect(directives['object-src']).toEqual(['none']);
 		expect(directives['base-uri']).toEqual(['none']);
 		expect(directives['form-action']).toEqual(['self']);
+	});
+
+	it("adds each provider's origins to the form targets, and only those", () => {
+		expect(formAction([])).toEqual(['self']);
+		expect(
+			formAction([
+				{ id: 'one', origins: ['https://accounts.one.example'] },
+				{ id: 'two', origins: ['https://www.two.example', 'https://m.two.example'] }
+			])
+		).toEqual([
+			'self',
+			'https://accounts.one.example',
+			'https://www.two.example',
+			'https://m.two.example'
+		]);
+	});
+
+	it('refuses a provider origin that is not https', () => {
+		expect(() => formAction([{ id: 'one', origins: ['http://one.example'] }])).toThrow(
+			'Not an https origin'
+		);
 	});
 
 	it('never allows inline or eval script', () => {
