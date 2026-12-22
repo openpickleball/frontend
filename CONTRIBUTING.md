@@ -51,7 +51,7 @@ Every pull request links an issue, so if none exists for your change, open one f
 A pull request merges only when these checks pass:
 
 - `app-checks`: a check that the generated API types match the schema snapshots (`pnpm api:gen`, then no diff in `src/lib/api/generated`), `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test:coverage` (the tests with a coverage summary, in the node and browser projects), `pnpm build` and `pnpm check:build` in `app/`.
-- `app-e2e`: `pnpm e2e` in `app/`, the Playwright end-to-end tests at phone size, with axe accessibility checks, then `pnpm e2e:pwa`, the installed app and offline checks.
+- `app-e2e`: passes only when every part of the `e2e` job passed. The parts share out `pnpm e2e` in `app/`, the Playwright end-to-end tests at phone size, with axe accessibility checks. The first part also runs `pnpm e2e:pwa`, the installed app and offline checks.
 - `teaser-build`: `pnpm build` in `site/`.
 - `audit`: no locked package in `app/` or `site/` has a known high or critical vulnerability (see [Security checks](#security-checks)).
 - `gitleaks`: the branch's history holds no secret (see [Security checks](#security-checks)).

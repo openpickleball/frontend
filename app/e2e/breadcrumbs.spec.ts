@@ -96,13 +96,16 @@ async function walkUp(page: Page): Promise<string[]> {
 const mine = `/players/${tamsin.code}/matches`;
 
 test.describe('breadcrumbs go up the fixed parent tree', () => {
-	test('your Insights, Rating history and Partners start at Home', async ({ page }) => {
+	test('your Insights, Rating history, Partners and Check your chance start at Home', async ({
+		page
+	}) => {
 		const mine = `/players/${tamsin.code}/insights`;
 		await page.goto(mine);
 		await expectSteps(page, ['Home', 'Insights']);
 		for (const [sub, name] of [
 			['/history', 'Rating history'],
-			['/partners', 'Partners']
+			['/partners', 'Partners'],
+			['/chance', 'Check your chance']
 		]) {
 			await page.goto(`${mine}${sub}`);
 			await expectSteps(page, ['Home', 'Insights', name]);
