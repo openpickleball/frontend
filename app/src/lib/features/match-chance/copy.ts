@@ -15,8 +15,6 @@ export const LINK_TEXT = "Pick who's playing to see an estimate of your team's c
 export const FORM_TITLE = "Who's playing?";
 export const TEAM = 'Your team';
 export const OPPONENTS = 'Opponents';
-export const YOU = 'You';
-export const OPPONENT = 'Your opponent';
 
 export const LABELS = {
 	you: 'Your OPEN code',

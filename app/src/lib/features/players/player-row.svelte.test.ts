@@ -50,6 +50,18 @@ describe('PlayerRow', () => {
 			.toHaveTextContent('Played 8 Won 5 Lost 3');
 	});
 
+	it('shows the note in place of a rating', async () => {
+		const screen = await render(PlayerRowList, {
+			code: 'P-AAAA-AAA1',
+			name: 'Wren Hollis',
+			note: 'No Doubles rating yet'
+		});
+		await expect.element(screen.getByText('No Doubles rating yet')).toBeVisible();
+		await expect
+			.element(screen.getByRole('link'))
+			.toHaveAccessibleName(/Wren Hollis\s+No Doubles rating yet/);
+	});
+
 	it('is plain text with no link or chevron when the code is null', async () => {
 		const screen = await render(PlayerRowList, {
 			code: null,
