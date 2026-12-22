@@ -11,10 +11,13 @@
 	 */
 	let {
 		deps = {},
+		focusId = '',
 		class: className
 	}: {
 		/** For tests. The page uses the real services. */
 		deps?: Partial<SettingsDeps>;
+		/** The id of the switch to scroll to and focus, from the address's `#`. */
+		focusId?: string;
 		class?: string;
 	} = $props();
 
@@ -37,6 +40,7 @@
 				nameLocked={settings.nameLocked}
 				pictureRelevant={settings.pictureRelevant}
 				error={settings.privacyError}
+				{focusId}
 				onchange={(key, value) => void change(settings, key, value)}
 			/>
 		{/if}

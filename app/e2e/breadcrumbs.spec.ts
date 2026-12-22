@@ -209,6 +209,12 @@ test.describe('breadcrumbs go up the fixed parent tree', () => {
 		}
 	});
 
+	test('How community stats work goes to Profile visibility, then Settings', async ({ page }) => {
+		await page.goto('/community-stats');
+		await expectSteps(page, ['Settings', 'Profile visibility', 'How community stats work']);
+		expect(await walkUp(page)).toEqual(['/community-stats', '/profile/privacy', '/settings']);
+	});
+
 	test("an organizer's platforms go to Organize", async ({ page }) => {
 		await signOut(page);
 		await signIn(page, ORGANIZER_EMAIL, MOCK_PASSWORD);

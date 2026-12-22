@@ -120,6 +120,7 @@ describe('isCurrent', () => {
 			'/profile/privacy',
 			'/profile/connected-apps',
 			'/profile/data',
+			'/community-stats',
 			'/account/sessions'
 		]) {
 			expect(isCurrent(settings, path), path).toBe(true);

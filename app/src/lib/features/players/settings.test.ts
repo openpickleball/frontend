@@ -57,16 +57,18 @@ describe('lockedOff', () => {
 describe('privacyNote', () => {
 	const DIVISION =
 		"Man or woman. Hiding it also hides your mixed, men's and women's doubles ratings on your profile. Rankings follow your ranking settings.";
+	const BY_GENDER = 'While this is hidden, the community chart by gender will leave you out.';
 	const DIVISION_LOCKED =
 		"Man or woman. You can show it from age 18. While it is hidden, so are your mixed, men's and women's doubles ratings.";
-	const AGE = 'Your age in years, never your birth month or year.';
+	const AGE =
+		'Your age in years, never your birth month or year. While this is hidden, the community chart by age will leave you out.';
 	const UNDER_18 =
 		"Other players can't see your age until you turn 18. This choice applies from then.";
 
 	it('says hiding the gender also hides the doubles category ratings', () => {
-		expect(privacyNote('gender_division', true, false)).toBe(DIVISION);
-		expect(privacyNote('gender_division', false, false)).toBe(DIVISION);
-		// A player aged 13 to 17 may still hide a gender they show.
+		expect(privacyNote('gender_division', true, false)).toBe(`${DIVISION} ${BY_GENDER}`);
+		expect(privacyNote('gender_division', false, false)).toBe(`${DIVISION} ${BY_GENDER}`);
+		// A player aged 13 to 17 may still hide a gender they show, and is never in community stats.
 		expect(privacyNote('gender_division', true, true)).toBe(DIVISION);
 	});
 
@@ -87,6 +89,14 @@ describe('privacyNote', () => {
 			'You can show your city and region from age 18.'
 		);
 		expect(privacyNote('city_region', true, true)).toBeNull();
+	});
+
+	it('says hiding the city and region leaves an adult out of the community chart by state', () => {
+		for (const shown of [true, false]) {
+			expect(privacyNote('city_region', shown, false)).toBe(
+				'While this is hidden, the community chart by state will leave you out.'
+			);
+		}
 	});
 
 	it('says the age is in years, never the birth month or year, for a player whose name is not locked', () => {
@@ -115,7 +125,7 @@ describe('privacyNote', () => {
 	});
 
 	it('has no note for the other settings', () => {
-		for (const key of ['stats', 'home_club', 'city_region'] as const) {
+		for (const key of ['stats', 'home_club'] as const) {
 			expect(privacyNote(key, true, false)).toBeNull();
 		}
 	});

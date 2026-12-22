@@ -36,6 +36,7 @@ const expected: Record<string, string> = {
 	'./profile/security/+page.svelte': 'Password and security',
 	'./profile/connected-apps/+page.svelte': 'Connected apps',
 	'./profile/data/+page.svelte': 'Copy of your data',
+	'./community-stats/+page.svelte': 'How community stats work',
 	'./players/+page.svelte': 'Players',
 	'./players/[code]/+page.svelte': 'Player',
 	'./players/[code]/compare/+page.svelte': 'Player',

@@ -11,9 +11,11 @@ import type { MySettings, MySettingsChange, Visibility } from './types.js';
 
 const DIVISION_NOTE =
 	"Man or woman. Hiding it also hides your mixed, men's and women's doubles ratings on your profile. Rankings follow your ranking settings.";
+const BY_GENDER = 'While this is hidden, the community chart by gender will leave you out.';
 const DIVISION_LOCKED_NOTE =
 	"Man or woman. You can show it from age 18. While it is hidden, so are your mixed, men's and women's doubles ratings.";
-const AGE_NOTE = 'Your age in years, never your birth month or year.';
+const AGE_NOTE =
+	'Your age in years, never your birth month or year. While this is hidden, the community chart by age will leave you out.';
 const UNDER_18_NOTE =
 	"Other players can't see your age until you turn 18. This choice applies from then.";
 
@@ -71,14 +73,16 @@ describe('the gender switch', () => {
 		await expect.element(division).toBeChecked();
 		await expect
 			.element(division)
-			.toHaveAccessibleDescription(`Signed-in players ${DIVISION_NOTE}`);
+			.toHaveAccessibleDescription(`Signed-in players ${DIVISION_NOTE} ${BY_GENDER}`);
 	});
 
 	it('is off with "Only me" and the same note when hidden', async () => {
 		const { screen } = await renderWith(settings('private', 'signed_in'));
 		const division = screen.getByRole('switch', { name: 'Gender' });
 		await expect.element(division).not.toBeChecked();
-		await expect.element(division).toHaveAccessibleDescription(`Only me ${DIVISION_NOTE}`);
+		await expect
+			.element(division)
+			.toHaveAccessibleDescription(`Only me ${DIVISION_NOTE} ${BY_GENDER}`);
 	});
 
 	it('saves each way, and shows what the backend holds', async () => {
@@ -89,7 +93,9 @@ describe('the gender switch', () => {
 		expect(updateMySettings).toHaveBeenLastCalledWith({
 			privacy: { gender_division: 'private' }
 		});
-		await expect.element(division).toHaveAccessibleDescription(`Only me ${DIVISION_NOTE}`);
+		await expect
+			.element(division)
+			.toHaveAccessibleDescription(`Only me ${DIVISION_NOTE} ${BY_GENDER}`);
 		await division.click();
 		await expect.element(division).toBeChecked();
 		expect(updateMySettings).toHaveBeenLastCalledWith({

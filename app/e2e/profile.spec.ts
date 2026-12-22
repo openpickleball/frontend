@@ -287,11 +287,11 @@ test.describe('an account that has a player (me/player exists)', () => {
 		// An adult starts with both shown to signed-in players.
 		await expect(division).toBeChecked();
 		await expect(division).toHaveAccessibleDescription(
-			"Signed-in players Man or woman. Hiding it also hides your mixed, men's and women's doubles ratings on your profile. Rankings follow your ranking settings."
+			"Signed-in players Man or woman. Hiding it also hides your mixed, men's and women's doubles ratings on your profile. Rankings follow your ranking settings. While this is hidden, the community chart by gender will leave you out."
 		);
 		await expect(age).toBeChecked();
 		await expect(age).toHaveAccessibleDescription(
-			'Signed-in players Your age in years, never your birth month or year.'
+			'Signed-in players Your age in years, never your birth month or year. While this is hidden, the community chart by age will leave you out.'
 		);
 
 		await savePlayer(page, () => division.click());
@@ -622,7 +622,8 @@ for (const path of [
 	'/profile/details',
 	'/profile/privacy',
 	'/profile/connected-apps',
-	'/profile/data'
+	'/profile/data',
+	'/community-stats'
 ]) {
 	test(`signed out, ${path} sends the player to sign in and back`, async ({ page }) => {
 		await page.goto(path);
