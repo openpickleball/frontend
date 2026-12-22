@@ -7,25 +7,32 @@
 		state,
 		unlock,
 		how,
-		note
+		note,
+		figures = false
 	}: {
 		state: ChartState;
 		unlock?: ComponentProps<typeof ChartGroup>['unlock'];
 		how?: string;
 		note?: string;
+		/** Figures and no chart, so no summary and no table. */
+		figures?: boolean;
 	} = $props();
 </script>
 
 <ChartGroup
 	title="Matches by month"
 	{state}
-	summary="Made-up matches by month, 3 in September."
-	caption="Made-up matches by month"
-	columns={[
-		{ key: 'month', label: 'Month' },
-		{ key: 'matches', label: 'Matches', align: 'end' }
-	]}
-	rows={[{ key: 'sep', cells: ['Sep 2026', '3'] }]}
+	{...figures
+		? {}
+		: {
+				summary: 'Made-up matches by month, 3 in September.',
+				caption: 'Made-up matches by month',
+				columns: [
+					{ key: 'month', label: 'Month' },
+					{ key: 'matches', label: 'Matches', align: 'end' as const }
+				],
+				rows: [{ key: 'sep', cells: ['Sep 2026', '3'] }]
+			}}
 	{how}
 	{unlock}
 	{note}

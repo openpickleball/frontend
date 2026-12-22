@@ -6,16 +6,29 @@
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import CloseGames from './close-games.svelte';
+	import FormatSplit from './format-split.svelte';
 	import { HOW_YOU_PLAY_NOTE, HOW_YOU_PLAY_TITLE, noMatches } from './how-you-play.js';
 	import type { InsightsSummaryView } from './insights-summary.svelte.js';
 	import PointsWon from './points-won.svelte';
 	import StatsAlert from './stats-alert.svelte';
+	import type { PlayerStatsView } from './stats.svelte.js';
+	import Streaks from './streaks.svelte';
+	import Variety from './variety.svelte';
 
 	/**
-	 * "How you play" on your own Insights page (frontend#788): a group per question about your
-	 * matches in the picked format. Plain counts with no rating, so it has no Demonstration label.
+	 * "How you play" on your own Insights page (frontend#788, #789): a group per question about
+	 * your matches in the picked format, then one with both formats. Plain counts and shares of
+	 * points with no rating, so it has no Demonstration label.
 	 */
-	let { view }: { /** The parent owns it and loads it. */ view: InsightsSummaryView } = $props();
+	let {
+		view,
+		stats
+	}: {
+		/** The parent owns it and loads it. */
+		view: InsightsSummaryView;
+		/** The page's own Stats, for Doubles and singles, which is left out without it. */
+		stats?: PlayerStatsView;
+	} = $props();
 
 	let root = $state<HTMLElement | null>(null);
 	// The charts' labels are in rem and their drawings in pixels, so they need the text's size.
@@ -47,12 +60,17 @@
 				action={{ href: resolve(ROUTES.record), label: 'Record a match' }}
 			/>
 		{:else}
-			{@const { format, matches, closeGames, points } = view.summary}
+			{@const { format, matches, closeGames, points, streaks, variety } = view.summary}
 			<div class="relative grid min-w-0 gap-8">
 				<!-- One rem wide, to read the text size from. -->
 				<span class="invisible absolute w-4" aria-hidden="true" bind:clientWidth={rem}></span>
 				<CloseGames part={closeGames} {format} {rem} />
 				<PointsWon part={points} {matches} {format} {rem} />
+				<Streaks part={streaks} {matches} {format} />
+				<Variety part={variety} />
+				{#if stats && stats.status !== 'idle' && stats.status !== 'hidden'}
+					<FormatSplit view={stats} {rem} />
+				{/if}
 				<p class="max-w-md text-sm text-muted">{HOW_YOU_PLAY_NOTE}</p>
 			</div>
 		{/if}

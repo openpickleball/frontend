@@ -62,8 +62,8 @@ const SPARSE: InsightsSummary = {
 	matches: matches([22, 20], [30, 26], [11, 11]),
 	closeGames: part({ state: 'sparse', needed: 3, won: 1, lost: 1 }),
 	points: part({ state: 'sparse', needed: 2, won: 63, lost: 57 }),
-	streaks: streaks({ bestWin: 2 }),
-	variety: variety({ partners: 2, opponents: 4 })
+	streaks: streaks({ state: 'sparse', needed: 1, bestWin: 2 }),
+	variety: variety({ state: 'sparse', needed: 1, partners: 2, opponents: 4 })
 };
 const NONE: InsightsSummary = {
 	format: 'doubles',

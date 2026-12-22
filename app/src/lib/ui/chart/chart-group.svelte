@@ -9,13 +9,14 @@
 	/**
 	 * One question inside a section that holds several (frontend#788): the parts of a
 	 * `ChartSection` in the same order, under a group label (an `h3`) instead of in a `Section`.
+	 * A group of plain figures has no `summary` and no table. One with a chart passes both.
 	 */
 	let {
 		title,
 		state,
 		summary,
 		caption,
-		columns,
+		columns = [],
 		rows,
 		how,
 		unlock,
@@ -25,12 +26,12 @@
 		title: string;
 		state: ChartState;
 		/** The chart's main point, one sentence. Shown when full. */
-		summary: string;
+		summary?: string;
 		/** The table's caption. */
-		caption: string;
-		columns: readonly ChartColumn[];
-		/** Built from the same values the chart draws. */
-		rows: readonly ChartRow[];
+		caption?: string;
+		columns?: readonly ChartColumn[];
+		/** Built from the same values the chart draws. No rows given, no table. */
+		rows?: readonly ChartRow[];
 		/** The How this works address, when there is one. */
 		how?: string;
 		/** What an empty or sparse chart says. */
@@ -47,9 +48,9 @@
 <div role="group" aria-labelledby={id} class="grid min-w-0 gap-4">
 	<h3 {id} class="text-base font-semibold text-secondary">{title}</h3>
 	{#if state === 'full'}
-		<ChartSummary text={summary} />
+		{#if summary}<ChartSummary text={summary} />{/if}
 		{@render children?.()}
-		<ChartNumbers {caption} {columns} {rows} />
+		{#if rows}<ChartNumbers caption={caption ?? title} {columns} {rows} />{/if}
 		{#if how}<ChartHowLink href={how} />{/if}
 	{:else}
 		{#if unlock}<ChartUnlock {...unlock} />{/if}
