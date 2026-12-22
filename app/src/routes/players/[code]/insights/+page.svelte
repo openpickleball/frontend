@@ -5,6 +5,8 @@
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
 	import { SectionLink } from '#lib/ui/section/index.js';
 	import {
+		HowYouPlay,
+		InsightsSummaryView,
 		PartnerStatsView,
 		PlayerProfile,
 		PlayerRatingHistory,
@@ -59,6 +61,17 @@
 		() => data.format,
 		(query) => owner.query(withRange(query, range))
 	);
+
+	// How you play (frontend#788), in the picked format and on your own view only: the backend
+	// answers with the signed-in player's matches, whoever's page asks. It loads apart from the
+	// profile, which can start before the app knows whose page it is.
+	const insights = new InsightsSummaryView();
+	const you = $derived(owner.yours ? owner.viewer : null);
+	$effect(() => {
+		const [mine, format] = [you, pick.group];
+		untrack(() => void insights.load(mine, format));
+		return () => insights.cancel();
+	});
 </script>
 
 <PlayerProfile
@@ -113,4 +126,5 @@
 			</SectionLink>
 		{/if}
 	{/snippet}
+	{#if owner.yours}<HowYouPlay view={insights} />{/if}
 </PlayerProfile>

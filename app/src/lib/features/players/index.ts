@@ -189,6 +189,10 @@
  *   and Singles only, never the breakdown (with only breakdown formats, they say "No counted
  *   Singles or Doubles matches yet."). Both take `view` (the loader) and an optional `name`
  *   (another player's display name) for their copy, and both are left out on a 404.
+ * - How you play (`how-you-play.ts`, frontend#788). `fetchMyInsights(format)` reads `GET
+ *   me/insights/summary`: the signed-in player's own matches, whichever page asks, so only your
+ *   own Insights page asks. `InsightsSummaryView` reads each format once for one player and drops
+ *   late answers. `HowYouPlay` is the section, with a group per question: close games and points.
  * - Partners and head-to-head (`partner-stats.ts`, backend#416, #368). `fetchPartnerStats(code)`
  *   reads `GET players/{code}/stats/partners` (`list_player_partner_stats`): a record per
  *   partner in counted doubles matches of every format, in the backend's order, with every
@@ -299,6 +303,8 @@ export {
 export { deltaClass, formatDelta } from './rating-history-chart.js';
 export { RANGE_PARAM, parseRange, withRange, type ChartRange } from './chart-range.js';
 export { PlayerStatsView, type StatsFetcher, type StatsStatus } from './stats.svelte.js';
+export { InsightsSummaryView } from './insights-summary.svelte.js';
+export { default as HowYouPlay } from './how-you-play.svelte';
 export {
 	HeadToHeadView,
 	PartnerStatsView,
