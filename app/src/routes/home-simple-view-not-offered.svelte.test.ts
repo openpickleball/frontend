@@ -26,6 +26,7 @@ afterEach(() => {
 describe('Home where Simple view is not offered', () => {
 	it('is the standard Home', async () => {
 		myCode.status = 'error';
+		myCode.errorKind = 'network';
 		await render(Home);
 		await expect
 			.element(

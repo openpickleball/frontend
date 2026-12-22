@@ -49,6 +49,8 @@ export class NotificationsView {
 	moreErrorKind = $state<AppErrorKind | null>(null);
 	/** "Mark all as read" is on its way. */
 	markingAll = $state(false);
+	/** Why the last "Mark all as read" failed, or null. */
+	markAllErrorKind = $state<AppErrorKind | null>(null);
 
 	#calls: NotificationsApi;
 	#pending: Promise<void> | null = null;
@@ -154,6 +156,7 @@ export class NotificationsView {
 		if (this.markingAll) return false;
 		const account = this.#account;
 		this.markingAll = true;
+		this.markAllErrorKind = null;
 		try {
 			await this.#calls.markAll();
 			if (account !== this.#account) return false;
@@ -161,7 +164,8 @@ export class NotificationsView {
 			this.items = this.items.map((one) => (one.readAt === null ? { ...one, readAt: now } : one));
 			this.unreadCount = 0;
 			return true;
-		} catch {
+		} catch (error) {
+			if (account === this.#account) this.markAllErrorKind = errorKind(error);
 			return false;
 		} finally {
 			if (account === this.#account) this.markingAll = false;
@@ -181,6 +185,7 @@ export class NotificationsView {
 		this.loadingMore = false;
 		this.moreErrorKind = null;
 		this.markingAll = false;
+		this.markAllErrorKind = null;
 	}
 }
 

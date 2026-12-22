@@ -2,8 +2,11 @@ import {
 	AGREEMENTS_REQUIRED,
 	MFA_REQUIRED,
 	REAUTHENTICATION_REQUIRED,
+	failureAdvice,
 	isAppError,
-	waitText
+	toAppError,
+	waitText,
+	type AppErrorKind
 } from '#lib/api/index.js';
 import type { PlayerCode } from '#lib/domain/index.js';
 import { session } from '#lib/features/auth/index.js';
@@ -48,7 +51,8 @@ type PictureChange = Pick<MyProfile, 'picture'> & Partial<Pick<MyProfile, 'pictu
 /** A message under the city field. The field shows the city and region as one. */
 export type PlaceErrors = { city?: string; region?: string };
 
-const FALLBACK = "We couldn't save that. Check your connection and try again.";
+/** For a fault in the app itself. A lost connection is an `AppError` with its own message. */
+const FALLBACK = `We couldn't save that. ${failureAdvice(null)}`;
 
 function signedInAccount(): string | null {
 	return session.isSignedIn ? session.email : null;
@@ -64,6 +68,8 @@ function signedInAccount(): string | null {
  */
 export class ProfileStore {
 	status = $state<ProfileStatus>('idle');
+	/** With `error`: the failed read's kind. Only `network` is about the connection. */
+	errorKind = $state<AppErrorKind | null>(null);
 	profile = $state<MyProfile | null>(null);
 	/** The backend's messages for the city and region, from a refused save. */
 	errors = $state<PlaceErrors>({});
@@ -107,6 +113,7 @@ export class ProfileStore {
 		const run = ++this.#run;
 		const sentBy = this.#deps.account();
 		this.status = 'loading';
+		this.errorKind = null;
 		this.errors = {};
 		this.formError = null;
 		try {
@@ -118,8 +125,10 @@ export class ProfileStore {
 			}
 			this.profile = profile;
 			this.status = 'ready';
-		} catch {
-			if (run === this.#run && !this.#changed(sentBy)) this.status = 'error';
+		} catch (error) {
+			if (run !== this.#run || this.#changed(sentBy)) return;
+			this.status = 'error';
+			this.errorKind = toAppError(error).kind;
 		}
 	}
 

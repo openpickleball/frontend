@@ -222,7 +222,9 @@ describe('ProfileStore.savePlace', () => {
 		});
 		const { store } = await ready({ updateMyPlace });
 		await store.savePlace({ city: 'x', region: null });
-		expect(store.formError).toBe("We couldn't save that. Check your connection and try again.");
+		expect(store.formError).toBe(
+			"We couldn't save that. Something went wrong on our side. Wait a moment, then try again."
+		);
 	});
 
 	it('clears the last error when saving again', async () => {

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
-	import { AGREEMENTS_REQUIRED_MESSAGE } from '#lib/api/index.js';
+	import { AGREEMENTS_REQUIRED_MESSAGE, loadFailedText } from '#lib/api/index.js';
 	import type { PlayerCode } from '#lib/domain/index.js';
 	import { failedOnHold } from '#lib/features/auth/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -61,7 +61,7 @@
 			<p class="max-w-md text-base text-muted">
 				{failedOnHold(null, settings.errorCode)
 					? AGREEMENTS_REQUIRED_MESSAGE
-					: "We can't load your settings right now. Check your connection and try again."}
+					: loadFailedText(settings.errorKind, 'your settings')}
 			</p>
 			<Button variant="outline" size="sm" class="mt-4" onclick={() => settings.load()}>
 				Try again

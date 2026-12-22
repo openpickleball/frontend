@@ -182,7 +182,7 @@ export class VerificationForm {
 			return true;
 		} catch (error) {
 			this.clubError =
-				isAppError(error) && error.kind !== 'network' ? CLUB_LOOKUP_FAILED : NETWORK_PROBLEM;
+				isAppError(error) && error.kind === 'network' ? NETWORK_PROBLEM : CLUB_LOOKUP_FAILED;
 			return false;
 		} finally {
 			this.addingClub = false;
@@ -262,7 +262,8 @@ export class VerificationForm {
 		const form = (message: string, rest: Omit<VerificationFormError, 'message'> = {}) => {
 			this.formError = { message, ...rest };
 		};
-		if (!isAppError(error) || error.kind === 'network') return form(NETWORK_PROBLEM);
+		if (!isAppError(error)) return form(SEND_FAILED);
+		if (error.kind === 'network') return form(NETWORK_PROBLEM);
 		switch (error.status) {
 			case 403:
 				if (error.code === MFA_REQUIRED) {

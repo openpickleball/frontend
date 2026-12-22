@@ -35,6 +35,7 @@ afterEach(() => {
 describe('Use the standard view on Simple Home', () => {
 	it('keeps Simple Home on / until the app has left it', async () => {
 		myCode.status = 'error';
+		myCode.errorKind = 'network';
 		simpleView.chosen = true;
 		await render(Home);
 		await expect.element(page.getByText(SIMPLE, { exact: true })).toBeVisible();
@@ -47,6 +48,7 @@ describe('Use the standard view on Simple Home', () => {
 
 	it('leaves no scroll position for the standard Home to restore', async () => {
 		myCode.status = 'error';
+		myCode.errorKind = 'network';
 		simpleView.chosen = true;
 		await render(Home);
 		await expect.element(page.getByText(SIMPLE, { exact: true })).toBeVisible();

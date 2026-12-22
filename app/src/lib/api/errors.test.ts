@@ -3,7 +3,9 @@ import {
 	AGREEMENTS_REQUIRED,
 	AGREEMENTS_REQUIRED_MESSAGE,
 	AppError,
+	failureAdvice,
 	isAppError,
+	loadFailedText,
 	networkError,
 	reauthFlowsOf,
 	timeoutError,
@@ -638,5 +640,35 @@ describe('toAppError: agreements_required', () => {
 		expect(error).toMatchObject({ kind: 'forbidden', status: 403, code: AGREEMENTS_REQUIRED });
 		expect(error.message).toBe(AGREEMENTS_REQUIRED_MESSAGE);
 		expect(error.message).toBe('Accept the updated terms at the top of the page, then try again.');
+	});
+});
+
+describe('failureAdvice and loadFailedText', () => {
+	it('asks to check the connection only for a lost connection, a timeout included', () => {
+		const text = "We can't load your details right now. Check your connection and try again.";
+		expect(loadFailedText(networkError().kind, 'your details')).toBe(text);
+		expect(loadFailedText(timeoutError().kind, 'your details')).toBe(text);
+	});
+
+	it('says a 5xx went wrong on our side', () => {
+		const error = toAppError('<html>', new Response(null, { status: 500 }));
+		expect(loadFailedText(error.kind, 'your details')).toBe(
+			"We can't load your details right now. Something went wrong on our side. Wait a moment, then try again."
+		);
+	});
+
+	it.each([
+		'unauthenticated',
+		'forbidden',
+		'csrf',
+		'not_found',
+		'conflict',
+		'duplicate',
+		'validation',
+		'throttled',
+		'server',
+		null
+	] as const)('never blames the connection for %s', (kind) => {
+		expect(failureAdvice(kind)).not.toMatch(/connection/);
 	});
 });

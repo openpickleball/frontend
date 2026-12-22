@@ -1,5 +1,5 @@
 import { untrack } from 'svelte';
-import { isAppError } from '#lib/api/index.js';
+import { isAppError, toAppError, type AppErrorKind } from '#lib/api/index.js';
 import { parsePlayerCode } from '#lib/domain/index.js';
 import { session } from '#lib/features/auth/index.js';
 import { myCode } from './my-code.svelte.js';
@@ -23,7 +23,13 @@ export type PageOwnerDeps = {
 type Found = { account: string | null } & (
 	| { kind: 'player'; code: string | null }
 	| { kind: 'not-yours'; page: string }
-	| { kind: 'failed'; page: string; asked: boolean; errorCode: string | null }
+	| {
+			kind: 'failed';
+			page: string;
+			asked: boolean;
+			errorCode: string | null;
+			errorKind: AppErrorKind;
+	  }
 );
 
 const parsed = (code: string): string | null => {
@@ -72,6 +78,12 @@ export class PageOwner {
 	get errorCode(): string | null {
 		const found = this.#current;
 		return this.status === 'failed' && found?.kind === 'failed' ? found.errorCode : null;
+	}
+
+	/** The kind of the failure: only `network` is about the connection. Null otherwise. */
+	get errorKind(): AppErrorKind | null {
+		const found = this.#current;
+		return this.status === 'failed' && found?.kind === 'failed' ? found.errorKind : null;
 	}
 
 	/** Your code, or null while it is not known and with no player. */
@@ -124,7 +136,8 @@ export class PageOwner {
 					: { account, kind: 'not-yours', page };
 			} catch (error) {
 				const errorCode = isAppError(error) ? error.code : null;
-				found = { account, kind: 'failed', page, asked, errorCode };
+				const errorKind = toAppError(error).kind;
+				found = { account, kind: 'failed', page, asked, errorCode, errorKind };
 			}
 		}
 		if (run === this.#run) this.#found = found;

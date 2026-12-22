@@ -14,7 +14,7 @@
 			fallbackClass="mt-8"
 			loading="Loading your details…"
 			signedOut="Sign in to see your profile details."
-			errorText="We can't reach the server, so we can't load your details. Check your connection and try again."
+			what="your details"
 		>
 			<ProfileDetails />
 		</OwnCodeGate>

@@ -1,14 +1,18 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
+	import { snapshot } from '$app/navigation';
 	import { DemonstrationBadge } from '#lib/ui/demonstration-badge/index.js';
 	import { resolve } from '$app/paths';
+	import { navigating } from '$app/state';
 	import { isAppError, type AppErrorKind } from '#lib/api/index.js';
 	import { ROUTES } from '#lib/domain/index.js';
+	import { session } from '#lib/features/auth/index.js';
 	import {
 		FORMAT_LABELS,
 		PLAYERS_DEMO,
 		PlayerRow,
 		StatsAlert,
+		mySettingsSaves,
 		myCode,
 		ownPlace,
 		type OwnPlace
@@ -29,6 +33,7 @@
 		type AreaChoice,
 		type AreaControl
 	} from './area.js';
+	import { keepRanking, newRankingKey, recallRanking, type KeptRanking } from './kept-rankings.js';
 	import { RankingFeed } from './ranking-feed.svelte.js';
 	import { RANKING_DEPTH, type RankingFormat } from './rankings.js';
 
@@ -47,7 +52,8 @@
 		area: initialArea = 'everywhere',
 		feed = new RankingFeed(),
 		readPlace = () => ownPlace(knownPlace()),
-		onpick
+		onpick,
+		ready = $bindable(false)
 	}: {
 		/** The format to open on, from the address. */
 		format?: RankingFormat;
@@ -59,6 +65,8 @@
 		readPlace?: () => Promise<OwnPlace>;
 		/** Called with each pick, so the route can keep it in the address. */
 		onpick?: (format: RankingFormat, area: AreaChoice) => void;
+		/** The list, or why there is none, is on the page at its full height. The page reports it. */
+		ready?: boolean;
 	} = $props();
 
 	const uid = $props.id();
@@ -108,15 +116,61 @@
 	// The choice the player's place allows: an address choice it does not allow reads as everywhere.
 	const chosen = $derived<AreaChoice>(place ? usableArea(choice, place) : 'everywhere');
 
+	$effect(() => {
+		ready = errorKind !== null || feed.status === 'ready';
+	});
+
+	// Back and Forward show the rows the player left, not the first page again (frontend#861). The
+	// history entry keeps only a key, and the rows are in memory (`kept-rankings.ts`). With none for
+	// the key, such as after a reload, the first page loads as on a new visit.
+	const stamp = () =>
+		session.isSignedIn && !session.signOutPending ? `${mySettingsSaves()} ${session.email}` : null;
+	let key = newRankingKey();
+	let left: KeptRanking | null = null;
+	/** Whom the list on the page was read for. */
+	let readFor: string | null = null;
+	snapshot<string | null>({
+		id: 'rankings',
+		capture: () => {
+			const list = feed.kept;
+			if (list === null || readFor === null || readFor !== stamp()) return null;
+			keepRanking(key, readFor, list);
+			return key;
+		},
+		restore: (value) => {
+			key = value ?? newRankingKey();
+			left = recallRanking(key, stamp());
+		},
+		// The page stays for a new entry, such as the Players link from another pick: its own key.
+		reset: () => {
+			key = newRankingKey();
+			left = null;
+		}
+	});
+	// SvelteKit restores at the end of a Back or Forward, so wait for it before any read.
+	const returning = $derived(navigating.type === 'popstate');
+
 	// Each pick loads its first page. A newer pick wins, and leaving the page drops what is out.
 	$effect(() => {
 		const picked = format;
 		const area = chosen;
 		const known = place;
-		if (known === null) return;
+		if (known === null || returning) return;
 		untrack(() => {
 			onpick?.(picked, area);
-			void feed.load(picked, areaFor(area, known));
+			const wanted = areaFor(area, known);
+			const back = left;
+			left = null;
+			readFor = stamp();
+			if (
+				back?.format === picked &&
+				back.area.region === wanted.region &&
+				back.area.city === wanted.city
+			) {
+				feed.restore(back);
+			} else {
+				void feed.load(picked, wanted);
+			}
 		});
 		return () => feed.cancel();
 	});

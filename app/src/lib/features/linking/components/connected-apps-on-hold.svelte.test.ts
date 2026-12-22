@@ -15,6 +15,8 @@ vi.mock('../services.js', () => ({ listLinkedApps: vi.fn(), removeLinkedApp: vi.
 const list = vi.mocked(services.listLinkedApps);
 const LOAD_FAILED =
 	"We can't load your connected apps right now. Check your connection and try again.";
+const LOAD_FAILED_OUR_SIDE =
+	"We can't load your connected apps right now. Something went wrong on our side. Wait a moment, then try again.";
 const refused = () =>
 	new AppError({
 		kind: 'forbidden',
@@ -46,7 +48,7 @@ it('changes to the terms when the notice opens after the refusal', async () => {
 	list.mockRejectedValue(refused());
 	const screen = await render(ConnectedApps);
 	// Which agreements changed is still being read, so there is no notice to point to yet.
-	await expect.element(screen.getByRole('alert')).toMatchTextContent(LOAD_FAILED);
+	await expect.element(screen.getByRole('alert')).toMatchTextContent(LOAD_FAILED_OUR_SIDE);
 	agreements.status = 'held';
 	await expect.element(screen.getByRole('alert')).toMatchTextContent(AGREEMENTS_REQUIRED_MESSAGE);
 });

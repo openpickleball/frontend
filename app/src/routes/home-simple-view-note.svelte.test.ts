@@ -29,6 +29,7 @@ vi.mock('#lib/features/players/index.js', async (actual) => ({
 		viewAs: 'signed_in',
 		viewer: CODE,
 		errorCode: null,
+		errorKind: null,
 		retry: async () => {},
 		query: () => '?preview=1'
 	})

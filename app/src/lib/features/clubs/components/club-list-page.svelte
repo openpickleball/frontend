@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
-	import { AGREEMENTS_REQUIRED_MESSAGE } from '#lib/api/index.js';
+	import { AGREEMENTS_REQUIRED_MESSAGE, type AppErrorKind } from '#lib/api/index.js';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { failedOnHold } from '#lib/features/auth/index.js';
 	import {
@@ -39,7 +39,7 @@
 		title: string;
 		loading: string;
 		/** What a failed read says, and what a 404 says. */
-		failed: string;
+		failed: (kind: AppErrorKind) => string;
 		notShown: string;
 		children: Snippet<[T[]]>;
 	} = $props();
@@ -82,7 +82,7 @@
 					{:else if page.loadFailure.kind === 'not_found'}
 						{notShown}
 					{:else}
-						{failed}
+						{failed(page.loadFailure.kind)}
 					{/if}
 				</AlertTitle>
 			</Alert>

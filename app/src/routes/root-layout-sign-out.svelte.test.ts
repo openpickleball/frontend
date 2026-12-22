@@ -10,6 +10,8 @@ import { agreements, session } from '#lib/features/auth/index.js';
 import { devicePush } from '#lib/features/notifications/index.js';
 import { offlineQueue } from '#lib/features/offline/index.js';
 import { myCode } from '#lib/features/players/index.js';
+// eslint-disable-next-line boundaries/dependencies -- the test looks inside the store the layout clears
+import { keepRanking, recallRanking } from '#lib/features/rankings/kept-rankings.js';
 import RootLayout from './+layout.svelte';
 
 vi.mock('$app/navigation', () => ({ invalidateAll: vi.fn(), goto: vi.fn() }));
@@ -71,6 +73,34 @@ describe('root layout sign-out clean-up', () => {
 		(last === 'matches' ? removed : dropped)();
 		await ended;
 		expect(over).toHaveBeenCalled();
+	});
+});
+
+describe('root layout and the kept rankings', () => {
+	const ranking = { format: 'doubles' as const, area: { region: '', city: '' }, entries: [] };
+	const keep = () =>
+		keepRanking('1', '0 quill', {
+			...ranking,
+			areaTooSmall: false,
+			demonstration: true,
+			hasMore: false
+		});
+
+	it('drops them on a sign out', async () => {
+		vi.spyOn(offlineQueue, 'forgetEmail').mockResolvedValue();
+		vi.spyOn(devicePush, 'forget').mockResolvedValue();
+		await render(RootLayout, props);
+		keep();
+		await cleanUp(EMAIL);
+		expect(recallRanking('1', '0 quill')).toBeNull();
+	});
+
+	it('drops them when another account signs in', async () => {
+		vi.spyOn(devicePush, 'forget').mockResolvedValue();
+		await render(RootLayout, props);
+		keep();
+		session.apply({ status: 'signed_in', email: 'wren@example.com' });
+		await vi.waitFor(() => expect(recallRanking('1', '0 quill')).toBeNull());
 	});
 });
 

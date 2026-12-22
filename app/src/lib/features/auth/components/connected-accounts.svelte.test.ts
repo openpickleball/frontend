@@ -75,9 +75,27 @@ describe('the section', () => {
 	it('says when it can not be read, and tries again', async () => {
 		vi.mocked(listConnectedAccounts).mockRejectedValueOnce(problem('server', 'server'));
 		const screen = await render(ConnectedAccounts);
-		await expect.element(screen.getByText(/We can't load your sign-in accounts/)).toBeVisible();
+		await expect
+			.element(
+				screen.getByText(
+					"We can't load your sign-in accounts right now. Something went wrong on our side. Wait a moment, then try again."
+				)
+			)
+			.toBeVisible();
 		await button(screen, 'Try again').click();
 		await expect.element(button(screen, 'Disconnect Made Up One')).toBeVisible();
+	});
+
+	it('asks to check the connection only when there is none', async () => {
+		vi.mocked(listConnectedAccounts).mockRejectedValueOnce(problem('network', 'network'));
+		const screen = await render(ConnectedAccounts);
+		await expect
+			.element(
+				screen.getByText(
+					"We can't load your sign-in accounts right now. Check your connection and try again."
+				)
+			)
+			.toBeVisible();
 	});
 });
 

@@ -15,6 +15,7 @@
 		type AreaChoice,
 		type RankingFormat
 	} from '#lib/features/rankings/index.js';
+	import { keepScroll } from '#lib/features/matches/index.js';
 	import { simpleView } from '#lib/features/simple-view/index.js';
 	import type { PageProps } from './$types';
 
@@ -25,6 +26,17 @@
 	// area). Clearing the box brings the rankings back, on the format and area they were on.
 	let query = $state(untrack(() => data.q));
 	const searching = $derived(query.trim().length >= MIN_SEARCH_LENGTH);
+
+	// Back or Forward to the page returns to where the player left it, once the rankings or the
+	// results are there (frontend#861). The rankings bring back every row Show more had loaded.
+	// Simple view keeps no position of its own.
+	let rankingsReady = $state(false);
+	let resultsReady = $state(false);
+	keepScroll(
+		'players',
+		() => !simpleView.active && (searching ? resultsReady : rankingsReady),
+		() => !simpleView.active
+	);
 
 	// The address is the state: `?q=` is the text, `?format=singles` and `?area=region|city` are the
 	// ranking's picks, and an empty one is left out. Each change replaces the address with a real
@@ -89,7 +101,7 @@
 	</div>
 
 	<div class="mt-4">
-		<PlayersSearch bind:query />
+		<PlayersSearch bind:query bind:ready={resultsReady} />
 	</div>
 
 	{#if !searching}
@@ -98,6 +110,7 @@
 				format={data.format}
 				area={data.area}
 				onpick={(format, area) => void keep(query, format, area)}
+				bind:ready={rankingsReady}
 			/>
 		</div>
 	{/if}

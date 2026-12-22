@@ -1,3 +1,4 @@
+import { toAppError, type AppErrorKind } from '#lib/api/index.js';
 import type { PlayerCode } from '#lib/domain/index.js';
 import { fetchRatings } from './services.js';
 import type { PlayerRatings } from './types.js';
@@ -13,7 +14,8 @@ export class MyRatings {
 	/** `null` while loading, after a failure, or when the backend has none to show. */
 	ratings = $state<PlayerRatings | null>(null);
 	loading = $state(false);
-	failed = $state(false);
+	/** Why the last read failed, or null. */
+	failure = $state<AppErrorKind | null>(null);
 
 	#fetch: MyRatingsFetch;
 	#run = 0;
@@ -22,12 +24,16 @@ export class MyRatings {
 		this.#fetch = fetch;
 	}
 
+	get failed(): boolean {
+		return this.failure !== null;
+	}
+
 	/** Clear the ratings and load them for `code`. `null` only clears them. */
 	async load(code: PlayerCode | null): Promise<void> {
 		const run = ++this.#run;
 		const current = () => run === this.#run;
 		this.ratings = null;
-		this.failed = false;
+		this.failure = null;
 		this.loading = false;
 		if (!code) return;
 
@@ -35,8 +41,8 @@ export class MyRatings {
 		try {
 			const found = await this.#fetch(code);
 			if (current()) this.ratings = found;
-		} catch {
-			if (current()) this.failed = true;
+		} catch (error) {
+			if (current()) this.failure = toAppError(error).kind;
 		} finally {
 			if (current()) this.loading = false;
 		}

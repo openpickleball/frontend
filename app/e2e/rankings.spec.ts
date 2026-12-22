@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { signIn } from './helpers';
+import { clientNav, openFromNav, savePlayer, signIn, signOut, submitSignIn } from './helpers';
 
 const kit = PLAYERS.find((p) => p.key === 'kit')!;
 
@@ -479,6 +479,161 @@ test.describe('at 1280px', () => {
 		await openFilter(page);
 		await expect(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
 		await expect(title(page, 'Doubles')).toBeVisible();
+	});
+});
+
+// frontend#861.
+test.describe('returning from a player', () => {
+	test.beforeEach(({ page }) => signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD));
+
+	const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
+
+	/** The restored position can be a few pixels off, where a row's height rounds. */
+	async function expectScrolledTo(page: Page, y: number) {
+		await expect.poll(async () => Math.abs((await scrollY(page)) - y)).toBeLessThanOrEqual(8);
+	}
+
+	/** Counts the reads of the rankings from now on. */
+	function countReads(page: Page) {
+		let reads = 0;
+		page.on('request', (request) => {
+			if (new URL(request.url()).pathname === '/api/v1/rankings') reads++;
+		});
+		return () => reads;
+	}
+
+	/** Loads 50 rows and opens row 41. Returns where the page was scrolled to. */
+	async function openRow41(page: Page) {
+		await expect(rows(page, 'Doubles')).toHaveCount(25);
+		await page.getByRole('button', { name: 'Show more' }).click();
+		await expect(rows(page, 'Doubles')).toHaveCount(50);
+		const row = rows(page, 'Doubles').nth(40);
+		await row.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+		const y = await scrollY(page);
+		expect(y).toBeGreaterThan(1000);
+		await row.click();
+		await expect(page).toHaveURL(/\/players\/P-/);
+		return y;
+	}
+
+	test('Back and Forward show the same rows at the same place, with no new read', async ({
+		page
+	}) => {
+		await openFromNav(page, 'Players');
+		const y = await openRow41(page);
+		const reads = countReads(page);
+
+		await page.goBack();
+		await expect(rows(page, 'Doubles')).toHaveCount(50);
+		await expectScrolledTo(page, y);
+		expect(reads()).toBe(0);
+
+		// Forward to the rankings, from the page before them.
+		await page.goBack();
+		await expect(page).toHaveURL(/\/$/);
+		await page.goForward();
+		await expect(rows(page, 'Doubles')).toHaveCount(50);
+		await expectScrolledTo(page, y);
+		expect(reads()).toBe(0);
+	});
+
+	test('each entry comes back with its own rows, and the nav starts at the top', async ({
+		page
+	}) => {
+		await page.goto('/players');
+		const y = await openRow41(page);
+		await clientNav(page, '/players');
+		await expect(rows(page, 'Doubles')).toHaveCount(25);
+		expect(await scrollY(page)).toBe(0);
+
+		// Back to the profile, then to the first visit.
+		await page.goBack();
+		await expect(page).toHaveURL(/\/players\/P-/);
+		await page.goBack();
+		await expect(rows(page, 'Doubles')).toHaveCount(50);
+		await expectScrolledTo(page, y);
+	});
+
+	test('another format starts at the top, on its first page', async ({ page }) => {
+		await page.goto('/players');
+		await openRow41(page);
+		await page.goBack();
+		await expect(rows(page, 'Doubles')).toHaveCount(50);
+		await openFilter(page);
+		await page.getByRole('radio', { name: 'Singles' }).click();
+		await expect(title(page, 'Singles')).toBeInViewport();
+		await openFilter(page);
+		await page.getByRole('radio', { name: 'Doubles' }).click();
+		await expect(rows(page, 'Doubles')).toHaveCount(25);
+		await expect(title(page, 'Doubles')).toBeInViewport();
+	});
+
+	test('a reload reads the first page again', async ({ page }) => {
+		await page.goto('/players');
+		await openRow41(page);
+		await page.reload();
+		await page.goBack();
+		await expect(rows(page, 'Doubles')).toHaveCount(25);
+	});
+
+	test('keeps no player in the browser storage', async ({ page }) => {
+		await page.goto('/players');
+		const name = (await rows(page, 'Doubles').first().getByRole('link').textContent())!;
+		await openRow41(page);
+		// A reload writes what SvelteKit keeps for each entry to session storage.
+		await page.reload();
+		const stored = await page.evaluate(() =>
+			JSON.stringify(sessionStorage.getItem('sveltekit:navigation-snapshot'))
+		);
+		expect(stored).toContain('rankings');
+		const code = await page.evaluate(() => location.pathname.split('/').pop()!);
+		expect(stored).not.toContain(code);
+		expect(stored).not.toContain(name.trim());
+	});
+
+	test('a change on Profile visibility reads the rankings again', async ({ page }) => {
+		await page.goto('/players');
+		await expect(rows(page, 'Doubles')).toHaveCount(25);
+		await page.getByRole('link', { name: 'Privacy settings' }).click();
+		const main = page.getByRole('switch', { name: 'Appear in rankings', exact: true });
+		await savePlayer(page, () => main.click());
+		const read = nextRankingArea(page);
+		await page.goBack();
+		await read;
+		await expect(rows(page, 'Doubles')).toHaveCount(25);
+	});
+
+	test('after a sign out, the kept rows are gone', async ({ page }) => {
+		await page.goto('/players');
+		await openRow41(page);
+		await signOut(page);
+		await submitSignIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+		await expect(page.getByRole('navigation', { name: 'Main' }).first()).toBeAttached();
+		const read = nextRankingArea(page);
+		await openFromNav(page, 'Players');
+		await read;
+		await expect(rows(page, 'Doubles')).toHaveCount(25);
+	});
+
+	test('search results come back at the same place', async ({ page }) => {
+		// The made-up ranking players start out of the search. Let it find them, for a long list.
+		await page.evaluate(() =>
+			window.__openMock!.edit((state) => {
+				for (const player of state.players) player.privacy.search_visibility = 'signed_in';
+			})
+		);
+		await page.goto('/players?q=wren');
+		const results = page.getByRole('main').getByRole('listitem');
+		await expect(results.first()).toBeVisible();
+		await results.last().evaluate((element) => element.scrollIntoView({ block: 'center' }));
+		const y = await scrollY(page);
+		// Further than the page scrolls before the results are back.
+		expect(y).toBeGreaterThan(300);
+		await results.last().click();
+		await expect(page).toHaveURL(/\/players\/P-/);
+		await page.goBack();
+		await expect(results.first()).toBeVisible();
+		await expectScrolledTo(page, y);
 	});
 });
 

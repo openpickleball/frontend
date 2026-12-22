@@ -18,11 +18,14 @@
 
 	let {
 		query = $bindable(''),
+		ready = $bindable(false),
 		search = searchPlayers,
 		lookup = lookupPlayer
 	}: {
 		/** What is typed. The route keeps it in a snapshot, so Back to the page searches again. */
 		query?: string;
+		/** The answer for the text, or why there is none, is on the page. The page reports it. */
+		ready?: boolean;
 		/** The name search. Tests pass a stand-in. */
 		search?: SearchFn;
 		/** The lookup of a whole OPEN code. Tests pass a stand-in. */
@@ -48,6 +51,10 @@
 	$effect(() => {
 		const text = query;
 		untrack(() => finder.query(text));
+	});
+
+	$effect(() => {
+		ready = !finder.pending && finder.status !== 'idle' && finder.status !== 'loading';
 	});
 
 	/**
