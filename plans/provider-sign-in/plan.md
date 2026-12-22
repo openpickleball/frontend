@@ -62,6 +62,7 @@ Under `app/`:
 - `src/routes/account/provider/callback/+page.svelte` (new), `src/routes/account/login/+page.svelte`, `src/routes/account/signup/+page.svelte`, `src/routes/profile/security/+page.svelte`.
 - Mocks: the store, `responses.ts`, `handlers/allauth.ts` or a new `handlers/providers.ts`. Off by default (`providers: []` in the config).
 - `AGENTS.md` (one bullet, away from the lines #841, #842 and #843 change), and the pilot line in `site/AGENTS.md`.
+- `login-form.svelte`, `passkey-button.svelte` and `change-password-form.svelte`: button text wraps, because these screens ran past 320px at 200% text.
 - Tests beside each file, `e2e/provider-sign-in.spec.ts`, `e2e/a11y.test.ts`, `e2e/large-text.spec.ts`.
 
 ## Order of work
@@ -74,7 +75,7 @@ Under `app/`:
 6. [x] Provider buttons on Sign in and screen 1 of Create account.
 7. [x] The callback page and finish sign-up.
 8. [x] Connected sign-in accounts and Set a password.
-9. [ ] e2e, docs.
+9. [x] e2e, docs.
 10. [ ] The gate, then the live drive against backend `main` with the `dummy` provider.
 
 ## Details

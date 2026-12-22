@@ -65,7 +65,7 @@
 			<Button
 				type="button"
 				variant="outline"
-				class="w-full"
+				class="w-full whitespace-normal"
 				aria-disabled={trip.busy !== null || blocked}
 				aria-busy={trip.busy === id}
 				onclick={() => start(id)}

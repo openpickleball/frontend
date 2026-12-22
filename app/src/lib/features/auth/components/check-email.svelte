@@ -68,7 +68,9 @@
 	</CardContent>
 	<CardFooter>
 		<!-- The sign-in page keeps the pending notice above its form, so nothing is cleared here. -->
-		<Button variant="outline" href={loginHref} class="w-full">Go to sign in</Button>
+		<Button variant="outline" href={loginHref} class="w-full whitespace-normal">
+			Go to sign in
+		</Button>
 		{#if !provider}<p class="flex flex-wrap items-center gap-x-1 text-sm text-muted">
 				Wrong address?
 				<Button variant="link" class="min-h-10 px-0 text-sm" onclick={() => session.clearPending()}>

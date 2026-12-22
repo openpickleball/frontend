@@ -152,7 +152,7 @@
 					onclick={oncheckage}
 					aria-disabled={ageBusy}
 					aria-busy={ageBusy}
-					class="w-full"
+					class="w-full whitespace-normal"
 				>
 					{#if ageBusy}<Spinner />{/if}
 					{ageBusy ? 'Checking…' : 'Continue'}
@@ -252,7 +252,7 @@
 			{/each}
 		</CardContent>
 		<CardFooter>
-			<Button type="submit" aria-disabled={busy} aria-busy={busy} class="w-full">
+			<Button type="submit" aria-disabled={busy} aria-busy={busy} class="w-full whitespace-normal">
 				{#if busy}<Spinner />{/if}
 				{busy ? 'Creating account…' : 'Create account'}
 			</Button>

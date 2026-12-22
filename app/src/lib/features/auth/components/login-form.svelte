@@ -299,7 +299,7 @@
 					<Button
 						variant="link"
 						href={resolve(ROUTES.passwordReset)}
-						class="min-h-10 justify-self-start px-0 text-sm"
+						class="min-h-10 justify-self-start px-0 text-left text-sm whitespace-normal"
 					>
 						Forgot your password?
 					</Button>

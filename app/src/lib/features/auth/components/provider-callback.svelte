@@ -114,9 +114,15 @@
 			{/if}
 			<CardFooter>
 				{#if view === 'problem' && connect}
-					<Button href={resolve(ROUTES.security)} class="w-full">Password and security</Button>
+					<Button href={resolve(ROUTES.security)} class="w-full whitespace-normal">
+						Password and security
+					</Button>
 				{:else}
-					<Button variant={view === 'unread' ? 'outline' : 'default'} href={login} class="w-full">
+					<Button
+						variant={view === 'unread' ? 'outline' : 'default'}
+						href={login}
+						class="w-full whitespace-normal"
+					>
 						Go to sign in
 					</Button>
 				{/if}

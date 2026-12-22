@@ -15,7 +15,13 @@ import {
 	THISTLE_BAY,
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
-import { emailsLoaded, signIn, submitSignIn } from './helpers';
+import {
+	PROVIDER_SCREENS,
+	emailsLoaded,
+	expectNoAxeViolations,
+	signIn,
+	submitSignIn
+} from './helpers';
 
 // Oren's profile: a made-up player who shows where he plays and his ratings.
 const PLAYER_ROUTE = `/players/${PLAYERS.find((p) => p.key === 'oren')!.code}`;
@@ -347,6 +353,17 @@ for (const scheme of ['dark', 'light'] as const) {
 				.withRules(['color-contrast-enhanced'])
 				.analyze();
 			expect(enhanced.violations).toEqual([]);
+		});
+	}
+}
+
+// Sign-in with a provider (frontend#765), with the mocks' made-up one turned on.
+for (const scheme of ['dark', 'light'] as const) {
+	for (const screen of PROVIDER_SCREENS) {
+		test(`${screen.name} has no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
+			await page.emulateMedia({ colorScheme: scheme });
+			await screen.open(page);
+			await expectNoAxeViolations(page, { settle: 'finite' });
 		});
 	}
 }

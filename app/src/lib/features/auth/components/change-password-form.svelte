@@ -150,7 +150,7 @@
 
 	<div class="mt-8 grid max-w-md gap-4">
 		<div>
-			<Button type="submit" aria-disabled={form.busy}>
+			<Button type="submit" class="max-w-full whitespace-normal" aria-disabled={form.busy}>
 				{#if form.busy}<Spinner />{/if}
 				{form.busy ? 'Saving…' : first ? 'Set password' : 'Change password'}
 			</Button>

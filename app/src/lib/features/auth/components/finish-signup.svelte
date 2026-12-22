@@ -169,7 +169,7 @@
 		<CardFooter>
 			<Button
 				variant="outline"
-				class="w-full"
+				class="w-full whitespace-normal"
 				aria-disabled={leaving || form.busy}
 				aria-busy={leaving}
 				onclick={another}

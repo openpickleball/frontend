@@ -188,7 +188,7 @@
 			<ItemGroup class="mt-8" aria-label="Sign-in accounts">
 				{#each accounts as account (`${account.provider.id} ${account.uid}`)}
 					<li>
-						<Item>
+						<Item class="flex-wrap">
 							<ItemContent>
 								<ItemTitle>{account.provider.name}</ItemTitle>
 								<ItemDescription>
@@ -216,7 +216,7 @@
 				{/each}
 				{#each unconnected as { id, name } (id)}
 					<li>
-						<Item>
+						<Item class="flex-wrap">
 							<ItemContent>
 								<ItemTitle>{name}</ItemTitle>
 								<ItemDescription>Not connected</ItemDescription>

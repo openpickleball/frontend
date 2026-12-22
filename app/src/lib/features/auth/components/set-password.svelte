@@ -52,7 +52,12 @@
 	</div>
 	<div class="mt-8 grid max-w-md gap-4">
 		<div>
-			<Button onclick={send} aria-disabled={busy} aria-busy={busy}>
+			<Button
+				class="max-w-full whitespace-normal"
+				onclick={send}
+				aria-disabled={busy}
+				aria-busy={busy}
+			>
 				{#if busy}<Spinner />{/if}
 				{busy ? 'Sending…' : 'Email me a link'}
 			</Button>

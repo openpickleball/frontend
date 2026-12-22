@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import { buildCode } from '../src/lib/domain/codes';
-import { signIn } from './helpers';
+import { PROVIDER_SCREENS, signIn } from './helpers';
 
 // Large browser text (frontend#829): with the root font size at 200%, no page scrolls sideways
 // on a 320px or 390px phone, in either theme, in the standard layout and the Simple layout.
@@ -253,5 +253,18 @@ for (const scheme of ['light', 'dark'] as const) {
 		expect(parseFloat(ring!.width)).toBeGreaterThanOrEqual(2);
 		const [a, b] = [luminance(ring!.stroke), luminance(ring!.page)].sort((x, y) => y - x);
 		expect((a + 0.05) / (b + 0.05)).toBeGreaterThanOrEqual(3);
+	});
+}
+
+for (const screen of PROVIDER_SCREENS) {
+	test(`${screen.name} does not scroll sideways at 200% text, 320px (frontend#765)`, async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 320, height: 800 });
+		await largeText(page);
+		await screen.open(page);
+		const over = await sideways(page);
+		const who = over === 0 ? '' : await offenders(page);
+		expect(over, `scrolls sideways: ${who}`).toBe(0);
 	});
 }
