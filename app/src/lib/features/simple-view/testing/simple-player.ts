@@ -11,8 +11,17 @@ import SimplePlayerView from '../simple-player-view.svelte';
 export const CODE = 'P-4RWN-8TQ3';
 
 type Level = 'new' | 'building' | 'reliable';
+/** One rating as the profile reads it, so a new field on it shows up here. */
+type Rating = NonNullable<
+	Awaited<ReturnType<PlayerProfileDeps['fetchRatings']>>
+>['ratings'][number];
 
-export function rating(format: 'doubles' | 'singles', value: number, level: Level, demo = true) {
+export function rating(
+	format: 'doubles' | 'singles',
+	value: number,
+	level: Level,
+	demo = true
+): Rating {
 	return {
 		format,
 		value,
@@ -22,7 +31,8 @@ export function rating(format: 'doubles' | 'singles', value: number, level: Leve
 		demonstration: demo,
 		updatedAt: '2026-11-15T09:00:00Z',
 		matchesPlayed: null,
-		lastPlayed: null
+		lastPlayed: null,
+		percentile: null
 	};
 }
 
