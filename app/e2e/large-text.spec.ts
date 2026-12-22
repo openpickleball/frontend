@@ -115,6 +115,29 @@ for (const scheme of ['light', 'dark'] as const) {
 	});
 }
 
+for (const scheme of ['light', 'dark'] as const) {
+	for (const width of [320, 390]) {
+		test(`asking for a reset link does not scroll sideways at 200% text: ${scheme}, ${width}px`, async ({
+			page
+		}) => {
+			await page.setViewportSize({ width, height: 800 });
+			await page.emulateMedia({ colorScheme: scheme });
+			await largeText(page);
+			const step = async (heading: string) => {
+				await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+				const over = await sideways(page);
+				const who = over === 0 ? '' : await offenders(page);
+				expect.soft(over, `${heading} scrolls sideways: ${who}`).toBe(0);
+			};
+			await page.goto('/account/password/reset');
+			await step('Reset your password');
+			await page.getByLabel('Email', { exact: true }).fill(VERIFIED_EMAIL);
+			await page.getByRole('button', { name: 'Send reset link' }).click();
+			await step('Check your email');
+		});
+	}
+}
+
 /** Fails when the page scrolls sideways, naming what sticks out. */
 async function expectFits(page: Page, state: string) {
 	const over = await sideways(page);
