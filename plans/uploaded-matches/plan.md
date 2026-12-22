@@ -122,7 +122,7 @@ The live drive must show, against the mocks at 320px, Pixel 7 and 1280px in both
 
 The default branch before the change: `pnpm test` in `app/` on `a6837efb`, 988 files and 9224 tests pass. No planned test says that two inputs behave alike or that a phrase the default branch has is absent, apart from the words in criterion 14. `grep -n "event's organizer" src/lib/features/matches/status.ts` on `a6837efb` finds the promise in `disputeCopy` ("asks the event's organizer to look at the void again") and `voidedCopy` ("The event's organizer can settle it until"), and `copy.ts` has "An OPEN Moderator voided this upload's matches."
 
-Results on 2026-12-22, at `f87104a7`. The gate passed: generated types unchanged, format, lint, check, 998 test files with 9345 tests, a build with the mocks off, `check:build`, 1078 e2e tests and 6 PWA tests.
+Results on 2026-12-22, at `e70dc397`. The gate passed: generated types unchanged, format, lint, check, 998 test files with 9345 tests, a build with the mocks off, `check:build`, 1078 e2e tests and 6 PWA tests.
 
 The live drive was a Playwright script with Chromium against `PUBLIC_API_MOCK=all pnpm dev`, with made-up matches put in the mock's state. The first item ran at 320px, 412px (the Pixel 7's width) and 1280px in both themes. The others ran at 412px in the dark theme, unless they say otherwise.
 
@@ -138,9 +138,11 @@ The live drive was a Playwright script with Chromium against `PUBLIC_API_MOCK=al
 - 1000 matches: all rows drawn in about 2 seconds at 320px and 1280px, with no sideways scroll. At 1280px, a void of all 1000 finished.
 - A CSV file uploaded through the form at 320px, then "See this upload's matches": both good rows in file order, winners first, and the bad row with its reason.
 
-The drive found two faults, fixed in `f87104a7`: a score broke after its hyphen in the 1280px table, and "This upload was voided" stood above matches that were left.
+The drive found two faults, fixed in `e70dc397`: a score broke after its hyphen in the 1280px table, and "This upload was voided" stood above matches that were left.
 
 The Event page scrolled 32px sideways at 320px with 200% text, because the labels of "Upload results" and "Add a match" didn't wrap. The default branch has the same fault. Both wrap now, and `e2e/large-text.spec.ts` checks the whole Event page, also with the upload form's notes open and no file chosen.
+
+After the rebase onto `7685bff3` and the review's first fixes, at `88f64adf`: generated types unchanged, format, lint and check passed, with 1003 test files (9417 tests) and 1081 e2e tests. The live drive was not repeated.
 
 ## Decisions
 
