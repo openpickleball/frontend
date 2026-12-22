@@ -115,7 +115,7 @@ export const VOID_DISPUTE_USED =
 // Matches' section of the player's matches whose void is disputed.
 export const MY_DISPUTED_VOIDS_TITLE = 'Disputed voids';
 export const MY_DISPUTED_VOIDS_TEXT =
-	"These matches stay voided while the event's organizer settles the dispute.";
+	"These matches stay voided while the dispute is open. For some event matches, the event's organizer can settle it.";
 
 /**
  * Who disputes a disputed match, as the player reads it. `you` only with an open dispute of theirs,

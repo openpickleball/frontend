@@ -40,7 +40,7 @@ From `openapi/openapi.json` on the backend's `main` at `4103979c` (backend#762 a
 11. An answer for an account, Event or file that the page has left changes nothing. Non-members and members without two-factor get what they get on the Event page today, and no organizer request goes out for them.
 12. The member's own copies of the upload's matches and the bell's count follow a finished void.
 13. An upload to an Event that ended more than 30 days ago is refused (409 `change_window_closed`). The form says so in plain words and offers no other try.
-14. A player's page of a voided match, and the text of its dispute, no longer promise that the organizer settles the dispute: for a match recorded in the trial nobody can. The words for a file that failed with `voided` no longer say that a moderator did it.
+14. A player's page of a voided match, and the text of its dispute, no longer promise that the organizer settles the dispute: for a match recorded in the trial nobody can. The same goes for the text above a player's disputed voids and for the notification and push of a disputed void. The words for a file that failed with `voided` no longer say that a moderator did it.
 15. Nothing here says that a match counts, only its status, because a confirmed match can be on hold. No state is shown by color alone. Nothing is kept in browser storage.
 16. Everything works at 320px, at 200% text, with the keyboard alone, in both themes, with no sideways page scroll and no WCAG 2.1 AA violation, and with 1000 matches.
 
@@ -58,7 +58,7 @@ All under `app/` unless said otherwise.
 - `src/routes/organizer/events/[code]/uploads/[file]/+page.svelte` and `+page.ts`, guarded as the Event page is, and the Event page's route, which passes the section in as it does `EventMatches`.
 - `src/lib/features/organizer/components/upload-form.svelte` and `event-matches.svelte`: their buttons wrap, so the Event page fits at 200% text.
 - `src/lib/features/organizer/upload-form.svelte.ts`: the refusal of an upload to an Event that closed.
-- `src/lib/features/matches/status.ts`: the words of a void's dispute.
+- `src/lib/features/matches/status.ts` and `src/lib/features/notifications/copy.ts`: the words of a void's dispute.
 - `src/lib/mocks/`: `results-files.ts` (the list, the void and its progress), `event-matches.ts` (`status` and `results_file` filters, file order, `event_label`), `results-csv.ts` and `store.ts` (the label), `handlers/events.ts`, `validation.ts`.
 - `AGENTS.md`, `README.md` if it lists the mocks, `e2e/`, `src/routes/routes.test.ts`.
 
@@ -153,3 +153,4 @@ The Event page scrolled 32px sideways at 320px with 200% text, because the label
 - 2026-12-22: "Void this upload" sits above the matches, not under them, because an upload can have 1000.
 - 2026-12-22: the finished void's title is "The void finished" and the date, not "This upload was voided", because some of its matches can be left as they are.
 - 2026-12-22: a refused upload to a closed Event shows `CHANGES_CLOSED`, the words the Matches section uses, and Back to Organize instead of Upload results. Before, it said to reload the page and try again, which can't work.
+- 2026-12-22: the notification of a disputed void goes to the players who didn't dispute it and to the members who may settle it. So it says "For some event matches, the event's organizer can settle the dispute.", which is true for both. The match page shows a member who may settle it how.

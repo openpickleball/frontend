@@ -63,7 +63,7 @@ describe('a disputed void', () => {
 		const disputed = notice({ kind: 'match_void_disputed' });
 		expect(notificationCopy(disputed.kind)).toEqual({
 			title: 'The void of a match was disputed',
-			text: "The event's organizer can settle it. The match stays voided meanwhile."
+			text: "The match stays voided while the dispute is open. For some event matches, the event's organizer can settle the dispute."
 		});
 		expect(notificationTarget(disputed)).toEqual({
 			route: '/matches/[code]',
