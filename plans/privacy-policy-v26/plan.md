@@ -15,7 +15,7 @@ One new version covers everything Insights needs, plus all the wording collected
 1. The policy describes the personal stats in the Insights launch set: matches per day, close games, share of points, streaks, variety of play, and where a player stands.
 2. It describes community stats, who is counted, how to opt out and when that takes effect, as backend ADR 0153 decides.
 3. It says that totals about matches include every match that counts, whoever played it.
-4. It holds the wording collected on #778 after version 25 (see Sources), and the two gaps found while checking (see Found while checking).
+4. It holds the wording collected on #778 after version 25 (see Sources), and the first two gaps found while checking (see Found while checking). The third goes to backend#717.
 5. It shows version 26. The Terms stay at version 8.
 6. Nothing that isn't live is described as live. Text about a feature that is off or not built is a promise with "will", or starts with a condition ("Once ...", "If ...") that stays true when the feature goes live, so going live needs no new version.
 7. No em dash, no emoji, no competing system named, nothing called an OPEN rating in the present.
@@ -98,7 +98,7 @@ A request to verify an organizer, at the end:
 
 ### A new part after Profile pictures: "Sharing a picture of your rating"
 
-> From 18, you can make a picture of one of your ratings in the app, to share or save. Your own device draws the picture, and the app doesn't send it to OPEN. Nobody else gets it unless you share it. It shows the format, your rating, how reliable the rating is, that it is a demonstration rating, and openpb.org. It shows your name only if you turn that on, and never your OPEN Code. The app may later offer pictures of your other stats. They will work the same way, will never name another player, and won't be offered before you turn 18.
+> From 18, you can make a picture of one of your ratings in the app, to share or save. Your own device draws the picture, and the app doesn't send it to OPEN. Nobody else gets it unless you share it. It shows the format, your rating, how reliable the rating is, that it is a demonstration rating, and openpb.org. It shows your name only if you turn that on, and never your OPEN Code. Once the app offers pictures of your other stats, they will work the same way. They will never name another player, and you will need to be 18 or older to make one.
 
 ### Emails OPEN sends
 
@@ -118,7 +118,7 @@ In the first paragraph, after "Visitors who are not signed in can't see them.":
 
 The rest of that paragraph, from "Staff" on, becomes its own paragraph.
 
-Rankings, at the end: "Leaving rankings will also leave you out of community stats about players (see [Community stats](#community-stats) below)."
+Rankings, at the end: "Leaving rankings will also leave you out of community charts about players (see [Community stats](#community-stats) below)."
 
 Stats, at the end:
 
@@ -167,17 +167,17 @@ A new item after the one about privacy settings: "Players under 18 will never be
 
 ### Deleting your account
 
-What goes: "the number that says where you stand in rankings, the rating changes waiting for an email," goes in after "your notices in the app,".
+What goes: "the number that says where you stand in rankings, the record of which rating changes are waiting for an email and when we last sent you one," goes in after "your notices in the app,".
 
 ### Getting a copy of your data
 
 What it holds: "your privacy settings" becomes "your privacy and email settings".
 
-What it leaves out: "the number that says where you stand in rankings, which rating changes are waiting for an email," goes in after "invites you sent,".
+What it leaves out: "the number that says where you stand in rankings, the record of which rating changes are waiting for an email and when we last sent you one," goes in after "invites you sent,".
 
 ### Your choices
 
-- Rankings, at the end: "Turning off the first will also leave you out of community stats about players (see [Community stats](#community-stats) above)."
+- Rankings, at the end: "Turning off the first will also leave you out of community charts about players (see [Community stats](#community-stats) above)."
 - After the rankings item, a new one: "In the app, under Settings, you can turn off two emails: the notice that a match was recorded for you, and the summary of your rating changes."
 
 ## Files that change
