@@ -271,7 +271,12 @@ export type MockAccount = {
 	passwordStamp?: number;
 	/** The details kept from sign-up until the player exists. Older snapshots have none. */
 	signupDetails?: StoredSignupDetails;
+	/** Its sign-in accounts at a provider (backend ADR 0151). Older snapshots have none. */
+	providers?: MockProviderAccount[];
 };
+
+/** An account at a provider that signs in to an OPEN account. `connectedAt` is in epoch seconds. */
+export type MockProviderAccount = { provider: string; uid: string; connectedAt: number };
 
 /**
  * The browser session. `stage` is `mfa` while a login waits for its code: nobody is signed in

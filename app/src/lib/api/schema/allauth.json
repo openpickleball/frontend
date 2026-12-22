@@ -3,11 +3,19 @@
 	"info": {
 		"version": "1",
 		"title": "django-allauth: Headless API",
-		"description": "# Introduction\n\nWelcome to the django-allauth API specification. This API is intended to be\nconsumed by two different kind of clients:\n\n- Web applications running in a **browser** context. For example, a\n  single-page React application, to which the end user can navigate using a web\n  browser.\n\n- Applications, **apps** for short, executing in non-browser contexts. For example,\n  a mobile Android or iOS application.\n\nThe security considerations for these two usage types are different. In a\nbrowser context, cookies play a role.  Without taking special precautions, your\nweb application may be vulnerable to Cross-Site Request Forgery attacks.  For\nmobile applications, this does not apply.\n\nThe API can be used for both use cases. Differences in handling of security is\nautomatically adjusted for, based on the request path used to make the API call.\nFor example, signing up can either be done using the\n`/_allauth/browser/v1/auth/signup` or the `/_allauth/app/v1/auth/signup`\nendpoint. For the **browser** usage, session cookies and CSRF protection\napplies. For the **app** usage, cookies play no role, instead, a session token\nis used.  The paths of all endpoints are documented in the form of\n`/_allauth/{client}/v1/auth/signup`. Depending on the client type (`{client}`),\nthere may be slight differences in request/response handling.  This is\ndocumented where applicable.\n\n\n# Scope\n\nThe following functionality is all in scope and handled as part of this API:\n\n- Regular accounts:\n  - Login\n  - Signup\n  - Password forgotten\n  - Manage email (add, remove, verify, select a different primary)\n  - Change password.\n  - Verification of email addresses.\n- Two-Factor Authentication:\n  - Authentication using an authenticator code\n  - (De)activate TOTP\n  - (Re)generate recovery codes\n  - \"Trust this browser\"\n- Third-party providers:\n  - Authenticate by performing a browser-level redirect (synchronous request).\n  - Authenticate by means of a provider token.\n  - Connect additional provider accounts.\n  - Disconnect existing provider accounts.\n  - Setting a password in case no password was set, yet.\n  - Querying additional information before signing up.\n- Session management:\n  - Listing all sessions for a user.\n  - Signing out of any of those sessions.\n\n\n# Browser Usage\n\nFor web applications running in a browser, routing needs to be setup correctly\nsuch that the sessions initiated at the backend are accessible in the frontend.\n\n## Routing\n\nWhen using the API in a browser context, regular Django sessions are used, along\nwith the usual session cookies. There are several options for setting up the\nrouting of your application.\n\n\n###  Single Domain Routing\n\nWith single domain, path-based routing, both your frontend and backend are\nserved from the same domain, for example `https://app.org`. You will have to\nmake sure that some paths are served by the frontend, and others by the backend.\n\n\n### Sub-domain Routing\n\nWith sub-domain based routing, the frontend and backend are served from\ndifferent domains.  However, as session cookies are used, these different\ndomains must share common main domain.\n\nFor example, you may use `app.project.org` for the frontend, which\ninterfaces with the backend over at `backend.project.org`.  In this\nsetup, Django will need to be configured with:\n\n```\nSESSION_COOKIE_DOMAIN = \"project.org\"\nCSRF_COOKIE_DOMAIN = \"project.org\"\n```\n\nIf your organization hosts unrelated applications, for example, a CMS for\nmarketing purposes, on the top level domain (`project.org`), it is not advisable\nto set the session cookie domain to `project.org`, as those other applications\ncould get access to the session cookie. In that case, it is advised to use\n`backend.app.project.org` for the backend, and set the session cookie domain to\n`app.project.org`.\n\n\n# App Usage\n\nFor app based usage, cookies play no role, yet, sessions are still used. When a\nuser walks through the authentication flow, a session is created.  Having an\nauthenticated session is proof that the user is allowed to further interact with\nthe backend. Unauthenticated sessions are also needed to remember state while\nthe user proceeds to go over the required steps necessary to authenticate.\n\n\n## Session Tokens\n\nGiven that there is no cookie to point to the session, the header\n`X-Session-Token` is used instead. The way of working is as follows:\n\n- If you do not have a session token yet, do not send the `X-Session-Token` header.\n\n- When making requests, session tokens can appear in the metadata\n  (`meta.session_token`) of authentication related responses. If a session\n  token appears, store it (overwriting any previous session token), and ensure\n  to add the token to the `X-Session-Token` header of all subsequent requests.\n\n- When receiving an authentication related response with status code 410\n  (`Gone`), that is meant to indicate that the session is no longer valid.\n  Remove the session token and start clean.\n\n\n## Access Tokens\n\nWhile session tokens are required to handle the authentication process,\ndepending on your requirements, a different type of token may be needed once\nauthenticated.\n\nFor example, your app likely needs access to other APIs as well. These APIs may\n even be implemented using different technologies, in which case having a\n stateless token, possibly a JWT encoding the user ID, might be a good fit.\n\nIn this API and its implementation no assumptions, and no (limiting) design\ndecisions are made in this regard. The token strategy of django-allauth is\npluggable, such that you can expose your own access token when the user\nauthenticates. As for as the API specification is concerned, the access token\nwill appear in the response of metadata (`meta.access_token`) of a successful\nauthentication request. How you can customize the token strategy can be found\nover at the documentation of the `allauth.headless` Django application.\n\n\n# Responses\n\nUnless documented otherwise, responses are objects with the following\nproperties:\n- The `status`, matching the HTTP status code.\n- Data, if any, is returned as part of the `data` key.\n- Metadata, if any, is returned as part of the `meta` key.\n- Errors, if any, are listed in the `errors` key.\n\n\n# Authentication Flows\n\nIn order to become authenticated, the user must complete a flow, potentially\nconsisting of several steps. For example:\n- A login, after which the user is authenticated.\n- A Login, followed by two-factor authentication, after which the user is\n  authenticated.\n- A signup, followed by mandatory email verification, after which the user is\n  authenticated.\n\nThe API signals to the client that (re)authentication is required by means of a\n`401` or `410` status code:\n- Not authenticated: status `401`.\n- Re-authentication required: status `401`, with `meta.is_authenticated = true`.\n- Invalid session: status `410`. This only occurs for clients of type `app`.\n\nAll authentication related responses have status `401` or `410`, and,\n`meta.is_authenticated` indicating whether authentication, or re-authentication\nis required.\n\nThe flows the client can perform to initiate or complete the authentication are\ncommunicates as part of authentication related responses. The authentication can\nbe initiated by means of these flows:\n- Login using a local account (`login`).\n- Signup for a local account (`signup`).\n- Login or signup using the third-party provider redirect flow (`provider_redirect`).\n- Login or signup by handing over a third-party provider retrieved elsewhere (`provider_token`).\n- Login using a special code (`login_by_code`).\n- Login using a passkey (`mfa_login_webauthn`).\n- Signup using a passkey (`mfa_signup_webauthn`).\n\nDepending on the state of the account, and the configuration of django-allauth, the flows above\ncan either lead to becoming directly authenticated, or, to followup flows:\n- Provider signup (`provider_signup`).\n- Email verification (`verify_email`).\n- Phone verification (`phone_email`).\n- Two-factor authentication required (TOTP, recovery codes, or WebAuthn) (`mfa_authenticate`).\n- Trust this browser (`mfa_trust`).\n\nWhile authenticated, re-authentication may be required to safeguard the account when sensitive actions\nare performed. The re-authentication flows are the following:\n- Re-authenticate using password (`reauthenticate`).\n- Re-authenticate using a code sent to a verified email address or phone number (`reauthenticate_by_code`).\n- Re-authenticate using a 2FA authenticator (TOTP, recovery codes, or WebAuthn) (`mfa_reauthenticate`).\n\n\n# Security Considerations\n\n## Input Sanitization\n\nThe Django framework, by design, does *not* perform input sanitization. For\nexample, there is nothing preventing end users from signing up using `<script>`\nor `Robert'); DROP TABLE students` as a first name. Django relies on its\ntemplate language for proper escaping of such values and mitigate any XSS\nattacks.\n\nAs a result, any `allauth.headless` client **must** have proper XSS protection\nin place as well. Be prepared that, for example, the WebAuthn endpoints could\nreturn authenticator names as follows:\n\n    {\n      \"name\": \"<script>alert(1)</script>\",\n      \"credential\": {\n        \"type\": \"public-key\",\n        ...\n      }\n    }\n",
-		"contact": { "email": "info@allauth.org" },
-		"license": { "name": "MIT", "url": "https://opensource.org/license/mit" }
+		"description": "# Introduction\n\nWelcome to the django-allauth API specification. This API is intended to be\nconsumed by two different kind of clients:\n\n- Web applications running in a **browser** context. For example, a\n  single-page React application, to which the end user can navigate using a web\n  browser.\n\n- Applications, **apps** for short, executing in non-browser contexts. For example,\n  a mobile Android or iOS application.\n\nThe security considerations for these two usage types are different. In a\nbrowser context, cookies play a role.  Without taking special precautions, your\nweb application may be vulnerable to Cross-Site Request Forgery attacks.  For\nmobile applications, this does not apply.\n\nThe API can be used for both use cases. Differences in handling of security is\nautomatically adjusted for, based on the request path used to make the API call.\nFor example, signing up can either be done using the\n`/_allauth/browser/v1/auth/signup` or the `/_allauth/app/v1/auth/signup`\nendpoint. For the **browser** usage, session cookies and CSRF protection\napplies. For the **app** usage, cookies play no role, instead, a session token\nis used.  The paths of all endpoints are documented in the form of\n`/_allauth/{client}/v1/auth/signup`. Depending on the client type (`{client}`),\nthere may be slight differences in request/response handling.  This is\ndocumented where applicable.\n\n\n# Scope\n\nThe following functionality is all in scope and handled as part of this API:\n\n- Regular accounts:\n  - Login\n  - Signup\n  - Password forgotten\n  - Manage email (add, remove, verify, select a different primary)\n  - Change password.\n  - Verification of email addresses.\n- Two-Factor Authentication:\n  - Authentication using an authenticator code\n  - (De)activate TOTP\n  - (Re)generate recovery codes\n  - \"Trust this browser\"\n- Third-party providers:\n  - Authenticate by performing a browser-level redirect (synchronous request).\n  - Authenticate by means of a provider token.\n  - Connect additional provider accounts.\n  - Disconnect existing provider accounts.\n  - Setting a password in case no password was set, yet.\n  - Querying additional information before signing up.\n- Session management:\n  - Listing all sessions for a user.\n  - Signing out of any of those sessions.\n\n\n# Browser Usage\n\nFor web applications running in a browser, routing needs to be setup correctly\nsuch that the sessions initiated at the backend are accessible in the frontend.\n\n## Routing\n\nWhen using the API in a browser context, regular Django sessions are used, along\nwith the usual session cookies. There are several options for setting up the\nrouting of your application.\n\n\n###  Single Domain Routing\n\nWith single domain, path-based routing, both your frontend and backend are\nserved from the same domain, for example `https://app.org`. You will have to\nmake sure that some paths are served by the frontend, and others by the backend.\n\n\n### Sub-domain Routing\n\nWith sub-domain based routing, the frontend and backend are served from\ndifferent domains.  However, as session cookies are used, these different\ndomains must share common main domain.\n\nFor example, you may use `app.project.org` for the frontend, which\ninterfaces with the backend over at `backend.project.org`.  In this\nsetup, Django will need to be configured with:\n\n```\nSESSION_COOKIE_DOMAIN = \"project.org\"\nCSRF_COOKIE_DOMAIN = \"project.org\"\n```\n\nIf your organization hosts unrelated applications, for example, a CMS for\nmarketing purposes, on the top level domain (`project.org`), it is not advisable\nto set the session cookie domain to `project.org`, as those other applications\ncould get access to the session cookie. In that case, it is advised to use\n`backend.app.project.org` for the backend, and set the session cookie domain to\n`app.project.org`.\n\n\n# App Usage\n\nFor app based usage, cookies play no role, yet, sessions are still used. When a\nuser walks through the authentication flow, a session is created.  Having an\nauthenticated session is proof that the user is allowed to further interact with\nthe backend. Unauthenticated sessions are also needed to remember state while\nthe user proceeds to go over the required steps necessary to authenticate.\n\n\n## Session Tokens\n\nGiven that there is no cookie to point to the session, the header\n`X-Session-Token` is used instead. The way of working is as follows:\n\n- If you do not have a session token yet, do not send the `X-Session-Token` header.\n\n- When making requests, session tokens can appear in the metadata\n  (`meta.session_token`) of authentication related responses. If a session\n  token appears, store it (overwriting any previous session token), and ensure\n  to add the token to the `X-Session-Token` header of all subsequent requests.\n\n- When receiving an authentication related response with status code 410\n  (`Gone`), that is meant to indicate that the session is no longer valid.\n  Remove the session token and start clean.\n\n\n## Access Tokens\n\nWhile session tokens are required to handle the authentication process,\ndepending on your requirements, a different type of token may be needed once\nauthenticated.\n\nFor example, your app likely needs access to other APIs as well. These APIs may\n even be implemented using different technologies, in which case having a\n stateless token, possibly a JWT encoding the user ID, might be a good fit.\n\nIn this API and its implementation no assumptions, and no (limiting) design\ndecisions are made in this regard. The token strategy of django-allauth is\npluggable, such that you can expose your own access token when the user\nauthenticates. As for as the API specification is concerned, the access token\nwill appear in the response of metadata (`meta.access_token`) of a successful\nauthentication request. How you can customize the token strategy can be found\nover at the documentation of the `allauth.headless` Django application.\n\n\n# Responses\n\nUnless documented otherwise, responses are objects with the following\nproperties:\n- The `status`, matching the HTTP status code.\n- Data, if any, is returned as part of the `data` key.\n- Metadata, if any, is returned as part of the `meta` key.\n- Errors, if any, are listed in the `errors` key.\n\n\n# Authentication Flows\n\nIn order to become authenticated, the user must complete a flow, potentially\nconsisting of several steps. For example:\n- A login, after which the user is authenticated.\n- A Login, followed by two-factor authentication, after which the user is\n  authenticated.\n- A signup, followed by mandatory email verification, after which the user is\n  authenticated.\n\nThe API signals to the client that (re)authentication is required by means of a\n`401` or `410` status code:\n- Not authenticated: status `401`.\n- Re-authentication required: status `401`, with `meta.is_authenticated = true`.\n- Invalid session: status `410`. This only occurs for clients of type `app`.\n\nAll authentication related responses have status `401` or `410`, and,\n`meta.is_authenticated` indicating whether authentication, or re-authentication\nis required.\n\nThe flows the client can perform to initiate or complete the authentication are\ncommunicates as part of authentication related responses. The authentication can\nbe initiated by means of these flows:\n- Login using a local account (`login`).\n- Signup for a local account (`signup`).\n- Login or signup using the third-party provider redirect flow (`provider_redirect`).\n- Login or signup by handing over a third-party provider retrieved elsewhere (`provider_token`).\n- Login using a special code (`login_by_code`).\n- Login using a passkey (`mfa_login_webauthn`).\n- Signup using a passkey (`mfa_signup_webauthn`).\n\nDepending on the state of the account, and the configuration of django-allauth, the flows above\ncan either lead to becoming directly authenticated, or, to followup flows:\n- Provider signup (`provider_signup`).\n- Email verification (`verify_email`).\n- Phone verification (`phone_email`).\n- Two-factor authentication required (TOTP, recovery codes, or WebAuthn) (`mfa_authenticate`).\n- Trust this browser (`mfa_trust`).\n\nWhile authenticated, re-authentication may be required to safeguard the account when sensitive actions\nare performed. The re-authentication flows are the following:\n- Re-authenticate using password (`reauthenticate`).\n- Re-authenticate using a code sent to a verified email address or phone number (`reauthenticate_by_code`).\n- Re-authenticate using a 2FA authenticator (TOTP, recovery codes, or WebAuthn) (`mfa_reauthenticate`).\n\n\n# Security Considerations\n\n## Input Sanitization\n\nThe Django framework, by design, does *not* perform input sanitization. For\nexample, there is nothing preventing end users from signing up using `<script>`\nor `Robert'); DROP TABLE students` as a first name. Django relies on its\ntemplate language for proper escaping of such values and mitigate any XSS\nattacks.\n\nAs a result, any `allauth.headless` client **must** have proper XSS protection\nin place as well. Be prepared that, for example, the WebAuthn endpoints could\nreturn authenticator names as follows:\n\n    {\n      \"name\": \"<script>alert(1)</script>\",\n      \"credential\": {\n        \"type\": \"public-key\",\n        ...\n      }\n    }\n\nOn api.openpb.org, this page's Try it out sends only GET requests, as on the OPEN API reference; run OPEN locally to try the others. OPEN's own operations, the partner contract among them, are in the [OPEN API reference](https://api.openpb.org/api/v1/docs). Partners start at the [partner docs](https://partner.openpb.org/).",
+		"contact": {
+			"email": "info@allauth.org"
+		},
+		"license": {
+			"name": "MIT",
+			"url": "https://opensource.org/license/mit"
+		}
 	},
-	"externalDocs": { "description": "The django-allauth project.", "url": "http://allauth.org" },
+	"externalDocs": {
+		"description": "The django-allauth project.",
+		"url": "http://allauth.org"
+	},
 	"tags": [
 		{
 			"name": "Configuration",
@@ -30,12 +38,19 @@
 			"description": "Endpoints that can be used to alter the password for a given account.\n"
 		},
 		{
+			"name": "Account: Providers",
+			"description": "Management of third-party provider accounts that are connected to the\nauthenticated account.\n"
+		},
+		{
 			"name": "Authentication: 2FA",
 			"description": "Endpoints related towards completing the Two-Factor Authentication stage\nduring the authentication cycle.\n"
 		}
 	],
 	"x-tagGroups": [
-		{ "name": "Overall", "tags": ["Configuration"] },
+		{
+			"name": "Overall",
+			"tags": ["Configuration"]
+		},
 		{
 			"name": "Authentication",
 			"tags": [
@@ -60,8 +75,14 @@
 				"Account: WebAuthn"
 			]
 		},
-		{ "name": "Sessions", "tags": ["Sessions"] },
-		{ "name": "Tokens", "tags": ["Tokens"] }
+		{
+			"name": "Sessions",
+			"tags": ["Sessions"]
+		},
+		{
+			"name": "Tokens",
+			"tags": ["Tokens"]
+		}
 	],
 	"paths": {
 		"/_allauth/{client}/v1/config": {
@@ -69,8 +90,16 @@
 				"summary": "Get configuration",
 				"tags": ["Configuration"],
 				"description": "There are many configuration options that alter the functionality\nand behavior of django-allauth, some of which can also impact the\nfrontend. Therefore, relevant configuration options are exposed via\nthis endpoint. The data returned is not user/authentication\ndependent. Hence, it suffices to only fetch this data once at boot\ntime of your application.\n",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"responses": { "200": { "$ref": "#/components/responses/Configuration" } }
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/Configuration"
+					}
+				}
 			}
 		},
 		"/_allauth/{client}/v1/auth/login": {
@@ -79,31 +108,43 @@
 				"summary": "Login",
 				"description": "Login using a username-password or email-password combination.\n",
 				"parameters": [
-					{ "$ref": "#/components/parameters/Client" },
+					{
+						"$ref": "#/components/parameters/Client"
+					},
 					{
 						"name": "X-Device-Token",
 						"in": "header",
 						"required": false,
 						"description": "App client only. The device token the last completed login on this\ninstall returned, if any. Send it on every request of a login (this one\nand the MFA step), so a sign-in from a known install sends no new\nsign-in email. The browser client uses a cookie instead.\n",
-						"schema": { "type": "string" }
+						"schema": {
+							"type": "string"
+						}
 					}
 				],
-				"requestBody": { "$ref": "#/components/requestBodies/Login" },
+				"requestBody": {
+					"$ref": "#/components/requestBodies/Login"
+				},
 				"responses": {
 					"200": {
 						"description": "Authenticated by password.\n",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/AuthenticatedResponse" },
+								"schema": {
+									"$ref": "#/components/schemas/AuthenticatedResponse"
+								},
 								"examples": {
-									"authenticated": { "$ref": "#/components/examples/AuthenticatedByPassword" }
+									"authenticated": {
+										"$ref": "#/components/examples/AuthenticatedByPassword"
+									}
 								}
 							}
 						},
 						"headers": {
 							"X-Device-Token": {
 								"description": "App client only, on a completed login: the device token to keep and send\nwith the next login. It replaces any earlier one.\n",
-								"schema": { "type": "string" }
+								"schema": {
+									"type": "string"
+								}
 							}
 						}
 					},
@@ -111,10 +152,16 @@
 						"description": "An input error occurred.",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/ErrorResponse" },
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								},
 								"examples": {
-									"invalid_email": { "$ref": "#/components/examples/InvalidEmail" },
-									"password_mismatch": { "$ref": "#/components/examples/PasswordMismatch" }
+									"invalid_email": {
+										"$ref": "#/components/examples/InvalidEmail"
+									},
+									"password_mismatch": {
+										"$ref": "#/components/examples/PasswordMismatch"
+									}
 								}
 							}
 						}
@@ -123,12 +170,16 @@
 						"description": "Not authenticated.\n",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/AuthenticationResponse" },
+								"schema": {
+									"$ref": "#/components/schemas/AuthenticationResponse"
+								},
 								"examples": {
 									"pending_email": {
 										"$ref": "#/components/examples/UnauthenticatedPendingEmailVerification"
 									},
-									"pending_2fa": { "$ref": "#/components/examples/UnauthenticatedPending2FA" }
+									"pending_2fa": {
+										"$ref": "#/components/examples/UnauthenticatedPending2FA"
+									}
 								}
 							}
 						}
@@ -136,10 +187,16 @@
 					"409": {
 						"description": "Conflict. For example, when logging in when a user is already logged in.\n",
 						"content": {
-							"application/json": { "schema": { "$ref": "#/components/schemas/ConflictResponse" } }
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictResponse"
+								}
+							}
 						}
 					},
-					"429": { "$ref": "#/components/responses/TooManyRequests" }
+					"429": {
+						"$ref": "#/components/responses/TooManyRequests"
+					}
 				}
 			}
 		},
@@ -148,16 +205,30 @@
 				"tags": ["Authentication: Account"],
 				"summary": "Signup",
 				"description": "Whether or not `username`, `email`, `phone` or combination of those are\nrequired depends on the configuration of django-allauth. Additionally,\nif a custom signup form is used there may be other custom properties\nrequired.\n",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"requestBody": { "$ref": "#/components/requestBodies/Signup" },
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"requestBody": {
+					"$ref": "#/components/requestBodies/Signup"
+				},
 				"responses": {
-					"200": { "$ref": "#/components/responses/AuthenticatedByPassword" },
+					"200": {
+						"$ref": "#/components/responses/AuthenticatedByPassword"
+					},
 					"400": {
 						"description": "An input error occurred.\n",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/ErrorResponse" },
-								"examples": { "invalid_email": { "$ref": "#/components/examples/InvalidEmail" } }
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								},
+								"examples": {
+									"invalid_email": {
+										"$ref": "#/components/examples/InvalidEmail"
+									}
+								}
 							}
 						}
 					},
@@ -165,7 +236,9 @@
 						"description": "Not authenticated.\n",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/AuthenticationResponse" },
+								"schema": {
+									"$ref": "#/components/schemas/AuthenticationResponse"
+								},
 								"examples": {
 									"pending_email": {
 										"$ref": "#/components/examples/UnauthenticatedPendingEmailVerification"
@@ -177,13 +250,21 @@
 					"403": {
 						"description": "Forbidden. For example, when signup is closed.\n",
 						"content": {
-							"application/json": { "schema": { "$ref": "#/components/schemas/ForbiddenResponse" } }
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ForbiddenResponse"
+								}
+							}
 						}
 					},
 					"409": {
 						"description": "Conflict. For example, when signing up while user is logged in.\n",
 						"content": {
-							"application/json": { "schema": { "$ref": "#/components/schemas/ConflictResponse" } }
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictResponse"
+								}
+							}
 						}
 					}
 				}
@@ -195,18 +276,28 @@
 				"summary": "Get email verification information",
 				"description": "Obtain email verification information, given the token that was sent to\nthe user by email.\n",
 				"parameters": [
-					{ "$ref": "#/components/parameters/EmailVerificationKey" },
-					{ "$ref": "#/components/parameters/Client" }
+					{
+						"$ref": "#/components/parameters/EmailVerificationKey"
+					},
+					{
+						"$ref": "#/components/parameters/Client"
+					}
 				],
 				"responses": {
-					"200": { "$ref": "#/components/responses/EmailVerificationInfo" },
+					"200": {
+						"$ref": "#/components/responses/EmailVerificationInfo"
+					},
 					"400": {
 						"description": "An input error occurred.\n",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/ErrorResponse" },
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								},
 								"examples": {
-									"invalid_email": { "$ref": "#/components/examples/InvalidEmailVerificationKey" }
+									"invalid_email": {
+										"$ref": "#/components/examples/InvalidEmailVerificationKey"
+									}
 								}
 							}
 						}
@@ -214,7 +305,11 @@
 					"409": {
 						"description": "Conflict. The email verification (by code) flow is not pending.\n",
 						"content": {
-							"application/json": { "schema": { "$ref": "#/components/schemas/ConflictResponse" } }
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictResponse"
+								}
+							}
 						}
 					}
 				}
@@ -223,27 +318,50 @@
 				"tags": ["Authentication: Account"],
 				"summary": "Verify an email",
 				"description": "Complete the email verification process. Depending on the configuration,\nemail addresses are either verified by opening a link that is sent to\ntheir email address, or, by inputting a code that is sent. On the API,\nboth cases are handled identically. Meaning, the required key is either\nthe one from the link, or, the code itself.\n\nNote that a status code of 401 does not imply failure. It indicates that\nthe email verification was successful, yet, the user is still not signed\nin. For example, in case `ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION` is set to\n`False`, a 401 is returned when verifying as part of login/signup.\n",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
-				"requestBody": { "$ref": "#/components/requestBodies/VerifyEmail" },
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
+				"requestBody": {
+					"$ref": "#/components/requestBodies/VerifyEmail"
+				},
 				"responses": {
-					"200": { "$ref": "#/components/responses/Authenticated" },
+					"200": {
+						"$ref": "#/components/responses/Authenticated"
+					},
 					"400": {
 						"description": "An input error occurred.\n",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/ErrorResponse" },
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								},
 								"examples": {
-									"invalid_email": { "$ref": "#/components/examples/InvalidEmailVerificationKey" }
+									"invalid_email": {
+										"$ref": "#/components/examples/InvalidEmailVerificationKey"
+									}
 								}
 							}
 						}
 					},
-					"401": { "$ref": "#/components/responses/Unauthenticated" },
+					"401": {
+						"$ref": "#/components/responses/Unauthenticated"
+					},
 					"409": {
 						"description": "Conflict. The email verification (by code) flow is not pending.\n",
 						"content": {
-							"application/json": { "schema": { "$ref": "#/components/schemas/ConflictResponse" } }
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictResponse"
+								}
+							}
 						}
 					}
 				}
@@ -254,17 +372,34 @@
 				"tags": ["Authentication: Account"],
 				"summary": "Resend email verification code",
 				"description": "Requests a new email verification code.\nRequires `ACCOUNT_EMAIL_VERIFICATION_SUPPORTS_RESEND = True`.\n",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
 				"responses": {
-					"200": { "$ref": "#/components/responses/StatusOK" },
+					"200": {
+						"$ref": "#/components/responses/StatusOK"
+					},
 					"409": {
 						"description": "Conflict. The email verification (by code) flow is not pending.\n",
 						"content": {
-							"application/json": { "schema": { "$ref": "#/components/schemas/ConflictResponse" } }
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictResponse"
+								}
+							}
 						}
 					},
-					"429": { "$ref": "#/components/responses/TooManyRequests" }
+					"429": {
+						"$ref": "#/components/responses/TooManyRequests"
+					}
 				}
 			}
 		},
@@ -273,22 +408,45 @@
 				"tags": ["Authentication: Account"],
 				"summary": "Verify a phone number",
 				"description": "Complete the phone number verification process. Note that a status code\nof 401 does not imply failure. It merely indicates that the phone number\nverification was successful, yet, the user is still not signed in.\n",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
-				"requestBody": { "$ref": "#/components/requestBodies/VerifyPhone" },
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
+				"requestBody": {
+					"$ref": "#/components/requestBodies/VerifyPhone"
+				},
 				"responses": {
-					"200": { "$ref": "#/components/responses/Authenticated" },
+					"200": {
+						"$ref": "#/components/responses/Authenticated"
+					},
 					"400": {
 						"description": "An input error occurred.\n",
 						"content": {
-							"application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
 						}
 					},
-					"401": { "$ref": "#/components/responses/Unauthenticated" },
+					"401": {
+						"$ref": "#/components/responses/Unauthenticated"
+					},
 					"409": {
 						"description": "Conflict. The phone verification flow is not pending.\n",
 						"content": {
-							"application/json": { "schema": { "$ref": "#/components/schemas/ConflictResponse" } }
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictResponse"
+								}
+							}
 						}
 					}
 				}
@@ -299,17 +457,34 @@
 				"tags": ["Authentication: Account"],
 				"summary": "Resend phone number verification code",
 				"description": "Requests a new phone number verification code.\nRequires `ACCOUNT_PHONE_VERIFICATION_SUPPORTS_RESEND = True`.\n",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
 				"responses": {
-					"200": { "$ref": "#/components/responses/StatusOK" },
+					"200": {
+						"$ref": "#/components/responses/StatusOK"
+					},
 					"409": {
 						"description": "Conflict. The phone verification flow is not pending.\n",
 						"content": {
-							"application/json": { "schema": { "$ref": "#/components/schemas/ConflictResponse" } }
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictResponse"
+								}
+							}
 						}
 					},
-					"429": { "$ref": "#/components/responses/TooManyRequests" }
+					"429": {
+						"$ref": "#/components/responses/TooManyRequests"
+					}
 				}
 			}
 		},
@@ -318,24 +493,45 @@
 				"tags": ["Authentication: Account"],
 				"summary": "Reauthenticate",
 				"description": "In order to safeguard the account, some actions require the user to be\nrecently authenticated.  If you try to perform such an action without\nhaving been recently authenticated, a `401` status is returned, listing\nflows that can be performed to reauthenticate. One such flow is the flow\nwith ID `reauthenticate`, which allows for the user to input the\npassword. This is the endpoint related towards that flow.\n",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
-				"requestBody": { "$ref": "#/components/requestBodies/Reauthenticate" },
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
+				"requestBody": {
+					"$ref": "#/components/requestBodies/Reauthenticate"
+				},
 				"responses": {
-					"200": { "$ref": "#/components/responses/AuthenticatedByPassword" },
+					"200": {
+						"$ref": "#/components/responses/AuthenticatedByPassword"
+					},
 					"400": {
 						"description": "An input error occurred.",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/ErrorResponse" },
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								},
 								"examples": {
-									"invalid_email": { "$ref": "#/components/examples/IncorrectPassword" }
+									"invalid_email": {
+										"$ref": "#/components/examples/IncorrectPassword"
+									}
 								}
 							}
 						}
 					},
-					"403": { "$ref": "#/components/responses/Forbidden" },
-					"429": { "$ref": "#/components/responses/TooManyRequests" }
+					"403": {
+						"$ref": "#/components/responses/Forbidden"
+					},
+					"429": {
+						"$ref": "#/components/responses/TooManyRequests"
+					}
 				}
 			}
 		},
@@ -344,20 +540,43 @@
 				"tags": ["Authentication: Account"],
 				"summary": "Request a reauthentication code",
 				"description": "Send a reauthentication code to one of the verified email addresses or\nthe verified phone number listed on the `reauthenticate_by_code` flow.\n",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
-				"requestBody": { "$ref": "#/components/requestBodies/RequestReauthenticationCode" },
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
+				"requestBody": {
+					"$ref": "#/components/requestBodies/RequestReauthenticationCode"
+				},
 				"responses": {
-					"200": { "$ref": "#/components/responses/StatusOK" },
+					"200": {
+						"$ref": "#/components/responses/StatusOK"
+					},
 					"400": {
 						"description": "An input error occurred.",
 						"content": {
-							"application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
 						}
 					},
-					"401": { "$ref": "#/components/responses/Authentication" },
-					"403": { "$ref": "#/components/responses/Forbidden" },
-					"429": { "$ref": "#/components/responses/TooManyRequests" }
+					"401": {
+						"$ref": "#/components/responses/Authentication"
+					},
+					"403": {
+						"$ref": "#/components/responses/Forbidden"
+					},
+					"429": {
+						"$ref": "#/components/responses/TooManyRequests"
+					}
 				}
 			}
 		},
@@ -366,23 +585,48 @@
 				"tags": ["Authentication: Account"],
 				"summary": "Confirm a reauthentication code",
 				"description": "Complete the pending `reauthenticate_by_code` flow using the code sent\nto the selected email address or phone number.\n",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
-				"requestBody": { "$ref": "#/components/requestBodies/ConfirmLoginCode" },
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
+				"requestBody": {
+					"$ref": "#/components/requestBodies/ConfirmLoginCode"
+				},
 				"responses": {
-					"200": { "$ref": "#/components/responses/AuthenticatedByCode" },
+					"200": {
+						"$ref": "#/components/responses/AuthenticatedByCode"
+					},
 					"400": {
 						"description": "An input error occurred.",
 						"content": {
-							"application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
 						}
 					},
-					"401": { "$ref": "#/components/responses/Authentication" },
-					"403": { "$ref": "#/components/responses/Forbidden" },
+					"401": {
+						"$ref": "#/components/responses/Authentication"
+					},
+					"403": {
+						"$ref": "#/components/responses/Forbidden"
+					},
 					"409": {
 						"description": "Conflict. The reauthentication by code flow is not pending.\n",
 						"content": {
-							"application/json": { "schema": { "$ref": "#/components/schemas/ConflictResponse" } }
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictResponse"
+								}
+							}
 						}
 					}
 				}
@@ -393,19 +637,40 @@
 				"tags": ["Authentication: Account"],
 				"summary": "Resend a reauthentication code",
 				"description": "Send a new code for the pending `reauthenticate_by_code` flow.\nRequires `ACCOUNT_LOGIN_BY_CODE_SUPPORTS_RESEND` to be enabled.\n",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
 				"responses": {
-					"200": { "$ref": "#/components/responses/StatusOK" },
-					"401": { "$ref": "#/components/responses/Authentication" },
-					"403": { "$ref": "#/components/responses/Forbidden" },
+					"200": {
+						"$ref": "#/components/responses/StatusOK"
+					},
+					"401": {
+						"$ref": "#/components/responses/Authentication"
+					},
+					"403": {
+						"$ref": "#/components/responses/Forbidden"
+					},
 					"409": {
 						"description": "Conflict. The reauthentication by code flow is not pending or can\nno longer be resent.\n",
 						"content": {
-							"application/json": { "schema": { "$ref": "#/components/schemas/ConflictResponse" } }
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictResponse"
+								}
+							}
 						}
 					},
-					"429": { "$ref": "#/components/responses/TooManyRequests" }
+					"429": {
+						"$ref": "#/components/responses/TooManyRequests"
+					}
 				}
 			}
 		},
@@ -414,20 +679,36 @@
 				"summary": "Request password",
 				"description": "Initiates the password reset procedure. Depending on whether or not\n`ACCOUNT_PASSWORD_RESET_BY_CODE_ENABLED` is `True`, the procedure is\neither stateless or stateful.\n\nIn case codes are used, it is stateful, and a new\n`password_reset_by_code` flow is started. In this case, on a successful\npassword reset request, you will receive a 401 indicating the pending\nstatus of this flow.\n\nIn case password reset is configured to use (stateless) links, you will\nreceive a 200 on a successful password reset request.\n",
 				"tags": ["Authentication: Password Reset"],
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"requestBody": { "$ref": "#/components/requestBodies/RequestPassword" },
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"requestBody": {
+					"$ref": "#/components/requestBodies/RequestPassword"
+				},
 				"responses": {
-					"200": { "$ref": "#/components/responses/StatusOK" },
+					"200": {
+						"$ref": "#/components/responses/StatusOK"
+					},
 					"400": {
 						"description": "An input error occurred.\n",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/ErrorResponse" },
-								"examples": { "invalid_email": { "$ref": "#/components/examples/InvalidEmail" } }
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								},
+								"examples": {
+									"invalid_email": {
+										"$ref": "#/components/examples/InvalidEmail"
+									}
+								}
 							}
 						}
 					},
-					"401": { "$ref": "#/components/responses/Authentication" }
+					"401": {
+						"$ref": "#/components/responses/Authentication"
+					}
 				}
 			}
 		},
@@ -437,16 +718,24 @@
 				"description": "Used to obtain information on and validate a password reset key.  The\nkey passed is either the key encoded in the password reset URL that the\nuser has received per email, or, the password reset code in case of\n`ACCOUNT_PASSWORD_RESET_BY_CODE_ENABLED`. Note that in case of a code,\nthe number of requests you can make is limited (by\n`ACCOUNT_PASSWORD_RESET_BY_CODE_MAX_ATTEMPTS`).\n",
 				"tags": ["Authentication: Password Reset"],
 				"parameters": [
-					{ "$ref": "#/components/parameters/Client" },
-					{ "$ref": "#/components/parameters/PasswordResetKey" }
+					{
+						"$ref": "#/components/parameters/Client"
+					},
+					{
+						"$ref": "#/components/parameters/PasswordResetKey"
+					}
 				],
 				"responses": {
-					"200": { "$ref": "#/components/responses/PasswordResetInfo" },
+					"200": {
+						"$ref": "#/components/responses/PasswordResetInfo"
+					},
 					"400": {
 						"description": "An input error occurred.\n",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/ErrorResponse" },
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								},
 								"examples": {
 									"password_reset_key_invalid": {
 										"$ref": "#/components/examples/InvalidPasswordResetKey"
@@ -458,7 +747,11 @@
 					"409": {
 						"description": "Conflict. There is no password reset (by code) flow pending.\n",
 						"content": {
-							"application/json": { "schema": { "$ref": "#/components/schemas/ConflictResponse" } }
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictResponse"
+								}
+							}
 						}
 					}
 				}
@@ -467,24 +760,162 @@
 				"summary": "Reset password",
 				"description": "Perform the password reset, by handing over the password reset key and\nthe new password. After successfully completing the password reset, the\nuser is either logged in (in case `ACCOUNT_LOGIN_ON_PASSWORD_RESET` is\n`True`), or, the user will need to proceed to the login page.  In case\nof the former, a `200` status code is returned, in case of the latter a\n401.\n",
 				"tags": ["Authentication: Password Reset"],
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"requestBody": { "$ref": "#/components/requestBodies/ResetPassword" },
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"requestBody": {
+					"$ref": "#/components/requestBodies/ResetPassword"
+				},
 				"responses": {
-					"200": { "$ref": "#/components/responses/AuthenticatedByPassword" },
+					"200": {
+						"$ref": "#/components/responses/AuthenticatedByPassword"
+					},
 					"400": {
 						"description": "An input error occurred.",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/ErrorResponse" },
-								"examples": { "invalid_email": { "$ref": "#/components/examples/InvalidEmail" } }
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								},
+								"examples": {
+									"invalid_email": {
+										"$ref": "#/components/examples/InvalidEmail"
+									}
+								}
 							}
 						}
 					},
-					"401": { "$ref": "#/components/responses/Authentication" },
+					"401": {
+						"$ref": "#/components/responses/Authentication"
+					},
 					"409": {
 						"description": "Conflict. There is no password reset (by code) flow pending.\n",
 						"content": {
-							"application/json": { "schema": { "$ref": "#/components/schemas/ConflictResponse" } }
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictResponse"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/_allauth/browser/v1/auth/provider/redirect": {
+			"post": {
+				"tags": ["Authentication: Providers"],
+				"summary": "Provider redirect",
+				"description": "Initiates the third-party provider authentication redirect flow. As calling\nthis endpoint results in a user facing redirect (302), this call is only\navailable in a browser, and must be called in a synchronous (non-XHR)\nmanner.\n",
+				"requestBody": {
+					"$ref": "#/components/requestBodies/ProviderRedirect"
+				},
+				"responses": {
+					"302": {
+						"description": "The provider authorization URL to which the client should be redirected.",
+						"headers": {
+							"location": {
+								"schema": {
+									"type": "string"
+								},
+								"description": "The redirect URL."
+							}
+						}
+					}
+				}
+			}
+		},
+		"/_allauth/{client}/v1/auth/provider/signup": {
+			"get": {
+				"tags": ["Authentication: Providers"],
+				"summary": "Provider signup information",
+				"description": "If, while signing up using a third-party provider account, there is\ninsufficient information received from the provider to automatically\ncomplete the signup process, an additional step is needed to complete\nthe missing data before the user is fully signed up and authenticated.\nThe information available so far, such as the pending provider account,\ncan be retrieved via this endpoint.\n\nSocial login is served on the browser client only (#176, ADR 0151): on the app client this path answers 404.",
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/ProviderSignup"
+					},
+					"409": {
+						"description": "Conflict. The provider signup flow is not pending.\n",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictResponse"
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"tags": ["Authentication: Providers"],
+				"summary": "Provider signup",
+				"description": "If, while signing up using a third-party provider account, there is\ninsufficient information received from the provider to automatically\ncomplete the signup process, an additional step is needed to complete\nthe missing data before the user is fully signed up and authenticated.\n\nSocial login is served on the browser client only (#176, ADR 0151): on the app client this path answers 404.",
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"requestBody": {
+					"$ref": "#/components/requestBodies/ProviderSignup"
+				},
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/Authenticated"
+					},
+					"400": {
+						"description": "An input error occurred.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								},
+								"examples": {
+									"invalid_email": {
+										"$ref": "#/components/examples/InvalidEmail"
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated, more steps are required to be completed.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/AuthenticationResponse"
+								},
+								"examples": {
+									"unauthenticated_pending_email_verification": {
+										"$ref": "#/components/examples/UnauthenticatedPendingEmailVerification"
+									}
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Forbidden. For example, when signup is closed.\n",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ForbiddenResponse"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "Conflict. The provider signup flow is not pending.\n",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictResponse"
+								}
+							}
 						}
 					}
 				}
@@ -496,32 +927,49 @@
 				"summary": "Two-factor authentication",
 				"description": "If, during authentication,  a response with status 401 is encountered where one of the pending\nflows has ID `mfa_authenticate`, that indicates that the Two-Factor Authentication stage needs to\nbe completed.\n",
 				"parameters": [
-					{ "$ref": "#/components/parameters/Client" },
+					{
+						"$ref": "#/components/parameters/Client"
+					},
 					{
 						"name": "X-Device-Token",
 						"in": "header",
 						"required": false,
 						"description": "App client only. The device token the last completed login on this\ninstall returned, if any. Send it on every request of a login (this one\nand the MFA step), so a sign-in from a known install sends no new\nsign-in email. The browser client uses a cookie instead.\n",
-						"schema": { "type": "string" }
+						"schema": {
+							"type": "string"
+						}
 					}
 				],
-				"security": [{ "SessionToken": [] }, {}],
-				"requestBody": { "$ref": "#/components/requestBodies/MFAAuthenticate" },
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
+				"requestBody": {
+					"$ref": "#/components/requestBodies/MFAAuthenticate"
+				},
 				"responses": {
 					"200": {
 						"description": "Authenticated by password and 2FA.\n",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/AuthenticatedResponse" },
+								"schema": {
+									"$ref": "#/components/schemas/AuthenticatedResponse"
+								},
 								"examples": {
-									"authenticated": { "$ref": "#/components/examples/AuthenticatedByPasswordAnd2FA" }
+									"authenticated": {
+										"$ref": "#/components/examples/AuthenticatedByPasswordAnd2FA"
+									}
 								}
 							}
 						},
 						"headers": {
 							"X-Device-Token": {
 								"description": "App client only, on a completed login: the device token to keep and send\nwith the next login. It replaces any earlier one.\n",
-								"schema": { "type": "string" }
+								"schema": {
+									"type": "string"
+								}
 							}
 						}
 					},
@@ -529,15 +977,23 @@
 						"description": "An input error occurred.",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/ErrorResponse" },
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								},
 								"examples": {
-									"invalid_code": { "$ref": "#/components/examples/InvalidAuthenticatorCode" }
+									"invalid_code": {
+										"$ref": "#/components/examples/InvalidAuthenticatorCode"
+									}
 								}
 							}
 						}
 					},
-					"401": { "$ref": "#/components/responses/Authentication" },
-					"429": { "$ref": "#/components/responses/TooManyRequests" }
+					"401": {
+						"$ref": "#/components/responses/Authentication"
+					},
+					"429": {
+						"$ref": "#/components/responses/TooManyRequests"
+					}
 				}
 			}
 		},
@@ -546,24 +1002,45 @@
 				"tags": ["Authentication: 2FA"],
 				"summary": "Reauthenticate using 2FA",
 				"description": "In order to safeguard the account, some actions require the user to be\nrecently authenticated.  If you try to perform such an action without\nhaving been recently authenticated, a `401` status is returned, listing\nflows that can be performed to reauthenticate. One such flow is the flow\nwith ID `mfa_reauthenticate`, which allows for the user to input an\nauthenticator code (e.g. TOTP or recovery code). This is the endpoint\nrelated towards that flow.\n",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
-				"requestBody": { "$ref": "#/components/requestBodies/MFAAuthenticate" },
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
+				"requestBody": {
+					"$ref": "#/components/requestBodies/MFAAuthenticate"
+				},
 				"responses": {
-					"200": { "$ref": "#/components/responses/AuthenticatedByPasswordAnd2FA" },
+					"200": {
+						"$ref": "#/components/responses/AuthenticatedByPasswordAnd2FA"
+					},
 					"400": {
 						"description": "An input error occurred.",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/ErrorResponse" },
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								},
 								"examples": {
-									"invalid_code": { "$ref": "#/components/examples/InvalidAuthenticatorCode" }
+									"invalid_code": {
+										"$ref": "#/components/examples/InvalidAuthenticatorCode"
+									}
 								}
 							}
 						}
 					},
-					"403": { "$ref": "#/components/responses/Forbidden" },
-					"429": { "$ref": "#/components/responses/TooManyRequests" }
+					"403": {
+						"$ref": "#/components/responses/Forbidden"
+					},
+					"429": {
+						"$ref": "#/components/responses/TooManyRequests"
+					}
 				}
 			}
 		},
@@ -571,49 +1048,83 @@
 			"get": {
 				"tags": ["Authentication: WebAuthn: Login"],
 				"summary": "Get WebAuthn credential request options for 2FA",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
 				"description": "Returns the WebAuthn credential request options, that can be\nprocessed using `parseRequestOptionsFromJSON()` on the frontend. The\nuser verification requirement is controlled by\n`MFA_WEBAUTHN_USER_VERIFICATION`.\n",
-				"responses": { "200": { "$ref": "#/components/responses/WebAuthnRequestOptionsResponse" } }
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/WebAuthnRequestOptionsResponse"
+					}
+				}
 			},
 			"post": {
 				"tags": ["Authentication: WebAuthn: Login"],
 				"summary": "Perform 2FA using WebAuthn",
 				"parameters": [
-					{ "$ref": "#/components/parameters/Client" },
+					{
+						"$ref": "#/components/parameters/Client"
+					},
 					{
 						"name": "X-Device-Token",
 						"in": "header",
 						"required": false,
 						"description": "App client only. The device token the last completed login on this\ninstall returned, if any. Send it on every request of a login (this one\nand the MFA step), so a sign-in from a known install sends no new\nsign-in email. The browser client uses a cookie instead.\n",
-						"schema": { "type": "string" }
+						"schema": {
+							"type": "string"
+						}
 					}
 				],
-				"security": [{ "SessionToken": [] }, {}],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
 				"description": "Perform Two-Factor Authentication using a WebAuthn credential.\n",
-				"requestBody": { "$ref": "#/components/requestBodies/AuthenticateWebAuthn" },
+				"requestBody": {
+					"$ref": "#/components/requestBodies/AuthenticateWebAuthn"
+				},
 				"responses": {
 					"200": {
 						"description": "The user is authenticated.",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/AuthenticatedResponse" }
+								"schema": {
+									"$ref": "#/components/schemas/AuthenticatedResponse"
+								}
 							}
 						},
 						"headers": {
 							"X-Device-Token": {
 								"description": "App client only, on a completed login: the device token to keep and send\nwith the next login. It replaces any earlier one.\n",
-								"schema": { "type": "string" }
+								"schema": {
+									"type": "string"
+								}
 							}
 						}
 					},
 					"400": {
 						"description": "An input error occurred.",
 						"content": {
-							"application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
 						}
 					},
-					"429": { "$ref": "#/components/responses/TooManyRequests" }
+					"429": {
+						"$ref": "#/components/responses/TooManyRequests"
+					}
 				}
 			}
 		},
@@ -621,31 +1132,65 @@
 			"get": {
 				"tags": ["Authentication: WebAuthn: Login"],
 				"summary": "Get WebAuthn credential request options for reauthentication",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
 				"description": "Returns the WebAuthn credential request options, that can be\nprocessed using `parseRequestOptionsFromJSON()` on the frontend. The\nuser verification requirement is controlled by\n`MFA_WEBAUTHN_USER_VERIFICATION`.\n",
 				"responses": {
-					"200": { "$ref": "#/components/responses/WebAuthnRequestOptionsResponse" },
-					"403": { "$ref": "#/components/responses/Forbidden" }
+					"200": {
+						"$ref": "#/components/responses/WebAuthnRequestOptionsResponse"
+					},
+					"403": {
+						"$ref": "#/components/responses/Forbidden"
+					}
 				}
 			},
 			"post": {
 				"tags": ["Authentication: WebAuthn: Login"],
 				"summary": "Reauthenticate using WebAuthn",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
 				"description": "Reauthenticate the user using a WebAuthn credential.\n",
-				"requestBody": { "$ref": "#/components/requestBodies/ReauthenticateWebAuthn" },
+				"requestBody": {
+					"$ref": "#/components/requestBodies/ReauthenticateWebAuthn"
+				},
 				"responses": {
-					"200": { "$ref": "#/components/responses/Authenticated" },
+					"200": {
+						"$ref": "#/components/responses/Authenticated"
+					},
 					"400": {
 						"description": "An input error occurred.",
 						"content": {
-							"application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
 						}
 					},
-					"403": { "$ref": "#/components/responses/Forbidden" },
-					"429": { "$ref": "#/components/responses/TooManyRequests" }
+					"403": {
+						"$ref": "#/components/responses/Forbidden"
+					},
+					"429": {
+						"$ref": "#/components/responses/TooManyRequests"
+					}
 				}
 			}
 		},
@@ -653,53 +1198,87 @@
 			"get": {
 				"tags": ["Authentication: WebAuthn: Login"],
 				"summary": "Get WebAuthn credential request options for login",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
 				"description": "Returns the WebAuthn credential request options, that can be\nprocessed using `parseRequestOptionsFromJSON()` on the frontend.\nPasskey login always requires user verification.\n",
-				"responses": { "200": { "$ref": "#/components/responses/WebAuthnRequestOptionsResponse" } }
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/WebAuthnRequestOptionsResponse"
+					}
+				}
 			},
 			"post": {
 				"tags": ["Authentication: WebAuthn: Login"],
 				"summary": "Login using WebAuthn",
 				"parameters": [
-					{ "$ref": "#/components/parameters/Client" },
+					{
+						"$ref": "#/components/parameters/Client"
+					},
 					{
 						"name": "X-Device-Token",
 						"in": "header",
 						"required": false,
 						"description": "App client only. The device token the last completed login on this\ninstall returned, if any. Send it on every request of a login (this one\nand the MFA step), so a sign-in from a known install sends no new\nsign-in email. The browser client uses a cookie instead.\n",
-						"schema": { "type": "string" }
+						"schema": {
+							"type": "string"
+						}
 					}
 				],
-				"security": [{ "SessionToken": [] }, {}],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
 				"description": "Login using a WebAuthn credential (Passkey). Both 200 and 401 can be\nexpected after a successful request.  The 401 can, for example, occur\nwhen the credential passed was valid, but the email attached to the\naccount still requires verification.\n",
-				"requestBody": { "$ref": "#/components/requestBodies/LoginWebAuthn" },
+				"requestBody": {
+					"$ref": "#/components/requestBodies/LoginWebAuthn"
+				},
 				"responses": {
 					"200": {
 						"description": "The user is authenticated.",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/AuthenticatedResponse" }
+								"schema": {
+									"$ref": "#/components/schemas/AuthenticatedResponse"
+								}
 							}
 						},
 						"headers": {
 							"X-Device-Token": {
 								"description": "App client only, on a completed login: the device token to keep and send\nwith the next login. It replaces any earlier one.\n",
-								"schema": { "type": "string" }
+								"schema": {
+									"type": "string"
+								}
 							}
 						}
 					},
 					"400": {
 						"description": "An input error occurred.",
 						"content": {
-							"application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
 						}
 					},
 					"401": {
 						"description": "Not authenticated.\n",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/AuthenticationResponse" },
+								"schema": {
+									"$ref": "#/components/schemas/AuthenticationResponse"
+								},
 								"examples": {
 									"pending_email": {
 										"$ref": "#/components/examples/UnauthenticatedPendingEmailVerification"
@@ -716,17 +1295,29 @@
 				"tags": ["Authentication: Login By Code"],
 				"summary": "Confirm login code",
 				"description": "Use this endpoint to pass along the received \"special\" login code.\n",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"requestBody": { "$ref": "#/components/requestBodies/ConfirmLoginCode" },
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"requestBody": {
+					"$ref": "#/components/requestBodies/ConfirmLoginCode"
+				},
 				"responses": {
-					"200": { "$ref": "#/components/responses/AuthenticatedByCode" },
+					"200": {
+						"$ref": "#/components/responses/AuthenticatedByCode"
+					},
 					"400": {
 						"description": "An input error occurred.",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/ErrorResponse" },
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								},
 								"examples": {
-									"invalid_code": { "$ref": "#/components/examples/InvalidAuthenticatorCode" }
+									"invalid_code": {
+										"$ref": "#/components/examples/InvalidAuthenticatorCode"
+									}
 								}
 							}
 						}
@@ -735,7 +1326,9 @@
 						"description": "Not authenticated.\n",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/AuthenticationResponse" },
+								"schema": {
+									"$ref": "#/components/schemas/AuthenticationResponse"
+								},
 								"examples": {
 									"unauthenticated_pending_2fa": {
 										"$ref": "#/components/examples/UnauthenticatedPending2FA"
@@ -747,7 +1340,76 @@
 					"409": {
 						"description": "Conflict. The \"login by code\" flow is not pending.\n",
 						"content": {
-							"application/json": { "schema": { "$ref": "#/components/schemas/ConflictResponse" } }
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictResponse"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/_allauth/{client}/v1/account/providers": {
+			"get": {
+				"tags": ["Account: Providers"],
+				"summary": "List the connected third-party provider accounts",
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/ProviderAccounts"
+					}
+				},
+				"description": "Social login is served on the browser client only (#176, ADR 0151): on the app client this path answers 404."
+			},
+			"delete": {
+				"tags": ["Account: Providers"],
+				"summary": "Disconnect a third-party provider account\n",
+				"description": "Disconnect a third-party provider account, returning the remaining\naccounts that are still connected. The disconnect is not allowed if it\nwould leave the account unusable. For example, if no password was\nset up yet.\n\nSocial login is served on the browser client only (#176, ADR 0151): on the app client this path answers 404.",
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
+				"requestBody": {
+					"$ref": "#/components/requestBodies/ProviderAccount"
+				},
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/ProviderAccounts"
+					},
+					"400": {
+						"description": "An input error occurred.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								},
+								"examples": {
+									"no_password": {
+										"$ref": "#/components/examples/DisconnectNotAllowedNoPassword"
+									},
+									"no_email": {
+										"$ref": "#/components/examples/DisconnectNotAllowedNoVerifiedEmail"
+									}
+								}
+							}
 						}
 					}
 				}
@@ -758,36 +1420,88 @@
 				"tags": ["Account: Email"],
 				"summary": "List email addresses",
 				"description": "Retrieves the list of email addresses of the account.\n",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
 				"responses": {
-					"200": { "$ref": "#/components/responses/EmailAddresses" },
-					"401": { "$ref": "#/components/responses/Authentication" }
+					"200": {
+						"$ref": "#/components/responses/EmailAddresses"
+					},
+					"401": {
+						"$ref": "#/components/responses/Authentication"
+					}
 				}
 			},
 			"post": {
 				"tags": ["Account: Email"],
 				"summary": "Add/Change email address\n",
 				"description": "The following functionality is available:\n\n  - Adding a new email address for an already signed in user (`ACCOUNT_CHANGE_EMAIL = False`).\n  - Change to a new email address for an already signed in user   (`ACCOUNT_CHANGE_EMAIL = True`).\n  - Change to a new email address during the email verification process at signup (`ACCOUNT_EMAIL_VERIFICATION_SUPPORTS_CHANGE = True`).\n\nIn all cases, an email verification mail will be sent containing a link or code that needs to be verified.\n",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
-				"requestBody": { "$ref": "#/components/requestBodies/Email" },
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
+				"requestBody": {
+					"$ref": "#/components/requestBodies/Email"
+				},
 				"responses": {
-					"200": { "$ref": "#/components/responses/EmailAddresses" },
+					"200": {
+						"$ref": "#/components/responses/EmailAddresses"
+					},
 					"400": {
 						"description": "An input error occurred.",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/ErrorResponse" },
-								"examples": { "invalid_code": { "$ref": "#/components/examples/InvalidEmail" } }
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								},
+								"examples": {
+									"invalid_code": {
+										"$ref": "#/components/examples/InvalidEmail"
+									}
+								}
 							}
 						}
 					},
-					"401": { "$ref": "#/components/responses/AuthenticationOrReauthentication" },
+					"401": {
+						"description": "Authentication or reauthentication is required. Adding an address needs a reauthentication within the reauthentication timeout. For an Account with two-factor on (TOTP or a passkey), the latest reauthentication must be a two-factor one: `auth/2fa/reauthenticate` with a TOTP code or a recovery code, or `auth/webauthn/reauthenticate` with a passkey (the `mfa_reauthenticate` flow). A password reauthentication (`reauthenticate`) is not enough there, so this 401 comes back until the two-factor step is done; then send the request again. Nothing is added or mailed before that.\n",
+						"content": {
+							"application/json": {
+								"schema": {
+									"oneOf": [
+										{
+											"$ref": "#/components/schemas/AuthenticationResponse"
+										},
+										{
+											"$ref": "#/components/schemas/ReauthenticationResponse"
+										}
+									]
+								}
+							}
+						}
+					},
 					"409": {
 						"description": "Conflict. For example, when no user is authenticated and no email verification flow is pending.\n",
 						"content": {
-							"application/json": { "schema": { "$ref": "#/components/schemas/ConflictResponse" } }
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictResponse"
+								}
+							}
 						}
 					}
 				}
@@ -796,24 +1510,47 @@
 				"tags": ["Account: Email"],
 				"summary": "Request email verification",
 				"description": "Requests for (another) email verification email to be sent. Note that\nsending emails is rate limited, so when you send too many requests the\nemail will not be sent.\n",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
-				"requestBody": { "$ref": "#/components/requestBodies/Email" },
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
+				"requestBody": {
+					"$ref": "#/components/requestBodies/Email"
+				},
 				"responses": {
-					"200": { "$ref": "#/components/responses/StatusOK" },
+					"200": {
+						"$ref": "#/components/responses/StatusOK"
+					},
 					"400": {
 						"description": "An input error occurred.",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/ErrorResponse" },
-								"examples": { "invalid_code": { "$ref": "#/components/examples/InvalidEmail" } }
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								},
+								"examples": {
+									"invalid_code": {
+										"$ref": "#/components/examples/InvalidEmail"
+									}
+								}
 							}
 						}
 					},
 					"403": {
 						"description": "Too many email verification mails were already sent.\n",
 						"content": {
-							"application/json": { "schema": { "$ref": "#/components/schemas/ForbiddenResponse" } }
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ForbiddenResponse"
+								}
+							}
 						}
 					}
 				}
@@ -822,42 +1559,84 @@
 				"tags": ["Account: Email"],
 				"summary": "Change primary email address",
 				"description": "Used to change primary email address to a different one. Note that only verified email addresses\ncan be marked as primary.\n",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
-				"requestBody": { "$ref": "#/components/requestBodies/MarkPrimaryEmail" },
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
+				"requestBody": {
+					"$ref": "#/components/requestBodies/MarkPrimaryEmail"
+				},
 				"responses": {
-					"200": { "$ref": "#/components/responses/EmailAddresses" },
+					"200": {
+						"$ref": "#/components/responses/EmailAddresses"
+					},
 					"400": {
 						"description": "An input error occurred.",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/ErrorResponse" },
-								"examples": { "invalid_code": { "$ref": "#/components/examples/InvalidEmail" } }
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								},
+								"examples": {
+									"invalid_code": {
+										"$ref": "#/components/examples/InvalidEmail"
+									}
+								}
 							}
 						}
 					},
-					"401": { "$ref": "#/components/responses/AuthenticationOrReauthentication" }
+					"401": {
+						"$ref": "#/components/responses/AuthenticationOrReauthentication"
+					}
 				}
 			},
 			"delete": {
 				"tags": ["Account: Email"],
 				"summary": "Remove an email address",
 				"description": "Used to remove an email address.\n",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
-				"requestBody": { "$ref": "#/components/requestBodies/Email" },
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
+				"requestBody": {
+					"$ref": "#/components/requestBodies/Email"
+				},
 				"responses": {
-					"200": { "$ref": "#/components/responses/EmailAddresses" },
+					"200": {
+						"$ref": "#/components/responses/EmailAddresses"
+					},
 					"400": {
 						"description": "An input error occurred.",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/ErrorResponse" },
-								"examples": { "invalid_code": { "$ref": "#/components/examples/InvalidEmail" } }
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								},
+								"examples": {
+									"invalid_code": {
+										"$ref": "#/components/examples/InvalidEmail"
+									}
+								}
 							}
 						}
 					},
-					"401": { "$ref": "#/components/responses/AuthenticationOrReauthentication" }
+					"401": {
+						"$ref": "#/components/responses/AuthenticationOrReauthentication"
+					}
 				}
 			}
 		},
@@ -866,40 +1645,76 @@
 				"tags": ["Account: Phone"],
 				"summary": "Get the phone number",
 				"description": "Retrieves the phone number of the account, if any. Note that while the\nendpoint returns a list of phone numbers, at most one entry is returned.\n",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
 				"responses": {
-					"200": { "$ref": "#/components/responses/PhoneNumbers" },
-					"401": { "$ref": "#/components/responses/Authentication" }
+					"200": {
+						"$ref": "#/components/responses/PhoneNumbers"
+					},
+					"401": {
+						"$ref": "#/components/responses/Authentication"
+					}
 				}
 			},
 			"post": {
 				"tags": ["Account: Phone"],
 				"summary": "Change the phone number\n",
 				"description": "The following functionality is available:\n\n- Initiate the phone number change process for signed in users.\n- Change to a new phone number during the phone number verification\n  process at signup for unauthenticated users. Note that this requires:\n  `ACCOUNT_PHONE_VERIFICATION_SUPPORTS_CHANGE = True`.\n\nIn both cases, after posting a new phone number, proceed with the phone\nverification endpoint to confirm the change of the phone number by\nposting the verification code.\n",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
-				"requestBody": { "$ref": "#/components/requestBodies/Phone" },
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
+				"requestBody": {
+					"$ref": "#/components/requestBodies/Phone"
+				},
 				"responses": {
 					"202": {
 						"description": "Phone number change process initiated.",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/PhoneNumberChangeResponse" }
+								"schema": {
+									"$ref": "#/components/schemas/PhoneNumberChangeResponse"
+								}
 							}
 						}
 					},
 					"400": {
 						"description": "An input error occurred.",
 						"content": {
-							"application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
 						}
 					},
-					"401": { "$ref": "#/components/responses/AuthenticationOrReauthentication" },
+					"401": {
+						"$ref": "#/components/responses/AuthenticationOrReauthentication"
+					},
 					"409": {
 						"description": "Conflict. For example, when no user is authenticated and no phone verification flow is pending.\n",
 						"content": {
-							"application/json": { "schema": { "$ref": "#/components/schemas/ConflictResponse" } }
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictResponse"
+								}
+							}
 						}
 					}
 				}
@@ -909,12 +1724,27 @@
 			"get": {
 				"tags": ["Account: 2FA"],
 				"summary": "List authenticators",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
 				"responses": {
-					"200": { "$ref": "#/components/responses/Authenticators" },
-					"401": { "$ref": "#/components/responses/Authentication" },
-					"410": { "$ref": "#/components/responses/SessionGone" }
+					"200": {
+						"$ref": "#/components/responses/Authenticators"
+					},
+					"401": {
+						"$ref": "#/components/responses/Authentication"
+					},
+					"410": {
+						"$ref": "#/components/responses/SessionGone"
+					}
 				}
 			}
 		},
@@ -923,47 +1753,204 @@
 				"tags": ["Account: 2FA"],
 				"summary": "TOTP authenticator status",
 				"description": "Retrieve the information about the current TOTP authenticator, if any.\n",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
 				"responses": {
-					"404": { "$ref": "#/components/responses/TOTPAuthenticatorNotFound" },
-					"200": { "$ref": "#/components/responses/TOTPAuthenticator" },
-					"409": { "$ref": "#/components/responses/AddAuthenticatorConflict" }
+					"404": {
+						"$ref": "#/components/responses/TOTPAuthenticatorNotFound"
+					},
+					"200": {
+						"$ref": "#/components/responses/TOTPAuthenticator"
+					},
+					"409": {
+						"$ref": "#/components/responses/AddAuthenticatorConflict"
+					}
 				}
 			},
 			"post": {
 				"tags": ["Account: 2FA"],
 				"summary": "Activate TOTP",
 				"description": "The code should be provided from the consuming TOTP authenticator\napplication which was generated using the TOTP authenticator secret\nretrieved from the TOTP authenticator status endpoint.\n",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
-				"requestBody": { "$ref": "#/components/requestBodies/SetupTOTP" },
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
+				"requestBody": {
+					"$ref": "#/components/requestBodies/SetupTOTP"
+				},
 				"responses": {
-					"200": { "$ref": "#/components/responses/TOTPAuthenticator" },
+					"200": {
+						"$ref": "#/components/responses/TOTPAuthenticator"
+					},
 					"400": {
 						"description": "An input error occurred.",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/ErrorResponse" },
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								},
 								"examples": {
-									"invalid_code": { "$ref": "#/components/examples/InvalidAuthenticatorCode" }
+									"invalid_code": {
+										"$ref": "#/components/examples/InvalidAuthenticatorCode"
+									}
 								}
 							}
 						}
 					},
-					"401": { "$ref": "#/components/responses/ReauthenticationRequired" },
-					"409": { "$ref": "#/components/responses/AddAuthenticatorConflict" }
+					"401": {
+						"description": "Reauthentication is required. For an Account with two-factor on (TOTP or a passkey), adding or removing TOTP or a passkey (the passkey creation options included) and making new recovery codes need the latest reauthentication, within the reauthentication timeout, to be a two-factor one: `auth/2fa/reauthenticate` with a TOTP code or a recovery code, or `auth/webauthn/reauthenticate` with a passkey (the `mfa_reauthenticate` flow, the only flow this 401 lists). A password reauthentication is not enough. An Account setting up its first method needs a recent reauthentication of any kind.\n",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ReauthenticationResponse"
+								},
+								"examples": {
+									"reauthentication_required": {
+										"summary": "Reauthentication required\n",
+										"value": {
+											"status": 401,
+											"data": {
+												"user": {
+													"display": "Magic Wizard",
+													"email": "email@domain.org",
+													"has_usable_password": true
+												},
+												"methods": [
+													{
+														"method": "password",
+														"at": 1711555057.065702,
+														"email": "email@domain.org"
+													},
+													{
+														"method": "mfa",
+														"at": 1711555060.9375854,
+														"id": 66,
+														"type": "totp"
+													}
+												],
+												"flows": [
+													{
+														"id": "reauthenticate"
+													},
+													{
+														"id": "reauthenticate_by_code",
+														"recipients": [
+															{
+																"email": "email@domain.org"
+															}
+														]
+													},
+													{
+														"id": "mfa_reauthenticate"
+													}
+												]
+											},
+											"meta": {
+												"is_authenticated": true
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"409": {
+						"$ref": "#/components/responses/AddAuthenticatorConflict"
+					}
 				}
 			},
 			"delete": {
 				"tags": ["Account: 2FA"],
 				"summary": "Deactivate TOTP",
 				"description": "Deactivates TOTP authentication. If the user authentication is not\nsufficiently recent, a reauthentication flow (`401`) will is presented.\n",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
 				"responses": {
-					"200": { "$ref": "#/components/responses/StatusOK" },
-					"401": { "$ref": "#/components/responses/ReauthenticationRequired" }
+					"200": {
+						"$ref": "#/components/responses/StatusOK"
+					},
+					"401": {
+						"description": "Reauthentication is required. For an Account with two-factor on (TOTP or a passkey), adding or removing TOTP or a passkey (the passkey creation options included) and making new recovery codes need the latest reauthentication, within the reauthentication timeout, to be a two-factor one: `auth/2fa/reauthenticate` with a TOTP code or a recovery code, or `auth/webauthn/reauthenticate` with a passkey (the `mfa_reauthenticate` flow, the only flow this 401 lists). A password reauthentication is not enough. An Account setting up its first method needs a recent reauthentication of any kind.\n",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ReauthenticationResponse"
+								},
+								"examples": {
+									"reauthentication_required": {
+										"summary": "Reauthentication required\n",
+										"value": {
+											"status": 401,
+											"data": {
+												"user": {
+													"display": "Magic Wizard",
+													"email": "email@domain.org",
+													"has_usable_password": true
+												},
+												"methods": [
+													{
+														"method": "password",
+														"at": 1711555057.065702,
+														"email": "email@domain.org"
+													},
+													{
+														"method": "mfa",
+														"at": 1711555060.9375854,
+														"id": 66,
+														"type": "totp"
+													}
+												],
+												"flows": [
+													{
+														"id": "reauthenticate"
+													},
+													{
+														"id": "reauthenticate_by_code",
+														"recipients": [
+															{
+																"email": "email@domain.org"
+															}
+														]
+													},
+													{
+														"id": "mfa_reauthenticate"
+													}
+												]
+											},
+											"meta": {
+												"is_authenticated": true
+											}
+										}
+									}
+								}
+							}
+						}
+					}
 				}
 			}
 		},
@@ -972,32 +1959,170 @@
 				"tags": ["Account: 2FA"],
 				"summary": "List recovery codes",
 				"description": "List recovery codes.\n",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
 				"responses": {
-					"200": { "$ref": "#/components/responses/RecoveryCodes" },
-					"401": { "$ref": "#/components/responses/ReauthenticationRequired" },
-					"404": { "$ref": "#/components/responses/NotFound" }
+					"200": {
+						"$ref": "#/components/responses/RecoveryCodes"
+					},
+					"401": {
+						"description": "Reauthentication is required. Recovery codes that have not been viewed yet are shown after a reauthentication of any kind only within the reauthentication timeout of when they were made (an enrollment or new codes). After that, the latest reauthentication must be a TOTP or passkey one (`auth/2fa/reauthenticate` with a TOTP code, or `auth/webauthn/reauthenticate`; the `mfa_reauthenticate` flow, the only flow this 401 lists). A recovery code does not reveal recovery codes.\n",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ReauthenticationResponse"
+								},
+								"examples": {
+									"reauthentication_required": {
+										"summary": "Reauthentication required\n",
+										"value": {
+											"status": 401,
+											"data": {
+												"user": {
+													"display": "Magic Wizard",
+													"email": "email@domain.org",
+													"has_usable_password": true
+												},
+												"methods": [
+													{
+														"method": "password",
+														"at": 1711555057.065702,
+														"email": "email@domain.org"
+													},
+													{
+														"method": "mfa",
+														"at": 1711555060.9375854,
+														"id": 66,
+														"type": "totp"
+													}
+												],
+												"flows": [
+													{
+														"id": "reauthenticate"
+													},
+													{
+														"id": "reauthenticate_by_code",
+														"recipients": [
+															{
+																"email": "email@domain.org"
+															}
+														]
+													},
+													{
+														"id": "mfa_reauthenticate"
+													}
+												]
+											},
+											"meta": {
+												"is_authenticated": true
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"404": {
+						"$ref": "#/components/responses/NotFound"
+					}
 				}
 			},
 			"post": {
 				"tags": ["Account: 2FA"],
 				"summary": "Regenerate recovery codes",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
 				"responses": {
 					"400": {
 						"description": "An input error occurred.",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/ErrorResponse" },
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								},
 								"examples": {
-									"invalid_code": { "$ref": "#/components/examples/CannotGenerateRecoveryCodes" }
+									"invalid_code": {
+										"$ref": "#/components/examples/CannotGenerateRecoveryCodes"
+									}
 								}
 							}
 						}
 					},
-					"401": { "$ref": "#/components/responses/ReauthenticationRequired" }
+					"401": {
+						"description": "Reauthentication is required. For an Account with two-factor on (TOTP or a passkey), adding or removing TOTP or a passkey (the passkey creation options included) and making new recovery codes need the latest reauthentication, within the reauthentication timeout, to be a two-factor one: `auth/2fa/reauthenticate` with a TOTP code or a recovery code, or `auth/webauthn/reauthenticate` with a passkey (the `mfa_reauthenticate` flow, the only flow this 401 lists). A password reauthentication is not enough. An Account setting up its first method needs a recent reauthentication of any kind.\n",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ReauthenticationResponse"
+								},
+								"examples": {
+									"reauthentication_required": {
+										"summary": "Reauthentication required\n",
+										"value": {
+											"status": 401,
+											"data": {
+												"user": {
+													"display": "Magic Wizard",
+													"email": "email@domain.org",
+													"has_usable_password": true
+												},
+												"methods": [
+													{
+														"method": "password",
+														"at": 1711555057.065702,
+														"email": "email@domain.org"
+													},
+													{
+														"method": "mfa",
+														"at": 1711555060.9375854,
+														"id": 66,
+														"type": "totp"
+													}
+												],
+												"flows": [
+													{
+														"id": "reauthenticate"
+													},
+													{
+														"id": "reauthenticate_by_code",
+														"recipients": [
+															{
+																"email": "email@domain.org"
+															}
+														]
+													},
+													{
+														"id": "mfa_reauthenticate"
+													}
+												]
+											},
+											"meta": {
+												"is_authenticated": true
+											}
+										}
+									}
+								}
+							}
+						}
+					}
 				}
 			}
 		},
@@ -1006,50 +2131,274 @@
 				"tags": ["Account: WebAuthn"],
 				"summary": "Get WebAuthn credential creation options\n",
 				"parameters": [
-					{ "$ref": "#/components/parameters/Client" },
-					{ "$ref": "#/components/parameters/PasswordLess" }
+					{
+						"$ref": "#/components/parameters/Client"
+					},
+					{
+						"$ref": "#/components/parameters/PasswordLess"
+					}
 				],
-				"security": [{ "SessionToken": [] }, {}],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
 				"description": "Returns the WebAuthn credential creation options, that can be\nprocessed using `parseCreationOptionsFromJSON()` on the frontend.\n",
 				"responses": {
-					"200": { "$ref": "#/components/responses/WebAuthnCreationOptionsResponse" },
-					"401": { "$ref": "#/components/responses/ReauthenticationRequired" },
-					"409": { "$ref": "#/components/responses/AddAuthenticatorConflict" }
+					"200": {
+						"$ref": "#/components/responses/WebAuthnCreationOptionsResponse"
+					},
+					"401": {
+						"description": "Reauthentication is required. For an Account with two-factor on (TOTP or a passkey), adding or removing TOTP or a passkey (the passkey creation options included) and making new recovery codes need the latest reauthentication, within the reauthentication timeout, to be a two-factor one: `auth/2fa/reauthenticate` with a TOTP code or a recovery code, or `auth/webauthn/reauthenticate` with a passkey (the `mfa_reauthenticate` flow, the only flow this 401 lists). A password reauthentication is not enough. An Account setting up its first method needs a recent reauthentication of any kind.\n",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ReauthenticationResponse"
+								},
+								"examples": {
+									"reauthentication_required": {
+										"summary": "Reauthentication required\n",
+										"value": {
+											"status": 401,
+											"data": {
+												"user": {
+													"display": "Magic Wizard",
+													"email": "email@domain.org",
+													"has_usable_password": true
+												},
+												"methods": [
+													{
+														"method": "password",
+														"at": 1711555057.065702,
+														"email": "email@domain.org"
+													},
+													{
+														"method": "mfa",
+														"at": 1711555060.9375854,
+														"id": 66,
+														"type": "totp"
+													}
+												],
+												"flows": [
+													{
+														"id": "reauthenticate"
+													},
+													{
+														"id": "reauthenticate_by_code",
+														"recipients": [
+															{
+																"email": "email@domain.org"
+															}
+														]
+													},
+													{
+														"id": "mfa_reauthenticate"
+													}
+												]
+											},
+											"meta": {
+												"is_authenticated": true
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"409": {
+						"$ref": "#/components/responses/AddAuthenticatorConflict"
+					}
 				}
 			},
 			"put": {
 				"tags": ["Account: WebAuthn"],
 				"summary": "Rename a WebAuthn credential\n",
 				"description": "You can alter the name of a WebAuthn credential by PUT'ting the ID and\nname of the authenticator representing that credential. You can obtain\nthe credentials via the \"List authenticators\" endpoint.\n",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
-				"requestBody": { "$ref": "#/components/requestBodies/UpdateWebAuthn" },
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
+				"requestBody": {
+					"$ref": "#/components/requestBodies/UpdateWebAuthn"
+				},
 				"responses": {
-					"200": { "$ref": "#/components/responses/WebAuthnAuthenticator" },
-					"401": { "$ref": "#/components/responses/ReauthenticationRequired" }
+					"200": {
+						"$ref": "#/components/responses/WebAuthnAuthenticator"
+					},
+					"401": {
+						"$ref": "#/components/responses/ReauthenticationRequired"
+					}
 				}
 			},
 			"delete": {
 				"tags": ["Account: WebAuthn"],
 				"summary": "Delete a WebAuthn credential\n",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
-				"requestBody": { "$ref": "#/components/requestBodies/DeleteWebAuthn" },
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
+				"requestBody": {
+					"$ref": "#/components/requestBodies/DeleteWebAuthn"
+				},
 				"responses": {
-					"200": { "$ref": "#/components/responses/StatusOK" },
-					"401": { "$ref": "#/components/responses/ReauthenticationRequired" }
+					"200": {
+						"$ref": "#/components/responses/StatusOK"
+					},
+					"401": {
+						"description": "Reauthentication is required. For an Account with two-factor on (TOTP or a passkey), adding or removing TOTP or a passkey (the passkey creation options included) and making new recovery codes need the latest reauthentication, within the reauthentication timeout, to be a two-factor one: `auth/2fa/reauthenticate` with a TOTP code or a recovery code, or `auth/webauthn/reauthenticate` with a passkey (the `mfa_reauthenticate` flow, the only flow this 401 lists). A password reauthentication is not enough. An Account setting up its first method needs a recent reauthentication of any kind.\n",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ReauthenticationResponse"
+								},
+								"examples": {
+									"reauthentication_required": {
+										"summary": "Reauthentication required\n",
+										"value": {
+											"status": 401,
+											"data": {
+												"user": {
+													"display": "Magic Wizard",
+													"email": "email@domain.org",
+													"has_usable_password": true
+												},
+												"methods": [
+													{
+														"method": "password",
+														"at": 1711555057.065702,
+														"email": "email@domain.org"
+													},
+													{
+														"method": "mfa",
+														"at": 1711555060.9375854,
+														"id": 66,
+														"type": "totp"
+													}
+												],
+												"flows": [
+													{
+														"id": "reauthenticate"
+													},
+													{
+														"id": "reauthenticate_by_code",
+														"recipients": [
+															{
+																"email": "email@domain.org"
+															}
+														]
+													},
+													{
+														"id": "mfa_reauthenticate"
+													}
+												]
+											},
+											"meta": {
+												"is_authenticated": true
+											}
+										}
+									}
+								}
+							}
+						}
+					}
 				}
 			},
 			"post": {
 				"tags": ["Account: WebAuthn"],
 				"summary": "Add a WebAuthn credential\n",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
-				"requestBody": { "$ref": "#/components/requestBodies/AddWebAuthnAuthenticator" },
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
+				"requestBody": {
+					"$ref": "#/components/requestBodies/AddWebAuthnAuthenticator"
+				},
 				"responses": {
-					"200": { "$ref": "#/components/responses/AddWebAuthnAuthenticator" },
-					"401": { "$ref": "#/components/responses/ReauthenticationRequired" },
-					"409": { "$ref": "#/components/responses/AddAuthenticatorConflict" }
+					"200": {
+						"$ref": "#/components/responses/AddWebAuthnAuthenticator"
+					},
+					"401": {
+						"description": "Reauthentication is required. For an Account with two-factor on (TOTP or a passkey), adding or removing TOTP or a passkey (the passkey creation options included) and making new recovery codes need the latest reauthentication, within the reauthentication timeout, to be a two-factor one: `auth/2fa/reauthenticate` with a TOTP code or a recovery code, or `auth/webauthn/reauthenticate` with a passkey (the `mfa_reauthenticate` flow, the only flow this 401 lists). A password reauthentication is not enough. An Account setting up its first method needs a recent reauthentication of any kind.\n",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ReauthenticationResponse"
+								},
+								"examples": {
+									"reauthentication_required": {
+										"summary": "Reauthentication required\n",
+										"value": {
+											"status": 401,
+											"data": {
+												"user": {
+													"display": "Magic Wizard",
+													"email": "email@domain.org",
+													"has_usable_password": true
+												},
+												"methods": [
+													{
+														"method": "password",
+														"at": 1711555057.065702,
+														"email": "email@domain.org"
+													},
+													{
+														"method": "mfa",
+														"at": 1711555060.9375854,
+														"id": 66,
+														"type": "totp"
+													}
+												],
+												"flows": [
+													{
+														"id": "reauthenticate"
+													},
+													{
+														"id": "reauthenticate_by_code",
+														"recipients": [
+															{
+																"email": "email@domain.org"
+															}
+														]
+													},
+													{
+														"id": "mfa_reauthenticate"
+													}
+												]
+											},
+											"meta": {
+												"is_authenticated": true
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"409": {
+						"$ref": "#/components/responses/AddAuthenticatorConflict"
+					}
 				}
 			}
 		},
@@ -1058,21 +2407,49 @@
 				"tags": ["Authentication: Current Session"],
 				"summary": "Get authentication status\n",
 				"description": "Retrieve information about the authentication status for the current\nsession.\n",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
 				"responses": {
-					"200": { "$ref": "#/components/responses/Authenticated" },
-					"401": { "$ref": "#/components/responses/Authentication" },
-					"410": { "$ref": "#/components/responses/SessionGone" }
+					"200": {
+						"$ref": "#/components/responses/Authenticated"
+					},
+					"401": {
+						"$ref": "#/components/responses/Authentication"
+					},
+					"410": {
+						"$ref": "#/components/responses/SessionGone"
+					}
 				}
 			},
 			"delete": {
 				"tags": ["Authentication: Current Session"],
 				"summary": "Logout",
 				"description": "Logs out the user from the current session.\n",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
-				"responses": { "401": { "$ref": "#/components/responses/Unauthenticated" } }
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
+				"responses": {
+					"401": {
+						"$ref": "#/components/responses/Unauthenticated"
+					}
+				}
 			}
 		},
 		"/_allauth/app/v1/tokens/refresh": {
@@ -1080,13 +2457,21 @@
 				"tags": ["Tokens"],
 				"summary": "Refresh the access token\n",
 				"description": "Used to retrieve a new access token. Depending on `settings.HEADLESS_JWT_ROTATE_REFRESH_TOKEN`,\na new refresh token is returned as well.\n",
-				"requestBody": { "$ref": "#/components/requestBodies/RefreshToken" },
+				"requestBody": {
+					"$ref": "#/components/requestBodies/RefreshToken"
+				},
 				"responses": {
-					"200": { "$ref": "#/components/responses/RefreshToken" },
+					"200": {
+						"$ref": "#/components/responses/RefreshToken"
+					},
 					"400": {
 						"description": "The refresh token is invalid or expired.",
 						"content": {
-							"application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
 						}
 					}
 				}
@@ -1097,12 +2482,27 @@
 				"tags": ["Account: Password"],
 				"summary": "Change password",
 				"description": "In order to change the password of an account, the current and new\npassword must be provider.  However, accounts that were created by\nsigning up using a third-party provider do not have a password set. In\nthat case, the current password is not required.\n",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
-				"requestBody": { "$ref": "#/components/requestBodies/ChangePassword" },
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
+				"requestBody": {
+					"$ref": "#/components/requestBodies/ChangePassword"
+				},
 				"responses": {
-					"400": { "$ref": "#/components/responses/Error" },
-					"401": { "$ref": "#/components/responses/AuthenticationOrReauthentication" }
+					"400": {
+						"$ref": "#/components/responses/Error"
+					},
+					"401": {
+						"$ref": "#/components/responses/AuthenticationOrReauthentication"
+					}
 				}
 			}
 		},
@@ -1110,19 +2510,47 @@
 			"get": {
 				"tags": ["Sessions"],
 				"summary": "List sessions",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
-				"responses": { "200": { "$ref": "#/components/responses/Sessions" } }
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/Sessions"
+					}
+				}
 			},
 			"delete": {
 				"tags": ["Sessions"],
 				"summary": "End one or more sessions",
-				"parameters": [{ "$ref": "#/components/parameters/Client" }],
-				"security": [{ "SessionToken": [] }, {}],
-				"requestBody": { "$ref": "#/components/requestBodies/EndSessions" },
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				],
+				"security": [
+					{
+						"SessionToken": []
+					},
+					{}
+				],
+				"requestBody": {
+					"$ref": "#/components/requestBodies/EndSessions"
+				},
 				"responses": {
-					"200": { "$ref": "#/components/responses/Sessions" },
-					"401": { "$ref": "#/components/responses/Authentication" }
+					"200": {
+						"$ref": "#/components/responses/Sessions"
+					},
+					"401": {
+						"$ref": "#/components/responses/Authentication"
+					}
 				}
 			}
 		},
@@ -1138,8 +2566,15 @@
 							"schema": {
 								"type": "object",
 								"properties": {
-									"birth_year": { "type": "integer", "minimum": 1900 },
-									"birth_month": { "type": "integer", "minimum": 1, "maximum": 12 }
+									"birth_year": {
+										"type": "integer",
+										"minimum": 1900
+									},
+									"birth_month": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 12
+									}
 								},
 								"required": ["birth_year", "birth_month"]
 							}
@@ -1147,12 +2582,16 @@
 					}
 				},
 				"responses": {
-					"200": { "$ref": "#/components/responses/StatusOK" },
+					"200": {
+						"$ref": "#/components/responses/StatusOK"
+					},
 					"400": {
 						"description": "A missing or malformed value (a field error), or the fixed refusal for an age under 13 or a flagged session.",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/ErrorResponse" },
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								},
 								"examples": {
 									"signup_refused": {
 										"value": {
@@ -1172,18 +2611,32 @@
 					"403": {
 						"description": "Forbidden, when signup is closed.",
 						"content": {
-							"application/json": { "schema": { "$ref": "#/components/schemas/ForbiddenResponse" } }
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ForbiddenResponse"
+								}
+							}
 						}
 					},
 					"409": {
 						"description": "Conflict, when the session is signed in.",
 						"content": {
-							"application/json": { "schema": { "$ref": "#/components/schemas/ConflictResponse" } }
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictResponse"
+								}
+							}
 						}
 					},
-					"429": { "$ref": "#/components/responses/TooManyRequests" }
+					"429": {
+						"$ref": "#/components/responses/TooManyRequests"
+					}
 				},
-				"parameters": [{ "$ref": "#/components/parameters/Client" }]
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				]
 			}
 		},
 		"/_allauth/{client}/v1/auth/signup/password-check": {
@@ -1202,7 +2655,9 @@
 										"type": "string",
 										"description": "Optional. Used only for the similarity rule, never validated or looked up."
 									},
-									"password": { "type": "string" }
+									"password": {
+										"type": "string"
+									}
 								},
 								"required": ["password"]
 							}
@@ -1210,12 +2665,16 @@
 					}
 				},
 				"responses": {
-					"200": { "$ref": "#/components/responses/StatusOK" },
+					"200": {
+						"$ref": "#/components/responses/StatusOK"
+					},
 					"400": {
 						"description": "One error per failed password rule, a missing or malformed password (a field error), or the fixed refusal for a session whose signup was refused.",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/ErrorResponse" },
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								},
 								"examples": {
 									"password_rules": {
 										"value": {
@@ -1252,18 +2711,32 @@
 					"403": {
 						"description": "Forbidden, when signup is closed.",
 						"content": {
-							"application/json": { "schema": { "$ref": "#/components/schemas/ForbiddenResponse" } }
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ForbiddenResponse"
+								}
+							}
 						}
 					},
 					"409": {
 						"description": "Conflict, when the session is signed in.",
 						"content": {
-							"application/json": { "schema": { "$ref": "#/components/schemas/ConflictResponse" } }
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictResponse"
+								}
+							}
 						}
 					},
-					"429": { "$ref": "#/components/responses/TooManyRequests" }
+					"429": {
+						"$ref": "#/components/responses/TooManyRequests"
+					}
 				},
-				"parameters": [{ "$ref": "#/components/parameters/Client" }]
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/Client"
+					}
+				]
 			}
 		}
 	},
@@ -1287,7 +2760,11 @@
 							"has_usable_password": true
 						},
 						"methods": [
-							{ "method": "password", "at": 1711555057.065702, "email": "email@domain.org" }
+							{
+								"method": "password",
+								"at": 1711555057.065702,
+								"email": "email@domain.org"
+							}
 						]
 					},
 					"meta": {
@@ -1307,7 +2784,13 @@
 							"email": "email@domain.org",
 							"has_usable_password": true
 						},
-						"methods": [{ "method": "code", "at": 1711555057.065702, "email": "email@domain.org" }]
+						"methods": [
+							{
+								"method": "code",
+								"at": 1711555057.065702,
+								"email": "email@domain.org"
+							}
+						]
 					},
 					"meta": {
 						"is_authenticated": true,
@@ -1327,8 +2810,17 @@
 							"has_usable_password": true
 						},
 						"methods": [
-							{ "method": "password", "at": 1711555057.065702, "email": "email@domain.org" },
-							{ "method": "mfa", "at": 1711555060.9375854, "id": 66, "type": "totp" }
+							{
+								"method": "password",
+								"at": 1711555057.065702,
+								"email": "email@domain.org"
+							},
+							{
+								"method": "mfa",
+								"at": 1711555060.9375854,
+								"id": 66,
+								"type": "totp"
+							}
 						]
 					},
 					"meta": {
@@ -1379,21 +2871,37 @@
 				"summary": "An error response indicating that the provided code is incorrect.\n",
 				"value": {
 					"status": 400,
-					"errors": [{ "message": "Incorrect code.", "code": "incorrect_code", "param": "code" }]
+					"errors": [
+						{
+							"message": "Incorrect code.",
+							"code": "incorrect_code",
+							"param": "code"
+						}
+					]
 				}
 			},
 			"InvalidEmailVerificationKey": {
 				"summary": "Email verification key invalid.\n",
 				"value": {
 					"status": 400,
-					"errors": [{ "message": "Invalid or expired key.", "code": "invalid", "param": "key" }]
+					"errors": [
+						{
+							"message": "Invalid or expired key.",
+							"code": "invalid",
+							"param": "key"
+						}
+					]
 				}
 			},
 			"InvalidEmail": {
 				"value": {
 					"status": 400,
 					"errors": [
-						{ "message": "Enter a valid email address.", "code": "invalid", "param": "email" }
+						{
+							"message": "Enter a valid email address.",
+							"code": "invalid",
+							"param": "email"
+						}
 					]
 				}
 			},
@@ -1401,7 +2909,11 @@
 				"value": {
 					"status": 400,
 					"errors": [
-						{ "message": "Incorrect password.", "param": "password", "code": "incorrect_password" }
+						{
+							"message": "Incorrect password.",
+							"param": "password",
+							"code": "incorrect_password"
+						}
 					]
 				}
 			},
@@ -1422,7 +2934,13 @@
 				"summary": "Provider token invalid.\n",
 				"value": {
 					"status": 400,
-					"errors": [{ "message": "The token was invalid.", "code": "invalid", "param": "token" }]
+					"errors": [
+						{
+							"message": "The token was invalid.",
+							"code": "invalid",
+							"param": "token"
+						}
+					]
 				}
 			},
 			"PasswordMismatch": {
@@ -1443,13 +2961,25 @@
 					"status": 401,
 					"data": {
 						"flows": [
-							{ "id": "login" },
-							{ "id": "signup" },
-							{ "id": "provider_redirect", "providers": ["facebook", "google", "telegram"] },
-							{ "id": "provider_token", "providers": ["google"] }
+							{
+								"id": "login"
+							},
+							{
+								"id": "signup"
+							},
+							{
+								"id": "provider_redirect",
+								"providers": ["facebook", "google", "telegram"]
+							},
+							{
+								"id": "provider_token",
+								"providers": ["google"]
+							}
 						]
 					},
-					"meta": { "is_authenticated": false }
+					"meta": {
+						"is_authenticated": false
+					}
 				}
 			},
 			"UnauthenticatedPending2FA": {
@@ -1458,14 +2988,29 @@
 					"status": 401,
 					"data": {
 						"flows": [
-							{ "id": "login" },
-							{ "id": "signup" },
-							{ "id": "provider_redirect", "providers": ["facebook", "google", "telegram"] },
-							{ "id": "provider_token", "providers": ["google"] },
-							{ "id": "mfa_authenticate", "is_pending": true }
+							{
+								"id": "login"
+							},
+							{
+								"id": "signup"
+							},
+							{
+								"id": "provider_redirect",
+								"providers": ["facebook", "google", "telegram"]
+							},
+							{
+								"id": "provider_token",
+								"providers": ["google"]
+							},
+							{
+								"id": "mfa_authenticate",
+								"is_pending": true
+							}
 						]
 					},
-					"meta": { "is_authenticated": false }
+					"meta": {
+						"is_authenticated": false
+					}
 				}
 			},
 			"UnauthenticatedPendingLoginByCode": {
@@ -1474,15 +3019,32 @@
 					"status": 401,
 					"data": {
 						"flows": [
-							{ "id": "login" },
-							{ "id": "signup" },
-							{ "id": "provider_redirect", "providers": ["facebook", "google", "telegram"] },
-							{ "id": "provider_token", "providers": ["google"] },
-							{ "id": "mfa_authenticate" },
-							{ "id": "login_by_code", "is_pending": true }
+							{
+								"id": "login"
+							},
+							{
+								"id": "signup"
+							},
+							{
+								"id": "provider_redirect",
+								"providers": ["facebook", "google", "telegram"]
+							},
+							{
+								"id": "provider_token",
+								"providers": ["google"]
+							},
+							{
+								"id": "mfa_authenticate"
+							},
+							{
+								"id": "login_by_code",
+								"is_pending": true
+							}
 						]
 					},
-					"meta": { "is_authenticated": false }
+					"meta": {
+						"is_authenticated": false
+					}
 				}
 			},
 			"UnauthenticatedPendingProviderSignup": {
@@ -1491,10 +3053,20 @@
 					"status": 401,
 					"data": {
 						"flows": [
-							{ "id": "login" },
-							{ "id": "signup" },
-							{ "id": "provider_redirect", "providers": ["facebook", "google", "telegram"] },
-							{ "id": "provider_token", "providers": ["google"] },
+							{
+								"id": "login"
+							},
+							{
+								"id": "signup"
+							},
+							{
+								"id": "provider_redirect",
+								"providers": ["facebook", "google", "telegram"]
+							},
+							{
+								"id": "provider_token",
+								"providers": ["google"]
+							},
 							{
 								"id": "provider_signup",
 								"provider": {
@@ -1507,7 +3079,9 @@
 							}
 						]
 					},
-					"meta": { "is_authenticated": false }
+					"meta": {
+						"is_authenticated": false
+					}
 				}
 			},
 			"UnauthenticatedPendingEmailVerification": {
@@ -1516,14 +3090,29 @@
 					"status": 401,
 					"data": {
 						"flows": [
-							{ "id": "login" },
-							{ "id": "signup" },
-							{ "id": "provider_redirect", "providers": ["facebook", "google", "telegram"] },
-							{ "id": "provider_token", "providers": ["google"] },
-							{ "id": "verify_email", "is_pending": true }
+							{
+								"id": "login"
+							},
+							{
+								"id": "signup"
+							},
+							{
+								"id": "provider_redirect",
+								"providers": ["facebook", "google", "telegram"]
+							},
+							{
+								"id": "provider_token",
+								"providers": ["google"]
+							},
+							{
+								"id": "verify_email",
+								"is_pending": true
+							}
 						]
 					},
-					"meta": { "is_authenticated": false }
+					"meta": {
+						"is_authenticated": false
+					}
 				}
 			},
 			"ReauthenticationRequired": {
@@ -1537,16 +3126,38 @@
 							"has_usable_password": true
 						},
 						"methods": [
-							{ "method": "password", "at": 1711555057.065702, "email": "email@domain.org" },
-							{ "method": "mfa", "at": 1711555060.9375854, "id": 66, "type": "totp" }
+							{
+								"method": "password",
+								"at": 1711555057.065702,
+								"email": "email@domain.org"
+							},
+							{
+								"method": "mfa",
+								"at": 1711555060.9375854,
+								"id": 66,
+								"type": "totp"
+							}
 						],
 						"flows": [
-							{ "id": "reauthenticate" },
-							{ "id": "reauthenticate_by_code", "recipients": [{ "email": "email@domain.org" }] },
-							{ "id": "mfa_reauthenticate" }
+							{
+								"id": "reauthenticate"
+							},
+							{
+								"id": "reauthenticate_by_code",
+								"recipients": [
+									{
+										"email": "email@domain.org"
+									}
+								]
+							},
+							{
+								"id": "mfa_reauthenticate"
+							}
 						]
 					},
-					"meta": { "is_authenticated": true }
+					"meta": {
+						"is_authenticated": true
+					}
 				}
 			}
 		},
@@ -1554,7 +3165,13 @@
 			"Login": {
 				"description": "Login.",
 				"required": true,
-				"content": { "application/json": { "schema": { "$ref": "#/components/schemas/Login" } } }
+				"content": {
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/Login"
+						}
+					}
+				}
 			},
 			"LoginWebAuthn": {
 				"description": "Login using WebAuthn.",
@@ -1563,7 +3180,11 @@
 					"application/json": {
 						"schema": {
 							"type": "object",
-							"properties": { "credential": { "$ref": "#/components/schemas/WebAuthnCredential" } },
+							"properties": {
+								"credential": {
+									"$ref": "#/components/schemas/WebAuthnCredential"
+								}
+							},
 							"required": ["credential"]
 						}
 					}
@@ -1576,7 +3197,11 @@
 					"application/json": {
 						"schema": {
 							"type": "object",
-							"properties": { "credential": { "$ref": "#/components/schemas/WebAuthnCredential" } },
+							"properties": {
+								"credential": {
+									"$ref": "#/components/schemas/WebAuthnCredential"
+								}
+							},
 							"required": ["credential"]
 						}
 					}
@@ -1589,7 +3214,11 @@
 					"application/json": {
 						"schema": {
 							"type": "object",
-							"properties": { "credential": { "$ref": "#/components/schemas/WebAuthnCredential" } },
+							"properties": {
+								"credential": {
+									"$ref": "#/components/schemas/WebAuthnCredential"
+								}
+							},
 							"required": ["credential"]
 						}
 					}
@@ -1598,30 +3227,52 @@
 			"MFAAuthenticate": {
 				"required": true,
 				"content": {
-					"application/json": { "schema": { "$ref": "#/components/schemas/MFAAuthenticate" } }
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/MFAAuthenticate"
+						}
+					}
 				}
 			},
 			"MFATrust": {
 				"required": true,
-				"content": { "application/json": { "schema": { "$ref": "#/components/schemas/MFATrust" } } }
+				"content": {
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/MFATrust"
+						}
+					}
+				}
 			},
 			"ConfirmLoginCode": {
 				"required": true,
 				"content": {
-					"application/json": { "schema": { "$ref": "#/components/schemas/ConfirmLoginCode" } }
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/ConfirmLoginCode"
+						}
+					}
 				}
 			},
 			"EndSessions": {
 				"required": true,
 				"content": {
-					"application/json": { "schema": { "$ref": "#/components/schemas/EndSessions" } }
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/EndSessions"
+						}
+					}
 				}
 			},
 			"PasskeySignup": {
 				"description": "Signup using a passkey",
 				"required": true,
 				"content": {
-					"application/json": { "schema": { "$ref": "#/components/schemas/PasskeySignup" } }
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/PasskeySignup"
+						}
+					}
 				}
 			},
 			"ProviderAccount": {
@@ -1630,8 +3281,12 @@
 						"schema": {
 							"type": "object",
 							"properties": {
-								"provider": { "$ref": "#/components/schemas/ProviderID" },
-								"account": { "$ref": "#/components/schemas/ProviderAccountID" }
+								"provider": {
+									"$ref": "#/components/schemas/ProviderID"
+								},
+								"account": {
+									"$ref": "#/components/schemas/ProviderAccountID"
+								}
 							},
 							"required": ["account", "provider"]
 						}
@@ -1643,7 +3298,9 @@
 				"description": "Initiate the provider redirect flow.\n",
 				"content": {
 					"application/x-www-form-urlencoded": {
-						"schema": { "$ref": "#/components/schemas/ProviderRedirect" }
+						"schema": {
+							"$ref": "#/components/schemas/ProviderRedirect"
+						}
 					}
 				}
 			},
@@ -1651,20 +3308,32 @@
 				"description": "Provider signup.",
 				"required": true,
 				"content": {
-					"application/json": { "schema": { "$ref": "#/components/schemas/ProviderSignup" } }
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/ProviderSignup"
+						}
+					}
 				}
 			},
 			"ProviderToken": {
 				"required": true,
 				"content": {
-					"application/json": { "schema": { "$ref": "#/components/schemas/ProviderToken" } }
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/ProviderToken"
+						}
+					}
 				}
 			},
 			"Reauthenticate": {
 				"description": "Reauthenticate.",
 				"required": true,
 				"content": {
-					"application/json": { "schema": { "$ref": "#/components/schemas/Reauthenticate" } }
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/Reauthenticate"
+						}
+					}
 				}
 			},
 			"RefreshToken": {
@@ -1672,7 +3341,11 @@
 					"application/json": {
 						"schema": {
 							"type": "object",
-							"properties": { "refresh_token": { "$ref": "#/components/schemas/RefreshToken" } },
+							"properties": {
+								"refresh_token": {
+									"$ref": "#/components/schemas/RefreshToken"
+								}
+							},
 							"required": ["refresh_token"]
 						}
 					}
@@ -1682,14 +3355,22 @@
 				"description": "Request password.",
 				"required": true,
 				"content": {
-					"application/json": { "schema": { "$ref": "#/components/schemas/RequestPassword" } }
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/RequestPassword"
+						}
+					}
 				}
 			},
 			"RequestLoginCode": {
 				"description": "Request a login code.",
 				"required": true,
 				"content": {
-					"application/json": { "schema": { "$ref": "#/components/schemas/RequestLoginCode" } }
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/RequestLoginCode"
+						}
+					}
 				}
 			},
 			"RequestReauthenticationCode": {
@@ -1697,7 +3378,9 @@
 				"required": true,
 				"content": {
 					"application/json": {
-						"schema": { "$ref": "#/components/schemas/RequestReauthenticationCode" }
+						"schema": {
+							"$ref": "#/components/schemas/RequestReauthenticationCode"
+						}
 					}
 				}
 			},
@@ -1706,7 +3389,11 @@
 					"application/json": {
 						"schema": {
 							"type": "object",
-							"properties": { "code": { "$ref": "#/components/schemas/AuthenticatorCode" } },
+							"properties": {
+								"code": {
+									"$ref": "#/components/schemas/AuthenticatorCode"
+								}
+							},
 							"required": ["code"]
 						}
 					}
@@ -1715,7 +3402,13 @@
 			"Signup": {
 				"description": "Signup",
 				"required": true,
-				"content": { "application/json": { "schema": { "$ref": "#/components/schemas/Signup" } } }
+				"content": {
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/Signup"
+						}
+					}
+				}
 			},
 			"ChangePassword": {
 				"content": {
@@ -1723,7 +3416,9 @@
 						"schema": {
 							"type": "object",
 							"properties": {
-								"current_password": { "$ref": "#/components/schemas/Password" },
+								"current_password": {
+									"$ref": "#/components/schemas/Password"
+								},
 								"new_password": {
 									"type": "string",
 									"description": "The current password.\n",
@@ -1740,7 +3435,11 @@
 					"application/json": {
 						"schema": {
 							"type": "object",
-							"properties": { "email": { "$ref": "#/components/schemas/Email" } },
+							"properties": {
+								"email": {
+									"$ref": "#/components/schemas/Email"
+								}
+							},
 							"required": ["email"]
 						}
 					}
@@ -1757,7 +3456,11 @@
 									"description": "An email address.\n",
 									"example": "email@domain.org"
 								},
-								"primary": { "type": "boolean", "enum": [true], "description": "Primary flag.\n" }
+								"primary": {
+									"type": "boolean",
+									"enum": [true],
+									"description": "Primary flag.\n"
+								}
 							},
 							"required": ["email", "primary"]
 						}
@@ -1769,7 +3472,12 @@
 					"application/json": {
 						"schema": {
 							"type": "object",
-							"properties": { "phone": { "type": "string", "example": "+314159265359" } },
+							"properties": {
+								"phone": {
+									"type": "string",
+									"example": "+314159265359"
+								}
+							},
 							"required": ["phone"]
 						}
 					}
@@ -1777,17 +3485,29 @@
 			},
 			"ResetPassword": {
 				"content": {
-					"application/json": { "schema": { "$ref": "#/components/schemas/ResetPassword" } }
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/ResetPassword"
+						}
+					}
 				}
 			},
 			"VerifyEmail": {
 				"content": {
-					"application/json": { "schema": { "$ref": "#/components/schemas/VerifyEmail" } }
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/VerifyEmail"
+						}
+					}
 				}
 			},
 			"VerifyPhone": {
 				"content": {
-					"application/json": { "schema": { "$ref": "#/components/schemas/VerifyPhone" } }
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/VerifyPhone"
+						}
+					}
 				}
 			},
 			"UpdateWebAuthn": {
@@ -1796,8 +3516,13 @@
 						"schema": {
 							"type": "object",
 							"properties": {
-								"id": { "$ref": "#/components/schemas/AuthenticatorID" },
-								"name": { "type": "string", "example": "Master key" }
+								"id": {
+									"$ref": "#/components/schemas/AuthenticatorID"
+								},
+								"name": {
+									"type": "string",
+									"example": "Master key"
+								}
 							}
 						}
 					}
@@ -1809,8 +3534,13 @@
 						"schema": {
 							"type": "object",
 							"properties": {
-								"name": { "type": "string", "example": "Master key" },
-								"credential": { "$ref": "#/components/schemas/WebAuthnCredential" }
+								"name": {
+									"type": "string",
+									"example": "Master key"
+								},
+								"credential": {
+									"$ref": "#/components/schemas/WebAuthnCredential"
+								}
 							},
 							"required": ["credential"]
 						}
@@ -1826,7 +3556,9 @@
 								"authenticators": {
 									"description": "The IDs of the authenticator that are to be deleted.\n",
 									"type": "array",
-									"items": { "$ref": "#/components/schemas/AuthenticatorID" }
+									"items": {
+										"$ref": "#/components/schemas/AuthenticatorID"
+									}
 								}
 							},
 							"required": ["authenticators"]
@@ -1839,16 +3571,28 @@
 			"Session": {
 				"type": "object",
 				"properties": {
-					"user_agent": { "type": "string", "example": "Mozilla Firefox" },
-					"ip": { "type": "string", "example": "127.2.3.192" },
-					"created_at": { "$ref": "#/components/schemas/Timestamp" },
-					"is_current": { "type": "boolean" },
+					"user_agent": {
+						"type": "string",
+						"example": "Mozilla Firefox"
+					},
+					"ip": {
+						"type": "string",
+						"example": "127.2.3.192"
+					},
+					"created_at": {
+						"$ref": "#/components/schemas/Timestamp"
+					},
+					"is_current": {
+						"type": "boolean"
+					},
 					"id": {
 						"type": "string",
 						"description": "An opaque id for the session, from the session list. Never a row id.",
 						"example": "3f9a1c0e8b7d4a2f9c6e5d4b3a291807"
 					},
-					"last_seen_at": { "$ref": "#/components/schemas/Timestamp" }
+					"last_seen_at": {
+						"$ref": "#/components/schemas/Timestamp"
+					}
 				},
 				"required": ["user_agent", "ip", "created_at", "is_current", "id"]
 			},
@@ -1858,12 +3602,23 @@
 				"properties": {
 					"login_methods": {
 						"type": "array",
-						"items": { "type": "string", "enum": ["email", "username"] }
+						"items": {
+							"type": "string",
+							"enum": ["email", "username"]
+						}
 					},
-					"is_open_for_signup": { "type": "boolean" },
-					"email_verification_by_code_enabled": { "type": "boolean" },
-					"login_by_code_enabled": { "type": "boolean" },
-					"password_reset_by_code_enabled": { "type": "boolean" }
+					"is_open_for_signup": {
+						"type": "boolean"
+					},
+					"email_verification_by_code_enabled": {
+						"type": "boolean"
+					},
+					"login_by_code_enabled": {
+						"type": "boolean"
+					},
+					"password_reset_by_code_enabled": {
+						"type": "boolean"
+					}
 				},
 				"required": [
 					"authentication_method",
@@ -1876,26 +3631,46 @@
 				"type": "object",
 				"description": "An authentication related response.\n",
 				"properties": {
-					"status": { "type": "integer", "enum": [401] },
+					"status": {
+						"type": "integer",
+						"enum": [401]
+					},
 					"data": {
 						"type": "object",
 						"properties": {
-							"flows": { "type": "array", "items": { "$ref": "#/components/schemas/Flow" } }
+							"flows": {
+								"type": "array",
+								"items": {
+									"$ref": "#/components/schemas/Flow"
+								}
+							}
 						},
 						"required": ["flows"]
 					},
-					"meta": { "$ref": "#/components/schemas/AuthenticationMeta" }
+					"meta": {
+						"$ref": "#/components/schemas/AuthenticationMeta"
+					}
 				},
 				"required": ["status", "data", "meta"]
 			},
 			"ForbiddenResponse": {
 				"type": "object",
-				"properties": { "status": { "type": "integer", "enum": [403] } },
+				"properties": {
+					"status": {
+						"type": "integer",
+						"enum": [403]
+					}
+				},
 				"required": ["status"]
 			},
 			"ConflictResponse": {
 				"type": "object",
-				"properties": { "status": { "type": "integer", "enum": [409] } },
+				"properties": {
+					"status": {
+						"type": "integer",
+						"enum": [409]
+					}
+				},
 				"required": ["status"]
 			},
 			"EndSessions": {
@@ -1917,35 +3692,69 @@
 				"type": "object",
 				"description": "A phone number.\n",
 				"properties": {
-					"phone": { "type": "string", "example": "+314159265359" },
-					"verified": { "type": "boolean" }
+					"phone": {
+						"type": "string",
+						"example": "+314159265359"
+					},
+					"verified": {
+						"type": "boolean"
+					}
 				},
 				"required": ["phone", "verified"]
 			},
 			"PhoneNumbersResponse": {
 				"type": "object",
 				"properties": {
-					"status": { "$ref": "#/components/schemas/StatusOK" },
-					"data": { "type": "array", "items": { "$ref": "#/components/schemas/PhoneNumber" } }
+					"status": {
+						"$ref": "#/components/schemas/StatusOK"
+					},
+					"data": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/PhoneNumber"
+						}
+					}
 				},
 				"required": ["status", "data"]
 			},
 			"PhoneNumberChangeResponse": {
 				"type": "object",
 				"properties": {
-					"status": { "$ref": "#/components/schemas/StatusAccepted" },
-					"data": { "type": "array", "items": { "$ref": "#/components/schemas/PhoneNumber" } }
+					"status": {
+						"$ref": "#/components/schemas/StatusAccepted"
+					},
+					"data": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/PhoneNumber"
+						}
+					}
 				},
 				"required": ["status", "data"],
-				"example": { "status": 202, "data": [{ "phone": "+314159265359", "verified": false }] }
+				"example": {
+					"status": 202,
+					"data": [
+						{
+							"phone": "+314159265359",
+							"verified": false
+						}
+					]
+				}
 			},
 			"ReauthenticationResponse": {
 				"type": "object",
 				"description": "A response indicating reauthentication is required.\n",
 				"properties": {
-					"status": { "type": "integer", "enum": [401] },
-					"data": { "$ref": "#/components/schemas/ReauthenticationRequired" },
-					"meta": { "$ref": "#/components/schemas/AuthenticatedMeta" }
+					"status": {
+						"type": "integer",
+						"enum": [401]
+					},
+					"data": {
+						"$ref": "#/components/schemas/ReauthenticationRequired"
+					},
+					"meta": {
+						"$ref": "#/components/schemas/AuthenticatedMeta"
+					}
 				},
 				"required": ["status", "data", "meta"]
 			},
@@ -1953,9 +3762,16 @@
 				"type": "object",
 				"description": "The session is expired or invalid.\n",
 				"properties": {
-					"status": { "type": "integer", "enum": [410] },
-					"data": { "type": "object" },
-					"meta": { "$ref": "#/components/schemas/AuthenticationMeta" }
+					"status": {
+						"type": "integer",
+						"enum": [410]
+					},
+					"data": {
+						"type": "object"
+					},
+					"meta": {
+						"$ref": "#/components/schemas/AuthenticationMeta"
+					}
 				},
 				"required": ["status", "data", "meta"]
 			},
@@ -1976,22 +3792,35 @@
 			},
 			"AuthenticationMeta": {
 				"allOf": [
-					{ "$ref": "#/components/schemas/BaseAuthenticationMeta" },
+					{
+						"$ref": "#/components/schemas/BaseAuthenticationMeta"
+					},
 					{
 						"type": "object",
 						"description": "Metadata available in an authentication related response.\n",
-						"properties": { "is_authenticated": { "type": "boolean" } },
+						"properties": {
+							"is_authenticated": {
+								"type": "boolean"
+							}
+						},
 						"required": ["is_authenticated"]
 					}
 				]
 			},
 			"AuthenticatedMeta": {
 				"allOf": [
-					{ "$ref": "#/components/schemas/BaseAuthenticationMeta" },
+					{
+						"$ref": "#/components/schemas/BaseAuthenticationMeta"
+					},
 					{
 						"type": "object",
 						"description": "Metadata available in an re-authentication related response.\n",
-						"properties": { "is_authenticated": { "type": "boolean", "enum": [true] } },
+						"properties": {
+							"is_authenticated": {
+								"type": "boolean",
+								"enum": [true]
+							}
+						},
 						"required": ["is_authenticated"]
 					}
 				]
@@ -2016,17 +3845,26 @@
 							"verify_phone"
 						]
 					},
-					"provider": { "$ref": "#/components/schemas/Provider" },
-					"is_pending": { "type": "boolean", "enum": [true] },
+					"provider": {
+						"$ref": "#/components/schemas/Provider"
+					},
+					"is_pending": {
+						"type": "boolean",
+						"enum": [true]
+					},
 					"types": {
 						"type": "array",
 						"description": "Matches `settings.MFA_SUPPORTED_TYPES`.",
-						"items": { "$ref": "#/components/schemas/AuthenticatorType" }
+						"items": {
+							"$ref": "#/components/schemas/AuthenticatorType"
+						}
 					},
 					"recipients": {
 						"type": "array",
 						"description": "Verified destinations that can receive a reauthentication code.\n",
-						"items": { "$ref": "#/components/schemas/ReauthenticationCodeRecipient" }
+						"items": {
+							"$ref": "#/components/schemas/ReauthenticationCodeRecipient"
+						}
 					}
 				},
 				"required": ["id"]
@@ -2034,23 +3872,36 @@
 			"Authenticated": {
 				"type": "object",
 				"properties": {
-					"user": { "$ref": "#/components/schemas/User" },
+					"user": {
+						"$ref": "#/components/schemas/User"
+					},
 					"methods": {
 						"type": "array",
 						"description": "A list of methods used to authenticate.\n",
-						"items": { "$ref": "#/components/schemas/AuthenticationMethod" }
+						"items": {
+							"$ref": "#/components/schemas/AuthenticationMethod"
+						}
 					}
 				},
 				"required": ["user", "methods"]
 			},
 			"ReauthenticationRequired": {
 				"properties": {
-					"flows": { "type": "array", "items": { "$ref": "#/components/schemas/Flow" } },
-					"user": { "$ref": "#/components/schemas/User" },
+					"flows": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/Flow"
+						}
+					},
+					"user": {
+						"$ref": "#/components/schemas/User"
+					},
 					"methods": {
 						"type": "array",
 						"description": "A list of methods used to authenticate.\n",
-						"items": { "$ref": "#/components/schemas/AuthenticationMethod" }
+						"items": {
+							"$ref": "#/components/schemas/AuthenticationMethod"
+						}
 					}
 				},
 				"required": ["flows", "user", "methods"],
@@ -2062,10 +3913,19 @@
 						"type": "object",
 						"title": "Authenticated by username/email login\n",
 						"properties": {
-							"method": { "type": "string", "enum": ["password"] },
-							"at": { "$ref": "#/components/schemas/Timestamp" },
-							"email": { "$ref": "#/components/schemas/Email" },
-							"username": { "$ref": "#/components/schemas/Username" }
+							"method": {
+								"type": "string",
+								"enum": ["password"]
+							},
+							"at": {
+								"$ref": "#/components/schemas/Timestamp"
+							},
+							"email": {
+								"$ref": "#/components/schemas/Email"
+							},
+							"username": {
+								"$ref": "#/components/schemas/Username"
+							}
 						},
 						"required": ["method", "at"]
 					},
@@ -2073,9 +3933,16 @@
 						"type": "object",
 						"title": "Authenticated after password reset\n",
 						"properties": {
-							"method": { "type": "string", "enum": ["password_reset"] },
-							"at": { "$ref": "#/components/schemas/Timestamp" },
-							"email": { "$ref": "#/components/schemas/Email" }
+							"method": {
+								"type": "string",
+								"enum": ["password_reset"]
+							},
+							"at": {
+								"$ref": "#/components/schemas/Timestamp"
+							},
+							"email": {
+								"$ref": "#/components/schemas/Email"
+							}
 						},
 						"required": ["at", "email", "method"]
 					},
@@ -2083,10 +3950,20 @@
 						"type": "object",
 						"title": "(Re)authenticated by confirming a code sent by email.\n",
 						"properties": {
-							"method": { "type": "string", "enum": ["code"] },
-							"at": { "$ref": "#/components/schemas/Timestamp" },
-							"email": { "$ref": "#/components/schemas/Email" },
-							"reauthenticated": { "type": "boolean", "enum": [true] }
+							"method": {
+								"type": "string",
+								"enum": ["code"]
+							},
+							"at": {
+								"$ref": "#/components/schemas/Timestamp"
+							},
+							"email": {
+								"$ref": "#/components/schemas/Email"
+							},
+							"reauthenticated": {
+								"type": "boolean",
+								"enum": [true]
+							}
 						},
 						"required": ["at", "email", "method"]
 					},
@@ -2094,10 +3971,20 @@
 						"type": "object",
 						"title": "(Re)authenticated by confirming a code sent by phone.\n",
 						"properties": {
-							"method": { "type": "string", "enum": ["code"] },
-							"at": { "$ref": "#/components/schemas/Timestamp" },
-							"phone": { "$ref": "#/components/schemas/Phone" },
-							"reauthenticated": { "type": "boolean", "enum": [true] }
+							"method": {
+								"type": "string",
+								"enum": ["code"]
+							},
+							"at": {
+								"$ref": "#/components/schemas/Timestamp"
+							},
+							"phone": {
+								"$ref": "#/components/schemas/Phone"
+							},
+							"reauthenticated": {
+								"type": "boolean",
+								"enum": [true]
+							}
 						},
 						"required": ["at", "method", "phone"]
 					},
@@ -2105,9 +3992,17 @@
 						"type": "object",
 						"title": "Reauthenticated by password\n",
 						"properties": {
-							"method": { "type": "string", "enum": ["password"] },
-							"at": { "$ref": "#/components/schemas/Timestamp" },
-							"reauthenticated": { "type": "boolean", "enum": [true] }
+							"method": {
+								"type": "string",
+								"enum": ["password"]
+							},
+							"at": {
+								"$ref": "#/components/schemas/Timestamp"
+							},
+							"reauthenticated": {
+								"type": "boolean",
+								"enum": [true]
+							}
 						},
 						"required": ["method", "reauthenticated", "at"]
 					},
@@ -2115,10 +4010,19 @@
 						"type": "object",
 						"title": "Authenticated by third-party provider\n",
 						"properties": {
-							"method": { "type": "string", "enum": ["socialaccount"] },
-							"at": { "$ref": "#/components/schemas/Timestamp" },
-							"provider": { "$ref": "#/components/schemas/ProviderID" },
-							"uid": { "$ref": "#/components/schemas/ProviderAccountID" }
+							"method": {
+								"type": "string",
+								"enum": ["socialaccount"]
+							},
+							"at": {
+								"$ref": "#/components/schemas/Timestamp"
+							},
+							"provider": {
+								"$ref": "#/components/schemas/ProviderID"
+							},
+							"uid": {
+								"$ref": "#/components/schemas/ProviderAccountID"
+							}
 						},
 						"required": ["method", "reauthenticated", "at", "provider", "uid"]
 					},
@@ -2126,10 +4030,19 @@
 						"type": "object",
 						"title": "(Re)authenticated by 2FA\n",
 						"properties": {
-							"method": { "type": "string", "enum": ["mfa"] },
-							"at": { "$ref": "#/components/schemas/Timestamp" },
-							"type": { "$ref": "#/components/schemas/AuthenticatorType" },
-							"reauthenticated": { "type": "boolean" }
+							"method": {
+								"type": "string",
+								"enum": ["mfa"]
+							},
+							"at": {
+								"$ref": "#/components/schemas/Timestamp"
+							},
+							"type": {
+								"$ref": "#/components/schemas/AuthenticatorType"
+							},
+							"reauthenticated": {
+								"type": "boolean"
+							}
 						},
 						"required": ["method", "at", "type"]
 					}
@@ -2138,25 +4051,43 @@
 			"AuthenticatedResponse": {
 				"type": "object",
 				"properties": {
-					"status": { "$ref": "#/components/schemas/StatusOK" },
-					"data": { "$ref": "#/components/schemas/Authenticated" },
-					"meta": { "$ref": "#/components/schemas/AuthenticationMeta" }
+					"status": {
+						"$ref": "#/components/schemas/StatusOK"
+					},
+					"data": {
+						"$ref": "#/components/schemas/Authenticated"
+					},
+					"meta": {
+						"$ref": "#/components/schemas/AuthenticationMeta"
+					}
 				},
 				"required": ["status", "data", "meta"]
 			},
 			"MFAAuthenticate": {
 				"type": "object",
-				"properties": { "code": { "$ref": "#/components/schemas/AuthenticatorCode" } },
+				"properties": {
+					"code": {
+						"$ref": "#/components/schemas/AuthenticatorCode"
+					}
+				},
 				"required": ["code"]
 			},
 			"MFATrust": {
 				"type": "object",
-				"properties": { "trust": { "type": "boolean" } },
+				"properties": {
+					"trust": {
+						"type": "boolean"
+					}
+				},
 				"required": ["trust"]
 			},
 			"ConfirmLoginCode": {
 				"type": "object",
-				"properties": { "code": { "$ref": "#/components/schemas/Code" } },
+				"properties": {
+					"code": {
+						"$ref": "#/components/schemas/Code"
+					}
+				},
 				"required": ["code"]
 			},
 			"ClientID": {
@@ -2167,13 +4098,19 @@
 			"ProviderToken": {
 				"type": "object",
 				"properties": {
-					"provider": { "$ref": "#/components/schemas/ProviderID" },
-					"process": { "$ref": "#/components/schemas/Process" },
+					"provider": {
+						"$ref": "#/components/schemas/ProviderID"
+					},
+					"process": {
+						"$ref": "#/components/schemas/Process"
+					},
 					"token": {
 						"description": "The token.\n",
 						"type": "object",
 						"properties": {
-							"client_id": { "$ref": "#/components/schemas/ClientID" },
+							"client_id": {
+								"$ref": "#/components/schemas/ClientID"
+							},
 							"id_token": {
 								"type": "string",
 								"description": "The ID token.\n",
@@ -2193,19 +4130,27 @@
 			"ProviderRedirect": {
 				"type": "object",
 				"properties": {
-					"provider": { "$ref": "#/components/schemas/ProviderID" },
+					"provider": {
+						"$ref": "#/components/schemas/ProviderID"
+					},
 					"callback_url": {
 						"type": "string",
 						"description": "The URL to return to after the redirect flow is complete.\n\nNote that this is not to be mistaken with the callback URL that you\nconfigure over at the OAuth provider during the OAuth app/client\nsetup. The flow is as follows:\n\n  1. Your frontend redirects to the headless provider redirect\n     endpoint in a synchronous (non-XHR) manner, informing allauth\n     (by means of `callback_url`) where to redirect to after the\n     provider handshake is completed.\n\n  2. Headless will redirect to the (OAuth) identity provider to\n     initiate the handshake, passing along a different callback URL\n     to the provider: one that points to an allauth backend URL.\n     This is the URL that you need to have setup at your OAuth\n     app/client configuration. Note that this must be a backend URL\n     as providers can use POST requests to perform their callbacks,\n     which is something a frontend would not be able to handle.\n\n  3. After the authorization at the provider is completed, the\n     provider redirects to the *backend* allauth callback URL, which\n     will then redirect back to the *frontend* callback URL.\n\n  4. Your frontend is now expected to fetch the current session to\n     determine what the next course of action is. The user could be\n     authenticated at this point, or another flow is pending\n     (e.g. email verification, or, provider signup). In case of\n     errors a `?error=` is passed to the frontend callback URL.\n",
 						"example": "https://app.project.org/account/provider/callback"
 					},
-					"process": { "$ref": "#/components/schemas/Process" }
+					"process": {
+						"$ref": "#/components/schemas/Process"
+					}
 				},
 				"required": ["provider", "process", "callback_url"]
 			},
 			"RequestPassword": {
 				"type": "object",
-				"properties": { "email": { "$ref": "#/components/schemas/Email" } },
+				"properties": {
+					"email": {
+						"$ref": "#/components/schemas/Email"
+					}
+				},
 				"required": ["email"]
 			},
 			"RequestLoginCode": {
@@ -2213,12 +4158,20 @@
 				"anyOf": [
 					{
 						"title": "Request login code (phone)",
-						"properties": { "phone": { "$ref": "#/components/schemas/Phone" } },
+						"properties": {
+							"phone": {
+								"$ref": "#/components/schemas/Phone"
+							}
+						},
 						"required": ["phone"]
 					},
 					{
 						"title": "Request login code (email)",
-						"properties": { "email": { "$ref": "#/components/schemas/Email" } },
+						"properties": {
+							"email": {
+								"$ref": "#/components/schemas/Email"
+							}
+						},
 						"required": ["email"]
 					}
 				]
@@ -2229,14 +4182,22 @@
 					{
 						"title": "Request reauthentication code by phone",
 						"type": "object",
-						"properties": { "phone": { "$ref": "#/components/schemas/Phone" } },
+						"properties": {
+							"phone": {
+								"$ref": "#/components/schemas/Phone"
+							}
+						},
 						"required": ["phone"],
 						"additionalProperties": false
 					},
 					{
 						"title": "Request reauthentication code by email",
 						"type": "object",
-						"properties": { "email": { "$ref": "#/components/schemas/Email" } },
+						"properties": {
+							"email": {
+								"$ref": "#/components/schemas/Email"
+							}
+						},
 						"required": ["email"],
 						"additionalProperties": false
 					}
@@ -2247,14 +4208,22 @@
 					{
 						"title": "Email recipient",
 						"type": "object",
-						"properties": { "email": { "$ref": "#/components/schemas/Email" } },
+						"properties": {
+							"email": {
+								"$ref": "#/components/schemas/Email"
+							}
+						},
 						"required": ["email"],
 						"additionalProperties": false
 					},
 					{
 						"title": "Phone recipient",
 						"type": "object",
-						"properties": { "phone": { "$ref": "#/components/schemas/Phone" } },
+						"properties": {
+							"phone": {
+								"$ref": "#/components/schemas/Phone"
+							}
+						},
 						"required": ["phone"],
 						"additionalProperties": false
 					}
@@ -2262,24 +4231,63 @@
 			},
 			"Reauthenticate": {
 				"type": "object",
-				"properties": { "password": { "$ref": "#/components/schemas/Password" } },
+				"properties": {
+					"password": {
+						"$ref": "#/components/schemas/Password"
+					}
+				},
 				"required": ["password"]
 			},
-			"ProviderSignup": { "allOf": [{ "$ref": "#/components/schemas/BaseSignup" }] },
-			"PasskeySignup": { "allOf": [{ "$ref": "#/components/schemas/BaseSignup" }] },
+			"ProviderSignup": {
+				"allOf": [
+					{
+						"$ref": "#/components/schemas/BaseSignup"
+					}
+				]
+			},
+			"PasskeySignup": {
+				"allOf": [
+					{
+						"$ref": "#/components/schemas/BaseSignup"
+					}
+				]
+			},
 			"BaseSignup": {
 				"type": "object",
 				"properties": {
-					"email": { "$ref": "#/components/schemas/Email" },
-					"birth_year": { "type": "integer" },
-					"birth_month": { "type": "integer" },
-					"gender_division": { "type": "string", "enum": ["mens", "womens"] },
-					"first_name": { "type": "string" },
-					"last_name": { "type": "string" },
-					"city": { "type": "string", "maxLength": 100 },
-					"region": { "type": "string", "maxLength": 100 },
-					"accepted_terms": { "type": "boolean" },
-					"accepted_privacy": { "type": "boolean" }
+					"email": {
+						"$ref": "#/components/schemas/Email"
+					},
+					"birth_year": {
+						"type": "integer"
+					},
+					"birth_month": {
+						"type": "integer"
+					},
+					"gender_division": {
+						"type": "string",
+						"enum": ["mens", "womens"]
+					},
+					"first_name": {
+						"type": "string"
+					},
+					"last_name": {
+						"type": "string"
+					},
+					"city": {
+						"type": "string",
+						"maxLength": 100
+					},
+					"region": {
+						"type": "string",
+						"maxLength": 100
+					},
+					"accepted_terms": {
+						"type": "boolean"
+					},
+					"accepted_privacy": {
+						"type": "boolean"
+					}
 				},
 				"required": [
 					"email",
@@ -2294,15 +4302,25 @@
 			},
 			"Signup": {
 				"allOf": [
-					{ "$ref": "#/components/schemas/BaseSignup" },
+					{
+						"$ref": "#/components/schemas/BaseSignup"
+					},
 					{
 						"type": "object",
-						"properties": { "password": { "$ref": "#/components/schemas/Password" } },
+						"properties": {
+							"password": {
+								"$ref": "#/components/schemas/Password"
+							}
+						},
 						"required": ["password"]
 					}
 				]
 			},
-			"Username": { "type": "string", "description": "The username.\n", "example": "wizard" },
+			"Username": {
+				"type": "string",
+				"description": "The username.\n",
+				"example": "wizard"
+			},
 			"Email": {
 				"type": "string",
 				"description": "The email address.\n",
@@ -2327,32 +4345,54 @@
 				"allOf": [
 					{
 						"type": "object",
-						"properties": { "password": { "$ref": "#/components/schemas/Password" } },
+						"properties": {
+							"password": {
+								"$ref": "#/components/schemas/Password"
+							}
+						},
 						"required": ["password"]
 					},
 					{
 						"anyOf": [
 							{
 								"title": "Login by username",
-								"properties": { "username": { "$ref": "#/components/schemas/Username" } },
+								"properties": {
+									"username": {
+										"$ref": "#/components/schemas/Username"
+									}
+								},
 								"required": ["username"]
 							},
 							{
 								"title": "Login by email",
-								"properties": { "email": { "$ref": "#/components/schemas/Email" } },
+								"properties": {
+									"email": {
+										"$ref": "#/components/schemas/Email"
+									}
+								},
 								"required": ["email"]
 							},
 							{
 								"title": "Login by phone",
-								"properties": { "phone": { "$ref": "#/components/schemas/Phone" } },
+								"properties": {
+									"phone": {
+										"$ref": "#/components/schemas/Phone"
+									}
+								},
 								"required": ["phone"]
 							}
 						]
 					}
 				]
 			},
-			"StatusOK": { "type": "integer", "enum": [200] },
-			"StatusAccepted": { "type": "integer", "enum": [202] },
+			"StatusOK": {
+				"type": "integer",
+				"enum": [200]
+			},
+			"StatusAccepted": {
+				"type": "integer",
+				"enum": [202]
+			},
 			"AuthenticatorID": {
 				"type": "string",
 				"description": "An opaque id for the passkey, from the authenticator list. Never a row id.",
@@ -2361,7 +4401,11 @@
 			"SocialAccountConfiguration": {
 				"type": "object",
 				"description": "Configuration of the Django `allauth.socialaccount` app.\n",
-				"properties": { "providers": { "$ref": "#/components/schemas/ProviderList" } },
+				"properties": {
+					"providers": {
+						"$ref": "#/components/schemas/ProviderList"
+					}
+				},
 				"required": ["providers"]
 			},
 			"MFAConfiguration": {
@@ -2371,7 +4415,9 @@
 					"supported_types": {
 						"type": "array",
 						"description": "Matches `settings.MFA_SUPPORTED_TYPES`.\n",
-						"items": { "$ref": "#/components/schemas/AuthenticatorType" }
+						"items": {
+							"$ref": "#/components/schemas/AuthenticatorType"
+						}
 					}
 				},
 				"required": ["supported_types"]
@@ -2393,20 +4439,32 @@
 					"data": {
 						"type": "object",
 						"properties": {
-							"account": { "$ref": "#/components/schemas/AccountConfiguration" },
-							"socialaccount": { "$ref": "#/components/schemas/SocialAccountConfiguration" },
-							"mfa": { "$ref": "#/components/schemas/MFAConfiguration" },
-							"usersessions": { "$ref": "#/components/schemas/UserSessionsConfiguration" }
+							"account": {
+								"$ref": "#/components/schemas/AccountConfiguration"
+							},
+							"socialaccount": {
+								"$ref": "#/components/schemas/SocialAccountConfiguration"
+							},
+							"mfa": {
+								"$ref": "#/components/schemas/MFAConfiguration"
+							},
+							"usersessions": {
+								"$ref": "#/components/schemas/UserSessionsConfiguration"
+							}
 						},
 						"required": ["account"]
 					},
-					"status": { "$ref": "#/components/schemas/StatusOK" }
+					"status": {
+						"$ref": "#/components/schemas/StatusOK"
+					}
 				},
 				"required": ["status", "data"],
 				"example": {
 					"status": 200,
 					"data": {
-						"account": { "authentication_method": "email" },
+						"account": {
+							"authentication_method": "email"
+						},
 						"socialaccount": {
 							"providers": [
 								{
@@ -2418,8 +4476,12 @@
 								}
 							]
 						},
-						"mfa": { "supported_types": ["recovery_codes", "totp"] },
-						"usersessions": { "track_activity": false }
+						"mfa": {
+							"supported_types": ["recovery_codes", "totp"]
+						},
+						"usersessions": {
+							"track_activity": false
+						}
 					}
 				}
 			},
@@ -2431,7 +4493,9 @@
 						"description": "The password reset key",
 						"example": "2f-c4nqd4-e07d9bc694f9f28cd4fe92569d495333"
 					},
-					"password": { "$ref": "#/components/schemas/Password" }
+					"password": {
+						"$ref": "#/components/schemas/Password"
+					}
 				},
 				"required": ["key", "password"]
 			},
@@ -2457,7 +4521,10 @@
 				},
 				"required": ["code"]
 			},
-			"OptionalTimestamp": { "nullable": true, "$ref": "#/components/schemas/Timestamp" },
+			"OptionalTimestamp": {
+				"nullable": true,
+				"$ref": "#/components/schemas/Timestamp"
+			},
 			"Timestamp": {
 				"type": "number",
 				"description": "An epoch based timestamp (trivial to parse using: `new Date(value)*1000`)\n",
@@ -2468,17 +4535,29 @@
 				"description": "An authenticator code.\n",
 				"example": "314159"
 			},
-			"Code": { "type": "string", "description": "An one-time code.\n", "example": "NQ3TM5" },
+			"Code": {
+				"type": "string",
+				"description": "An one-time code.\n",
+				"example": "NQ3TM5"
+			},
 			"AuthenticatorType": {
 				"type": "string",
 				"enum": ["recovery_codes", "totp", "webauthn"],
 				"description": "The type of authenticator.\n"
 			},
-			"Password": { "type": "string", "description": "The password.\n", "example": "Alohomora!" },
+			"Password": {
+				"type": "string",
+				"description": "The password.\n",
+				"example": "Alohomora!"
+			},
 			"ErrorResponse": {
 				"type": "object",
 				"properties": {
-					"status": { "type": "integer", "enum": [400], "example": 400 },
+					"status": {
+						"type": "integer",
+						"enum": [400],
+						"example": 400
+					},
 					"errors": {
 						"type": "array",
 						"items": {
@@ -2511,7 +4590,11 @@
 				"enum": ["login", "connect"],
 				"example": "login"
 			},
-			"ProviderID": { "type": "string", "description": "The provider ID.\n", "example": "google" },
+			"ProviderID": {
+				"type": "string",
+				"description": "The provider ID.\n",
+				"example": "google"
+			},
 			"ProviderAccountID": {
 				"type": "string",
 				"description": "The provider specific account ID.\n",
@@ -2541,39 +4624,68 @@
 			"EmailAddress": {
 				"type": "object",
 				"properties": {
-					"email": { "$ref": "#/components/schemas/Email" },
-					"primary": { "type": "boolean", "example": true },
-					"verified": { "type": "boolean", "example": false }
+					"email": {
+						"$ref": "#/components/schemas/Email"
+					},
+					"primary": {
+						"type": "boolean",
+						"example": true
+					},
+					"verified": {
+						"type": "boolean",
+						"example": false
+					}
 				},
 				"required": ["email", "primary", "verified"]
 			},
 			"BaseAuthenticator": {
 				"type": "object",
 				"properties": {
-					"last_used_at": { "$ref": "#/components/schemas/OptionalTimestamp" },
-					"created_at": { "$ref": "#/components/schemas/Timestamp" }
+					"last_used_at": {
+						"$ref": "#/components/schemas/OptionalTimestamp"
+					},
+					"created_at": {
+						"$ref": "#/components/schemas/Timestamp"
+					}
 				},
 				"required": ["created_at", "last_used_at"]
 			},
 			"TOTPAuthenticator": {
 				"allOf": [
-					{ "$ref": "#/components/schemas/BaseAuthenticator" },
+					{
+						"$ref": "#/components/schemas/BaseAuthenticator"
+					},
 					{
 						"type": "object",
-						"properties": { "type": { "type": "string", "enum": ["totp"] } },
+						"properties": {
+							"type": {
+								"type": "string",
+								"enum": ["totp"]
+							}
+						},
 						"required": ["type"]
 					}
 				]
 			},
 			"WebAuthnAuthenticator": {
 				"allOf": [
-					{ "$ref": "#/components/schemas/BaseAuthenticator" },
+					{
+						"$ref": "#/components/schemas/BaseAuthenticator"
+					},
 					{
 						"type": "object",
 						"properties": {
-							"type": { "type": "string", "enum": ["webauthn"] },
-							"id": { "$ref": "#/components/schemas/AuthenticatorID" },
-							"name": { "type": "string", "example": "Master key" },
+							"type": {
+								"type": "string",
+								"enum": ["webauthn"]
+							},
+							"id": {
+								"$ref": "#/components/schemas/AuthenticatorID"
+							},
+							"name": {
+								"type": "string",
+								"example": "Master key"
+							},
 							"is_passwordless": {
 								"type": "boolean",
 								"description": "Whether or not this authenticator represents a passkey. Absent if it is not specified.\n"
@@ -2585,7 +4697,9 @@
 			},
 			"RecoveryCodesAuthenticator": {
 				"allOf": [
-					{ "$ref": "#/components/schemas/BaseAuthenticator" },
+					{
+						"$ref": "#/components/schemas/BaseAuthenticator"
+					},
 					{
 						"type": "object",
 						"properties": {
@@ -2611,14 +4725,18 @@
 			},
 			"SensitiveRecoveryCodesAuthenticator": {
 				"allOf": [
-					{ "$ref": "#/components/schemas/RecoveryCodesAuthenticator" },
+					{
+						"$ref": "#/components/schemas/RecoveryCodesAuthenticator"
+					},
 					{
 						"type": "object",
 						"properties": {
 							"unused_codes": {
 								"type": "array",
 								"description": "The list of unused codes.\n",
-								"items": { "$ref": "#/components/schemas/AuthenticatorCode" }
+								"items": {
+									"$ref": "#/components/schemas/AuthenticatorCode"
+								}
 							}
 						},
 						"required": ["unused_codes"]
@@ -2629,17 +4747,32 @@
 				"type": "array",
 				"items": {
 					"oneOf": [
-						{ "$ref": "#/components/schemas/TOTPAuthenticator" },
-						{ "$ref": "#/components/schemas/RecoveryCodesAuthenticator" },
-						{ "$ref": "#/components/schemas/WebAuthnAuthenticator" }
+						{
+							"$ref": "#/components/schemas/TOTPAuthenticator"
+						},
+						{
+							"$ref": "#/components/schemas/RecoveryCodesAuthenticator"
+						},
+						{
+							"$ref": "#/components/schemas/WebAuthnAuthenticator"
+						}
 					]
 				}
 			},
-			"ProviderList": { "type": "array", "items": { "$ref": "#/components/schemas/Provider" } },
+			"ProviderList": {
+				"type": "array",
+				"items": {
+					"$ref": "#/components/schemas/Provider"
+				}
+			},
 			"Provider": {
 				"type": "object",
 				"properties": {
-					"id": { "type": "string", "example": "google", "description": "The provider ID.\n" },
+					"id": {
+						"type": "string",
+						"example": "google",
+						"description": "The provider ID.\n"
+					},
 					"name": {
 						"type": "string",
 						"description": "The name of the provider.\n",
@@ -2658,7 +4791,10 @@
 					"flows": {
 						"type": "array",
 						"description": "The authentication flows the provider integration supports.\n",
-						"items": { "type": "string", "enum": ["provider_redirect", "provider_token"] }
+						"items": {
+							"type": "string",
+							"enum": ["provider_redirect", "provider_token"]
+						}
 					}
 				},
 				"required": ["id", "name", "flows"]
@@ -2666,31 +4802,45 @@
 			"ProviderAccount": {
 				"type": "object",
 				"properties": {
-					"uid": { "$ref": "#/components/schemas/ProviderAccountID" },
+					"uid": {
+						"$ref": "#/components/schemas/ProviderAccountID"
+					},
 					"display": {
 						"type": "string",
 						"description": "A name derived from the third-party provider account data.\n",
 						"example": "Wizzkid"
 					},
-					"provider": { "$ref": "#/components/schemas/Provider" }
+					"provider": {
+						"$ref": "#/components/schemas/Provider"
+					}
 				},
 				"required": ["uid", "provider", "display"]
 			},
 			"EmailVerificationInfo": {
 				"type": "object",
 				"properties": {
-					"status": { "$ref": "#/components/schemas/StatusOK" },
+					"status": {
+						"$ref": "#/components/schemas/StatusOK"
+					},
 					"data": {
 						"type": "object",
 						"properties": {
-							"email": { "$ref": "#/components/schemas/Email" },
-							"user": { "$ref": "#/components/schemas/User" }
+							"email": {
+								"$ref": "#/components/schemas/Email"
+							},
+							"user": {
+								"$ref": "#/components/schemas/User"
+							}
 						},
 						"required": ["email", "user"]
 					},
 					"meta": {
 						"type": "object",
-						"properties": { "is_authenticating": { "type": "boolean" } },
+						"properties": {
+							"is_authenticating": {
+								"type": "boolean"
+							}
+						},
 						"required": ["is_authenticating"]
 					}
 				},
@@ -2773,19 +4923,26 @@
 				"in": "path",
 				"description": "The type of client accessing the API.",
 				"required": true,
-				"schema": { "type": "string", "enum": ["app", "browser"] }
+				"schema": {
+					"type": "string",
+					"enum": ["app", "browser"]
+				}
 			},
 			"EmailVerificationKey": {
 				"in": "header",
 				"name": "X-Email-Verification-Key",
-				"schema": { "type": "string" },
+				"schema": {
+					"type": "string"
+				},
 				"required": true,
 				"description": "The email verification key"
 			},
 			"PasswordResetKey": {
 				"in": "header",
 				"name": "X-Password-Reset-Key",
-				"schema": { "type": "string" },
+				"schema": {
+					"type": "string"
+				},
 				"required": true,
 				"description": "The password reset key"
 			},
@@ -2793,7 +4950,9 @@
 				"in": "query",
 				"name": "passwordless",
 				"required": false,
-				"schema": { "type": "boolean" },
+				"schema": {
+					"type": "boolean"
+				},
 				"allowEmptyValue": true,
 				"description": "When present (regardless of its value), enables passwordless sign-in via a WebAuthn credential (Passkey),\nwhich requires PIN, biometric, or equivalent user verification. Omit the parameter to disable.\n"
 			}
@@ -2802,16 +4961,24 @@
 			"AddAuthenticatorConflict": {
 				"description": "The account prohibits adding an authenticator, e.g. because of an unverified email address.\n",
 				"content": {
-					"application/json": { "schema": { "$ref": "#/components/schemas/ConflictResponse" } }
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/ConflictResponse"
+						}
+					}
 				}
 			},
 			"Authentication": {
 				"description": "Not authenticated.",
 				"content": {
 					"application/json": {
-						"schema": { "$ref": "#/components/schemas/AuthenticationResponse" },
+						"schema": {
+							"$ref": "#/components/schemas/AuthenticationResponse"
+						},
 						"examples": {
-							"unauthenticated_initial": { "$ref": "#/components/examples/UnauthenticatedInitial" },
+							"unauthenticated_initial": {
+								"$ref": "#/components/examples/UnauthenticatedInitial"
+							},
 							"unauthenticated_pending_2fa": {
 								"$ref": "#/components/examples/UnauthenticatedPending2FA"
 							},
@@ -2835,8 +5002,12 @@
 						"schema": {
 							"type": "object",
 							"properties": {
-								"status": { "$ref": "#/components/schemas/StatusOK" },
-								"data": { "$ref": "#/components/schemas/AuthenticatorList" }
+								"status": {
+									"$ref": "#/components/schemas/StatusOK"
+								},
+								"data": {
+									"$ref": "#/components/schemas/AuthenticatorList"
+								}
 							},
 							"required": ["status", "data"]
 						}
@@ -2847,9 +5018,13 @@
 				"description": "Authenticated by password.\n",
 				"content": {
 					"application/json": {
-						"schema": { "$ref": "#/components/schemas/AuthenticatedResponse" },
+						"schema": {
+							"$ref": "#/components/schemas/AuthenticatedResponse"
+						},
 						"examples": {
-							"authenticated": { "$ref": "#/components/examples/AuthenticatedByPassword" }
+							"authenticated": {
+								"$ref": "#/components/examples/AuthenticatedByPassword"
+							}
 						}
 					}
 				}
@@ -2858,8 +5033,14 @@
 				"description": "Authenticated by code.\n",
 				"content": {
 					"application/json": {
-						"schema": { "$ref": "#/components/schemas/AuthenticatedResponse" },
-						"examples": { "authenticated": { "$ref": "#/components/examples/AuthenticatedByCode" } }
+						"schema": {
+							"$ref": "#/components/schemas/AuthenticatedResponse"
+						},
+						"examples": {
+							"authenticated": {
+								"$ref": "#/components/examples/AuthenticatedByCode"
+							}
+						}
 					}
 				}
 			},
@@ -2867,9 +5048,13 @@
 				"description": "Authenticated by password and 2FA.\n",
 				"content": {
 					"application/json": {
-						"schema": { "$ref": "#/components/schemas/AuthenticatedResponse" },
+						"schema": {
+							"$ref": "#/components/schemas/AuthenticatedResponse"
+						},
 						"examples": {
-							"authenticated": { "$ref": "#/components/examples/AuthenticatedByPasswordAnd2FA" }
+							"authenticated": {
+								"$ref": "#/components/examples/AuthenticatedByPasswordAnd2FA"
+							}
 						}
 					}
 				}
@@ -2880,8 +5065,12 @@
 					"application/json": {
 						"schema": {
 							"oneOf": [
-								{ "$ref": "#/components/schemas/AuthenticationResponse" },
-								{ "$ref": "#/components/schemas/ReauthenticationResponse" }
+								{
+									"$ref": "#/components/schemas/AuthenticationResponse"
+								},
+								{
+									"$ref": "#/components/schemas/ReauthenticationResponse"
+								}
 							]
 						}
 					}
@@ -2890,7 +5079,11 @@
 			"Configuration": {
 				"description": "The django-allauth configuration.\n",
 				"content": {
-					"application/json": { "schema": { "$ref": "#/components/schemas/ConfigurationResponse" } }
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/ConfigurationResponse"
+						}
+					}
 				}
 			},
 			"EmailAddresses": {
@@ -2900,10 +5093,14 @@
 						"schema": {
 							"type": "object",
 							"properties": {
-								"status": { "$ref": "#/components/schemas/StatusOK" },
+								"status": {
+									"$ref": "#/components/schemas/StatusOK"
+								},
 								"data": {
 									"type": "array",
-									"items": { "$ref": "#/components/schemas/EmailAddress" }
+									"items": {
+										"$ref": "#/components/schemas/EmailAddress"
+									}
 								}
 							},
 							"required": ["status", "data"]
@@ -2914,19 +5111,31 @@
 			"EmailVerificationInfo": {
 				"description": "Email verification information.",
 				"content": {
-					"application/json": { "schema": { "$ref": "#/components/schemas/EmailVerificationInfo" } }
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/EmailVerificationInfo"
+						}
+					}
 				}
 			},
 			"Error": {
 				"description": "An input error occurred.",
 				"content": {
-					"application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/ErrorResponse"
+						}
+					}
 				}
 			},
 			"Forbidden": {
 				"description": "A forbidden response.\n",
 				"content": {
-					"application/json": { "schema": { "$ref": "#/components/schemas/ForbiddenResponse" } }
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/ForbiddenResponse"
+						}
+					}
 				}
 			},
 			"NotFound": {
@@ -2935,7 +5144,12 @@
 					"application/json": {
 						"schema": {
 							"type": "object",
-							"properties": { "status": { "type": "integer", "enum": [404] } },
+							"properties": {
+								"status": {
+									"type": "integer",
+									"enum": [404]
+								}
+							},
 							"required": ["status"]
 						}
 					}
@@ -2948,10 +5162,16 @@
 						"schema": {
 							"type": "object",
 							"properties": {
-								"status": { "$ref": "#/components/schemas/StatusOK" },
+								"status": {
+									"$ref": "#/components/schemas/StatusOK"
+								},
 								"data": {
 									"type": "object",
-									"properties": { "user": { "$ref": "#/components/schemas/User" } }
+									"properties": {
+										"user": {
+											"$ref": "#/components/schemas/User"
+										}
+									}
 								}
 							},
 							"required": ["status", "data"]
@@ -2962,7 +5182,11 @@
 			"PhoneNumbers": {
 				"description": "List of phone numbers.\n",
 				"content": {
-					"application/json": { "schema": { "$ref": "#/components/schemas/PhoneNumbersResponse" } }
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/PhoneNumbersResponse"
+						}
+					}
 				}
 			},
 			"ProviderAccounts": {
@@ -2972,10 +5196,14 @@
 						"schema": {
 							"type": "object",
 							"properties": {
-								"status": { "$ref": "#/components/schemas/StatusOK" },
+								"status": {
+									"$ref": "#/components/schemas/StatusOK"
+								},
 								"data": {
 									"type": "array",
-									"items": { "$ref": "#/components/schemas/ProviderAccount" }
+									"items": {
+										"$ref": "#/components/schemas/ProviderAccount"
+									}
 								}
 							},
 							"required": ["status", "data"]
@@ -2990,16 +5218,24 @@
 						"schema": {
 							"type": "object",
 							"properties": {
-								"status": { "$ref": "#/components/schemas/StatusOK" },
+								"status": {
+									"$ref": "#/components/schemas/StatusOK"
+								},
 								"data": {
 									"type": "object",
 									"properties": {
 										"email": {
 											"type": "array",
-											"items": { "$ref": "#/components/schemas/EmailAddress" }
+											"items": {
+												"$ref": "#/components/schemas/EmailAddress"
+											}
 										},
-										"account": { "$ref": "#/components/schemas/ProviderAccount" },
-										"user": { "$ref": "#/components/schemas/User" }
+										"account": {
+											"$ref": "#/components/schemas/ProviderAccount"
+										},
+										"user": {
+											"$ref": "#/components/schemas/User"
+										}
 									},
 									"required": ["email", "account", "user"]
 								}
@@ -3013,7 +5249,9 @@
 				"description": "The response indicates reauthentication is required.\n",
 				"content": {
 					"application/json": {
-						"schema": { "$ref": "#/components/schemas/ReauthenticationResponse" },
+						"schema": {
+							"$ref": "#/components/schemas/ReauthenticationResponse"
+						},
 						"examples": {
 							"reauthentication_required": {
 								"summary": "Reauthentication required\n",
@@ -3031,18 +5269,33 @@
 												"at": 1711555057.065702,
 												"email": "email@domain.org"
 											},
-											{ "method": "mfa", "at": 1711555060.9375854, "id": 66, "type": "totp" }
+											{
+												"method": "mfa",
+												"at": 1711555060.9375854,
+												"id": 66,
+												"type": "totp"
+											}
 										],
 										"flows": [
-											{ "id": "reauthenticate" },
+											{
+												"id": "reauthenticate"
+											},
 											{
 												"id": "reauthenticate_by_code",
-												"recipients": [{ "email": "email@domain.org" }]
+												"recipients": [
+													{
+														"email": "email@domain.org"
+													}
+												]
 											},
-											{ "id": "mfa_reauthenticate" }
+											{
+												"id": "mfa_reauthenticate"
+											}
 										]
 									},
-									"meta": { "is_authenticated": true }
+									"meta": {
+										"is_authenticated": true
+									}
 								}
 							}
 						}
@@ -3056,8 +5309,12 @@
 						"schema": {
 							"type": "object",
 							"properties": {
-								"status": { "$ref": "#/components/schemas/StatusOK" },
-								"data": { "$ref": "#/components/schemas/SensitiveRecoveryCodesAuthenticator" }
+								"status": {
+									"$ref": "#/components/schemas/StatusOK"
+								},
+								"data": {
+									"$ref": "#/components/schemas/SensitiveRecoveryCodesAuthenticator"
+								}
 							},
 							"required": ["status", "data"]
 						}
@@ -3071,12 +5328,18 @@
 						"schema": {
 							"type": "object",
 							"properties": {
-								"status": { "$ref": "#/components/schemas/StatusOK" },
+								"status": {
+									"$ref": "#/components/schemas/StatusOK"
+								},
 								"data": {
 									"type": "object",
 									"properties": {
-										"access_token": { "$ref": "#/components/schemas/AccessToken" },
-										"refresh_token": { "$ref": "#/components/schemas/RefreshToken" }
+										"access_token": {
+											"$ref": "#/components/schemas/AccessToken"
+										},
+										"refresh_token": {
+											"$ref": "#/components/schemas/RefreshToken"
+										}
 									},
 									"required": ["access_token"]
 								}
@@ -3093,8 +5356,15 @@
 						"schema": {
 							"type": "object",
 							"properties": {
-								"status": { "$ref": "#/components/schemas/StatusOK" },
-								"data": { "type": "array", "items": { "$ref": "#/components/schemas/Session" } }
+								"status": {
+									"$ref": "#/components/schemas/StatusOK"
+								},
+								"data": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/Session"
+									}
+								}
 							},
 							"required": ["status", "data"]
 						}
@@ -3105,8 +5375,14 @@
 				"description": "The response indicates session is invalid or no longer exists.\n",
 				"content": {
 					"application/json": {
-						"schema": { "$ref": "#/components/schemas/SessionGoneResponse" },
-						"examples": { "unauth": { "$ref": "#/components/examples/UnauthenticatedInitial" } }
+						"schema": {
+							"$ref": "#/components/schemas/SessionGoneResponse"
+						},
+						"examples": {
+							"unauth": {
+								"$ref": "#/components/examples/UnauthenticatedInitial"
+							}
+						}
 					}
 				}
 			},
@@ -3116,7 +5392,11 @@
 					"application/json": {
 						"schema": {
 							"type": "object",
-							"properties": { "status": { "$ref": "#/components/schemas/StatusOK" } },
+							"properties": {
+								"status": {
+									"$ref": "#/components/schemas/StatusOK"
+								}
+							},
 							"required": ["status"]
 						}
 					}
@@ -3128,7 +5408,12 @@
 					"application/json": {
 						"schema": {
 							"type": "object",
-							"properties": { "status": { "type": "integer", "enum": [429] } },
+							"properties": {
+								"status": {
+									"type": "integer",
+									"enum": [429]
+								}
+							},
 							"required": ["status"]
 						}
 					}
@@ -3141,7 +5426,9 @@
 						"schema": {
 							"type": "object",
 							"properties": {
-								"status": { "$ref": "#/components/schemas/StatusOK" },
+								"status": {
+									"$ref": "#/components/schemas/StatusOK"
+								},
 								"meta": {
 									"properties": {
 										"recovery_codes_generated": {
@@ -3151,7 +5438,9 @@
 									},
 									"type": "object"
 								},
-								"data": { "$ref": "#/components/schemas/TOTPAuthenticator" }
+								"data": {
+									"$ref": "#/components/schemas/TOTPAuthenticator"
+								}
 							},
 							"required": ["status", "data"]
 						}
@@ -3165,7 +5454,10 @@
 						"schema": {
 							"type": "object",
 							"properties": {
-								"status": { "type": "integer", "enum": [404] },
+								"status": {
+									"type": "integer",
+									"enum": [404]
+								},
 								"meta": {
 									"type": "object",
 									"properties": {
@@ -3192,15 +5484,25 @@
 				"description": "There is no authenticated session.\n",
 				"content": {
 					"application/json": {
-						"schema": { "$ref": "#/components/schemas/AuthenticationResponse" },
-						"examples": { "unauth": { "$ref": "#/components/examples/UnauthenticatedInitial" } }
+						"schema": {
+							"$ref": "#/components/schemas/AuthenticationResponse"
+						},
+						"examples": {
+							"unauth": {
+								"$ref": "#/components/examples/UnauthenticatedInitial"
+							}
+						}
 					}
 				}
 			},
 			"Authenticated": {
 				"description": "The user is authenticated.",
 				"content": {
-					"application/json": { "schema": { "$ref": "#/components/schemas/AuthenticatedResponse" } }
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/AuthenticatedResponse"
+						}
+					}
 				}
 			},
 			"WebAuthnRequestOptionsResponse": {
@@ -3210,8 +5512,12 @@
 						"schema": {
 							"type": "object",
 							"properties": {
-								"status": { "$ref": "#/components/schemas/StatusOK" },
-								"data": { "$ref": "#/components/schemas/WebAuthnCredentialRequestOptions" }
+								"status": {
+									"$ref": "#/components/schemas/StatusOK"
+								},
+								"data": {
+									"$ref": "#/components/schemas/WebAuthnCredentialRequestOptions"
+								}
 							},
 							"required": ["status", "data"]
 						}
@@ -3225,8 +5531,12 @@
 						"schema": {
 							"type": "object",
 							"properties": {
-								"status": { "$ref": "#/components/schemas/StatusOK" },
-								"data": { "$ref": "#/components/schemas/WebAuthnCredentialCreationOptions" }
+								"status": {
+									"$ref": "#/components/schemas/StatusOK"
+								},
+								"data": {
+									"$ref": "#/components/schemas/WebAuthnCredentialCreationOptions"
+								}
 							},
 							"required": ["status", "data"]
 						}
@@ -3240,8 +5550,12 @@
 						"schema": {
 							"type": "object",
 							"properties": {
-								"status": { "$ref": "#/components/schemas/StatusOK" },
-								"data": { "$ref": "#/components/schemas/WebAuthnAuthenticator" }
+								"status": {
+									"$ref": "#/components/schemas/StatusOK"
+								},
+								"data": {
+									"$ref": "#/components/schemas/WebAuthnAuthenticator"
+								}
 							},
 							"required": ["status", "data"]
 						}
@@ -3255,8 +5569,12 @@
 						"schema": {
 							"type": "object",
 							"properties": {
-								"status": { "$ref": "#/components/schemas/StatusOK" },
-								"data": { "$ref": "#/components/schemas/WebAuthnAuthenticator" },
+								"status": {
+									"$ref": "#/components/schemas/StatusOK"
+								},
+								"data": {
+									"$ref": "#/components/schemas/WebAuthnAuthenticator"
+								},
 								"meta": {
 									"type": "object",
 									"properties": {
