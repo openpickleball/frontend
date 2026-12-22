@@ -55,6 +55,7 @@ All under `app/` unless said otherwise.
 - `src/lib/features/organizer/components/`: `event-uploads.svelte` (the section), `upload-page.svelte` (the page body: `EventLookup`, `LookupGate`, then the upload), `upload-matches.svelte` (its content), `match-table.svelte` (the table), `failed-rows.svelte`, `void-upload-dialog.svelte`, `void-progress.svelte`.
 - `src/lib/features/organizer/`: `upload-copy.ts` (every string), `upload-rows.ts` (matches to table rows, groups and status counts), `change-window.ts` (`windowClosed(event)`, used by `changesBlocked` too), `trail.ts`, `event-match-problem.ts` or a sibling for the void's refusals, `index.ts`, `copy.ts` (the `voided` file error), `event-match-answers.ts` and `event-lookup.svelte.ts` (the new `eventLabel`), `results-report.svelte` (the link).
 - `src/routes/organizer/events/[code]/uploads/[file]/+page.svelte` and `+page.ts`, guarded as the Event page is, and the Event page's route, which passes the section in as it does `EventMatches`.
+- `src/lib/features/organizer/components/upload-form.svelte` and `event-matches.svelte`: their buttons wrap, so the Event page fits at 200% text.
 - `src/lib/features/matches/status.ts`: the words of a void's dispute.
 - `src/lib/mocks/`: `results-files.ts` (the list, the void and its progress), `event-matches.ts` (`status` and `results_file` filters, file order, `event_label`), `results-csv.ts` and `store.ts` (the label), `handlers/events.ts`, `validation.ts`.
 - `AGENTS.md`, `README.md` if it lists the mocks, `e2e/`, `src/routes/routes.test.ts`.
@@ -92,7 +93,7 @@ Each step: a failing test, then the code. Commit each step.
 - **A void sent twice.** The backend refuses a second one while the first runs, and one after that voids nothing twice.
 - **The extraction from `ResultsPoller` and `EventMatches`.** Their tests don't change, which proves it.
 - **Release order.** The app must not be released before a backend with `list_event_results_files`, the `results_file` filter and `event_label` of `list_event_matches`, `void_results_file` and `get_results_file_void`. The PR is held for it.
-- **PR 886** refreshes the same schema files and changes `event-matches.ts` in the mocks and `AGENTS.md`. Whichever merges second takes the newer schema and runs `pnpm api:gen` again, and keeps this change's `event_label`.
+- **PR 886** refreshed the same schema files and merged first. This branch was rebased onto it, with the schema of backend `4103979c`, which has all of its paths and schemas.
 
 ## Not in this change
 
@@ -136,7 +137,7 @@ The live drive was a Playwright script with Chromium against `PUBLIC_API_MOCK=al
 
 The drive found two faults, fixed in `f87104a7`: a score broke after its hyphen in the 1280px table, and "This upload was voided" stood above matches that were left.
 
-The upload form on the Event page scrolls 32px sideways at 320px with 200% text. This change doesn't touch that form, so `e2e/large-text.spec.ts` checks only the Uploads section there, and the upload page in full.
+The Event page scrolled 32px sideways at 320px with 200% text, because the labels of "Upload results" and "Add a match" didn't wrap. The default branch has the same fault. Both wrap now, and `e2e/large-text.spec.ts` checks the whole Event page, also with the upload form's notes open and no file chosen.
 
 ## Decisions
 

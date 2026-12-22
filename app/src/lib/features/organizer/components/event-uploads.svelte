@@ -69,7 +69,9 @@
 				<EmptyTitle>{UPLOADS_PAST_THE_END}</EmptyTitle>
 			</EmptyHeader>
 			<EmptyContent>
-				<Button variant="outline" onclick={() => list.turn(0)}>{BACK_TO_NEWEST}</Button>
+				<Button variant="outline" class="max-w-full whitespace-normal" onclick={() => list.turn(0)}>
+					{BACK_TO_NEWEST}
+				</Button>
 			</EmptyContent>
 		</Empty>
 	{:else}
