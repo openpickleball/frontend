@@ -1,6 +1,6 @@
 # Plan: Show growth, busiest days and formats on the Community page (issue #793)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. Low, raised one tier for touching more than a few files (the API snapshot, mocks, a new section, a shared read, and player-facing text on four pages) and for changing text that says what OPEN counts. Not High: the backend rounds, withholds and enforces sign-in, the page only prints what it is sent, and the repository's browser and e2e tests exercise the drawing itself at each width.
 
@@ -37,10 +37,11 @@ Merge hold: the pull request waits for a backend release with `get_community_ins
 - **"Fewer than 10" draws no bar,** only the words, so it never looks like zero or like a known number.
 - **Nothing is worked out.** No total, difference, share, percentage or growth rate. Bar lengths and the summaries compare the values as sent. That is sound: a higher rounded-down count always means more matches.
 - **Summaries,** one sentence each:
-  - Months: "The busiest month was October 2026, with 120 or more matches." When it is the month that is not over: "The busiest month is December 2026 so far, with 40 or more matches."
+  - Months: "The busiest of these 12 months was October 2026, with 120 or more matches." When it is the month that is not over: "The busiest of these 12 months is December 2026 so far, with 40 or more matches." The 12 is the number of months sent. The sentence names the range because an older month, which the chart leaves out, can have more matches.
   - Weekdays: "Saturday is the busiest day, with 90 or more matches."
-  - A tie at the top names each: "Saturday and Sunday are the busiest days, with 90 or more matches each." For months "The busiest months were May 2026 and June 2026, with ... each.", with "so far" after the month that is not over. When every group has the same `at_least`: "Every month has 20 or more matches." or "Every day has ...".
-  - No group with `at_least`: "Each month has fewer than 10 matches." or "Each day has ...".
+  - A tie at the top names each: "Saturday and Sunday are the busiest days, with 90 or more matches each." For months "The busiest of these 12 months were May 2026 and June 2026, with ... each.", with "so far" after the month that is not over. When every group has the same `at_least`: "Each of these 12 months has 20 or more matches." or "Every day has ...".
+  - No group with `at_least`: "Each of these 12 months has fewer than 10 matches." or "Each day has ...".
+  - A chart with no groups, such as a sparse one, has no summary.
   - Formats: "Most matches are doubles: 240 or more, against 80 or more in singles." When both counts are the same, no comparison: "Doubles and singles each have 50 or more matches." The words work the other way round too. With a format the app doesn't know, there is no summary: "most" could be false.
 - **The month that is not over:** the group whose name is the month of `released_on`. Its label is "Dec so far", its table row "December 2026, so far", its bar is in the `subtle` tone, and the note names it. The words carry it, not the tone.
 - **Dates.** Each chart that was sent has a note with its own `released_on`: "As of 21 Dec 2026, before the end of December." for months ("December is not over yet" would be false in the first days of January, until that week's release), "Every match so far, as of 21 Dec 2026." for the other two. A sparse chart has "As of 21 Dec 2026." Dates are formatted as in the rest of the app (en-GB, UTC).
@@ -109,14 +110,14 @@ All under `app/` unless named.
 
 - **Reading a hidden number.** Drawing "fewer than 10" as a short bar, or adding counts up, would tell players something false. Tests check that such a row has no bar.
 - **Words that promise too much.** The counts are not "matches that count". A missing chart is not "too few matches".
-- **Labels at 200% text on a 320px phone.** Hence the stacked rows, checked in e2e by the boxes of the texts, not by eye only.
+- **Labels at 200% text on a 320px phone.** Hence the stacked rows. `match-charts.svelte.test.ts` checks the boxes of the texts and bars, and e2e checks that the page doesn't scroll sideways.
 - **Time zones.** Month names and dates are formatted in UTC from calendar dates, never through local time.
 - **frontend#792** adds the rating spread to the same page, and changes the same texts again.
 
 ## Proof
 
 - Criteria 1 to 6 and 10: `match-charts.test.ts`, `match-charts.svelte.test.ts`, `community-page.svelte.test.ts`, the `StatRead` test.
-- Criterion 7: `e2e/community.spec.ts`, `e2e/large-text.spec.ts`, `e2e/a11y.test.ts`, and the live drive at each width in both themes, with screenshots looked at.
+- Criterion 7: `match-charts.svelte.test.ts` for the boxes of the texts and bars, `e2e/community.spec.ts`, `e2e/large-text.spec.ts`, `e2e/a11y.test.ts`, and the live drive at each width in both themes, with screenshots looked at.
 - Criterion 8: `mocks/community.test.ts` and `e2e/community.spec.ts`.
 - Criterion 9: `community-stats.svelte.test.ts`, `community-page.svelte.test.ts`, the link's test, and a read of the texts beside the policy.
 - Each new test file passes the type check and about ten runs, some with every core busy, before it is called done. A frozen test gets the same before it is frozen.

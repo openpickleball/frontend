@@ -100,37 +100,46 @@ describe('countWords', () => {
 	});
 });
 
+describe('chartSummary of a chart with no groups', () => {
+	it.each<MatchChartName>(['matches_by_month', 'matches_by_weekday', 'matches_by_format'])(
+		'is none for a sparse %s',
+		(name) => {
+			expect(chartSummary(only(sent(name, {}, { status: 'sparse' })))).toBeUndefined();
+		}
+	);
+});
+
 describe('chartSummary by month', () => {
 	it.each<[string, Record<string, number | null>, string]>([
 		[
 			'one month is the busiest',
 			{ '2026-10': 120, '2026-11': 110, '2026-12': 40 },
-			'The busiest month was October 2026, with 120 or more matches.'
+			'The busiest of these 3 months was October 2026, with 120 or more matches.'
 		],
 		[
 			'it is the month that is not over',
 			{ '2026-10': null, '2026-11': 30, '2026-12': 40 },
-			'The busiest month is December 2026 so far, with 40 or more matches.'
+			'The busiest of these 3 months is December 2026 so far, with 40 or more matches.'
 		],
 		[
 			'two months tie',
 			{ '2026-05': 40, '2026-06': 40, '2026-12': 10 },
-			'The busiest months were May 2026 and June 2026, with 40 or more matches each.'
+			'The busiest of these 3 months were May 2026 and June 2026, with 40 or more matches each.'
 		],
 		[
 			'three tie, one of them not over',
 			{ '2026-05': 40, '2026-06': 40, '2026-07': 10, '2026-12': 40 },
-			'The busiest months were May 2026, June 2026, and December 2026 so far, with 40 or more matches each.'
+			'The busiest of these 4 months were May 2026, June 2026, and December 2026 so far, with 40 or more matches each.'
 		],
 		[
 			'every month has the same',
 			{ '2026-11': 20, '2026-12': 20 },
-			'Every month has 20 or more matches.'
+			'Each of these 2 months has 20 or more matches.'
 		],
 		[
 			'every month is under 10',
 			{ '2026-11': null, '2026-12': null },
-			'Each month has fewer than 10 matches.'
+			'Each of these 2 months has fewer than 10 matches.'
 		]
 	])('when %s', (_, counts, summary) => {
 		expect(chartSummary(months(counts))).toBe(summary);

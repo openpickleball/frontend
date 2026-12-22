@@ -212,18 +212,22 @@ function formatSummary(chart: MatchChart): string | undefined {
 	return `Most matches are ${more.name}: ${countWords(more)}, against ${countWords(less)} in ${less.name}.`;
 }
 
-/** The chart's main point in one sentence, or none when its groups are not the ones it knows. */
+/**
+ * The chart's main point in one sentence. None for a chart with no groups, such as a sparse one, or
+ * with a format the page doesn't know. The months say how many they are, because an older month can
+ * have more matches than any of them.
+ */
 export function chartSummary(chart: MatchChart): string | undefined {
+	if (chart.groups.length === 0) return;
 	if (chart.name === 'matches_by_format') return formatSummary(chart);
 	const byMonth = chart.name === 'matches_by_month';
-	const one = byMonth ? 'month' : 'day';
+	const months = `of these ${chart.groups.length} months`;
 	const most = Math.max(...chart.groups.map((group) => group.atLeast ?? 0));
 	const top = chart.groups.filter((group) => (group.atLeast ?? 0) === most);
 	const count = countWords(top[0]);
 	if (top.length === chart.groups.length) {
-		return top[0].atLeast === null
-			? `Each ${one} has ${count} matches.`
-			: `Every ${one} has ${count} matches.`;
+		if (byMonth) return `Each ${months} has ${count} matches.`;
+		return `${top[0].atLeast === null ? 'Each' : 'Every'} day has ${count} matches.`;
 	}
 	const names = list(
 		top.map((group) => {
@@ -233,12 +237,12 @@ export function chartSummary(chart: MatchChart): string | undefined {
 	);
 	if (top.length > 1) {
 		return byMonth
-			? `The busiest months were ${names}, with ${count} matches each.`
+			? `The busiest ${months} were ${names}, with ${count} matches each.`
 			: `${names} are the busiest days, with ${count} matches each.`;
 	}
 	if (!byMonth) return `${names} is the busiest day, with ${count} matches.`;
 	const verb = isCurrent(chart, top[0]) ? 'is' : 'was';
-	return `The busiest month ${verb} ${names}, with ${count} matches.`;
+	return `The busiest ${months} ${verb} ${names}, with ${count} matches.`;
 }
 
 /** When the chart was made, and what it covers. */

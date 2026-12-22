@@ -68,7 +68,7 @@ test.describe('signed in', () => {
 		await page.goto(COMMUNITY);
 		const matches = page.getByRole('region', { name: 'Matches in OPEN' });
 		await expect(matches.getByTestId('chart-summary')).toHaveText([
-			'The busiest month was October 2026, with 120 or more matches.',
+			'The busiest of these 12 months was October 2026, with 120 or more matches.',
 			'Saturday is the busiest day, with 130 or more matches.',
 			'Most matches are doubles: 490 or more, against 90 or more in singles.'
 		]);

@@ -44,7 +44,7 @@ describe('MatchCharts', () => {
 		for (const [inGroup, summary, note] of [
 			[
 				byMonth(),
-				'The busiest month was October 2026, with 120 or more matches.',
+				'The busiest of these 12 months was October 2026, with 120 or more matches.',
 				'As of 21 Dec 2026, before the end of December.'
 			],
 			[
