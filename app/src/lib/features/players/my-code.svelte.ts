@@ -1,4 +1,10 @@
-import { AGREEMENTS_REQUIRED, MFA_REQUIRED, isAppError } from '#lib/api/index.js';
+import {
+	AGREEMENTS_REQUIRED,
+	MFA_REQUIRED,
+	isAppError,
+	toAppError,
+	type AppErrorKind
+} from '#lib/api/index.js';
 import type { PlayerCode } from '#lib/domain/index.js';
 import {
 	createMyPlayer,
@@ -28,7 +34,7 @@ import type { DivisionFormat, MyPlayer, Picture, SignupDetails } from './types.j
  *   new versions of the Terms of Service or Privacy Policy first (backend ADR 0082). The notice
  *   above the page asks for that, and the root layout loads the code again after the accept.
  * - `signed-out`: nobody is signed in.
- * - `error`: the backend failed or could not be reached. Show Try again.
+ * - `error`: the backend failed or could not be reached (`errorKind` says which). Show Try again.
  */
 export type MyCodeStatus =
 	| 'idle'
@@ -105,6 +111,8 @@ function sameDetails(a: SignupDetails, b: SignupDetails): boolean {
  */
 export class MyCode {
 	status = $state<MyCodeStatus>('idle');
+	/** With `error`: the kind of failure, so the page blames the connection only for `network`. */
+	errorKind = $state<AppErrorKind | null>(null);
 	code = $state<PlayerCode | null>(null);
 	displayName = $state<string | null>(null);
 	/** The player's own first name, from the same read as the code. Empty when the backend has none. */
@@ -200,6 +208,7 @@ export class MyCode {
 				return;
 			}
 			this.#clear(failureStatus(error));
+			if (this.status === 'error') this.errorKind = toAppError(error).kind;
 		}
 	}
 
@@ -346,6 +355,7 @@ export class MyCode {
 		this.picture = null;
 		this.birthYear = null;
 		this.birthMonth = null;
+		this.errorKind = null;
 		this.status = 'idle';
 	}
 
@@ -473,6 +483,7 @@ export class MyCode {
 		this.picture = null;
 		this.birthYear = null;
 		this.birthMonth = null;
+		this.errorKind = null;
 		this.status = status;
 	}
 }

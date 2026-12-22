@@ -18,7 +18,7 @@
 			fallbackClass="mt-8"
 			loading="Loading your settings…"
 			signedOut="Sign in to change who can see your profile."
-			errorText="We can't reach the server, so we can't load your settings. Check your connection and try again."
+			what="your settings"
 		>
 			{#snippet children(mine)}
 				<!-- The way to the public profile moved here from Home and the account menu. -->

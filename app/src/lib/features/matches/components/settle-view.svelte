@@ -8,8 +8,14 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { ROUTES, parseMatchCode, type Match, type PlayerCode } from '#lib/domain/index.js';
-	import { session } from '#lib/features/auth/index.js';
-	import { isAppError } from '#lib/api/index.js';
+	import { failedOnHold, session } from '#lib/features/auth/index.js';
+	import {
+		AGREEMENTS_REQUIRED_MESSAGE,
+		failureAdvice,
+		isAppError,
+		toAppError,
+		type AppErrorKind
+	} from '#lib/api/index.js';
 	import {
 		RecordMatchForm,
 		correctDisputedMatch,
@@ -67,7 +73,7 @@
 		| { kind: 'missing' }
 		| { kind: 'gone'; voided: boolean }
 		| { kind: 'two-factor' }
-		| { kind: 'error' };
+		| { kind: 'error'; error: AppErrorKind };
 	let view = $state<State>({ kind: 'loading' });
 	// The cached copy says it while the page loads, so the title doesn't change under the member. Once
 	// the dispute is over the match is gone from the cache, and the view says what it was about.
@@ -100,8 +106,8 @@
 		try {
 			const match = await findMatchToSettle(current);
 			if (token === run) view = match ? { kind: 'done', match } : { kind: 'missing' };
-		} catch {
-			if (token === run) view = { kind: 'error' };
+		} catch (cause) {
+			if (token === run) view = { kind: 'error', error: toAppError(cause).kind };
 		}
 	}
 
@@ -235,7 +241,9 @@
 		<Alert variant="destructive">
 			<CircleAlertIcon aria-hidden="true" />
 			<AlertTitle>This match didn't load.</AlertTitle>
-			<AlertDescription>Check your connection, then try again.</AlertDescription>
+			<AlertDescription>
+				{failedOnHold(view.error) ? AGREEMENTS_REQUIRED_MESSAGE : failureAdvice(view.error)}
+			</AlertDescription>
 			<AlertAction>
 				<Button variant="outline" size="sm" onclick={load}>Try again</Button>
 			</AlertAction>

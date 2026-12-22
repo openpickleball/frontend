@@ -8,7 +8,7 @@ import { ReauthCancelled, loadClubs, session } from '#lib/features/auth/index.js
 import { AccountChanged } from '#lib/features/organizer/index.js';
 import {
 	ADMINS_INTRO,
-	ADMINS_LOAD_FAILED,
+	adminsLoadFailed,
 	CLUB_TWO_FACTOR_TITLE,
 	inviteNotAllowed,
 	lastAdmin,
@@ -147,7 +147,7 @@ describe('the list', () => {
 	it('says that it could not be read, and tries again', async () => {
 		list.mockRejectedValueOnce(offline());
 		const screen = await open();
-		await expect.element(screen.getByText(ADMINS_LOAD_FAILED)).toBeVisible();
+		await expect.element(screen.getByText(adminsLoadFailed('network'))).toBeVisible();
 		await screen.getByRole('button', { name: 'Try again' }).click();
 		await expect.element(rows(screen).first()).toBeVisible();
 	});

@@ -4,6 +4,7 @@
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import { resolve } from '$app/paths';
+	import { loadFailedText } from '#lib/api/index.js';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { needsYou, type NeedsYouView } from '#lib/features/matches/index.js';
 	import {
@@ -13,6 +14,7 @@
 		MyRatings,
 		OwnCodeGate,
 		formatRating,
+		gateErrorText,
 		myCode
 	} from '#lib/features/players/index.js';
 	import { hasKeptDraft } from '#lib/features/record-match/index.js';
@@ -113,12 +115,9 @@
 	loading="Loading your Home…"
 	signedOut="Sign in to see your Home."
 >
-	{#snippet error(retry)}
+	{#snippet error(retry, kind)}
 		<SimplePage title="Hello">
-			<SimpleError
-				role="alert"
-				text="We can't reach the server, so we can't load your Home. Check your connection and try again."
-			/>
+			<SimpleError role="alert" text={gateErrorText(kind, 'your Home')} />
 			<SimpleButton variant="filled" onclick={retry}>Try again</SimpleButton>
 			<UseStandardView />
 		</SimplePage>
@@ -146,7 +145,7 @@
 				{#if ratings.loading}
 					<LoadingState label="Loading your ratings…" />
 				{:else if ratings.failed}
-					<p>We can't load your ratings right now. Check your connection and try again.</p>
+					<p>{loadFailedText(ratings.failure, 'your ratings')}</p>
 				{:else if sent.length === 0}
 					<p>You don't have a rating yet. Ratings come from your matches that count.</p>
 				{:else}

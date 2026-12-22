@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { loadFailedText, type AppErrorKind } from '#lib/api/index.js';
 	import { DemonstrationBadge } from '#lib/ui/demonstration-badge/index.js';
 	import { CardContent } from '#lib/ui/card/index.js';
 	import { InfoPopover } from '#lib/ui/info-popover/index.js';
@@ -13,7 +14,7 @@
 	let {
 		ratings = null,
 		loading = false,
-		failed = false,
+		failure = null,
 		title = 'Ratings',
 		name,
 		aside,
@@ -23,8 +24,8 @@
 		/** What the backend sent, or `null` when it had none to show (a 404). */
 		ratings?: PlayerRatings | null;
 		loading?: boolean;
-		/** The ratings could not be loaded. */
-		failed?: boolean;
+		/** Why the ratings could not be loaded, or null. */
+		failure?: AppErrorKind | null;
 		/** The section title. */
 		title?: string;
 		/**
@@ -128,9 +129,9 @@
 	<div class="@container grid gap-4">
 		{#if loading}
 			<LoadingState label={name ? 'Loading ratings…' : 'Loading your ratings…'} />
-		{:else if failed}
+		{:else if failure}
 			<p class="max-w-md text-muted">
-				We can't load {name ? 'these' : 'your'} ratings right now. Check your connection and try again.
+				{loadFailedText(failure, name ? 'these ratings' : 'your ratings')}
 			</p>
 		{:else if !ratings}
 			<p class="max-w-md text-muted">There are no ratings to show.</p>

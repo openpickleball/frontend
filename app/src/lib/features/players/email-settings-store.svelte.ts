@@ -1,4 +1,4 @@
-import { isAppError } from '#lib/api/index.js';
+import { isAppError, toAppError, type AppErrorKind } from '#lib/api/index.js';
 import { SavedChoices, messageOf } from './saved-choices.svelte.js';
 import { fetchMyEmails, updateMyEmail } from './services.js';
 import type { SettingsStatus } from './settings-store.svelte.js';
@@ -19,6 +19,8 @@ export class EmailSettingsStore {
 	status = $state<SettingsStatus>('idle');
 	/** The failed read's error code, such as `agreements_required`. Null otherwise. */
 	errorCode = $state<string | null>(null);
+	/** The failed read's kind: only `network` is about the connection. Null otherwise. */
+	errorKind = $state<AppErrorKind | null>(null);
 
 	#deps: EmailSettingsDeps;
 	#run = 0;
@@ -45,6 +47,7 @@ export class EmailSettingsStore {
 		const run = ++this.#run;
 		this.status = 'loading';
 		this.errorCode = null;
+		this.errorKind = null;
 		this.#emails.drop();
 		try {
 			const emails = await this.#deps.fetchMyEmails();
@@ -59,6 +62,7 @@ export class EmailSettingsStore {
 			if (run !== this.#run) return;
 			this.status = 'error';
 			this.errorCode = isAppError(error) ? error.code : null;
+			this.errorKind = toAppError(error).kind;
 		}
 	}
 

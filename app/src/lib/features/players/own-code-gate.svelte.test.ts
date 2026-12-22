@@ -64,10 +64,30 @@ describe('OwnCodeGate', () => {
 			.toHaveAttribute('href', '/account/login');
 	});
 
+	it.each([
+		[
+			'network',
+			'your profile',
+			"We can't reach the server, so we can't load your profile. Check your connection and try again."
+		],
+		[
+			'server',
+			'your profile',
+			"We can't load your profile right now. Something went wrong on our side. Wait a moment, then try again."
+		],
+		['network', undefined, "We can't reach the server. Check your connection and try again."],
+		['server', undefined, 'Something went wrong on our side. Wait a moment, then try again.']
+	] as const)('words a %s failure to load %s', async (kind, what, text) => {
+		myCode.status = 'error';
+		myCode.errorKind = kind;
+		await render(OwnCodeGate, { children, signedOut: 'x', what });
+		await expect.element(page.getByRole('alert').getByText(text, { exact: true })).toBeVisible();
+	});
+
 	it('shows the default error with Try again, which loads again', async () => {
 		myCode.status = 'error';
-		await render(OwnCodeGate, { children, signedOut: 'x', errorText: 'No server.' });
-		await expect.element(page.getByRole('alert').getByText('No server.')).toBeVisible();
+		await render(OwnCodeGate, { children, signedOut: 'x' });
+		await expect.element(page.getByRole('alert')).toBeVisible();
 		await page.getByRole('button', { name: 'Try again' }).click();
 		expect(load).toHaveBeenCalledTimes(1);
 	});

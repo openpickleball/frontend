@@ -106,7 +106,8 @@ afterEach(() => {
 
 const NOT_ALLOWED =
 	"You can't change the listing of Fenwick Ladder right now. You may not be an admin any more. If you became one lately, you may have to wait.";
-const UNCLEAR = "We can't tell if that worked. Check your connection and try again.";
+const UNCLEAR =
+	"We can't tell if that worked. Something went wrong on our side. Wait a moment, then try again.";
 
 type Screen = Awaited<ReturnType<typeof render>>;
 const listButton = (screen: Screen) =>

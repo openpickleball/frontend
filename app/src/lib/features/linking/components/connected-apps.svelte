@@ -2,7 +2,12 @@
 	import { onMount, tick } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
-	import { AGREEMENTS_REQUIRED_MESSAGE, toAppError, type AppError } from '#lib/api/index.js';
+	import {
+		AGREEMENTS_REQUIRED_MESSAGE,
+		loadFailedText,
+		toAppError,
+		type AppError
+	} from '#lib/api/index.js';
 	import { failedOnHold, watchSameAccount } from '#lib/features/auth/index.js';
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import {
@@ -137,7 +142,7 @@
 			<AlertTitle>
 				{failedOnHold(loadFailure.kind, loadFailure.code)
 					? AGREEMENTS_REQUIRED_MESSAGE
-					: "We can't load your connected apps right now. Check your connection and try again."}
+					: loadFailedText(loadFailure.kind, 'your connected apps')}
 			</AlertTitle>
 		</Alert>
 		<Button variant="outline" size="sm" class="mt-4" onclick={() => void loadAgain()}>

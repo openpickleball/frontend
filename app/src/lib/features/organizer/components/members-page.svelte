@@ -40,7 +40,7 @@
 		LEAVE,
 		MAKE,
 		MEMBERS_LOADING,
-		MEMBERS_LOAD_FAILED,
+		membersLoadFailed,
 		MEMBERS_TITLE,
 		MEMBERS_TWO_FACTOR_TEXT,
 		MEMBERS_TWO_FACTOR_TITLE,
@@ -318,7 +318,7 @@
 					{:else if page.loadFailure.kind === 'not_found'}
 						{membersNotShown(name)}
 					{:else}
-						{MEMBERS_LOAD_FAILED}
+						{membersLoadFailed(page.loadFailure.kind)}
 					{/if}
 				</AlertTitle>
 			</Alert>

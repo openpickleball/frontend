@@ -9,7 +9,13 @@
  * choice of home club. It never says that a club or an organizer is verified by a grant, or that a
  * club admin can record or confirm a match.
  */
-import { AGREEMENTS_REQUIRED, waitText, type AppError } from '#lib/api/index.js';
+import {
+	AGREEMENTS_REQUIRED,
+	loadFailedText,
+	waitText,
+	type AppError,
+	type AppErrorKind
+} from '#lib/api/index.js';
 import { UnclearCreate, type ClubProfile, type CreateFound } from './services.js';
 
 export const TRY_AGAIN = 'Try again';
@@ -119,8 +125,8 @@ export const MANAGE_ADMINS = 'Manage admins';
 // The organizers page.
 
 export const ORGANIZERS_LOADING = 'Loading the organizers…';
-export const ORGANIZERS_LOAD_FAILED =
-	"We can't load these organizers right now. Check your connection and try again.";
+export const organizersLoadFailed = (kind: AppErrorKind) =>
+	loadFailedText(kind, 'these organizers');
 export const organizersNotShown = (club: string) =>
 	`We can't show you the organizers of ${club}. You may not be an admin any more.`;
 export const organizersIntro = (club: string): string[] => [
@@ -164,8 +170,7 @@ export const stopNotAllowed = (code: string, club: string) =>
 // The admins page.
 
 export const ADMINS_LOADING = 'Loading the admins…';
-export const ADMINS_LOAD_FAILED =
-	"We can't load these admins right now. Check your connection and try again.";
+export const adminsLoadFailed = (kind: AppErrorKind) => loadFailedText(kind, 'these admins');
 export const adminsNotShown = (club: string) =>
 	`We can't show you the admins of ${club}. You may not be an admin any more.`;
 export const ADMINS_INTRO =
