@@ -19,6 +19,7 @@ import {
 	NO_OPEN_QUESTION,
 	SEND_NEEDS_TWO_FACTOR,
 	alreadyOpen,
+	dailyLimit,
 	alreadyVerified,
 	enterCount
 } from './verification-copy.js';
@@ -225,6 +226,14 @@ describe('a refused send', () => {
 	it('429 says how long to wait', async () => {
 		mocked.requestVerification.mockRejectedValue(refusal(429, {}, { retryAfter: 1800 }));
 		const form = filled();
+		await form.submit();
+		expect(form.formError?.message).toBe(dailyLimit('in 30 minutes'));
+		expect(form.formError?.message).not.toMatch(/\d requests/);
+	});
+
+	it('429 on an answer keeps the general wording', async () => {
+		mocked.answerVerification.mockRejectedValue(refusal(429, {}, { retryAfter: 1800 }));
+		const form = filled('answer');
 		await form.submit();
 		expect(form.formError?.message).toBe(tooManyRequests('in 30 minutes'));
 	});
