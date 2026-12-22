@@ -29,8 +29,14 @@ describe('SetPassword, by email', () => {
 		await expect
 			.element(screen.getByRole('heading', { level: 2, name: 'Set a password' }))
 			.toBeVisible();
-		await expect.element(screen.getByText(/signs you out on every device/)).toBeVisible();
-		await expect.element(screen.getByText(/connect them again/)).toBeVisible();
+		await expect
+			.element(
+				screen.getByText(
+					'Using the link signs you out on every device, this one too, and may disconnect your sign-in accounts. After that, sign in with your new password. If a sign-in account is no longer connected, you can connect it again here.',
+					{ exact: true }
+				)
+			)
+			.toBeVisible();
 		expect(requestPasswordReset).not.toHaveBeenCalled();
 		await screen.getByRole('button', { name: 'Email me a link' }).click();
 		await expect.element(screen.getByText(`We sent a link to ${EMAIL}.`)).toBeVisible();

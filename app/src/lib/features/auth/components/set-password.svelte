@@ -46,8 +46,9 @@
 	<div class="grid max-w-md gap-4 text-muted">
 		<p>Your account has no password yet. We can email you a link to set one.</p>
 		<p>
-			Using the link signs you out on every device, this one too, and disconnects your sign-in
-			accounts. After that, sign in with your new password and connect them again.
+			Using the link signs you out on every device, this one too, and may disconnect your sign-in
+			accounts. After that, sign in with your new password. If a sign-in account is no longer
+			connected, you can connect it again here.
 		</p>
 	</div>
 	<div class="mt-8 grid max-w-md gap-4">

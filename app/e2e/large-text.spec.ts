@@ -330,10 +330,11 @@ for (const scheme of ['light', 'dark'] as const) {
 			expect.soft(over, `${heading} scrolls sideways: ${who}`).toBe(0);
 		};
 		await page.goto(`/account/password/reset/key/${MOCK_KEYS.resetPassword}`);
-		await expect(page.getByText(/It also disconnects any accounts/)).toBeVisible();
+		await expect(page.getByText('It may also disconnect accounts')).toBeVisible();
 		await step('Choose a new password');
 		await page.getByLabel('New password', { exact: true }).fill('a-fresh-mock-pass-42');
 		await page.getByRole('button', { name: 'Save new password' }).click();
+		await expect(page.getByText('If Dummy is no longer connected')).toBeVisible();
 		await step('Password changed');
 		// The key works once.
 		await page.goto(`/account/password/reset/key/${MOCK_KEYS.resetPassword}`);
