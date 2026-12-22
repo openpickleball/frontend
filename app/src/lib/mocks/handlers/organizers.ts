@@ -20,7 +20,8 @@ import {
 	setOrganizerListing,
 	verificationAdmin,
 	verificationChecksOut,
-	verificationRequestOf
+	verificationRequestOf,
+	withdrawVerificationRequest
 } from '../organizers';
 import {
 	csrfFailed,
@@ -212,6 +213,22 @@ export function createOrganizerHandlers(store: MockStore) {
 				const open = verificationRequestOf(store, result.value.organizer);
 				if (!open) return response.untyped(notFound());
 				return response(200).json(verificationChecksOut(store, result.value.organizer, open));
+			}
+		),
+
+		// `withdraw_organizer_verification_request`: two-factor, a recent two-factor step, then 204.
+		// 404 when no request is open.
+		http.delete(
+			'/api/v1/organizer/organizers/{code}/verification-request',
+			({ request, cookies, params, response }) => {
+				const email = guard(request, cookies);
+				if (typeof email !== 'string') return response.untyped(email);
+				const admin = verificationAdmin(store, email, params.code);
+				if (!admin.ok) return response.untyped(verificationRefusal(admin.kind));
+				if (!store.steppedUp()) return response.untyped(stepUpRefusal(store, email));
+				const result = withdrawVerificationRequest(store, email, params.code);
+				if (!result.ok) return response.untyped(verificationRefusal(result.kind));
+				return response(204).empty();
 			}
 		),
 

@@ -205,3 +205,33 @@ describe("answering a moderator's question", () => {
 		expect(again.response.status).toBe(409);
 	});
 });
+
+describe('withdraw_organizer_verification_request', () => {
+	it('closes the open request, then answers 404, and a new request gets a new value', async () => {
+		const { api, code } = await newOrganizer();
+		const body = FORM;
+		await api.open.POST(GET, { ...path(code), body });
+		const before = await api.open.GET(GET, path(code));
+		const old = before.data?.expected_value;
+		expect(old).toBeTruthy();
+		const done = await api.open.DELETE(GET, path(code));
+		expect(done.response.status).toBe(204);
+		expect((await api.open.GET(GET, path(code))).response.status).toBe(404);
+		expect((await api.open.DELETE(GET, path(code))).response.status).toBe(404);
+		await api.open.POST(GET, { ...path(code), body });
+		const again = await api.open.GET(GET, path(code));
+		expect(again.data?.expected_value).not.toBe(old);
+	});
+
+	it('answers 429 after the daily limit, and a withdrawal does not count', async () => {
+		const { api, code } = await newOrganizer();
+		const body = FORM;
+		for (let sent = 0; sent < 5; sent++) {
+			expect((await api.open.POST(GET, { ...path(code), body })).response.status).toBe(201);
+			expect((await api.open.DELETE(GET, path(code))).response.status).toBe(204);
+		}
+		const sixth = await api.open.POST(GET, { ...path(code), body });
+		expect(sixth.response.status).toBe(429);
+		expect(sixth.response.headers.get('Retry-After')).toBeTruthy();
+	});
+});

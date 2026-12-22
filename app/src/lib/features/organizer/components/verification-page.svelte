@@ -33,6 +33,7 @@
 		TWO_FACTOR_TEXT,
 		TWO_FACTOR_TITLE,
 		WAITING_FOR_REVIEW,
+		WITHDRAWN,
 		answerBy,
 		sentOn
 	} from '../verification-copy.js';
@@ -115,6 +116,12 @@
 			toast(REQUEST_SENT);
 			await load();
 		}
+		await showHeading();
+	}
+
+	async function withdrawn() {
+		toast(WITHDRAWN);
+		await load();
 		await showHeading();
 	}
 
@@ -213,8 +220,12 @@
 	<p class="mt-4 max-w-md text-base text-muted">{sentOn(formatDay(request.createdAt))}</p>
 	<VerificationRequestView
 		organizer={code}
+		{name}
 		{request}
 		onupdate={(next) => (view = { kind: 'request', request: next })}
 		onanswer={() => (answering = true)}
+		onwithdrawn={withdrawn}
+		onsettled={seeRequest}
+		onmfarequired={() => (view = { kind: 'two-factor' })}
 	/>
 {/if}

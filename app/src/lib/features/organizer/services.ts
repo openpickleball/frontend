@@ -324,6 +324,31 @@ export async function requestVerification(
 	});
 }
 
+/**
+ * `withdraw_organizer_verification_request`. Needs a recent two-factor step, so it runs through
+ * `withReauth`. Throws `ReauthCancelled` on Cancel, an `AppError` otherwise (404 when no request is
+ * open) and `AccountChanged` when another account signed in meanwhile. On success the memberships
+ * are read again, so Organize knows no request is open.
+ */
+export async function withdrawVerification(
+	organizer: string,
+	options: ApiOption = {}
+): Promise<void> {
+	const { api = appApi } = options;
+	return forThisAccount(async (changed) => {
+		await withReauth(
+			() =>
+				unwrap(
+					api.open.DELETE('/api/v1/organizer/organizers/{code}/verification-request', {
+						params: { path: { code: organizer } }
+					})
+				),
+			{ only: stepUp() }
+		);
+		if (!changed()) await loadAccountState(options);
+	});
+}
+
 /** `update_organizer_verification_request`: the answer is the whole form again. */
 export async function answerVerification(
 	organizer: string,
