@@ -1,6 +1,6 @@
 # Plan: Privacy Policy version 27 and Terms version 9 (issue #778)
 
-**Status:** in progress
+**Status:** done
 
 Risk tier: Medium. Static text only, but it makes promises to players, and `site/` has no automated tests. The steward signs off on the wording before merging. This was an autonomous run: Brad has not reviewed this plan or the text.
 
@@ -122,4 +122,4 @@ A new last paragraph in the item:
 - `pnpm build` in `site/` passes.
 - Live drive: serve `site/public/`, open `/privacy/` and `/terms/` at 320 and 1280 wide, in black and ivory, and with reduced motion. Nothing overflows, and the links between the two pages and the footer links work.
 
-Measured on `origin/main` at 3079b200: `grep -niE "recap|results file it came from"` on the policy finds nothing, and `grep -c "usually neither"` on the Terms gives 0.
+Measured on `origin/main` at 3079b200: `grep -niE "recap|results file it came from"` on the policy matches only the word reCAPTCHA (three lines about the home page form), and `grep -c "usually neither"` on the Terms gives 0.
