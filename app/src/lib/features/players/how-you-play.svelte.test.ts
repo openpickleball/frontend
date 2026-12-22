@@ -190,7 +190,7 @@ describe('the points chart', () => {
 		await expect.element(tip).toMatchTextContent('1 Oct 2026');
 		await userEvent.keyboard('{End}');
 		expect(focused()).toMatch(/^6 Oct 2026/);
-		await expect.element(tip).toMatchTextContent('Last 5 matches: 52.7%');
+		await expect.element(tip).toMatchTextContent('Last 5: 52.7%');
 	});
 
 	it('puts a real link to the pointed match over the plot, hidden from a screen reader', async () => {
@@ -283,6 +283,31 @@ describe('the drawings fit', () => {
 			}
 		}
 		expect(section().element().scrollWidth).toBeLessThanOrEqual(width);
+	});
+});
+
+describe('the points chart, crowded', () => {
+	it('draws the line over the dots, so 30 of them never cut it into dashes', async () => {
+		await show(await loaded(FULL), 288);
+		await expect.poll(() => dots().elements().length).toBe(6);
+		const line = points().element().querySelector('figure path')!;
+		for (const dot of dots().elements()) {
+			expect(dot.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		}
+	});
+
+	it('keeps the tooltip inside the chart at 200% text on a narrow phone', async () => {
+		document.documentElement.style.fontSize = '200%';
+		await show(await loaded(FULL), 288);
+		await expect.poll(() => dots().elements().length).toBe(6);
+		const tip = points().getByTestId('chart-tooltip');
+		for (const dot of dots().elements() as HTMLElement[]) {
+			dot.focus();
+			await expect.element(tip).toBeInTheDocument();
+			const box = tip.element().getBoundingClientRect();
+			expect(box.left).toBeGreaterThanOrEqual(0);
+			expect(box.right).toBeLessThanOrEqual(288);
+		}
 	});
 });
 

@@ -31,7 +31,7 @@
 		trendName,
 		trendNote
 	} from './how-you-play.js';
-	import { FORMAT_LABELS, formatMatchesPlayed, formatPlayedOn } from './ratings.js';
+	import { FORMAT_LABELS, formatPlayedOn } from './ratings.js';
 	import type { InsightsMatch, WonAndLost } from './types.js';
 
 	/**
@@ -132,7 +132,6 @@
 					/>
 				{/if}
 				{#if tip}<ChartGuide {plot} x={tip.x} />{/if}
-				<ChartLine runs={[dots.map((dot) => ({ x: dot.x, y: dot.line }))]} />
 			</g>
 			{#each dots as dot, index (dot.point.code)}
 				<ChartLink
@@ -149,6 +148,10 @@
 					<ChartPoint x={dot.x} y={dot.y} tone="subtle" active={active === index} />
 				</ChartLink>
 			{/each}
+			<!-- Over the dots: the ring in the page color around each one would cut it into dashes. -->
+			<g aria-hidden="true" class="pointer-events-none">
+				<ChartLine runs={[dots.map((dot) => ({ x: dot.x, y: dot.line }))]} />
+			</g>
 			{#if pointed}
 				<!-- The pointer's link: one real link over the plot to the match the pointer is nearest, as
 				     in the rating history chart. A mouse down takes no focus, so focus never sits on a link
@@ -167,14 +170,14 @@
 		{#snippet tooltip()}
 			{#if tip}
 				<ChartTooltip x={tip.x} {width}>
-					<span class="text-secondary tabular-nums">
-						<span class="font-semibold">{shareText(tip.point.share)}</span>
-						<span class="ms-1 text-muted">{pointsText(tip.point)}</span>
+					<span class="flex flex-wrap gap-x-2 tabular-nums">
+						<span class="font-semibold text-secondary">{shareText(tip.point.share)}</span>
+						<span class="text-muted">{pointsText(tip.point)}</span>
 					</span>
 					<span class="text-muted">{formatPlayedOn(tip.point.playedOn)}</span>
 					{#if tip.point.over > 1}
 						<span class="text-muted tabular-nums">
-							Last {formatMatchesPlayed(tip.point.over)}: {shareText(tip.point.recent)}
+							Last {tip.point.over}: {shareText(tip.point.recent)}
 						</span>
 					{/if}
 				</ChartTooltip>
