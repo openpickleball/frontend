@@ -187,7 +187,7 @@ describe('with too few matches', () => {
 			sparseOf(0),
 			'You have no matches that count in 2026 yet. Your recap shows here after 5 matches.'
 		],
-		[sparseOf(3), 'You have played 3 matches that count in 2026. Play 2 more to see your recap.']
+		[sparseOf(3), 'OPEN has 3 matches for your 2026 recap so far. Play 2 more to see it.']
 	])('says so for this year, with Record a match', async (recap, text) => {
 		await show(await loaded(recap), { sharer: RILEY });
 		await expect.element(main()).toBeVisible();
@@ -203,7 +203,7 @@ describe('with too few matches', () => {
 		await show(await loaded(sparseOf(3, { year: 2025 })), { year: 2025 });
 		await expect.element(region('Your 2025')).toBeVisible();
 		expect(words(page.getByTestId('chart-unlock').element())).toBe(
-			'You played 3 matches that count in 2025. A recap needs 5 matches.'
+			'OPEN has 3 matches for your 2025 recap. A recap needs 5 matches.'
 		);
 		expect(region('Your 2025').getByRole('link').elements()).toHaveLength(0);
 	});
@@ -289,8 +289,8 @@ describe('the year switcher', () => {
 
 describe('the way in on Insights', () => {
 	it.each([
-		[2026, 'Your 2026 so far, from the matches that count.'],
-		[2025, 'Your 2025, from the matches that count.']
+		[2026, 'Your 2026 so far, in numbers.'],
+		[2025, 'Your 2025, in numbers.']
 	])('links to the recap of %i and keeps the format', async (year, text) => {
 		await render(SeasonRecapLink, { code: PLAYER, year, thisYear: 2026, query: '?format=singles' });
 		const section = region('Season recap');

@@ -408,7 +408,11 @@ export type YearRating = {
 	after: StoredRating;
 };
 
-/** One calendar year of your own matches that count, singles and doubles together (frontend#807). */
+/**
+ * One calendar year of your own confirmed matches that are not on hold, singles and doubles together
+ * (frontend#807). Not "matches that count": a report that an organizer or an app confirmed is in it
+ * before a player on each team confirms it.
+ */
 export type SeasonRecap = {
 	year: number;
 	/** Counts matches. */

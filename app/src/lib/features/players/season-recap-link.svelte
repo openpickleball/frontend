@@ -32,6 +32,6 @@
 		</SectionLink>
 	{/snippet}
 	<p class="max-w-md text-muted">
-		{recapTitle(year, thisYear)}, from the matches that count.
+		{recapTitle(year, thisYear)}, in numbers.
 	</p>
 </Section>

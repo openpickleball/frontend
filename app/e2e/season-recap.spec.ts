@@ -87,7 +87,7 @@ test.beforeEach(async ({ page }) => {
 test('opens from your own Insights, and the trail goes back with the format', async ({ page }) => {
 	const reads = recapReads(page);
 	await page.goto(`${INSIGHTS}?format=singles`);
-	await expect(wayIn(page)).toContainText('Your 2026 so far, from the matches that count.');
+	await expect(wayIn(page)).toContainText('Your 2026 so far, in numbers.');
 	const titles = (await page.locator('#main section h2').allTextContents()).map((t) => t.trim());
 	expect(titles.slice(-3)).toEqual(['When you play', 'Season recap', 'Community']);
 	expect(reads).toEqual(['2026']);
@@ -186,7 +186,7 @@ test('the way in goes to last year when only that one is ready, and is not there
 	await page.clock.setFixedTime(new Date('2027-01-02T12:00:00Z'));
 	const reads = recapReads(page);
 	await page.goto(INSIGHTS);
-	await expect(wayIn(page)).toContainText('Your 2026, from the matches that count.');
+	await expect(wayIn(page)).toContainText('Your 2026, in numbers.');
 	await expect(wayIn(page).getByRole('link')).toHaveAttribute('href', `${RECAP}?year=2026`);
 	expect(reads).toEqual(['2027', '2026']);
 
@@ -355,33 +355,39 @@ for (const width of [320, 390]) {
 	});
 }
 
-for (const [who, birthYear, birthMonth] of [
-	['on the last day before 18', 2008, 12],
-	['with no birth known', null, null]
-] as const) {
-	test(`shows the recap with no share button to a player ${who}`, async ({ page }) => {
-		await page.goto(RECAP);
-		await expect(anyShare(page).first()).toBeVisible();
-		await page.evaluate(
-			([code, bornYear, bornMonth]) =>
-				window.__openMock!.edit((state) => {
-					const player = state.players.find((p) => p.code === code)!;
-					player.birthYear = bornYear;
-					player.birthMonth = bornMonth;
-				}),
-			[tamsin.code, birthYear, birthMonth] as const
-		);
-		// 18 from 31 December 2026 at UTC-12, which is 12:00 UTC that day.
-		await page.clock.setFixedTime(new Date('2026-12-31T11:59:00Z'));
-		await page.goto(RECAP);
-		await expect(figures(page).first()).toBeVisible();
-		await expect(region(page, 'Your ratings in 2026')).toBeVisible();
-		await expect(anyShare(page)).toHaveCount(0);
+test.describe('the age for the share buttons', () => {
+	// The recap goes by the device's year, and the boundary is on 31 December, which is already 2027 far
+	// enough east.
+	test.use({ timezoneId: 'UTC' });
 
-		await page.clock.setFixedTime(new Date('2026-12-31T12:00:00Z'));
-		await page.goto(RECAP);
-		await expect(figures(page).first()).toBeVisible();
-		if (birthYear === null) await expect(anyShare(page)).toHaveCount(0);
-		else await expect(anyShare(page).first()).toBeVisible();
-	});
-}
+	for (const [who, birthYear, birthMonth] of [
+		['on the last day before 18', 2008, 12],
+		['with no birth known', null, null]
+	] as const) {
+		test(`shows the recap with no share button to a player ${who}`, async ({ page }) => {
+			await page.goto(RECAP);
+			await expect(anyShare(page).first()).toBeVisible();
+			await page.evaluate(
+				([code, bornYear, bornMonth]) =>
+					window.__openMock!.edit((state) => {
+						const player = state.players.find((p) => p.code === code)!;
+						player.birthYear = bornYear;
+						player.birthMonth = bornMonth;
+					}),
+				[tamsin.code, birthYear, birthMonth] as const
+			);
+			// 18 from 31 December 2026 at UTC-12, which is 12:00 UTC that day.
+			await page.clock.setFixedTime(new Date('2026-12-31T11:59:00Z'));
+			await page.goto(RECAP);
+			await expect(figures(page).first()).toBeVisible();
+			await expect(region(page, 'Your ratings in 2026')).toBeVisible();
+			await expect(anyShare(page)).toHaveCount(0);
+
+			await page.clock.setFixedTime(new Date('2026-12-31T12:00:00Z'));
+			await page.goto(RECAP);
+			await expect(figures(page).first()).toBeVisible();
+			if (birthYear === null) await expect(anyShare(page)).toHaveCount(0);
+			else await expect(anyShare(page).first()).toBeVisible();
+		});
+	}
+});

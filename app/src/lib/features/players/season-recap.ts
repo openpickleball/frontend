@@ -203,18 +203,22 @@ export function recapRatings({ year, ratings }: SeasonRecap, thisYear: number): 
 	);
 }
 
-/** What an empty or sparse recap says, with the numbers as sent. */
+/**
+ * What an empty or sparse recap says, with the numbers as sent. With some matches it never says that
+ * they count: a player's own report that an organizer or an app confirmed is among them, and that is
+ * not rated until a player on each team confirms it.
+ */
 export function recapUnlock(
 	{ year, state, minimum, needed, matchesPlayed }: SeasonRecap,
 	thisYear: number
 ): Pick<ChartUnlockProps, 'text' | 'unlock'> {
-	const matches = `${matchesPlayed} ${plural(matchesPlayed, 'match that counts', 'matches that count')}`;
+	const matches = `${matchesPlayed} ${plural(matchesPlayed, 'match', 'matches')}`;
 	if (year !== thisYear) {
 		return {
 			text:
 				state === 'empty'
 					? `You have no matches that count in ${year}.`
-					: `You played ${matches} in ${year}.`,
+					: `OPEN has ${matches} for your ${year} recap.`,
 			unlock: `A recap needs ${minimum} matches.`
 		};
 	}
@@ -224,7 +228,7 @@ export function recapUnlock(
 				unlock: `Your recap shows here after ${minimum} matches.`
 			}
 		: {
-				text: `You have played ${matches} in ${year}.`,
-				unlock: `Play ${needed} more to see your recap.`
+				text: `OPEN has ${matches} for your ${year} recap so far.`,
+				unlock: `Play ${needed} more to see it.`
 			};
 }

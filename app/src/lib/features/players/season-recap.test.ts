@@ -274,16 +274,16 @@ describe('recapRatings', () => {
 describe('recapUnlock', () => {
 	it.each([
 		[0, 'You have no matches that count in 2026 yet.', 'Your recap shows here after 5 matches.'],
-		[1, 'You have played 1 match that counts in 2026.', 'Play 4 more to see your recap.'],
-		[3, 'You have played 3 matches that count in 2026.', 'Play 2 more to see your recap.']
+		[1, 'OPEN has 1 match for your 2026 recap so far.', 'Play 4 more to see it.'],
+		[3, 'OPEN has 3 matches for your 2026 recap so far.', 'Play 2 more to see it.']
 	])('says what there is this year, after %i', (matches, text, unlock) => {
 		expect(recapUnlock(sparseOf(matches), NOW)).toEqual({ text, unlock });
 	});
 
 	it.each([
 		[0, 'You have no matches that count in 2025.'],
-		[1, 'You played 1 match that counts in 2025.'],
-		[3, 'You played 3 matches that count in 2025.']
+		[1, 'OPEN has 1 match for your 2025 recap.'],
+		[3, 'OPEN has 3 matches for your 2025 recap.']
 	])('says what there was last year, after %i', (matches, text) => {
 		expect(recapUnlock(sparseOf(matches, { year: 2025 }), NOW)).toEqual({
 			text,
@@ -293,7 +293,7 @@ describe('recapUnlock', () => {
 
 	it('uses the numbers as sent', () => {
 		const other = { minimum: 8, needed: 6 };
-		expect(recapUnlock(sparseOf(3, other), NOW).unlock).toBe('Play 6 more to see your recap.');
+		expect(recapUnlock(sparseOf(3, other), NOW).unlock).toBe('Play 6 more to see it.');
 		expect(recapUnlock(sparseOf(0, other), NOW).unlock).toBe(
 			'Your recap shows here after 8 matches.'
 		);
