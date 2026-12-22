@@ -47,6 +47,15 @@ describe('a sign-up with a provider that is not finished', () => {
 		).toBe('pending_mfa');
 	});
 
+	it.each([
+		['an email to verify', { id: 'verify_email', is_pending: true }],
+		['a two-factor step', { id: 'mfa_authenticate', is_pending: true, types: ['totp'] }]
+	])('is still known beside %s from before', (_, step) => {
+		session.apply(flows(step, signup));
+		expect(session.isSignedIn).toBe(false);
+		expect(session.providerSignup).toEqual({ id: 'dummy', name: 'Dummy' });
+	});
+
 	it('is in the store until the next answer', () => {
 		session.apply(flows(signup));
 		expect(session.status).toBe('signed_out');

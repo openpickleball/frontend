@@ -13,7 +13,7 @@ import {
 	pendingProviderEmail
 } from '../provider-sign-in.js';
 import { bootstrap, checkSignupAge } from '../services.js';
-import { session } from '../session.svelte.js';
+import { session, type SessionState } from '../session.svelte.js';
 import ProviderCallback from './provider-callback.svelte';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidateAll: vi.fn() }));
@@ -130,6 +130,24 @@ describe('the session', () => {
 		const screen = await open();
 		await expect.element(screen.getByText("We couldn't finish the sign-in.")).toBeVisible();
 	});
+});
+
+// Found in the live drive: the backend keeps an older sign-in that waits for its email.
+it('a new sign-up comes before an email or a code that waited already', async () => {
+	const providerSignup = { id: 'made-up', name: NAME };
+	const states: SessionState[] = [
+		{ status: 'pending_verification', providerSignup },
+		{ status: 'pending_mfa', types: ['totp'], providerSignup }
+	];
+	for (const state of states) {
+		session.apply(state);
+		const screen = await open();
+		await expect
+			.element(screen.getByRole('heading', { level: 1, name: 'Finish creating your account' }))
+			.toBeVisible();
+		await screen.unmount();
+	}
+	expect(goto).not.toHaveBeenCalled();
 });
 
 describe('finishing the sign-up', () => {
