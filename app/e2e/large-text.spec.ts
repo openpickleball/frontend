@@ -10,6 +10,11 @@ import { signIn } from './helpers';
 const tamsin = PLAYERS.find((p) => p.key === 'tamsin')!;
 const PAGES = [
 	{ name: 'Insights', path: `/players/${tamsin.code}/insights`, ready: 'Rating history' },
+	{
+		name: 'Check your chance',
+		path: `/players/${tamsin.code}/insights/chance`,
+		ready: "Who's playing?"
+	},
 	{ name: 'Notifications', path: '/notifications', ready: 'Mark all as read' },
 	{ name: 'Profile details', path: '/profile/details', ready: 'Add a picture' }
 ];
