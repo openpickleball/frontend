@@ -185,8 +185,7 @@
 				{#if noticeShown}
 					<!--
 						A sign-up is waiting on its link. The form stays, for a player with another account.
-						Keyed on the attempts, so each one draws the notice again for focus to land on. The scroll
-						margin keeps it clear of the sticky top bar when focus scrolls it into view.
+						Keyed on the attempts, so each one draws the notice again for focus to land on.
 					-->
 					{#key verifyDraw}
 						<Alert
