@@ -100,6 +100,10 @@ for (const layout of ['standard', 'simple'] as const) {
 						// The way to the season recap (frontend#807) loads after the page too.
 						await expect(page.getByRole('link', { name: 'See your recap' })).toBeVisible();
 					}
+					if (name === 'Community') {
+						// Matches in OPEN (frontend#793) loads after the page too.
+						await expect(page.getByTestId('count-row')).toHaveCount(21);
+					}
 					expect(
 						await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)
 					).toBe('32px');

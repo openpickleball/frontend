@@ -58,10 +58,10 @@ afterEach(async () => {
 });
 
 describe('How community stats work', () => {
-	it('says first that no community stats about players are shown yet', async () => {
+	it('says first that no chart that counts players is in the app yet', async () => {
 		const screen = await render(CommunityStats);
 		expect(screen.container.querySelector('p')?.textContent).toMatch(
-			/No community stats about OPEN's players are shown in the app yet\./
+			/^\s*No chart that counts OPEN's players is in the app yet\./
 		);
 	});
 
@@ -71,11 +71,22 @@ describe('How community stats work', () => {
 		await expect
 			.element(today)
 			.toHaveTextContent(
-				"The Community page shows how OPEN's predictions turned out. That chart comes from a published test, not from matches recorded in OPEN."
+				"The Community page shows how many matches are played in OPEN, and how OPEN's predictions turned out in a published test. Neither counts players."
 			);
 		await expect
 			.element(today.getByRole('link', { name: 'Community page' }))
 			.toHaveAttribute('href', '/insights/community');
+	});
+
+	it('says which matches the totals include, and how a small number shows', async () => {
+		const screen = await render(CommunityStats);
+		const totals = screen.getByRole('region', { name: "What you can't opt out of" });
+		for (const words of [
+			"include every confirmed match that isn't disputed or on hold as a possible repeat, whoever played it.",
+			'The Community page shows them rounded down, and says "fewer than 10" for a small number.'
+		]) {
+			await expect.element(totals.getByText(words, { exact: false })).toBeVisible();
+		}
 	});
 
 	it('says who will be counted, how to opt out, and when it takes effect', async () => {
@@ -160,7 +171,9 @@ describe('Profile visibility and community stats', () => {
 			.element(
 				screen
 					.getByTestId('community-stats-intro')
-					.getByText('None that count players are shown yet.', { exact: false })
+					.getByText('are charts about OPEN as a whole. None that count players are shown yet.', {
+						exact: false
+					})
 			)
 			.toBeVisible();
 		await expect
@@ -184,7 +197,9 @@ describe('Profile visibility and community stats', () => {
 			.element(
 				screen
 					.getByTestId('community-stats-intro')
-					.getByText('None that count players are shown yet.', { exact: false })
+					.getByText('are charts about OPEN as a whole. None that count players are shown yet.', {
+						exact: false
+					})
 			)
 			.toBeVisible();
 		expect(screen.container.textContent).not.toMatch(/will leave you out/);

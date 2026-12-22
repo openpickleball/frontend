@@ -19,5 +19,8 @@
 	{#snippet aside()}
 		<SectionLink href={`${resolve(ROUTES.community)}${query}`}>Community page</SectionLink>
 	{/snippet}
-	<p class="max-w-md text-muted">See how OPEN's predictions turned out in a published test.</p>
+	<p class="max-w-md text-muted">
+		See how many matches are played in OPEN, and how OPEN's predictions turned out in a published
+		test.
+	</p>
 </Section>

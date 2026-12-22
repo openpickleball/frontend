@@ -3,7 +3,11 @@ import { cleanup, render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import { buildCode, type PlayerCode } from '#lib/domain/index.js';
 import { myCode } from '#lib/features/players/index.js';
+import { COMMUNITY_INSIGHTS } from '#lib/mocks/community.js';
+import { PREDICTION_RESULTS } from '#lib/mocks/predictions.js';
 import CommunityPage from './community-page.svelte';
+import { toMatchCharts } from './match-charts.js';
+import { toPredictionResults } from './predictions.js';
 
 const CODE = buildCode('player', '4RWN8TQ') as PlayerCode;
 const trail = () => page.getByRole('navigation', { name: 'Breadcrumb' });
@@ -18,12 +22,17 @@ afterEach(async () => {
 
 describe('CommunityPage', () => {
 	it('has its title, what it holds, and the way to How community stats work', async () => {
-		await render(CommunityPage, { format: null, fetchPredictions: never, readCode: never });
+		await render(CommunityPage, {
+			format: null,
+			fetchPredictions: never,
+			fetchCharts: never,
+			readCode: never
+		});
 		await expect.element(page.getByRole('heading', { level: 1, name: 'Community' })).toBeVisible();
 		await expect
 			.element(
 				page.getByText(
-					"Charts about OPEN as a whole, never about one player. None of them counts OPEN's players yet."
+					"Charts about OPEN as a whole, never about one player. Some count matches. None counts OPEN's players yet."
 				)
 			)
 			.toBeVisible();
@@ -33,6 +42,7 @@ describe('CommunityPage', () => {
 		await expect
 			.element(page.getByRole('region', { name: 'How our predictions turned out' }))
 			.toBeVisible();
+		await expect.element(page.getByRole('region', { name: 'Matches in OPEN' })).toBeVisible();
 	});
 
 	it.each([
@@ -42,7 +52,12 @@ describe('CommunityPage', () => {
 	])('goes back to your own Insights with the pick %s', async (format, query) => {
 		myCode.code = CODE;
 		myCode.status = 'ready';
-		await render(CommunityPage, { format, fetchPredictions: never, readCode: never });
+		await render(CommunityPage, {
+			format,
+			fetchPredictions: never,
+			fetchCharts: never,
+			readCode: never
+		});
 		await expect.element(trail().getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
 		await expect
 			.element(trail().getByRole('link', { name: 'Insights' }))
@@ -57,6 +72,7 @@ describe('CommunityPage', () => {
 		await render(CommunityPage, {
 			format: null,
 			fetchPredictions: never,
+			fetchCharts: never,
 			readCode: () => read.promise
 		});
 		await expect.element(trail()).toBeVisible();
@@ -72,6 +88,7 @@ describe('CommunityPage', () => {
 		await render(CommunityPage, {
 			format: null,
 			fetchPredictions: never,
+			fetchCharts: never,
 			readCode: async () => null
 		});
 		await expect
@@ -82,5 +99,27 @@ describe('CommunityPage', () => {
 					.map((step) => step.textContent?.trim())
 			)
 			.toEqual(['Home', 'Community']);
+	});
+
+	it('keeps each stat when the other fails', async () => {
+		const fails = () => Promise.reject(new Error('made up'));
+		await render(CommunityPage, {
+			format: null,
+			fetchPredictions: fails,
+			fetchCharts: async () => toMatchCharts(COMMUNITY_INSIGHTS),
+			readCode: never
+		});
+		await expect.element(page.getByText("The prediction results didn't load.")).toBeVisible();
+		await expect.element(page.getByRole('group', { name: 'Matches by month' })).toBeVisible();
+		await cleanup();
+
+		await render(CommunityPage, {
+			format: null,
+			fetchPredictions: async () => toPredictionResults(PREDICTION_RESULTS),
+			fetchCharts: fails,
+			readCode: never
+		});
+		await expect.element(page.getByText("The match charts didn't load.")).toBeVisible();
+		await expect.element(page.getByTestId('prediction-chart')).toBeVisible();
 	});
 });

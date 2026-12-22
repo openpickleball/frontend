@@ -38,7 +38,12 @@ it.each([
 ])('keeps the trail and reads nothing when %s forgets the code', async (_, begin) => {
 	myCode.code = CODE;
 	myCode.status = 'ready';
-	await render(CommunityPage, { format: null, fetchPredictions: never, readCode });
+	await render(CommunityPage, {
+		format: null,
+		fetchPredictions: never,
+		fetchCharts: never,
+		readCode
+	});
 	await expect.element(trail()).toBeVisible();
 	expect(links()).toEqual(['/', `/players/${CODE}/insights`]);
 
@@ -51,7 +56,12 @@ it.each([
 
 it('reads nothing when it opens during a sign out', async () => {
 	session.beginSignOut();
-	await render(CommunityPage, { format: null, fetchPredictions: never, readCode });
+	await render(CommunityPage, {
+		format: null,
+		fetchPredictions: never,
+		fetchCharts: never,
+		readCode
+	});
 	await expect.element(trail()).toBeVisible();
 	flushSync();
 	expect(readCode).not.toHaveBeenCalled();

@@ -6,8 +6,9 @@
 	import { FormatPick, myCode, ownPlayerCode } from '#lib/features/players/index.js';
 	import { Trail, type TrailItem } from '#lib/ui/breadcrumb/index.js';
 	import { SectionLink } from '#lib/ui/section/index.js';
+	import MatchChartsSection from './match-charts.svelte';
 	import PredictionResultsSection from './prediction-results.svelte';
-	import type { PredictionResults } from './types.js';
+	import type { MatchChart, PredictionResults } from './types.js';
 
 	/**
 	 * The Community page (frontend#794): charts about OPEN as a whole. See `index.ts` for how to add
@@ -16,12 +17,14 @@
 	let {
 		format,
 		fetchPredictions,
+		fetchCharts,
 		readCode = ownPlayerCode
 	}: {
 		/** The `?format=` in the address. Only the trail uses it. */
 		format: string | null;
 		/** Seams for tests. */
 		fetchPredictions?: () => Promise<PredictionResults>;
+		fetchCharts?: () => Promise<MatchChart[]>;
 		readCode?: (known: string | null) => Promise<string | null>;
 	} = $props();
 
@@ -70,10 +73,12 @@
 <div class="grid justify-items-start gap-4 pt-4">
 	<h1 tabindex="-1" class="page-title outline-none">Community</h1>
 	<p class="max-w-md text-muted">
-		Charts about OPEN as a whole, never about one player. None of them counts OPEN's players yet.
+		Charts about OPEN as a whole, never about one player. Some count matches. None counts OPEN's
+		players yet.
 	</p>
 	<SectionLink href={resolve(ROUTES.communityStats)}>How community stats work</SectionLink>
 </div>
 
 <!-- One line per stat. -->
 <PredictionResultsSection fetch={fetchPredictions} />
+<MatchChartsSection fetch={fetchCharts} />
