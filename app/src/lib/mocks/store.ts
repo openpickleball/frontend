@@ -592,6 +592,8 @@ export type MockState = {
 	clubInvites?: MockClubInvite[];
 	/** Club invite requests each account made, by email. Older snapshots have none. */
 	clubInviteRequests?: Record<string, number>;
+	/** The backend's `MATCH_PREDICTIONS_ENABLED` is off: `me/match-prediction` is always a 404. */
+	predictionsOff?: boolean;
 };
 
 const CSRF_TOKEN = 'mock-csrf-token-0123456789abcdefghijklmnopqrstuvwxyz-ABCDEFGHIJKL';
