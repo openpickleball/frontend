@@ -866,7 +866,7 @@ describe('SignupForm, check your email', () => {
 		session.apply({ status: 'pending_verification' }, EMAIL);
 		const screen = await open();
 
-		await expect.element(screen.getByText(/Sign in again with the same email/)).toBeVisible();
+		await expect.element(screen.getByText(/Sign in the same way again/)).toBeVisible();
 		await expect
 			.element(screen.getByRole('button', { name: /resend|send it again/i }))
 			.not.toBeInTheDocument();
@@ -879,10 +879,19 @@ describe('SignupForm, check your email', () => {
 		await expect
 			.element(
 				screen.getByText(
-					'Still no link, or it stopped working? Sign in again with the same email and password, and we will send a new one, at most once every 3 minutes.'
+					'Still no link, or it stopped working? Sign in the same way again, and we will send a new one, at most once every 3 minutes.'
 				)
 			)
 			.toBeVisible();
+	});
+
+	it('asks for no password of a player who signed up with a provider', async () => {
+		// The backend's answer is the same for both, so the page can't know which one this is.
+		session.apply({ status: 'pending_verification' });
+		const screen = await open();
+
+		await expect.element(heading(screen, 'Check your email')).toBeVisible();
+		expect(screen.container.textContent).not.toMatch(/password/i);
 	});
 
 	it('links to sign in without clearing the pending state', async () => {
