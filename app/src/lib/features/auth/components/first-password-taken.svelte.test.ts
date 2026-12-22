@@ -84,5 +84,7 @@ it.each([
 	['the session can not be read', null]
 ])('says that it did not work when %s', async (_, then) => {
 	const screen = await submit(refuses(then));
-	await expect.element(screen.getByRole('alert')).toHaveTextContent(/couldn't set your password/);
+	await expect
+		.element(screen.getByRole('alert'))
+		.toHaveTextContent("We couldn't set your password. Reload the page and try again.");
 });
