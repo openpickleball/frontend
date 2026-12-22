@@ -14,8 +14,11 @@ import {
 	deletedPlayer,
 	sampleMatch,
 	tamsin,
-	team
+	team,
+	viewerMatch,
+	voidedMatch
 } from '../testing.js';
+import { matchTag } from '../format.js';
 import PlayerMatchRow from './player-match-row.svelte';
 
 // Made-up players. The sample match: Tamsin and Oren beat Bea and Kit 11-7, 9-11, 11-4.
@@ -265,6 +268,71 @@ describe('PlayerMatchRow', () => {
 		await first.unmount();
 		await renderRow(sampleMatch({ status: 'disputed' }), OREN);
 		await expect.element(page.getByTestId('match-tags')).toHaveTextContent('Disputed');
+	});
+
+	// The player's own rows (with `href`, as on Home) say what Matches and the match page say.
+	const OWN_STATES: [string, Match, string][] = [
+		['a match to confirm', viewerMatch({ b: true }), 'Needs your confirmation'],
+		[
+			'a confirmed report to confirm',
+			viewerMatch({ b: true }, { status: 'confirmed', viewerState: 'needs-you' }),
+			'Needs your confirmation'
+		],
+		[
+			'a held match to vouch for',
+			viewerMatch({ a: true, b: true }, { status: 'confirmed', viewerState: 'needs-you' }),
+			'Needs your vouch'
+		],
+		[
+			'a match the other team has to confirm',
+			viewerMatch({ a: true }),
+			'Waiting for the other team'
+		],
+		[
+			'a held match',
+			viewerMatch({ a: true, b: true }, { status: 'confirmed', viewerState: 'on-hold' }),
+			'On hold'
+		],
+		['a disputed match', viewerMatch({}, { status: 'disputed' }), 'Disputed'],
+		['a voided match', voidedMatch(), 'Voided']
+	];
+
+	it.each(OWN_STATES)("tags the player's own row of %s", async (_name, match, label) => {
+		await renderRow(match, TAMSIN, { href: `/matches/${match.code}` });
+		await expect.element(page.getByTestId('match-tags')).toHaveTextContent(label);
+		// The one tag that Matches and the match page show.
+		expect(matchTag(match).label).toBe(label);
+		await expect.element(page.getByRole('link')).toHaveAccessibleName(new RegExp(label));
+	});
+
+	it("tags none on the player's own confirmed match that asks nothing", async () => {
+		const match = viewerMatch({ a: true, b: true }, { status: 'confirmed' });
+		await renderRow(match, TAMSIN, { href: `/matches/${match.code}` });
+		await expect.element(page.getByTestId('match-tags')).not.toBeInTheDocument();
+	});
+
+	it("keeps the status tag, or none, on a row that isn't the player's own", async () => {
+		// With no `href`: another player's profile and the own-profile preview.
+		const toConfirm = await renderRow(viewerMatch({ b: true }), TAMSIN);
+		await expect.element(page.getByTestId('match-tags')).toHaveTextContent('Pending');
+		await toConfirm.unmount();
+		await renderRow(
+			viewerMatch({ a: true, b: true }, { status: 'confirmed', viewerState: 'on-hold' }),
+			TAMSIN
+		);
+		await expect.element(page.getByTestId('match-tags')).not.toBeInTheDocument();
+	});
+
+	it("keeps the match's status on an organizer's row, also for one who played", async () => {
+		const match = viewerMatch({ b: true });
+		const screen = await render(PlayerMatchRow, {
+			match,
+			player: null,
+			organizer: true,
+			href: `/organizer/events/E-TEST-0001/matches/${match.code}`
+		});
+		await expect.element(page.getByTestId('match-tags')).toHaveTextContent('Pending');
+		await screen.unmount();
 	});
 
 	it('lists both teams with no result when the player is in neither', async () => {

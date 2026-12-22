@@ -174,7 +174,8 @@
  *   sent it (`MatchExtras`), and on the player's own matches ("linkRows") "Rating +0.04" from
  *   `ratingChange`, which `GET me/matches` and `GET matches/{code}` send. Home's feed reads that
  *   list (`listMyMatches`). The row opens the match page only with `href`: only a match's players
- *   can.
+ *   can. A row with `href`, not an organizer's, shows the match's `matchTag`, none when it is
+ *   only "Confirmed". Any other row shows the match's status.
  */
 export {
 	MatchCache,

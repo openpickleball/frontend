@@ -10,7 +10,14 @@
 <script lang="ts">
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { sideOf, winner, type Match, type PlayerCode } from '#lib/domain/index.js';
-	import { STATUS_LABELS, matchSubtitle, sideScores, sentBy } from '../format.js';
+	import {
+		STATUS_LABELS,
+		matchSubtitle,
+		matchTag,
+		sideScores,
+		sentBy,
+		type MatchTag
+	} from '../format.js';
 	import MatchExtras from './match-extras.svelte';
 	import MatchTags from './match-tags.svelte';
 
@@ -21,6 +28,10 @@
 	 * points by game, then the Event or the app that sent it, and on the player's own matches the
 	 * change to their rating. The row is not a link, because only the match's players can open the
 	 * match page. With `href`, the whole row opens it.
+	 *
+	 * On the player's own matches (`href`, not `organizer`) the tag is the one Matches and the match
+	 * page show (`matchTag`), with none on a confirmed match that asks nothing. Everywhere else it is
+	 * the match's status, with none on a confirmed match of a profile.
 	 */
 	let {
 		match,
@@ -62,6 +73,16 @@
 			won: result === null ? null : won === one
 		}))
 	);
+	const tag = $derived.by((): MatchTag | null => {
+		if (href !== undefined && !organizer) {
+			// From the backend's `viewerState`, never worked out here.
+			const own = matchTag(match);
+			return own.tone === 'confirmed' ? null : own;
+		}
+		// On a profile, only the player themselves is sent matches that are not confirmed.
+		if (!organizer && match.status === 'confirmed') return null;
+		return { label: STATUS_LABELS[match.status], tone: match.status };
+	});
 	// Between two names, hidden, so a screen reader hears "Tamsin Vale and Oren Quill". A variable,
 	// because Svelte trims a space at the edge of a tag.
 	const AND = ' and ';
@@ -127,9 +148,8 @@
 		delta={ratingChange ? match.ratingChange?.delta : null}
 		testid="feed"
 	/>
-	{#if organizer || match.status !== 'confirmed'}
-		<!-- On a profile, only the player themselves is sent matches that are not confirmed. -->
-		<MatchTags tags={[{ label: STATUS_LABELS[match.status], tone: match.status }]} />
+	{#if tag}
+		<MatchTags tags={[tag]} />
 	{/if}
 {/snippet}
 
