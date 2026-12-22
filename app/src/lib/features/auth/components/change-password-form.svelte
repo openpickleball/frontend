@@ -4,7 +4,7 @@
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import { tick } from 'svelte';
-	import { reauthFlowsOf, toAppError } from '#lib/api/index.js';
+	import { endsSession, toAppError } from '#lib/api/index.js';
 	import { PASSWORD_MIN_LENGTH, ROUTES, passwordChangeSchema } from '#lib/domain/index.js';
 	import { Alert, AlertAction, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -15,7 +15,7 @@
 	import { isThrottled } from '../forms.js';
 	import { createAuthForm } from '../form.svelte.js';
 	import { passwordRuleMessage } from '../password-rules.js';
-	import { REAUTH_FAILED_CODE, ReauthCancelled, withReauth } from '../reauth.svelte.js';
+	import { ReauthCancelled, withReauth } from '../reauth.svelte.js';
 	import { session, type AccountMark } from '../session.svelte.js';
 	import { changePassword } from '../services.js';
 
@@ -50,10 +50,7 @@
 	 * account that has left since changes nothing for whoever is signed in now (frontend#609).
 	 */
 	function endedHere(cause: unknown, sent: AccountMark): boolean {
-		const error = toAppError(cause);
-		if (error.status !== 401 || error.code === REAUTH_FAILED_CODE || reauthFlowsOf(error)) {
-			return false;
-		}
+		if (!endsSession(toAppError(cause))) return false;
 		if (!session.isCurrent(sent)) return true;
 		if (session.isSignedIn) session.expire(sent);
 		void (deps.invalidateAll ?? invalidateAll)();

@@ -16,12 +16,16 @@ export {
 	isCsrfFailure,
 	reauthFlowsOf,
 	reauthCodeTypesOf,
+	endsSession,
+	noWayToConfirm,
 	waitText,
 	AGREEMENTS_REQUIRED,
 	AGREEMENTS_REQUIRED_MESSAGE,
 	LINK_NOT_ALLOWED,
 	MFA_REQUIRED,
 	MFA_REQUIRED_MESSAGE,
+	NO_WAY_TO_CONFIRM,
+	REAUTH_FAILED_CODE,
 	REAUTHENTICATION_REQUIRED
 } from './errors';
 export type {

@@ -1,14 +1,31 @@
 /**
  * Read the session from allauth and put the answer in the store.
  */
-import { allauthParams, api as appApi, toAppError, type ApiOption } from '#lib/api/index.js';
-import { session, type MfaType, type SessionState } from './session.svelte.js';
+import {
+	allauthParams,
+	api as appApi,
+	toAppError,
+	type AllauthFlow,
+	type ApiOption
+} from '#lib/api/index.js';
+import { session, type MfaType, type Provider, type SessionState } from './session.svelte.js';
 import { fail, settle, type Settled } from './allauth-call.js';
 import { loadAccountState } from './account-state.js';
 
-function emailOf(data: unknown): string | null {
-	const user = (data as { data?: { user?: { email?: unknown } } } | undefined)?.data?.user;
-	return typeof user?.email === 'string' ? user.email : null;
+function userOf(data: unknown): { email: string | null; passwordless: boolean } {
+	const user = (
+		data as { data?: { user?: { email?: unknown; has_usable_password?: unknown } } } | undefined
+	)?.data?.user;
+	return {
+		email: typeof user?.email === 'string' ? user.email : null,
+		passwordless: user?.has_usable_password === false
+	};
+}
+
+/** The provider of a sign-up that waits to be finished. Nothing else of the flow is read. */
+function providerSignupOf(flows: readonly AllauthFlow[] | undefined): Provider | null {
+	const flow = flows?.find((item) => item.id === 'provider_signup' && item.is_pending);
+	return flow?.provider ? { id: flow.provider.id, name: flow.provider.name } : null;
 }
 
 /** What a pending two-factor step offers. A code from the app when it names nothing known. */
@@ -23,8 +40,8 @@ function mfaTypesOf(types: readonly string[] | undefined): MfaType[] {
 export function stateOf(result: Settled): SessionState {
 	const { status } = result.response;
 	if (status === 200) {
-		const email = emailOf(result.data);
-		if (email) return { status: 'signed_in', email };
+		const { email, passwordless } = userOf(result.data);
+		if (email) return { status: 'signed_in', email, ...(passwordless ? { passwordless } : {}) };
 		fail(result);
 	}
 	if (status === 401) {
@@ -32,7 +49,9 @@ export function stateOf(result: Settled): SessionState {
 		const mfa = flows?.find((flow) => flow.id === 'mfa_authenticate' && flow.is_pending);
 		if (mfa) return { status: 'pending_mfa', types: mfaTypesOf(mfa.types) };
 		const pending = flows?.some((flow) => flow.id === 'verify_email' && flow.is_pending);
-		return { status: pending ? 'pending_verification' : 'signed_out' };
+		if (pending) return { status: 'pending_verification' };
+		const providerSignup = providerSignupOf(flows);
+		return { status: 'signed_out', ...(providerSignup ? { providerSignup } : {}) };
 	}
 	if (status === 410) return { status: 'signed_out' };
 	return fail(result);

@@ -52,7 +52,7 @@ Under `app/`:
 - `src/lib/features/auth/providers.ts` (new, pure, no imports, no `__API_MOCKS__`: `csp.ts` loads it in node): `PROVIDERS`, a list of `{ id, origins }`, empty. #766 and #767 add their entries. `src/csp.ts` adds the origins to `form-action`.
 - `src/lib/features/auth/provider-sign-in.ts` (new): the providers to offer (config read, narrowed to the known ones; no call when the app knows none), the start of a round trip, the pending sign-up's email, finish sign-up, and the connected accounts list and disconnect. In dev, tests and mock builds (`__API_MOCKS__`) allauth's `dummy` provider is known too.
 - `src/lib/features/auth/provider-errors.ts` (new): the words for each error.
-- `src/lib/features/auth/session.svelte.ts`, `session-read.ts`: `session.hasPassword` (null when the backend does not say, treated as today), and `session.providerSignup` (`{id, name}` or null) beside `signed_out`, so no other status check changes. Two-factor and email steps win over it.
+- `src/lib/features/auth/session.svelte.ts`, `session-read.ts`: `session.passwordless` (true only when the backend says so, because an account with a password and one it says nothing about are treated the same), and `session.providerSignup` (`{id, name}` or null) beside `signed_out`, so no other status check changes. Two-factor and email steps win over it.
 - `src/lib/api/errors.ts`: `NO_WAY_TO_CONFIRM` for the 401 with `is_authenticated` true and no way to reauthenticate, with its own message, and one `endsSession(error)` in place of the copies in `change-password-form.svelte`, `signed-in-sessions.svelte`, `email-change.svelte.ts` and `delete-account.ts`. `reauth.svelte.ts`: no password step for an account known to have none, and that error when nothing is left.
 - `src/lib/features/auth/navigation.ts`: `goAfterSignIn` can always replace the entry. `guard.ts`: only if a test shows the callback address needs it (it already counts as holding `next`).
 - Components in `src/lib/features/auth/components/` (new): `provider-buttons.svelte`, `provider-callback.svelte`, `finish-signup.svelte`, `connected-accounts.svelte`, `set-password.svelte`. Changed: `login-form.svelte`, `signup-form.svelte`, `signup-account-step.svelte`, `signup-details-step.svelte`, `check-email.svelte`, `change-password-form.svelte`.
@@ -66,7 +66,7 @@ Under `app/`:
 
 1. [x] Snapshots, types and the export mock. Allauth's document is already made from backend `main` (path in the brief). Check that the diff has only the provider parts and the 401s that changed since.
 2. [x] The provider list, the CSP, and a test that the list is empty and `form-action` is `'self'`, plus one that an entry's origin would reach it.
-3. [ ] Session fields, the 401 with no way to confirm, `endsSession`, the reauthentication change.
+3. [x] Session fields, the 401 with no way to confirm, `endsSession`, the reauthentication change.
 4. [ ] Mocks for config, session flow, `auth/provider/signup`, `account/providers`, passwordless accounts, and a password change with no current password.
 5. [ ] The services in `provider-sign-in.ts`.
 6. [ ] Provider buttons on Sign in and screen 1 of Create account.

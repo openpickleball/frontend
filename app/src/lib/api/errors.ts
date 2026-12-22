@@ -126,6 +126,33 @@ export const UNVERIFIED_EMAIL = 'unverified_email';
 export const MFA_REQUIRED = 'mfa_required';
 export const REAUTHENTICATION_REQUIRED = 'reauthentication_required';
 
+/**
+ * Our own code for a signed-in account that has to confirm it is them and can't: it has no password
+ * and no two-factor, because it signs in with a provider only. allauth answers 401 with no way to
+ * reauthenticate. The session is still there, so this never signs anyone out.
+ */
+export const NO_WAY_TO_CONFIRM = 'no_way_to_confirm';
+const NO_WAY_TO_CONFIRM_MESSAGE =
+	"Your account has no password, so we can't confirm it's you. Set a password in Password and security, then try again.";
+
+/** The error for `NO_WAY_TO_CONFIRM`. `status` is the backend's, for the refusal it stands for. */
+export function noWayToConfirm(status: number, cause?: unknown): AppError {
+	return new AppError({
+		kind: 'forbidden',
+		status,
+		code: NO_WAY_TO_CONFIRM,
+		message: NO_WAY_TO_CONFIRM_MESSAGE,
+		fields: {},
+		...(cause === undefined ? {} : { cause })
+	});
+}
+
+/**
+ * The code of the error `withReauth` throws for a refusal right after a reauthentication. It keeps
+ * the backend's status, which can be 401, but the session is still there.
+ */
+export const REAUTH_FAILED_CODE = 'reauthentication_failed';
+
 /** What a player reads for a 403 `mfa_required`, wherever it shows. */
 export const MFA_REQUIRED_MESSAGE =
 	'This needs two-factor authentication. Set it up or confirm with a code, then try again.';
@@ -350,7 +377,7 @@ function fromAllauth(status: number, body: Json): AppError {
 		isObject(body.data) && Array.isArray(body.data.flows)
 			? (body.data.flows as AllauthFlow[])
 			: undefined;
-	return new AppError({
+	const appError = new AppError({
 		kind,
 		status,
 		code,
@@ -359,6 +386,8 @@ function fromAllauth(status: number, body: Json): AppError {
 		...codesIfAny(fieldCodes),
 		...(flows ? { flows } : {})
 	});
+	const signedIn = isObject(body.meta) && body.meta.is_authenticated === true;
+	return status === 401 && signedIn && !reauthFlowsOf(appError) ? noWayToConfirm(status) : appError;
 }
 
 function isNinjaBody(body: Json): boolean {
@@ -471,6 +500,19 @@ export function reauthFlowsOf(error: AppError): ReauthMethod[] | null {
 		methods.push('code');
 	}
 	return methods.length > 0 ? methods : null;
+}
+
+/**
+ * Does this refusal say that the session ended? A 401 can also ask for a reauthentication, say that
+ * one did not work, or say that the account has no way to do it. The session is still there then.
+ */
+export function endsSession(error: AppError): boolean {
+	return (
+		error.status === 401 &&
+		error.code !== REAUTH_FAILED_CODE &&
+		error.code !== NO_WAY_TO_CONFIRM &&
+		!reauthFlowsOf(error)
+	);
 }
 
 /** A kind of two-factor code allauth takes: from the authenticator app, or a recovery code. */

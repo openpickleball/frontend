@@ -1,5 +1,5 @@
 import {
-	reauthFlowsOf,
+	endsSession,
 	toAppError,
 	waitText,
 	type AppError,
@@ -7,7 +7,6 @@ import {
 } from '#lib/api/index.js';
 import { canonicalEmailSchema } from '#lib/domain/index.js';
 import {
-	REAUTH_FAILED_CODE,
 	ReauthCancelled,
 	cancelEmailChange,
 	fetchPendingEmail,
@@ -144,7 +143,7 @@ export class EmailChangeStore {
 	/** Say what a refused call means. `field` is true when the address field is the one asked. */
 	#explain(cause: unknown, field: boolean, sent: AccountMark): void {
 		const error: AppError = toAppError(cause);
-		if (error.status === 401 && error.code !== REAUTH_FAILED_CODE && !reauthFlowsOf(error)) {
+		if (endsSession(error)) {
 			this.#deps.onEnded(sent);
 			return;
 		}

@@ -3,7 +3,7 @@
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import { invalidateAll } from '$app/navigation';
 	import { onMount, tick } from 'svelte';
-	import { reauthFlowsOf, toAppError } from '#lib/api/index.js';
+	import { endsSession, toAppError } from '#lib/api/index.js';
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Badge } from '#lib/ui/badge/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -18,7 +18,7 @@
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
-	import { REAUTH_FAILED_CODE, ReauthCancelled, withReauth } from '../reauth.svelte.js';
+	import { ReauthCancelled, withReauth } from '../reauth.svelte.js';
 	import { session, type AccountMark } from '../session.svelte.js';
 	import { approximateTime, endSessions, listSessions, type SignedInSession } from '../sessions.js';
 
@@ -70,12 +70,7 @@
 	 * left since changes nothing for whoever is signed in now (frontend#609).
 	 */
 	function endedHere(cause: unknown, sent: AccountMark): boolean {
-		const error = toAppError(cause);
-		// A refusal right after the prompt (`reauthentication_failed`) keeps the 401 status but no
-		// flows: the session is still live, so it is an error to show, not an ended session.
-		if (error.status !== 401 || error.code === REAUTH_FAILED_CODE || reauthFlowsOf(error)) {
-			return false;
-		}
+		if (!endsSession(toAppError(cause))) return false;
 		if (!session.isCurrent(sent)) return true;
 		if (session.isSignedIn) session.expire(sent);
 		void (deps.invalidateAll ?? invalidateAll)();

@@ -7,7 +7,9 @@
  */
 import {
 	AppError,
+	REAUTH_FAILED_CODE,
 	isAppError,
+	noWayToConfirm,
 	reauthCodeTypesOf,
 	reauthFlowsOf,
 	type ReauthCodeType,
@@ -131,6 +133,12 @@ export function requestReauth(
 	);
 }
 
+/** Leaves out the password of an account known to have none, and its code with no two-factor. */
+function mayHave(method: ReauthMethod): boolean {
+	if (!session.passwordless) return true;
+	return method !== 'password' && (method !== 'code' || session.mfaEnrolled !== false);
+}
+
 /**
  * Run `call`. When the backend asks for a reauthentication, ask the player, then run `call` once
  * more. A second refusal becomes an `AppError` that says the confirmation did not work. On Cancel
@@ -142,6 +150,9 @@ export function requestReauth(
  *
  * `only` narrows the ways the prompt offers to those the call accepts, when the error offers any
  * of them: a results upload by an account with two-factor takes a code, not the password.
+ *
+ * An account with no password and no two-factor can't confirm. It is not asked, and the error says
+ * to set a password (`NO_WAY_TO_CONFIRM`).
  */
 export async function withReauth<T>(
 	call: () => Promise<T>,
@@ -155,9 +166,11 @@ export async function withReauth<T>(
 		if (!offered) throw error;
 		if (!session.isCurrent(sent)) throw new ReauthCancelled();
 		const narrowed = only ? offered.filter((method) => only.includes(method)) : offered;
-		const methods = narrowed.length > 0 ? narrowed : offered;
 		// allauth's 401 lists the ways and code types the account has now; OPEN's 403 does not.
 		const fromBackend = (error as AppError).status === 401;
+		const ways = narrowed.length > 0 ? narrowed : offered;
+		const methods = fromBackend ? ways : ways.filter(mayHave);
+		if (methods.length === 0) throw noWayToConfirm((error as AppError).status ?? 403, error);
 		if (!(await requestReauth(methods, reauthCodeTypesOf(error as AppError), { fromBackend }))) {
 			throw new ReauthCancelled();
 		}
@@ -182,8 +195,7 @@ export async function withReauth<T>(
 	}
 }
 
-/** The code of the error `withReauth` throws for a refusal right after a reauthentication. */
-export const REAUTH_FAILED_CODE = 'reauthentication_failed';
+export { REAUTH_FAILED_CODE };
 
 /** A refusal right after a reauthentication. */
 const REAUTH_FAILED = "We couldn't confirm it's you. Try again.";

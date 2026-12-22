@@ -20,12 +20,19 @@ export type SessionStatus =
 /** What the two-factor step accepts: a code from the app, a recovery code, or a passkey. */
 export type MfaType = 'totp' | 'recovery_codes' | 'webauthn';
 
-/** What the backend says the session is. `email` is only known when it is signed in. */
+/** A provider the player can sign in with, as the backend names it. */
+export type Provider = { id: string; name: string };
+
+/**
+ * What the backend says the session is. `email` is only known when it is signed in. `passwordless`
+ * is there when the account has no password, and `providerSignup` when a sign-up with that provider
+ * waits to be finished. Nobody is signed in then, so it is part of `signed_out`.
+ */
 export type SessionState =
-	| { status: 'signed_out' }
+	| { status: 'signed_out'; providerSignup?: Provider }
 	| { status: 'pending_verification' }
 	| { status: 'pending_mfa'; types: MfaType[] }
-	| { status: 'signed_in'; email: string };
+	| { status: 'signed_in'; email: string; passwordless?: true };
 
 /**
  * How sure this device is that the player's account was deleted here: `deleted` after the
@@ -63,6 +70,13 @@ class Session {
 	 * just typed, when this page knows it (a page reload forgets it). Otherwise null.
 	 */
 	email = $state<string | null>(null);
+	/**
+	 * Signed in: the account is known to have no password, because it signs in with a provider only.
+	 * Without two-factor it has no way to confirm that it is them. False while unknown.
+	 */
+	passwordless = $state(false);
+	/** Signed out: the provider whose sign-up waits to be finished, or null. */
+	providerSignup = $state<Provider | null>(null);
 	/** True when the session ended while the app was open, so sign-in can say why it is back. */
 	expired = $state(false);
 	/**
@@ -252,6 +266,8 @@ class Session {
 		this.signOutNext = null;
 		this.mfaTimedOut = false;
 		this.mfaTypes = state.status === 'pending_mfa' ? state.types : [];
+		this.passwordless = state.status === 'signed_in' && state.passwordless === true;
+		this.providerSignup = (state.status === 'signed_out' && state.providerSignup) || null;
 		if (!sameAccount) {
 			this.organizers = null;
 			this.organizersFailed = false;
@@ -335,6 +351,8 @@ class Session {
 		this.signOutNext = null;
 		this.mfaTimedOut = false;
 		this.mfaTypes = [];
+		this.passwordless = false;
+		this.providerSignup = null;
 		this.organizers = null;
 		this.organizersFailed = false;
 		this.organizersHeld = false;
