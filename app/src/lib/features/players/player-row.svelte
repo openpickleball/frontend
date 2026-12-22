@@ -26,6 +26,7 @@
 		rank,
 		place,
 		ratings = [],
+		note,
 		you = false,
 		id
 	}: {
@@ -39,6 +40,8 @@
 		/** City and region, to tell players with the same name apart. */
 		place?: string;
 		ratings?: PlayerRowRating[];
+		/** A line where a rating would be, such as "No Doubles rating yet". */
+		note?: string;
 		/** This is the signed-in player's own row. */
 		you?: boolean;
 		id?: string;
@@ -81,6 +84,9 @@
 				<ReliabilityMeter level={rating.reliabilityLevel} />
 			</span>
 		{/each}
+		{#if note}
+			<p class="text-sm text-muted">{note}</p>
+		{/if}
 		{#if record}
 			<span
 				class="flex flex-wrap gap-x-2 text-sm text-secondary tabular-nums"

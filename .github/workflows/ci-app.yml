@@ -23,7 +23,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # app-checks and app-e2e are both required status checks on main, so renaming either job
-# must also update the main ruleset (plans/frontend-v1/plan.md, Q5).
+# must also update the main ruleset (plans/frontend-v1/plan.md, Q5). The e2e job runs the tests
+# in parts, and app-e2e passes only when every part passed (plans/e2e-time-limit/plan.md).
 jobs:
   app-checks:
     runs-on: ubuntu-latest
@@ -49,8 +50,10 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('app/pnpm-lock.yaml') }}
+      # No --with-deps, here or in the e2e job: the runner image already has the libraries Chromium
+      # needs, and the apt-get that flag runs once took 14 minutes on a slow mirror (frontend#857).
       - name: Install Chromium for the browser-mode component tests
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm exec playwright install chromium
       - name: Check the generated API types match the schema snapshots
         run: |
           pnpm api:gen
@@ -65,9 +68,15 @@ jobs:
       # and its index.html must carry one CSP meta tag that hashes every inline script.
       - run: pnpm check:build
 
-  app-e2e:
+  e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      # One failed part doesn't stop the others, so a run shows every failure.
+      fail-fast: false
+      matrix:
+        # Add a number when a part regularly passes 10 minutes. The total below follows the list.
+        shard: [1, 2, 3]
     defaults:
       run:
         working-directory: app
@@ -89,18 +98,38 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('app/pnpm-lock.yaml') }}
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright install chromium
       # playwright.config.ts builds the app, serves it with `vite preview`, and sets PUBLIC_API_MOCK=all.
-      - run: pnpm e2e
-      # The PWA check needs a build with the mocks off (the worker never registers in mock modes),
-      # so it builds again and serves on its own port.
+      - run: pnpm e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+      # The first part also runs the PWA check, once for the whole run. It needs a build with the
+      # mocks off (the worker never registers in mock modes), so it builds again and serves on its
+      # own port.
       - run: pnpm e2e:pwa
+        if: strategy.job-index == 0
       - name: Upload the Playwright report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report-${{ github.run_attempt }}
+          name: playwright-report-${{ matrix.shard }}-${{ github.run_attempt }}
           path: |
             app/playwright-report/
             app/playwright-report-pwa/
           retention-days: 7
+
+  # The required check for the e2e parts.
+  app-e2e:
+    needs: e2e
+    # Without always(), a failed part would skip this job, and GitHub counts a skipped required
+    # check as passed.
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check that every e2e part passed
+        env:
+          RESULT: ${{ needs.e2e.result }}
+        run: |
+          echo "e2e parts: $RESULT"
+          if [ "$RESULT" != "success" ]; then
+            exit 1
+          fi

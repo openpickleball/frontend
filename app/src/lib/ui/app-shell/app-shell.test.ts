@@ -65,7 +65,9 @@ describe('isCurrent', () => {
 			expect(isCurrent(home, path, own), path).toBe(true);
 			expect(isCurrent(players, path, own), path).toBe(false);
 		}
-		// Its Rating history and Partners pages belong to the same item.
+		// Its Rating history, Partners and Check your chance pages belong to the same item.
+		expect(isCurrent(home, `/players/${own}/insights/chance`, own)).toBe(true);
+		expect(isCurrent(players, `/players/${own}/insights/chance`, own)).toBe(false);
 		expect(isCurrent(home, `/players/${own}/insights/history`, own)).toBe(true);
 		expect(isCurrent(players, `/players/${own}/insights/history`, own)).toBe(false);
 		expect(isCurrent(home, `/players/${own}/insights/partners`, own)).toBe(true);
@@ -189,7 +191,7 @@ describe('AppShell', () => {
 		const hrefs = [...tabs.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
 		expect(hrefs).toEqual(['/', '/record', '/players']);
 		for (const label of ['Home', 'Record', 'Players']) {
-			expect(tabs).toMatch(new RegExp(`\\s${label}</a>`));
+			expect(tabs).toMatch(new RegExp(`>${label}</span></a>`));
 		}
 		// Account is the last tab: a button with the initials, named "Account", closed at first.
 		const tab = tabs.match(/<button[^>]*data-testid="account-tab"[^>]*>[\s\S]*?<\/button>/)![0];
@@ -518,7 +520,7 @@ describe('the Organize entry, for organizer members and club admins only', () =>
 		expect(hrefsOf(side)).toEqual(['/', '/record', '/players', '/organizer']);
 		expect(hrefsOf(tabs)).toEqual(['/', '/record', '/players', '/organizer']);
 		expect(side).toMatch(/Organize\s*<\/a>/);
-		expect(tabs).toMatch(/Organize\s*<\/a>/);
+		expect(tabs).toMatch(/>Organize<\/span><\/a>/);
 		expect(tabs).toContain('grid-cols-5');
 		expect(tabs).not.toContain('grid-cols-4');
 	});

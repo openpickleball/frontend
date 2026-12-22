@@ -556,8 +556,8 @@
 					name="format"
 					label="Format"
 					options={[
-						{ value: 'singles', label: 'Singles' },
-						{ value: 'doubles', label: 'Doubles' }
+						{ value: 'doubles', label: 'Doubles' },
+						{ value: 'singles', label: 'Singles' }
 					]}
 					bind:value={() => form.format, (v) => (form.format = v as MatchFormat)}
 				/>
@@ -776,10 +776,12 @@
 		<div class="grid max-w-sm grid-cols-1">
 			<div class="flex flex-wrap items-center gap-x-2 pb-2 text-xs text-faint" aria-hidden="true">
 				<span class="w-20"></span>
-				<!-- Laid out like a row's two boxes, so each word stays over its box. -->
+				<!-- Laid out like a row's two boxes, so each word stays over its box. With large text the
+				     second word can be wider than its box: it then takes room from the gap, not from the
+				     page's margin (frontend#853). -->
 				<span class="flex min-w-0 items-center gap-x-2">
 					<span class="w-16 min-w-0 text-center">{words.columnA}</span><span class="w-4"
-					></span><span class="w-16 min-w-0 text-center">
+					></span><span class="w-16 min-w-min text-center">
 						{words.columnB}
 					</span>
 				</span>
@@ -886,10 +888,12 @@
 	<!-- Gone when sending again would fail the same way: the notice above says why. -->
 	{#if !over}
 		<div class={cn(sectionClass, 'grid gap-3')}>
-			<div>
+			<!-- A label on several lines, with large text, gets a rounded box with less side padding: a
+			     full radius would draw a tall oval (frontend#853). -->
+			<div class="@container">
 				<Button
 					type="submit"
-					class="max-w-full whitespace-normal"
+					class="max-w-full whitespace-normal @max-3xs:rounded-3xl @max-3xs:px-4"
 					aria-disabled={form.sending}
 					aria-describedby={target || organizes ? 'submit-note' : undefined}
 				>
