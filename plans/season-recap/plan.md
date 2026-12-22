@@ -1,6 +1,6 @@
 # Plan: Show and share a season recap (issue #807)
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. Low, raised for a page and drawn pictures that a unit test cannot fully exercise, and again for more than a few files. No auth, stored data or request that changes anything.
 
