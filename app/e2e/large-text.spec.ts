@@ -55,12 +55,16 @@ for (const layout of ['standard', 'simple'] as const) {
 					await page.evaluate(() => localStorage.setItem('simple-view', 'on'));
 				}
 				await largeText(page);
+				// The mock's matches are in 2026, and When you play covers one year.
+				await page.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'));
 				for (const { name, path, ready } of PAGES) {
 					await page.goto(path);
 					await expect(page.getByText(ready, { exact: false }).first(), name).toBeVisible();
 					if (name === 'Insights' && layout === 'standard') {
 						// Where you stand (frontend#366), from the mock's percentile for her Doubles.
 						await expect(page.getByRole('heading', { name: 'Where you stand' })).toBeVisible();
+						// When you play (frontend#790) loads after the page.
+						await expect(page.getByTestId('activity-note')).toBeVisible();
 					}
 					expect(
 						await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)

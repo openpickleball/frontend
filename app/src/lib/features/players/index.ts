@@ -189,6 +189,10 @@
  *   and Singles only, never the breakdown (with only breakdown formats, they say "No counted
  *   Singles or Doubles matches yet."). Both take `view` (the loader) and an optional `name`
  *   (another player's display name) for their copy, and both are left out on a 404.
+ * - When you play (`activity.ts`, frontend#790). `fetchMyActivity()` reads `GET me/insights/activity`:
+ *   the signed-in player's own days, whichever page asks, so only your own Insights page asks.
+ *   `ActivityView` loads them for one player and drops late answers. `ActivityCalendar` is the
+ *   section.
  * - Partners and head-to-head (`partner-stats.ts`, backend#416, #368). `fetchPartnerStats(code)`
  *   reads `GET players/{code}/stats/partners` (`list_player_partner_stats`): a record per
  *   partner in counted doubles matches of every format, in the backend's order, with every
@@ -295,6 +299,8 @@ export {
 } from './ratings.js';
 export { deltaClass, formatDelta } from './rating-history-chart.js';
 export { RANGE_PARAM, parseRange, withRange, type ChartRange } from './chart-range.js';
+export { ActivityView } from './activity-view.svelte.js';
+export { default as ActivityCalendar } from './activity-calendar.svelte';
 export { PlayerStatsView, type StatsFetcher, type StatsStatus } from './stats.svelte.js';
 export {
 	HeadToHeadView,

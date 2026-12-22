@@ -117,7 +117,8 @@ test('the chart colors each point by its change, with a key under it (frontend#5
 			'fill-success',
 			'fill-secondary'
 		]);
-	const key = page.getByTestId('chart-key');
+	// When you play has a key of its own (frontend#790).
+	const key = page.getByTestId('player-rating-history').getByTestId('chart-key');
 	await expect(key).toHaveAttribute('aria-hidden', 'true');
 	await expect(key.locator('li')).toHaveText(['Rise', 'Fall']);
 	// The key is not in the accessibility tree: each point's name says its change.
@@ -636,3 +637,97 @@ for (const colorScheme of ['light', 'dark'] as const) {
 		});
 	}
 }
+
+// When you play (frontend#790): the days Tamsin played, on her own Insights only. The mock counts
+// her confirmed matches with no hold, all in 2026, so the clock is fixed near them.
+const activity = (page: Page) => page.getByRole('region', { name: 'When you play', exact: true });
+// 14 of the older matches and three newer ones, each on its own day, 5 of them on a Sunday.
+const DAYS = 17;
+const SUMMARY = `You played on ${DAYS} days in the last year. Busiest day: Sunday.`;
+const activityHeading = (page: Page) => page.getByRole('heading', { name: 'When you play' });
+const playedDays = (page: Page) =>
+	activity(page).locator('[data-testid="activity-day"]:not([data-level="none"])');
+/** Each request for the days played, from now on. */
+function activityReads(page: Page): string[] {
+	const reads: string[] = [];
+	page.on('request', (request) => {
+		if (request.url().includes('/me/insights/activity')) reads.push(request.url());
+	});
+	return reads;
+}
+
+test('When you play is last on your own Insights, and a format pick leaves it alone', async ({
+	page
+}) => {
+	await page.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'));
+	const reads = activityReads(page);
+	await page.goto(PAGE);
+	const summary = activity(page).getByTestId('chart-summary');
+	await expect(summary).toHaveText(SUMMARY);
+	await expect(page.locator('#main section h2').last()).toHaveText('When you play');
+	await expect(activity(page).getByRole('button', { name: /Demonstration/ })).toHaveCount(0);
+	expect(reads).toHaveLength(1);
+
+	await picker(page).getByRole('radio', { name: 'Singles' }).click();
+	await expect(chart(page)).toHaveAttribute('data-format', 'singles');
+	await expect(summary).toHaveText(SUMMARY);
+	expect(reads).toHaveLength(1);
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+	for (const [width, months] of [
+		[320, 3],
+		[375, 6],
+		[1280, 12]
+	]) {
+		test(`When you play opens its numbers by keyboard and fits (${colorScheme}, ${width}px)`, async ({
+			page
+		}) => {
+			await page.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'));
+			await page.emulateMedia({ colorScheme });
+			await page.setViewportSize({ width, height: 900 });
+			await page.goto(PAGE);
+			const note = activity(page).getByTestId('activity-note');
+			if (months === 12) await expect(note).toHaveText('Singles and doubles are counted together.');
+			else await expect(note).toContainText(`The calendar shows the last ${months} months.`);
+
+			const table = activity(page).getByRole('table', { name: 'Days you played in the last year' });
+			await expect(table).toBeHidden();
+			await activity(page).locator('summary').focus();
+			await page.keyboard.press('Enter');
+			await expect(table).toBeVisible();
+			await expect(table.getByRole('columnheader')).toHaveText(['Date', 'Matches']);
+			await expect(table.getByRole('rowheader').first()).toHaveText('Sun 8 Nov 2026');
+			// The whole year at every width, and the drawing agrees where it draws the whole year.
+			await expect(table.getByRole('rowheader')).toHaveCount(DAYS);
+			if (months === 12) await expect(playedDays(page)).toHaveCount(DAYS);
+			await expectNoSidewaysScroll(page);
+			await expectNoAxeViolations(page, {
+				include: 'section:has([data-testid="activity-calendar"])'
+			});
+		});
+	}
+}
+
+test('When you play is not in the preview of your own Insights, which does not ask for it', async ({
+	page
+}) => {
+	const reads = activityReads(page);
+	await page.goto(`${PAGE}?preview=1`);
+	await expect(chart(page)).toBeVisible();
+	await expect(stats(page).first()).toBeVisible();
+	await expect(activityHeading(page)).toHaveCount(0);
+	expect(reads).toEqual([]);
+});
+
+// The backend would answer with the viewer's own days, so the page must not ask.
+test("When you play is not on another player's Insights, which does not ask for it", async ({
+	page
+}) => {
+	const reads = activityReads(page);
+	await page.goto(`/players/${oren.code}/insights`);
+	await expect(chart(page)).toBeVisible();
+	await expect(stats(page).first()).toBeVisible();
+	await expect(activityHeading(page)).toHaveCount(0);
+	expect(reads).toEqual([]);
+});
