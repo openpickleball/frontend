@@ -95,7 +95,7 @@ Under `app/`:
 | Signed in | `goAfterSignIn`, replacing. |
 | `providerSignup` | Finish sign-up. |
 | `pending_mfa` | Sign in with `next`, replacing, which shows the code step. |
-| `pending_verification` | Check your email, worded for a player with no password: sign in the same way again for a new link. No Start over: the provider's account keeps the address it was given. |
+| `pending_verification` | Check your email, with one wording for every sign-up: sign in the same way again for a new link. Create account shows the same page and can't know how the player signed up. No Start over: the provider's account keeps the address it was given. |
 | Nothing | The `unknown` words. |
 
 **Finish sign-up.** One screen. Title "Finish creating your account", one line that names the provider, the email (suggested, editable, said to need a check by email when it is not the one the provider verified), then `SignupDetailsStep` without "Step 2 of 2" and Back. It has the pilot line screen 1 has (one shared constant), because a player who starts from Sign in never sees screen 1. It says: already have an OPEN account? Sign in to it first, then connect the provider in Password and security. "Use another way to sign in" reads the session, ends the pending sign-up on the backend (`DELETE auth/session`), then goes to Sign in with `next`. When another tab signed in, it ends nothing and goes on as that account. `connected_other` and a sign-up that is no longer pending show the callback's words for them. The provider's names in the answer are never read. After a 409, Check your email names no address, because the email that waits is an older sign-up's.
@@ -126,7 +126,6 @@ Under `app/`:
 - "Use another way to sign in" ends the whole session, because no endpoint drops only the pending sign-up. The app reads the session first and sends nothing when another tab signed in. A tab that signs in between that read and the call is still signed out.
 - The mocks can't answer a page load (MSW skips navigations), so e2e answers the form post itself, and the live drive covers the real one.
 - #841, #842, #843 and #848 also changed files this changes. They have merged, and this branch has them. #804 is still open and changes `app/AGENTS.md`, `routes.ts` and `nav.ts`. This leaves `nav.ts` alone.
-- Known gap: a player who signed up with a provider and then opens Create account sees email sign-up's Check your email, which says to sign in with an email and password. `SignupForm` shows it for any session that waits for an email, and the session doesn't say how the sign-up was made.
 
 ## Proof
 
@@ -156,5 +155,5 @@ What the live drives showed (2026-12-22, a local backend from its `main` with `d
 After the final check:
 
 - The emailed reset link's page scrolled sideways at 200% text on a 320px phone, by 111px on the form and 45px on "This link doesn't work anymore". Its buttons now wrap. `large-text.spec.ts` checks its three steps in both themes.
-- The pending notice on Sign in says "Signing in again the same way", which is true for an email and for a provider.
+- The pending notice on Sign in says "Signing in again the same way", which is true for an email and for a provider. Check your email says "Sign in the same way again" for every sign-up, and Email verified says "Sign in to continue." Before, a provider player who opened Create account was told to use a password they don't have.
 - axe reports color-contrast on the locked fields of Finish creating your account: Man, Woman and, in ivory, Create account. It is not a violation. Each is natively disabled, inside a `fieldset disabled` until the age check passes, and WCAG 1.4.3 exempts inactive controls. Email sign-up's About you step gives the same result.

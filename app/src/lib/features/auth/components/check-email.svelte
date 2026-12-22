@@ -23,8 +23,9 @@
 		/** The player is on the way to an organizer's or a club's invite. */
 		invited?: boolean;
 		/**
-		 * The player came from a provider and has no password. There is no Start over then: the
-		 * provider's account keeps the address it was given.
+		 * The page a provider sends the player back to. Only leaves out Start over: the provider's
+		 * account keeps the address it was given. The words are the same either way, because Create
+		 * account shows this too and can't know how the player signed up.
 		 */
 		provider?: boolean;
 	} = $props();
@@ -55,20 +56,18 @@
 		<p class="text-sm text-faint">Nothing there after a few minutes? Check your spam folder.</p>
 		<!--
 			Not a resend button: this backend confirms by link, and its resend call always fails.
-			Signing in again with the same email sends a new link, at most once every 3 minutes, so that
-			is what we point to.
+			Signing in again the same way, with the email and password or with the provider, sends a new
+			link, at most once every 3 minutes, so that is what we point to.
 		-->
 		<p class="text-sm text-faint">
-			Still no link, or it stopped working? {provider
-				? 'Sign in the same way again'
-				: 'Sign in again with the same email and password'}, and we will send a new one, at most
-			once every 3 minutes.
+			Still no link, or it stopped working? Sign in the same way again, and we will send a new one,
+			at most once every 3 minutes.
 		</p>
 		{#if invited}<p class="text-sm">{INVITE_IN_EMAIL}</p>{/if}
 	</CardContent>
 	<CardFooter>
 		<!-- The sign-in page keeps the pending notice above its form, so nothing is cleared here. -->
-		<Button variant="outline" href={loginHref} class="w-full whitespace-normal">
+		<Button variant="outline" href={loginHref} class="w-full text-center whitespace-normal">
 			Go to sign in
 		</Button>
 		{#if !provider}<p class="flex flex-wrap items-center gap-x-1 text-sm text-muted">

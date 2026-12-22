@@ -123,23 +123,25 @@
 			{/if}
 			<CardFooter>
 				{#if view === 'problem' && signedIn}
-					<Button href={resolve(ROUTES.home)} class="w-full whitespace-normal">Go to Home</Button>
+					<Button href={resolve(ROUTES.home)} class="w-full text-center whitespace-normal">
+						Go to Home
+					</Button>
 					<Button
 						variant="outline"
 						href={resolve(ROUTES.security)}
-						class="w-full whitespace-normal"
+						class="w-full text-center whitespace-normal"
 					>
 						Password and security
 					</Button>
 				{:else if view === 'problem' && connect}
-					<Button href={resolve(ROUTES.security)} class="w-full whitespace-normal">
+					<Button href={resolve(ROUTES.security)} class="w-full text-center whitespace-normal">
 						Password and security
 					</Button>
 				{:else}
 					<Button
 						variant={view === 'unread' ? 'outline' : 'default'}
 						href={login}
-						class="w-full whitespace-normal"
+						class="w-full text-center whitespace-normal"
 					>
 						Go to sign in
 					</Button>
