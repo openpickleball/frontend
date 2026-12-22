@@ -20,6 +20,7 @@
 <script lang="ts">
 	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
+	import type { Snippet } from 'svelte';
 	import type { PlaceSearch } from '#lib/features/places/index.js';
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -48,7 +49,9 @@
 		agePassed,
 		ageBusy,
 		places,
-		onback,
+		header,
+		first,
+		onback = () => {},
 		oncheckage,
 		onchangeage,
 		oncreate
@@ -64,7 +67,12 @@
 		/** The age check is waiting for the backend. */
 		ageBusy: boolean;
 		places?: PlaceSearch;
-		onback: () => void;
+		/** In place of the heading of screen 2, for a sign-up that is one screen. */
+		header?: Snippet;
+		/** Fields above the age. */
+		first?: Snippet;
+		/** Not used with `header`. */
+		onback?: () => void;
 		oncheckage: () => void;
 		onchangeage: () => void;
 		oncreate: (event: SubmitEvent) => void;
@@ -88,21 +96,24 @@
 </script>
 
 <!-- Screen 2 of sign-up: the age first, then the rest, locked until the age check passes. -->
-<CardHeader>
-	<div>
-		<!-- Off while an answer is pending, so it lands on the screen that asked. -->
-		<Button variant="link" onclick={onback} disabled={busy || ageBusy}>
-			<ChevronLeftIcon aria-hidden="true" />
-			Back
-		</Button>
-	</div>
-	<div class="grid gap-1">
-		<p class="text-sm text-muted">Step 2 of 2</p>
-		<CardTitle level="h1" id="signup-title" tabindex={-1} class="outline-none">About you</CardTitle>
-	</div>
-</CardHeader>
+{#if header}{@render header()}{:else}<CardHeader>
+		<div>
+			<!-- Off while an answer is pending, so it lands on the screen that asked. -->
+			<Button variant="link" onclick={onback} disabled={busy || ageBusy}>
+				<ChevronLeftIcon aria-hidden="true" />
+				Back
+			</Button>
+		</div>
+		<div class="grid gap-1">
+			<p class="text-sm text-muted">Step 2 of 2</p>
+			<CardTitle level="h1" id="signup-title" tabindex={-1} class="outline-none">
+				About you
+			</CardTitle>
+		</div>
+	</CardHeader>{/if}
 <form method="post" onsubmit={oncreate} novalidate class="grid gap-8">
 	<CardContent>
+		{@render first?.()}
 		<!-- Locked while the check runs too, so the age checked is the age shown. -->
 		<FieldSet aria-describedby="signup-birth-hint" disabled={agePassed || ageBusy}>
 			<FieldLegend variant="label">Birth month and year</FieldLegend>

@@ -210,6 +210,7 @@ export { watchSameAccount } from './same-account.js';
 export { default as AgreementsNotice } from './components/agreements-notice.svelte';
 export { default as DeleteAccountDialog } from './components/delete-account-dialog.svelte';
 export { default as LoginForm } from './components/login-form.svelte';
+export { default as ProviderCallback } from './components/provider-callback.svelte';
 export { default as SignupForm } from './components/signup-form.svelte';
 export { default as VerifyEmail } from './components/verify-email.svelte';
 export { default as ResetRequestForm } from './components/reset-request-form.svelte';

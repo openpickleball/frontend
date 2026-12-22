@@ -15,12 +15,18 @@
 
 	let {
 		loginHref,
-		invited = false
+		invited = false,
+		provider = false
 	}: {
 		/** Where Go to sign in goes. */
 		loginHref: string;
 		/** The player is on the way to an organizer's or a club's invite. */
 		invited?: boolean;
+		/**
+		 * The player came from a provider and has no password. There is no Start over then: the
+		 * provider's account keeps the address it was given.
+		 */
+		provider?: boolean;
 	} = $props();
 
 	let heading = $state<HTMLElement | null>(null);
@@ -53,19 +59,21 @@
 			is what we point to.
 		-->
 		<p class="text-sm text-faint">
-			Still no link, or it stopped working? Sign in again with the same email and password, and we
-			will send a new one, at most once every 3 minutes.
+			Still no link, or it stopped working? {provider
+				? 'Sign in the same way again'
+				: 'Sign in again with the same email and password'}, and we will send a new one, at most
+			once every 3 minutes.
 		</p>
 		{#if invited}<p class="text-sm">{INVITE_IN_EMAIL}</p>{/if}
 	</CardContent>
 	<CardFooter>
 		<!-- The sign-in page keeps the pending notice above its form, so nothing is cleared here. -->
 		<Button variant="outline" href={loginHref} class="w-full">Go to sign in</Button>
-		<p class="flex flex-wrap items-center gap-x-1 text-sm text-muted">
-			Wrong address?
-			<Button variant="link" class="min-h-10 px-0 text-sm" onclick={() => session.clearPending()}>
-				Start over
-			</Button>
-		</p>
+		{#if !provider}<p class="flex flex-wrap items-center gap-x-1 text-sm text-muted">
+				Wrong address?
+				<Button variant="link" class="min-h-10 px-0 text-sm" onclick={() => session.clearPending()}>
+					Start over
+				</Button>
+			</p>{/if}
 	</CardFooter>
 </Card>

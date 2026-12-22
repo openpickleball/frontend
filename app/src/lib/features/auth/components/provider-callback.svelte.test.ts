@@ -1,0 +1,282 @@
+/**
+ * The page a provider sends the player back to (frontend#765, criteria 3 to 6): one test or more for
+ * each row of the plan's table. Made-up data only.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import { goto } from '$app/navigation';
+import { AppError } from '#lib/api/index.js';
+import {
+	endProviderSignup,
+	finishProviderSignup,
+	pendingProviderEmail
+} from '../provider-sign-in.js';
+import { bootstrap, checkSignupAge } from '../services.js';
+import { session } from '../session.svelte.js';
+import ProviderCallback from './provider-callback.svelte';
+
+vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidateAll: vi.fn() }));
+vi.mock('../services.js', () => ({ bootstrap: vi.fn(), checkSignupAge: vi.fn() }));
+vi.mock('../provider-sign-in.js', () => ({
+	SIGNUP_GONE: 'signup_gone',
+	pendingProviderEmail: vi.fn(),
+	finishProviderSignup: vi.fn(),
+	endProviderSignup: vi.fn()
+}));
+
+const NAME = 'Made Up Provider';
+const EMAIL = 'tamsin.vale@example.com';
+const INVITE = '/organizer/invites/made-up-key';
+const inPlace = { replaceState: true };
+
+beforeEach(() => {
+	vi.mocked(goto).mockReset().mockResolvedValue(undefined);
+	vi.mocked(bootstrap).mockReset().mockResolvedValue(undefined);
+	vi.mocked(checkSignupAge).mockReset().mockResolvedValue(undefined);
+	vi.mocked(pendingProviderEmail).mockReset().mockResolvedValue({ email: EMAIL, verified: true });
+	vi.mocked(finishProviderSignup).mockReset();
+	vi.mocked(endProviderSignup).mockReset().mockResolvedValue(undefined);
+	session.reset();
+});
+afterEach(() => session.reset());
+
+const open = (query: Record<string, string> = {}) =>
+	render(ProviderCallback, { search: new URLSearchParams(query) });
+const waitingSignup = () =>
+	session.apply({ status: 'signed_out', providerSignup: { id: 'made-up', name: NAME } });
+const error = (code: string, fields: Record<string, string[]> = {}, message = 'No.') =>
+	new AppError({ kind: 'validation', status: 400, code, message, fields });
+
+describe('an error in the address', () => {
+	it('offers to sign in again, with next, and never shows the value', async () => {
+		session.apply({ status: 'signed_out' });
+		const screen = await open({ error: 'made_up_code', error_process: 'login', next: '/matches' });
+		await expect
+			.element(screen.getByRole('heading', { level: 1, name: "We couldn't finish the sign-in." }))
+			.toHaveFocus();
+		await expect
+			.element(screen.getByRole('link', { name: 'Go to sign in' }))
+			.toHaveAttribute('href', '/account/login?next=%2Fmatches');
+		expect(document.body.textContent).not.toContain('made_up_code');
+	});
+
+	it.each([
+		['a connect', 'connect', false],
+		['a lost state while signed in', 'login', true]
+	])('leads back to Password and security after %s', async (_, process, signedIn) => {
+		session.apply(signedIn ? { status: 'signed_in', email: EMAIL } : { status: 'signed_out' });
+		const screen = await open({ error: 'unknown', error_process: process });
+		await expect
+			.element(screen.getByRole('link', { name: 'Password and security' }))
+			.toHaveAttribute('href', '/profile/security');
+		expect(goto).not.toHaveBeenCalled();
+	});
+
+	it('wins over a session that waits for something', async () => {
+		waitingSignup();
+		const screen = await open({ error: 'cancelled' });
+		await expect.element(screen.getByText('You stopped the sign-in.')).toBeVisible();
+	});
+});
+
+describe('the session', () => {
+	it('that could not be read has Try again', async () => {
+		vi.mocked(bootstrap).mockImplementation(async () => {
+			session.apply({ status: 'signed_in', email: EMAIL });
+		});
+		const screen = await open({ next: '/matches' });
+		await expect.element(screen.getByText("We couldn't check your sign-in.")).toBeVisible();
+		await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+		await vi.waitFor(() => expect(vi.mocked(goto).mock.calls).toEqual([['/matches', inPlace]]));
+	});
+
+	it.each([
+		['next', { next: '/matches' }, '/matches'],
+		['home', {}, '/'],
+		['an invite', { next: INVITE }, INVITE],
+		['home for another site', { next: '//elsewhere.example' }, '/']
+	])('signed in goes to %s, in place of this page', async (_, query, to) => {
+		session.apply({ status: 'signed_in', email: EMAIL });
+		await open(query as Record<string, string>);
+		await vi.waitFor(() => expect(vi.mocked(goto).mock.calls).toEqual([[to, inPlace]]));
+	});
+
+	it('that waits for a code goes to Sign in, with next', async () => {
+		session.apply({ status: 'pending_mfa', types: ['totp'] });
+		await open({ next: '/matches' });
+		await vi.waitFor(() =>
+			expect(vi.mocked(goto).mock.calls).toEqual([['/account/login?next=%2Fmatches', inPlace]])
+		);
+	});
+
+	it('that waits for the email says so, with no password in the words', async () => {
+		session.apply({ status: 'pending_verification' });
+		const screen = await open({ next: INVITE });
+		await expect
+			.element(screen.getByRole('heading', { level: 1, name: 'Check your email' }))
+			.toBeVisible();
+		await expect.element(screen.getByText(/Sign in the same way again/)).toBeVisible();
+		await expect.element(screen.getByText(/Your invite is not lost/)).toBeVisible();
+		await expect
+			.element(screen.getByRole('link', { name: 'Go to sign in' }))
+			.toHaveAttribute('href', `/account/login?next=${encodeURIComponent(INVITE)}`);
+		expect(document.body.textContent).not.toMatch(/password/i);
+		expect(screen.getByRole('button', { name: 'Start over' }).elements()).toHaveLength(0);
+	});
+
+	it('with nothing to go on with says that it did not work', async () => {
+		session.apply({ status: 'signed_out' });
+		const screen = await open();
+		await expect.element(screen.getByText("We couldn't finish the sign-in.")).toBeVisible();
+	});
+});
+
+describe('finishing the sign-up', () => {
+	type Screen = Awaited<ReturnType<typeof open>>;
+
+	async function fill(screen: Screen) {
+		await userEvent.selectOptions(screen.getByLabelText('Month', { exact: true }), '4');
+		await userEvent.fill(screen.getByLabelText('Year', { exact: true }), '1990');
+		await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+		await userEvent.click(screen.getByRole('radio', { name: 'Woman' }));
+		await userEvent.fill(screen.getByLabelText('First name'), 'Tamsin');
+		await userEvent.fill(screen.getByLabelText('Last name'), 'Vale');
+		await userEvent.click(screen.getByRole('checkbox', { name: /Terms of Service/ }));
+		await userEvent.click(screen.getByRole('checkbox', { name: /Privacy Policy/ }));
+	}
+	const create = (screen: Screen) =>
+		userEvent.click(screen.getByRole('button', { name: 'Create account' }));
+
+	it('suggests only the email, and says the sign-up will be erased', async () => {
+		waitingSignup();
+		const screen = await open();
+		await expect
+			.element(screen.getByRole('heading', { level: 1, name: 'Finish creating your account' }))
+			.toBeVisible();
+		await expect.element(screen.getByText(new RegExp(`signed in with ${NAME}`))).toBeVisible();
+		await expect.element(screen.getByLabelText('Email')).toHaveValue(EMAIL);
+		await expect.element(screen.getByLabelText('First name')).toHaveValue('');
+		await expect.element(screen.getByText(/erase all accounts and matches/)).toBeVisible();
+		expect(screen.getByText('Step 2 of 2').elements()).toHaveLength(0);
+		expect(screen.getByRole('button', { name: 'Back' }).elements()).toHaveLength(0);
+	});
+
+	it('says when the address will need a check by email', async () => {
+		waitingSignup();
+		const screen = await open();
+		const hint = screen.getByText("We'll send you a link to verify this email.");
+		await expect.element(screen.getByLabelText('Email')).toHaveValue(EMAIL);
+		expect(hint.elements()).toHaveLength(0);
+		await userEvent.fill(screen.getByLabelText('Email'), 'other@example.com');
+		await expect.element(hint).toBeVisible();
+	});
+
+	it('sends the details once, and goes on to next', async () => {
+		waitingSignup();
+		vi.mocked(finishProviderSignup).mockImplementation(async () => {
+			const state = { status: 'signed_in', email: EMAIL } as const;
+			session.apply(state);
+			return state;
+		});
+		const screen = await open({ next: '/matches' });
+		await fill(screen);
+		await create(screen);
+		await vi.waitFor(() => expect(vi.mocked(goto).mock.calls).toEqual([['/matches', inPlace]]));
+		expect(vi.mocked(finishProviderSignup).mock.calls).toEqual([
+			[
+				{
+					email: EMAIL,
+					birth_year: 1990,
+					birth_month: 4,
+					gender_division: 'womens',
+					first_name: 'Tamsin',
+					last_name: 'Vale',
+					accepted_terms: true,
+					accepted_privacy: true
+				}
+			]
+		]);
+	});
+
+	it('refuses an age as email sign-up does', async () => {
+		waitingSignup();
+		const refusal = "We can't create an account with these details.";
+		vi.mocked(checkSignupAge).mockRejectedValue(error('signup_refused', {}, refusal));
+		const screen = await open();
+		await userEvent.selectOptions(screen.getByLabelText('Month', { exact: true }), '4');
+		await userEvent.fill(screen.getByLabelText('Year', { exact: true }), '2020');
+		await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+		await expect.element(screen.getByText(refusal)).toBeVisible();
+		await expect.element(screen.getByRole('button', { name: 'Create account' })).toBeDisabled();
+	});
+
+	it('marks the email the backend refused', async () => {
+		waitingSignup();
+		vi.mocked(finishProviderSignup).mockRejectedValue(
+			error('invalid', { email: ['Enter a valid email address.'] })
+		);
+		const screen = await open();
+		await fill(screen);
+		await create(screen);
+		await expect.element(screen.getByLabelText('Email')).toHaveFocus();
+		await expect.element(screen.getByText('Enter a valid email address.')).toBeVisible();
+	});
+
+	it.each([
+		['connected_other', 'That account is already connected to an OPEN account.'],
+		['signup_gone', "We couldn't finish the sign-in."]
+	])('ends with words and a way on after %s', async (code, title) => {
+		waitingSignup();
+		vi.mocked(finishProviderSignup).mockRejectedValue(error(code));
+		const screen = await open();
+		await fill(screen);
+		await create(screen);
+		await expect.element(screen.getByRole('heading', { level: 1, name: title })).toHaveFocus();
+		await expect.element(screen.getByRole('link', { name: 'Go to sign in' })).toBeVisible();
+	});
+
+	it('says so when nothing waits on the backend any more', async () => {
+		waitingSignup();
+		vi.mocked(pendingProviderEmail).mockResolvedValue(null);
+		const screen = await open();
+		await expect.element(screen.getByText("We couldn't finish the sign-in.")).toBeVisible();
+	});
+
+	it('still works when the suggestion can not be read', async () => {
+		waitingSignup();
+		vi.mocked(pendingProviderEmail).mockRejectedValue(error('server'));
+		const screen = await open();
+		await expect.element(screen.getByLabelText('Email')).toHaveValue('');
+	});
+
+	it('Use another way ends the sign-up first, then goes to Sign in with next', async () => {
+		waitingSignup();
+		vi.mocked(endProviderSignup).mockImplementation(async () => {
+			session.apply({ status: 'signed_out' });
+		});
+		const screen = await open({ next: '/matches' });
+		await userEvent.click(screen.getByRole('button', { name: 'Use another way to sign in' }));
+		await vi.waitFor(() =>
+			expect(vi.mocked(goto).mock.calls).toEqual([['/account/login?next=%2Fmatches', inPlace]])
+		);
+		expect(screen.getByText("We couldn't finish the sign-in.").elements()).toHaveLength(0);
+	});
+
+	it('Use another way stays, and says why, when the backend did not answer', async () => {
+		waitingSignup();
+		vi.mocked(endProviderSignup).mockRejectedValue(
+			new AppError({
+				kind: 'network',
+				status: null,
+				code: 'network',
+				message: 'No connection.',
+				fields: {}
+			})
+		);
+		const screen = await open();
+		await userEvent.click(screen.getByRole('button', { name: 'Use another way to sign in' }));
+		await expect.element(screen.getByText('No connection.')).toBeVisible();
+		expect(goto).not.toHaveBeenCalled();
+	});
+});

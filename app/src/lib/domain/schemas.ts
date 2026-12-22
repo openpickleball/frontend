@@ -407,6 +407,12 @@ export const signupSchema = z
 	.refine(namesFit, namesTogether)
 	.transform((input) => ({ email: input.email, password: input.password, ...flattenCity(input) }));
 
+/** Finishing a sign-up that started with a provider: the same details, and no password. */
+export const providerSignupSchema = z
+	.object({ email: emailSchema, ...detailsShape })
+	.refine(namesFit, namesTogether)
+	.transform((input) => ({ email: input.email, ...flattenCity(input) }));
+
 export const loginSchema = z.object({ email: canonicalEmailSchema, password: loginPasswordSchema });
 export const passwordResetRequestSchema = z.object({ email: canonicalEmailSchema });
 export const passwordResetSchema = z.object({

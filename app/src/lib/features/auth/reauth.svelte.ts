@@ -139,6 +139,23 @@ function mayHave(method: ReauthMethod): boolean {
 	return method !== 'password' && (method !== 'code' || session.mfaEnrolled !== false);
 }
 
+/** The ways to confirm that `confirmItsYou` asks for. `requestReauth` adds a passkey to a code. */
+const waysNow = () => (['password', 'code'] as const).filter(mayHave);
+
+/** Can the signed-in player confirm it is them? Not with no password and no two-factor. */
+export const canConfirm = () => waysNow().length > 0;
+
+/**
+ * Ask the player to confirm it is them now, before a step the backend can only refuse later, such as
+ * a page load. Throws `ReauthCancelled` as `withReauth` does, and `NO_WAY_TO_CONFIRM`.
+ */
+export async function confirmItsYou(): Promise<void> {
+	const methods = waysNow();
+	if (methods.length === 0) throw noWayToConfirm(403);
+	const sent = session.mark();
+	if (!(await requestReauth(methods)) || !session.isCurrent(sent)) throw new ReauthCancelled();
+}
+
 /**
  * Run `call`. When the backend asks for a reauthentication, ask the player, then run `call` once
  * more. A second refusal becomes an `AppError` that says the confirmation did not work. On Cancel

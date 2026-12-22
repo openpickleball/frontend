@@ -55,6 +55,7 @@ Under `app/`:
 - `src/lib/features/auth/session.svelte.ts`, `session-read.ts`: `session.passwordless` (true only when the backend says so, because an account with a password and one it says nothing about are treated the same), and `session.providerSignup` (`{id, name}` or null) beside `signed_out`, so no other status check changes. Two-factor and email steps win over it.
 - `src/lib/api/errors.ts`: `NO_WAY_TO_CONFIRM` for the 401 with `is_authenticated` true and no way to reauthenticate, with its own message, and one `endsSession(error)` in place of the copies in `change-password-form.svelte`, `signed-in-sessions.svelte`, `email-change.svelte.ts` and `delete-account.ts`. `reauth.svelte.ts`: no password step for an account known to have none, and that error when nothing is left.
 - `src/lib/features/auth/navigation.ts`: `goAfterSignIn` can always replace the entry. `guard.ts`: only if a test shows the callback address needs it (it already counts as holding `next`).
+- `src/lib/features/auth/signup-details.svelte.ts` (new): the age check that `signup-form.svelte` had, now shared with finish sign-up.
 - Components in `src/lib/features/auth/components/` (new): `provider-buttons.svelte`, `provider-callback.svelte`, `finish-signup.svelte`, `connected-accounts.svelte`, `set-password.svelte`. Changed: `login-form.svelte`, `signup-form.svelte`, `signup-account-step.svelte`, `signup-details-step.svelte`, `check-email.svelte`, `change-password-form.svelte`.
 - `src/lib/domain/schemas.ts` (the sign-up schema without a password), `src/lib/domain/routes.ts` (`providerCallback`, next to the account pages).
 - `src/routes/account/provider/callback/+page.svelte` (new), `src/routes/account/login/+page.svelte`, `src/routes/account/signup/+page.svelte`, `src/routes/profile/security/+page.svelte`.
@@ -68,9 +69,9 @@ Under `app/`:
 2. [x] The provider list, the CSP, and a test that the list is empty and `form-action` is `'self'`, plus one that an entry's origin would reach it.
 3. [x] Session fields, the 401 with no way to confirm, `endsSession`, the reauthentication change.
 4. [x] Mocks for config, session flow, `auth/provider/signup`, `account/providers`, passwordless accounts, and a password change with no current password.
-5. [ ] The services in `provider-sign-in.ts`.
+5. [x] The services in `provider-sign-in.ts`.
 6. [ ] Provider buttons on Sign in and screen 1 of Create account.
-7. [ ] The callback page and finish sign-up.
+7. [x] The callback page and finish sign-up.
 8. [ ] Connected sign-in accounts and Set a password.
 9. [ ] e2e, docs.
 10. [ ] The gate, then the live drive against backend `main` with the `dummy` provider.
@@ -87,11 +88,11 @@ Under `app/`:
 
 | State | Shows or does |
 | --- | --- |
-| `error` in the address | The error's words. A connect (`error_process=connect`, or the player is signed in): a link to Password and security. A login: Try again, to Sign in with `next`. |
+| `error` in the address | The error's words. A connect (`error_process=connect`, or the player is signed in): a link to Password and security. A login: "Go to sign in", with `next`, because the player picks the way there. |
 | Session not read | "We couldn't check your sign-in", Try again reads it again. |
 | Signed in | `goAfterSignIn`, replacing. |
 | `pending_mfa` | Sign in with `next`, replacing, which shows the code step. |
-| `pending_verification` | Check your email, worded for a player with no password: sign in the same way again for a new link. |
+| `pending_verification` | Check your email, worded for a player with no password: sign in the same way again for a new link. No Start over: the provider's account keeps the address it was given. |
 | `providerSignup` | Finish sign-up. |
 | Nothing | The `unknown` words. |
 

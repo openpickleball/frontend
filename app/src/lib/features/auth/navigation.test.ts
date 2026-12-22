@@ -23,6 +23,20 @@ describe('goAfterSignIn', () => {
 		expect(mockedGoto.mock.calls).toEqual([['/'], ['/']]);
 	});
 
+	it('takes the place of this page when asked to, for any next', async () => {
+		await goAfterSignIn(new URLSearchParams('next=/matches'), { replace: true });
+		await goAfterSignIn(new URLSearchParams(), { replace: true });
+		mockedGoto.mockRejectedValueOnce(new Error('no such page'));
+		await goAfterSignIn(new URLSearchParams('next=/recrod'), { replace: true });
+		const inPlace = { replaceState: true };
+		expect(mockedGoto.mock.calls).toEqual([
+			['/matches', inPlace],
+			['/', inPlace],
+			['/recrod', inPlace],
+			['/', inPlace]
+		]);
+	});
+
 	it('goes home when the next page cannot be opened', async () => {
 		mockedGoto.mockRejectedValueOnce(new Error('no such page'));
 		await goAfterSignIn(new URLSearchParams('next=/recrod'));

@@ -4,7 +4,13 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NO_WAY_TO_CONFIRM, type AppError } from '#lib/api/index.js';
-import { reauthPrompt, withReauth } from './reauth.svelte';
+import {
+	ReauthCancelled,
+	canConfirm,
+	confirmItsYou,
+	reauthPrompt,
+	withReauth
+} from './reauth.svelte';
 import { session } from './session.svelte';
 import { allauthReauth, openReauth } from './testing/reauth';
 
@@ -50,5 +56,40 @@ describe('withReauth for an account with no password', () => {
 		await vi.waitFor(() => expect(reauthPrompt.request?.methods).toEqual(['password']));
 		reauthPrompt.settle(true);
 		expect(await result).toBe('done');
+	});
+});
+
+describe('confirmItsYou', () => {
+	it('asks for a code only, for an account with no password', async () => {
+		session.mfaEnrolled = true;
+		expect(canConfirm()).toBe(true);
+		const asked = confirmItsYou();
+		expect(reauthPrompt.request?.methods).not.toContain('password');
+		reauthPrompt.settle(true);
+		await expect(asked).resolves.toBeUndefined();
+	});
+
+	it('offers the password to an account that has one, and stops on Cancel', async () => {
+		session.apply({ status: 'signed_in', email: 'player@example.com' });
+		session.mfaEnrolled = false;
+		const asked = confirmItsYou();
+		expect(reauthPrompt.request?.methods).toEqual(['password']);
+		reauthPrompt.settle(false);
+		await expect(asked).rejects.toBeInstanceOf(ReauthCancelled);
+	});
+
+	it('is not possible with neither', async () => {
+		session.mfaEnrolled = false;
+		expect(canConfirm()).toBe(false);
+		await expect(confirmItsYou()).rejects.toMatchObject({ code: NO_WAY_TO_CONFIRM });
+		expect(reauthPrompt.request).toBeNull();
+	});
+
+	it('stops when the account left while it asked', async () => {
+		session.mfaEnrolled = true;
+		const asked = confirmItsYou();
+		reauthPrompt.settle(true);
+		session.apply({ status: 'signed_in', email: 'other@example.com' });
+		await expect(asked).rejects.toBeInstanceOf(ReauthCancelled);
 	});
 });
