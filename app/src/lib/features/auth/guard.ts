@@ -17,6 +17,7 @@ const GUARDED_BASES: readonly string[] = [
 	ROUTES.profile,
 	ROUTES.settings,
 	ROUTES.communityStats,
+	ROUTES.community,
 	ROUTES.simpleViewOn,
 	ROUTES.help,
 	ROUTES.organizer,

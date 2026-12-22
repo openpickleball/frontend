@@ -51,6 +51,8 @@ export const CHART_CLASSES = {
 	guide: 'stroke-faint',
 	/** The ring around a mark that keeps it apart from the line and its neighbours. */
 	halo: 'stroke-primary',
+	/** The inside of a hollow mark: the page color. */
+	hollow: 'fill-primary',
 	/** The ring that shows the active mark. */
 	active: 'stroke-secondary'
 } as const;

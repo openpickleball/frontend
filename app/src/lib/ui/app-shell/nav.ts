@@ -100,8 +100,8 @@ function ownInsightsPage(pathname: string, ownCode: string | null): boolean {
 	}
 }
 
-/** Pages that belong to Home: the old profile address. */
-const HOME_PAGES: readonly string[] = ['/profile/ratings'];
+/** Pages that belong to Home: the old profile address, and Community, which your own Insights links to. */
+const HOME_PAGES: readonly string[] = ['/profile/ratings', '/insights/community'];
 
 /**
  * True when `pathname` is the item's page or a page under it. Home is `/` and the old profile
