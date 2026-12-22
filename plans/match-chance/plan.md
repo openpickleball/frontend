@@ -43,7 +43,10 @@ Merge hold: the pull request waits for a backend release with `get_match_predict
 
 ## Copy
 
-Final wording goes through the humanizer skill and `app/AGENTS.md`. Departures are recorded here.
+Final wording goes through the humanizer skill and `app/AGENTS.md`. Departures are recorded here:
+
+- Added, because the plan had no words for them: "Checking if estimates are available…" while the page finds out whether estimates are on, and "This player is already in the match." when a partner kept from doubles is picked again after a change of format.
+- The tab title is "Check your chance · {name} · OPEN Pickleball", as on the other Insights pages.
 
 - Way in: title "Your chance in a match", text "Pick who's playing to see an estimate of your team's chance to win.", link "Check your chance".
 - Form: section title "Who's playing?", groups "Your team" (you, shown as in the record form, then "Your partner: name or OPEN code") and "Opponents", button "Check your chance".
@@ -73,14 +76,16 @@ Final wording goes through the humanizer skill and `app/AGENTS.md`. Departures a
   - `match-chance.svelte.ts`: `ChanceCheck`, the state of one question (idle, checking, ready, failed, off). It drops late answers.
   - `copy.ts`: every string and the sentence builders.
   - `match-chance.svelte`: the form and the answer. `chance-link.svelte`: the way in.
-  - `index.ts`, with the feature's doc comment, and tests beside each file.
-- `app/src/lib/features/record-match/index.ts`: export `PlayerSlot`.
-- `app/src/lib/features/players/player-row.svelte`: optional `note`.
+  - `index.ts`, with the feature's doc comment, and tests beside each file. The state class is tested in `match-chance.test.ts` (node) and the component in `match-chance.svelte.test.ts` (browser).
+- `app/src/lib/features/record-match/index.ts`: export `PlayerSlot`. `components/player-slot.svelte`: the parts of a picked player's chip wrap once the slot is narrow for its text (found by the large text test).
+- `app/src/lib/ui/section/section-link.svelte`: the link wraps, because "Check your chance" made Insights scroll sideways at 200% text (found by the same test).
+- `app/src/lib/ui/app-shell/nav.ts`, with its test: the page marks Home as current, like your other Insights pages.
+- `app/src/lib/features/players/player-row.svelte`: optional `note`, with its test and `player-row-fixture.test.svelte`.
 - `app/src/lib/domain/routes.ts`: `playerInsightsChance`.
 - `app/src/routes/players/[code]/insights/chance/+page.svelte` and `+page.ts` (new). `app/src/routes/routes.test.ts`: its title.
 - `app/src/routes/players/[code]/insights/+page.svelte`: the way in, in the `history` snippet after `PlayerRatingHistory`, only while `owner.yours`.
-- `app/src/lib/mocks/handlers/match-prediction.ts` (new, with a test), its line in `handlers/index.ts`, and an optional `predictionsOff` in `MockState` (`mocks/store.ts`).
-- `app/e2e/match-chance.spec.ts` (new), one row in `PAGES` in `large-text.spec.ts`, and one step in `breadcrumbs.spec.ts`.
+- `app/src/lib/mocks/handlers/match-prediction.ts` (new, with a test), its line in `handlers/index.ts`, and an optional `predictionsOff` in `MockState` (`mocks/store.ts`). The handler for estimates that are off comes before the handlers with the sign-in gates, because the backend answers that 404 first.
+- `app/e2e/match-chance.spec.ts` and `match-chance-refusal.spec.ts` (new; the second is for a refusal that ended behind the tab bar, found in the live drive), one row in `PAGES` in `large-text.spec.ts`, and one step in `breadcrumbs.spec.ts`.
 - `app/AGENTS.md`: a bullet of its own after the Compare bullet, and the new page in the bullets on Demonstration labels and breadcrumbs.
 
 PR #842 (#790) changes the Insights and Charts bullets of `app/AGENTS.md`, the Insights route's imports, its script after the partners view and its last line, `players/{index,services,types}.ts`, `handlers/index.ts` (after the player stats handlers) and two e2e files. Stay off those lines so the two merge in either order: leave the Insights bullet alone, import from `match-chance` in a statement of its own, and register the handler next to the link requests' one.
@@ -111,7 +116,7 @@ PR #842 (#790) changes the Insights and Charts bullets of `app/AGENTS.md`, the I
 | 2 | Component tests: "estimate" in the text, one badge. `copy.test.ts`: no betting words in any string |
 | 5 | `services.test.ts` (422 on, 404 off, other unknown and asked again). Component and e2e tests with `predictionsOff` |
 | 6 | e2e: another player and `?preview=1` redirect, with no request to `match-prediction` |
-| 7 | `match-chance.svelte.test.ts` for the state class: a late answer after a change is dropped |
+| 7 | `match-chance.test.ts` for the state class: a late answer after a change is dropped |
 | 8 | e2e at 320, 375 and 1280 in both themes with axe and a keyboard-only run, and `large-text.spec.ts`. Live drive |
 | 9 | e2e: the address and both storages hold no picked code after an answer |
 | 10 | `match-prediction.test.ts` in the mocks |
