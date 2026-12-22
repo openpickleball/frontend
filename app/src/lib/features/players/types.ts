@@ -374,3 +374,20 @@ export type HeadToHead = {
 	singles: WinLossRecord;
 	doubles: WinLossRecord;
 };
+
+/** One day you played, and how many of your matches that day count toward ratings. */
+export type ActivityDay = {
+	/** The date played, as recorded with the matches (`YYYY-MM-DD`). */
+	date: string;
+	matches: number;
+};
+
+/**
+ * Your matches that count on each day from `start` to `end`, both included (frontend#790). Singles
+ * and doubles together. A day with none is left out, and the oldest day is first.
+ */
+export type Activity = {
+	start: string;
+	end: string;
+	days: ActivityDay[];
+};

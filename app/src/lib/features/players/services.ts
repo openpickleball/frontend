@@ -11,6 +11,7 @@ import { HISTORY_PAGE_SIZE, toPlayerRatings, toRatingHistoryPage } from './ratin
 import { toHeadToHead, toPartnerStats } from './partner-stats.js';
 import { toPlayerStats } from './stats.js';
 import type {
+	Activity,
 	DivisionFormat,
 	EmailChoices,
 	EmailKey,
@@ -586,6 +587,20 @@ export async function fetchPlayerStats(
 		);
 		return toPlayerStats(dto);
 	});
+}
+
+/**
+ * The days you played in the last year, from `GET me/insights/activity` (`get_my_activity`). It is
+ * always about the signed-in player, whichever page asks, so only your own page may ask. Throws an
+ * `AppError` on a failure.
+ */
+export async function fetchMyActivity({ api = appApi }: ApiOption = {}): Promise<Activity> {
+	const dto = await unwrap(api.open.GET('/api/v1/me/insights/activity'));
+	return {
+		start: dto.start_date,
+		end: dto.end_date,
+		days: dto.days.map((day) => ({ date: day.played_on, matches: day.matches_played }))
+	};
 }
 
 /**

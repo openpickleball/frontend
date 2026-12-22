@@ -5,6 +5,7 @@
 
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
 	import { Section } from '#lib/ui/section/index.js';
 	import ChartHowLink from './chart-how-link.svelte';
 	import ChartNumbers, { type ChartColumn, type ChartRow } from './chart-numbers.svelte';
@@ -17,6 +18,7 @@
 	 * chart when a sparse one is passed (what exists, such as one dot).
 	 */
 	let {
+		ref = $bindable(null),
 		title,
 		tag,
 		aside,
@@ -28,8 +30,11 @@
 		rows,
 		how,
 		unlock,
-		children
-	}: {
+		children,
+		...rest
+	}: Omit<HTMLAttributes<HTMLElement>, 'children' | 'title'> & {
+		/** The section element, for focus after a retry. */
+		ref?: HTMLElement | null;
 		title: string;
 		tag?: Snippet;
 		aside?: Snippet;
@@ -51,7 +56,7 @@
 	} = $props();
 </script>
 
-<Section {title} {tag} {aside} {info}>
+<Section bind:ref {title} {tag} {aside} {info} {...rest}>
 	<div class="grid min-w-0 gap-4">
 		{#if state === 'full'}
 			<ChartSummary text={summary} />
