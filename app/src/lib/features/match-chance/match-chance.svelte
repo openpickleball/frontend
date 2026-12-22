@@ -120,6 +120,8 @@
 		untrack(() => check.follow(now));
 	});
 
+	/** Room for the top bar and a phone's tab bar when an answer or a refusal scrolls into view. */
+	const clearOfBars = 'scroll-mt-20 scroll-mb-28';
 	let answerBox = $state<HTMLElement | null>(null);
 	let offBox = $state<HTMLElement | null>(null);
 
@@ -240,7 +242,7 @@
 		<LoadingState label={CHECKING} class="mt-8" />
 	{:else if check.error}
 		{@const problem = problemText(check.error)}
-		<Alert variant="destructive" class="mt-8" bind:ref={answerBox}>
+		<Alert variant="destructive" class={cn('mt-8', clearOfBars)} bind:ref={answerBox}>
 			<CircleAlertIcon aria-hidden="true" />
 			<AlertTitle>{problem.title}</AlertTitle>
 			<AlertDescription>{problem.text}</AlertDescription>
@@ -249,7 +251,7 @@
 		{@const chance = check.chance}
 		<Section
 			title={chance.winPercent === null ? SPARSE_TITLE : READY_TITLE}
-			class="scroll-mt-20 scroll-mb-28"
+			class={clearOfBars}
 			bind:ref={answerBox}
 		>
 			{#snippet tag()}
