@@ -46,12 +46,13 @@ export function stateOf(result: Settled): SessionState {
 	}
 	if (status === 401) {
 		const { flows } = toAppError(result.error, result.response);
-		const mfa = flows?.find((flow) => flow.id === 'mfa_authenticate' && flow.is_pending);
-		if (mfa) return { status: 'pending_mfa', types: mfaTypesOf(mfa.types) };
-		const pending = flows?.some((flow) => flow.id === 'verify_email' && flow.is_pending);
-		if (pending) return { status: 'pending_verification' };
 		const providerSignup = providerSignupOf(flows);
-		return { status: 'signed_out', ...(providerSignup ? { providerSignup } : {}) };
+		const waiting = providerSignup ? { providerSignup } : {};
+		const mfa = flows?.find((flow) => flow.id === 'mfa_authenticate' && flow.is_pending);
+		if (mfa) return { status: 'pending_mfa', types: mfaTypesOf(mfa.types), ...waiting };
+		const pending = flows?.some((flow) => flow.id === 'verify_email' && flow.is_pending);
+		if (pending) return { status: 'pending_verification', ...waiting };
+		return { status: 'signed_out', ...waiting };
 	}
 	if (status === 410) return { status: 'signed_out' };
 	return fail(result);

@@ -26,12 +26,13 @@ export type Provider = { id: string; name: string };
 /**
  * What the backend says the session is. `email` is only known when it is signed in. `passwordless`
  * is there when the account has no password, and `providerSignup` when a sign-up with that provider
- * waits to be finished. Nobody is signed in then, so it is part of `signed_out`.
+ * waits to be finished. Nobody is signed in then. It can be there beside an email or a code that waited
+ * already: the sign-in page follows those, and the page a provider sends the player back to follows it.
  */
 export type SessionState =
 	| { status: 'signed_out'; providerSignup?: Provider }
-	| { status: 'pending_verification' }
-	| { status: 'pending_mfa'; types: MfaType[] }
+	| { status: 'pending_verification'; providerSignup?: Provider }
+	| { status: 'pending_mfa'; types: MfaType[]; providerSignup?: Provider }
 	| { status: 'signed_in'; email: string; passwordless?: true };
 
 /**
@@ -75,7 +76,7 @@ class Session {
 	 * Without two-factor it has no way to confirm that it is them. False while unknown.
 	 */
 	passwordless = $state(false);
-	/** Signed out: the provider whose sign-up waits to be finished, or null. */
+	/** Not signed in: the provider whose sign-up waits to be finished, or null. */
 	providerSignup = $state<Provider | null>(null);
 	/** True when the session ended while the app was open, so sign-in can say why it is back. */
 	expired = $state(false);
@@ -267,7 +268,7 @@ class Session {
 		this.mfaTimedOut = false;
 		this.mfaTypes = state.status === 'pending_mfa' ? state.types : [];
 		this.passwordless = state.status === 'signed_in' && state.passwordless === true;
-		this.providerSignup = (state.status === 'signed_out' && state.providerSignup) || null;
+		this.providerSignup = (state.status !== 'signed_in' && state.providerSignup) || null;
 		if (!sameAccount) {
 			this.organizers = null;
 			this.organizersFailed = false;

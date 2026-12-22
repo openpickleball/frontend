@@ -41,10 +41,13 @@
 
 	const view = $derived.by(() => {
 		if (code !== null) return 'problem';
-		if (leaving || session.isSignedIn || session.status === 'pending_mfa') return 'leaving';
+		if (leaving || session.isSignedIn) return 'leaving';
+		// Before an email or a code: those can be from an older sign-in in this browser.
+		if (session.providerSignup) return 'signup';
+		if (session.status === 'pending_mfa') return 'leaving';
 		if (session.status === 'unknown') return 'unread';
 		if (session.status === 'pending_verification') return 'email';
-		return session.providerSignup ? 'signup' : 'problem';
+		return 'problem';
 	});
 
 	const TITLES = {
