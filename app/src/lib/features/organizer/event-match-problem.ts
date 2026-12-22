@@ -11,6 +11,7 @@ import {
 	MATCH_IN_TRIAL,
 	MAYBE_SAVED
 } from './event-match-copy.js';
+import { ALREADY_VOIDING, MAYBE_STARTED, UPLOADS_CLOSED, VOID_NOT_FOUND } from './upload-copy.js';
 
 export type ChangeProblem = {
 	/**
@@ -57,4 +58,26 @@ export function changeProblem(cause: unknown, action: 'add' | 'change'): ChangeP
 		return problem('final', cause.message, session.mfaEnrolled === false);
 	}
 	return problem('retry', cause.message);
+}
+
+/** Why the void of a whole upload did not start. What a change of one match shares reads the same. */
+export function uploadVoidProblem(cause: unknown): ChangeProblem {
+	const problem = (kind: ChangeProblem['kind'], text: string) => ({
+		kind,
+		text,
+		twoFactorLink: false
+	});
+	if (!isAppError(cause)) return problem('retry', MAYBE_STARTED);
+	switch (cause.kind) {
+		case 'network':
+		case 'server':
+			return problem('retry', MAYBE_STARTED);
+		case 'not_found':
+			return problem('final', VOID_NOT_FOUND);
+		case 'conflict':
+			return cause.code === 'change_window_closed'
+				? problem('final', UPLOADS_CLOSED)
+				: problem('stale', ALREADY_VOIDING);
+	}
+	return changeProblem(cause, 'change');
 }

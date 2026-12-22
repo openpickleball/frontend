@@ -2,7 +2,7 @@
 import { cleanup, render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AppError } from '#lib/api/index.js';
+import { AGREEMENTS_REQUIRED, AGREEMENTS_REQUIRED_MESSAGE, AppError } from '#lib/api/index.js';
 import type { EventMatch, UploadSummary } from '#lib/domain/index.js';
 import { session } from '#lib/features/auth/index.js';
 import { LEAGUE, eventMatch, matchCode, signInMember } from '../event-match-testing.js';
@@ -171,6 +171,18 @@ describe('UploadPage', () => {
 		await expect.element(page.getByText("We couldn't load this upload.")).toBeVisible();
 		await page.getByRole('button', { name: 'Try again' }).click();
 		await expect.element(table()).toBeVisible();
+	});
+
+	it.each([
+		['network', 'network', null, 'Check your connection, then try again.'],
+		['forbidden', AGREEMENTS_REQUIRED, 403, AGREEMENTS_REQUIRED_MESSAGE]
+	] as const)('says what helps after a %s error', async (kind, code, status, text) => {
+		answers(uploadSummary());
+		mocked.findEventUpload.mockRejectedValue(
+			new AppError({ kind, status, code, message: 'x', fields: {} })
+		);
+		await open();
+		await expect.element(page.getByText(text)).toBeVisible();
 	});
 
 	it('drops an answer for another account, and reads the upload again for the new one', async () => {

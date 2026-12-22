@@ -123,3 +123,7 @@ The default branch before the change: `pnpm test` in `app/` on `a6837efb`, 988 f
 - 2026-12-22: "Void this upload" is part of this change. It shares the page, the table and the poller, so leaving it out would save little review.
 - 2026-12-22: the upload has a page under its Event, beside the report at `/organizer/results-files/{code}`. The report is for its uploader only and follows the file while it is checked. Its address has no Event, which any other member's read needs.
 - 2026-12-22: the existing status words are kept ("Pending" for a match that waits), so an upload and the Event's Matches section say the same.
+- 2026-12-22: `void-dialog.svelte` and `void-upload-dialog.svelte` share `reason-dialog.svelte` (the reason, the send, a refusal and focus), instead of a second copy of the same form. The void dialog's tests didn't change.
+- 2026-12-22: when matches are left but this member can void none of them (in the trial with only confirmed ones, or only disputed ones the member played in), a sentence says why, instead of a dialog for "up to 0 matches". The button and the sentence are in `void-upload.svelte`.
+- 2026-12-22: "Void this upload" waits until the void's state is known, because the page must say which void it knew before it sends. A failed read says so, with Try again.
+- 2026-12-22: "Void this upload" sits above the matches, not under them, because an upload can have 1000.

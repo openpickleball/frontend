@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import ClockIcon from '@lucide/svelte/icons/clock';
@@ -23,7 +23,12 @@
 		TRY_AGAIN,
 		fileErrorCopy
 	} from '../copy.js';
-	import { AccountChanged, findEventUpload, listUploadMatches } from '../services.js';
+	import {
+		AccountChanged,
+		findEventUpload,
+		listUploadMatches,
+		noteVoidedUpload
+	} from '../services.js';
 	import {
 		LOADING_UPLOAD,
 		MATCHES_NOW,
@@ -42,6 +47,9 @@
 	import { formatWhen } from '../verification-format.js';
 	import FailedRows from './failed-rows.svelte';
 	import MatchTable from './match-table.svelte';
+	import { VoidPoller } from '../void-poller.svelte.js';
+	import VoidProgress from './void-progress.svelte';
+	import VoidUpload from './void-upload.svelte';
 
 	/**
 	 * What an upload recorded, as its matches stand now, and the rows that failed. The page makes a
@@ -54,6 +62,23 @@
 	let status = $state<'loading' | 'ready' | 'missing' | 'error'>('loading');
 	let problem = $state.raw<AppError | null>(null);
 	let reads = 0;
+	let progress = $state<HTMLDivElement | null>(null);
+
+	// Not derived: the page makes a new one of this component for another Event or file.
+	const poller = untrack(() => new VoidPoller(file, { onfinished: () => void afterVoid() }));
+
+	/**
+	 * A finished void changed the matches, and the member's own copies of them. A file that was still
+	 * being checked can have recorded more than the page had, so those copies go too.
+	 */
+	async function afterVoid() {
+		const before = found;
+		noteVoidedUpload(before?.matches ?? []);
+		await load();
+		if (found && found !== before && before?.upload.status === 'pending') {
+			noteVoidedUpload(found.matches);
+		}
+	}
 
 	/** Reads the upload and its matches. What is on screen stays until then, and when it fails. */
 	async function load(): Promise<void> {
@@ -82,7 +107,11 @@
 
 	onMount(() => {
 		void load();
-		return () => reads++;
+		poller.start();
+		return () => {
+			reads++;
+			poller.destroy();
+		};
 	});
 
 	const recorded = $derived(
@@ -122,6 +151,15 @@
 {:else if found && recorded && now && groups}
 	{@const { upload, matches } = found}
 	<p class="mt-4 text-muted">{uploadedAt(formatWhen(upload.createdAt))}</p>
+	{#if poller.value}
+		<VoidProgress
+			{event}
+			run={poller.value}
+			phase={poller.phase}
+			oncheck={() => poller.checkAgain()}
+			bind:ref={progress}
+		/>
+	{/if}
 	{#if upload.status === 'pending'}
 		<Alert class="mt-8">
 			<ClockIcon aria-hidden="true" />
@@ -176,6 +214,14 @@
 			</div>
 		</div>
 	</Section>
+
+	<VoidUpload
+		{event}
+		{upload}
+		{matches}
+		{poller}
+		onclosed={() => (progress ? progress.focus() : focusTitle())}
+	/>
 
 	<Section title={UPLOAD_MATCHES_TITLE}>
 		{#if matches.length > 0}
