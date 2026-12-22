@@ -327,6 +327,7 @@ export {
 	fetchPlayerStats,
 	fetchRatingHistory,
 	fetchRatings,
+	mySettingsSaves,
 	removeMyPicture,
 	reportPicture,
 	uploadMyPicture,
