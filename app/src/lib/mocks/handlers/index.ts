@@ -21,6 +21,7 @@ import { createPlayerStatsHandlers } from './player-stats';
 import { createPredictionHandlers } from './predictions';
 import { createProviderHandlers } from './providers';
 import { createSearchHandlers } from './search';
+import { createSeasonRecapHandlers } from './season-recap';
 import { createPhotonHandlers } from './photon';
 
 /**
@@ -52,6 +53,7 @@ export function createHandlers(store: MockStore = mockStore) {
 		...createPlayerStatsHandlers(store),
 		...createInsightsSummaryHandlers(store),
 		...createInsightsHandlers(store),
+		...createSeasonRecapHandlers(store),
 		...createPhotonHandlers()
 	];
 }

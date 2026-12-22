@@ -391,6 +391,42 @@ export type InsightsSummary = {
 	variety: Variety;
 };
 
+/** A rating as it was stored at one time, as sent. */
+export type StoredRating = {
+	value: number;
+	reliabilityLevel: ReliabilityLevel;
+	demonstration: boolean;
+};
+
+/** Your ratings before and after a year in one format. OPEN sends no difference between them. */
+export type YearRating = {
+	format: MatchFormat;
+	/** You had no rating from before the year, so `before` is your first of the year. */
+	firstRated: boolean;
+	/** Null when your first rating of the year is also the one in `after`. */
+	before: StoredRating | null;
+	after: StoredRating;
+};
+
+/** One calendar year of your own matches that count, singles and doubles together (frontend#807). */
+export type SeasonRecap = {
+	year: number;
+	/** Counts matches. */
+	state: ShownState;
+	minimum: number;
+	needed: number;
+	matchesPlayed: number;
+	daysPlayed: number;
+	/** The most wins in a row, 0 with no win. */
+	bestWinStreak: number;
+	/** Games won by 1 or 2 points. */
+	closeGames: { won: number; lost: number };
+	/** Your most frequent doubles partner, never named. Null with no doubles. */
+	partner: { matchesTogether: number; doublesMatches: number } | null;
+	/** Empty unless `state` is `ready`. A format can be missing for good. */
+	ratings: YearRating[];
+};
+
 /** Who a share card is for (frontend#805): the display name, drawn only when the player says so. */
 export type Sharer = { name: string | null };
 
