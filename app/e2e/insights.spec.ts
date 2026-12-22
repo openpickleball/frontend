@@ -6,8 +6,8 @@ import { expectNoAxeViolations, expectNoSidewaysScroll, signIn, signOut } from '
 // Your own Insights page (frontend#477), reached from Home's "Insights" link, and
 // the old /ratings/history address, which redirects to it. Runs against PUBLIC_API_MOCK=all,
 // signed in as Tamsin Vale (player@example.com). Her made-up changes: Doubles has four live
-// updates and a recount, Mixed doubles two live updates and a recount, Singles a removal and two
-// live updates. The page offers Singles and Doubles only.
+// updates and two recounts, Mixed doubles two live updates and two recounts, Singles a removal and
+// two live updates. The page offers Singles and Doubles only.
 
 const tamsin = PLAYERS.find((p) => p.key === 'tamsin')!;
 const oren = PLAYERS.find((p) => p.key === 'oren')!;
