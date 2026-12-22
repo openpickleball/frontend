@@ -55,6 +55,11 @@
 	import type { OrganizerForm } from '../organizer-form.js';
 	import PlayerSlot from './player-slot.svelte';
 
+	// A notice's text goes under its icon when large text leaves no room for a word beside it. It
+	// takes a `@container` around the notice (frontend#844).
+	const UNDER_ICON =
+		'@max-3xs:group-has-[>svg]/alert:col-span-full @max-3xs:group-has-[>svg]/alert:col-start-1';
+
 	let {
 		own = null,
 		onrecorded,
@@ -366,7 +371,7 @@
 
 <form {onsubmit} novalidate class="grid">
 	{#if summary.length > 0}
-		<div class="mt-8">
+		<div class="@container mt-8">
 			<!-- Focusable, so a failed submit can move focus here. -->
 			<Alert variant="destructive" id="error-summary" bind:ref={summaryBox} tabindex={-1}>
 				<CircleAlertIcon aria-hidden="true" />
@@ -379,7 +384,8 @@
 								: 'to record this match'
 					}`}
 				</AlertTitle>
-				<AlertDescription>
+				<!-- Under the icon when large text leaves no room for a word beside it (frontend#844). -->
+				<AlertDescription class={UNDER_ICON}>
 					<ul class="grid gap-1 text-secondary">
 						{#each summary as entry (entry.key)}
 							<li>
@@ -413,7 +419,7 @@
 	{/if}
 
 	{#if own && form.question}
-		<div class="mt-8">
+		<div class="@container mt-8">
 			<SameTeamsQuestion
 				bind:ref={questionBox}
 				earlier={form.question}
@@ -426,7 +432,7 @@
 	{/if}
 
 	{#if form.failure}
-		<div class="mt-8">
+		<div class="@container mt-8">
 			<Alert variant="destructive" bind:ref={failureBox} tabindex={-1}>
 				<CircleAlertIcon aria-hidden="true" />
 				<AlertTitle>
@@ -437,7 +443,7 @@
 							: "We couldn't record this match"}
 				</AlertTitle>
 				{#if form.failure.kind !== 'organizer-change'}
-					<AlertDescription class="grid gap-1.5">
+					<AlertDescription class={cn('grid gap-1.5', UNDER_ICON)}>
 						{#if (form.failure.kind === 'organizer' || form.failure.kind === 'conflict') && settles}
 							<p>
 								<Button variant="link" size="inline" href={resolve(ROUTES.organizer)}>
@@ -519,8 +525,13 @@
 						{/if}
 					</AlertDescription>
 				{:else if form.failure.twoFactorLink}
-					<AlertAction>
-						<Button variant="outline" size="sm" href={resolve(ROUTES.twoFactor)}>
+					<AlertAction class={UNDER_ICON}>
+						<Button
+							variant="outline"
+							size="sm"
+							class="max-w-full whitespace-normal"
+							href={resolve(ROUTES.twoFactor)}
+						>
 							Set up two-factor
 						</Button>
 					</AlertAction>
@@ -531,7 +542,7 @@
 
 	<FieldSet class={cn(sectionClass, 'gap-4')}>
 		<FieldLegend>Match</FieldLegend>
-		<div class="flex flex-wrap items-start gap-x-6 gap-y-4">
+		<div class="@container flex min-w-0 flex-wrap items-start gap-x-6 gap-y-4">
 			{#if target}
 				<!-- A correction keeps the same players, so the format can't change. -->
 				<div class="grid gap-2">
@@ -551,7 +562,7 @@
 					bind:value={() => form.format, (v) => (form.format = v as MatchFormat)}
 				/>
 			{/if}
-			<div class="grid gap-2">
+			<div class="grid min-w-0 grid-cols-1 gap-2">
 				<Label for="played-on">Date played</Label>
 				<Input
 					id="played-on"
@@ -559,7 +570,7 @@
 					bind:value={form.playedOn}
 					min={minDate}
 					max={maxDate}
-					class="w-52"
+					class="w-52 max-w-full @max-3xs:px-3"
 					onfocus={() => {
 						maxDate = lastDate();
 						form.refreshEarliest();
@@ -592,7 +603,7 @@
 			<p class="max-w-md text-base text-muted">{note}</p>
 		{/each}
 
-		<div class="grid gap-3" role="group" aria-labelledby="team-a-title">
+		<div class="@container grid gap-3" role="group" aria-labelledby="team-a-title">
 			<h2 id="team-a-title" class="text-base font-semibold text-secondary">{words.teamA}</h2>
 			{#if settles}
 				<PlayerSlot
@@ -649,7 +660,7 @@
 			{/if}
 		</div>
 
-		<div class="grid gap-3" role="group" aria-labelledby="team-b-title">
+		<div class="@container grid gap-3" role="group" aria-labelledby="team-b-title">
 			<h2 id="team-b-title" class="text-base font-semibold text-secondary">{words.teamB}</h2>
 			{#each form.visibleOpponents as slot, index (index)}
 				<PlayerSlot
@@ -677,7 +688,7 @@
 
 	<FieldSet class={cn(sectionClass, 'gap-4')}>
 		<FieldLegend>Scoring</FieldLegend>
-		<div class="flex flex-wrap items-start gap-x-6 gap-y-4">
+		<div class="flex min-w-0 flex-wrap items-start gap-x-6 gap-y-4">
 			<Segmented
 				name="target"
 				label="Games to"
@@ -714,7 +725,7 @@
 					class="size-5 shrink-0 text-muted transition-transform group-open/settings:rotate-180 motion-reduce:transition-none"
 					aria-hidden="true"
 				/>
-				<span class="flex flex-wrap gap-x-2">
+				<span class="flex min-w-0 flex-wrap gap-x-2">
 					<span>Win by and score cap</span>
 					{#if !settingsOpen && settingsText}
 						<!-- A pause between the two for a screen reader. -->
@@ -762,11 +773,16 @@
 
 	<FieldSet class={cn(sectionClass, 'gap-4')}>
 		<FieldLegend>Games</FieldLegend>
-		<div class="grid max-w-sm">
-			<div class="flex items-center gap-x-2 pb-2 text-xs text-faint" aria-hidden="true">
-				<span class="w-20"></span><span class="w-16 text-center">{words.columnA}</span><span
-					class="w-4"
-				></span><span class="w-16 text-center">{words.columnB}</span>
+		<div class="grid max-w-sm grid-cols-1">
+			<div class="flex flex-wrap items-center gap-x-2 pb-2 text-xs text-faint" aria-hidden="true">
+				<span class="w-20"></span>
+				<!-- Laid out like a row's two boxes, so each word stays over its box. -->
+				<span class="flex min-w-0 items-center gap-x-2">
+					<span class="w-16 min-w-0 text-center">{words.columnA}</span><span class="w-4"
+					></span><span class="w-16 min-w-0 text-center">
+						{words.columnB}
+					</span>
+				</span>
 			</div>
 			{#each form.games as game, index (index)}
 				{@const gameError = errors[`games.${index}`]?.[0] ?? ''}
@@ -774,34 +790,38 @@
 				<!-- A row's error waits for submit. Shown on blur, it would push the submit button down
 				     before the click lands, and the first click would miss. -->
 				<div
-					class="grid gap-1.5 border-t border-line py-2.5"
+					class="grid grid-cols-1 gap-1.5 border-t border-line py-2.5"
 					role="group"
 					aria-label="Game {index + 1}"
 				>
 					<!-- Wraps on the narrowest phones, where Remove does not fit on the line. -->
 					<div class="flex flex-wrap items-center gap-x-2">
 						<span class="w-20 text-base font-semibold text-secondary">Game {index + 1}</span>
-						<Input
-							id="game-{index}-a"
-							bind:value={game.a}
-							class="w-16 px-0 text-center text-lg font-semibold tabular-nums"
-							inputmode="numeric"
-							autocomplete="off"
-							maxlength={SCORE_INPUT_MAX_LENGTH}
-							aria-label="Game {index + 1}, {words.pointsA}"
-							{...a11y.attrs}
-						/>
-						<span class="w-4 text-center text-muted" aria-hidden="true">–</span>
-						<Input
-							id="game-{index}-b"
-							bind:value={game.b}
-							class="w-16 px-0 text-center text-lg font-semibold tabular-nums"
-							inputmode="numeric"
-							autocomplete="off"
-							maxlength={SCORE_INPUT_MAX_LENGTH}
-							aria-label="Game {index + 1}, {words.pointsB}"
-							{...a11y.attrs}
-						/>
+						<!-- The two scores stay together on one line, and narrow when large text leaves less
+						     room than their widths (frontend#844). -->
+						<div class="flex min-w-0 items-center gap-x-2">
+							<Input
+								id="game-{index}-a"
+								bind:value={game.a}
+								class="w-16 px-0 text-center text-lg font-semibold tabular-nums"
+								inputmode="numeric"
+								autocomplete="off"
+								maxlength={SCORE_INPUT_MAX_LENGTH}
+								aria-label="Game {index + 1}, {words.pointsA}"
+								{...a11y.attrs}
+							/>
+							<span class="w-4 text-center text-muted" aria-hidden="true">–</span>
+							<Input
+								id="game-{index}-b"
+								bind:value={game.b}
+								class="w-16 px-0 text-center text-lg font-semibold tabular-nums"
+								inputmode="numeric"
+								autocomplete="off"
+								maxlength={SCORE_INPUT_MAX_LENGTH}
+								aria-label="Game {index + 1}, {words.pointsB}"
+								{...a11y.attrs}
+							/>
+						</div>
 						{#if form.canRemoveGame}
 							<Button
 								type="button"
@@ -869,6 +889,7 @@
 			<div>
 				<Button
 					type="submit"
+					class="max-w-full whitespace-normal"
 					aria-disabled={form.sending}
 					aria-describedby={target || organizes ? 'submit-note' : undefined}
 				>
