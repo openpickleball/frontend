@@ -8,6 +8,7 @@ import {
 	pointsTrend,
 	pointsUnlock,
 	shareText,
+	trendAxis,
 	trendName,
 	trendNote,
 	type PointsTrend
@@ -159,6 +160,29 @@ describe('the trend', () => {
 		);
 		expect(note(34)).toBe(`The chart shows your latest 30 matches. ${both}.`);
 	});
+
+	it.each([
+		['shares close to even', [[11, 9]], 50, 55],
+		['a share of 0%', [[0, 11]], 0, 50],
+		['a share of 100%', [[11, 0]], 50, 100],
+		[
+			'both ends',
+			[
+				[11, 0],
+				[0, 11]
+			],
+			0,
+			100
+		]
+	] as [string, [number, number][], number, number][])(
+		'with %s, the axis holds 50 and never passes 0 or 100',
+		(_, points, min, max) => {
+			const axis = trendAxis(pointsTrend(matches(...points)));
+			expect(axis).toMatchObject({ min, max });
+			expect(axis.ticks).toContain(50);
+			expect(axis.ticks.every(Number.isInteger)).toBe(true);
+		}
+	);
 
 	it('names a match with its date, its points and what the line covers there', () => {
 		const { points } = pointsTrend(matches([33, 30], [11, 11], [11, 11], [11, 11], [11, 11]));

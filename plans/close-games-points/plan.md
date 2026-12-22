@@ -51,7 +51,7 @@ Merge hold: the pull request waits for a backend release with `get_my_insights` 
 - **Percentages have one decimal** (`formatPercentage`), so the points figure reads the same as "Points won" in Stats on the same page.
 - **One note under the groups:** "Pending, disputed, voided and on hold matches are left out.", once, last in the section, whenever there are matches.
 - **No Demonstration label:** these are plain counts with no rating. **Never "clutch"**, and no praise or blame.
-- **`ChartGroup`** in `ui/chart/` is `ChartSection` for one question inside a section that holds several: the same order and props with an `h3` instead of a `Section`. `ChartSection` is not touched, because frontend#842 changes the same lines. Joining the two is a small follow-up for whoever merges second.
+- **`ChartGroup`** in `ui/chart/` is `ChartSection` for one question inside a section that holds several: the same order with an `h3` instead of a `Section`. It leaves out the header's `tag`, `aside` and `info`, which no group needs, and adds `note`, a last line for every state, which holds what a close game is. `ChartSection` is not touched, because frontend#842 changes the same lines. Joining the two is a small follow-up for whoever merges second.
 - **The whole schema snapshot is refreshed** with `pnpm api:pull` and `pnpm api:gen` from the backend's `main` (`eafc963c`), not only this operation. It also brings `connected_providers` in the data export, so the export mock sends an empty list. frontend#765 has the same schema change and fills that list.
 - **Nothing is saved in the browser**, and the policy pages don't change: version 26 covers close games and the share of points.
 

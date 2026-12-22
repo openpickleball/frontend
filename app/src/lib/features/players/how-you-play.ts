@@ -5,7 +5,13 @@
  * player's own points as sent. They are not ratings.
  */
 import type { MatchFormat } from '#lib/domain/index.js';
-import type { ChartColumn, ChartRow, ChartUnlockProps } from '#lib/ui/chart/index.js';
+import {
+	valueAxis,
+	type ChartColumn,
+	type ChartRow,
+	type ChartUnlockProps,
+	type ValueAxis
+} from '#lib/ui/chart/index.js';
 import { FORMAT_LABELS, formatMatchesPlayed, formatPlayedOn } from './ratings.js';
 import { formatPercentage } from './stats.js';
 import type { InsightsMatch, WonAndLost } from './types.js';
@@ -22,7 +28,7 @@ export function noMatches(format: MatchFormat): ChartUnlockProps {
 }
 
 /** The percentage a share stands for, without floating point noise, so 23 of 80 is 28.75. */
-const percent = (share: number) => Number((share * 100).toPrecision(12));
+export const percent = (share: number) => Number((share * 100).toPrecision(12));
 
 /** "64.3%" for a share from 0 to 1, as "Points won" in Stats has it. */
 export const shareText = (share: number) => formatPercentage(percent(share));
@@ -169,6 +175,9 @@ export const pointsRows = ({ points }: PointsTrend): ChartRow[] =>
 		]
 	}));
 
-/** The shares as whole and part percentages, for the value axis. */
-export const trendValues = ({ points }: PointsTrend) =>
-	points.flatMap((point) => [percent(point.share), percent(point.recent)]);
+/** The value axis in whole percents, which always holds a line at 50. */
+export const trendAxis = ({ points }: PointsTrend): ValueAxis =>
+	valueAxis(
+		[50, ...points.flatMap((point) => [percent(point.share), percent(point.recent)])],
+		[5, 10, 25]
+	);
