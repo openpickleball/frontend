@@ -120,6 +120,18 @@ describe('RecordForm', () => {
 		await expect.element(screen.getByLabelText('Your partner: name or OPEN code')).toBeVisible();
 	});
 
+	it('lists Doubles before Singles, with Doubles picked', async () => {
+		const { screen } = await setup();
+		const format = screen.getByRole('group', { name: 'Format' });
+		await expect.element(format).toBeVisible();
+		const names = format
+			.getByRole('radio')
+			.elements()
+			.map((radio) => radio.textContent?.trim());
+		expect(names).toEqual(['Doubles', 'Singles']);
+		await expect.element(screen.getByRole('radio', { name: 'Doubles' })).toBeChecked();
+	});
+
 	it('moves between the choices with the arrow keys, as radios', async () => {
 		const { screen } = await setup();
 		const doubles = screen.getByRole('radio', { name: 'Doubles' });
