@@ -120,7 +120,7 @@
 		untrack(() => check.follow(now));
 	});
 
-	/** Room for the top bar and a phone's tab bar when an answer or a refusal scrolls into view. */
+	/** Room for the top bar and a phone's tab bar, on everything that `show` or an answer scrolls to. */
 	const clearOfBars = 'scroll-mt-20 scroll-mb-28';
 	let answerBox = $state<HTMLElement | null>(null);
 	let offBox = $state<HTMLElement | null>(null);
@@ -134,6 +134,16 @@
 		event.preventDefault();
 	}
 
+	/**
+	 * Focuses an element and scrolls each of `parts` clear of the bars. When they don't all fit, the
+	 * last one wins. Focus alone would leave an element behind a bar, and scrolls nothing for one that
+	 * has focus already.
+	 */
+	function show(element: HTMLElement, parts: (Element | null)[]) {
+		element.focus({ preventScroll: true });
+		for (const part of parts) part?.scrollIntoView({ block: 'nearest' });
+	}
+
 	async function onsubmit(event: SubmitEvent) {
 		event.preventDefault();
 		// The button is aria-disabled while it waits, so a press can still land here.
@@ -143,7 +153,10 @@
 		const wrong = places.find((place) => errorOf(place));
 		if (wrong) {
 			await tick();
-			document.getElementById(wrong.id)?.focus();
+			// The box or the chip's remove button, with its message, and its team's name when it fits.
+			const control = document.getElementById(wrong.id);
+			if (control)
+				show(control, [control.closest('[role="group"]'), control.closest('[data-place]')]);
 			return;
 		}
 		pressed = false;
@@ -152,7 +165,7 @@
 		if (!(await check.ask(question))) return;
 		await tick();
 		// The form and its button are gone once estimates are off.
-		offBox?.focus();
+		if (offBox) show(offBox, [offBox]);
 		// Focus is on the button, and the answer can be under a phone's tab bar.
 		answerBox?.scrollIntoView({ block: 'nearest' });
 	}
@@ -175,20 +188,22 @@
 </script>
 
 {#snippet slotBox(place: Place)}
-	<PlayerSlot
-		id={place.id}
-		label={place.label}
-		code={place.slot.code}
-		name={place.slot.name}
-		notFound={place.slot.notFound}
-		exclude={form.taken}
-		{search}
-		onpick={(hit) => form.choose(place.slot, hit)}
-		bind:text={place.slot.text}
-		error={errorOf(place)}
-		oncommit={() => form.commit(place.slot)}
-		onremove={() => form.remove(place.slot)}
-	/>
+	<div class={clearOfBars} data-place>
+		<PlayerSlot
+			id={place.id}
+			label={place.label}
+			code={place.slot.code}
+			name={place.slot.name}
+			notFound={place.slot.notFound}
+			exclude={form.taken}
+			{search}
+			onpick={(hit) => form.choose(place.slot, hit)}
+			bind:text={place.slot.text}
+			error={errorOf(place)}
+			oncommit={() => form.commit(place.slot)}
+			onremove={() => form.remove(place.slot)}
+		/>
+	</div>
 {/snippet}
 
 {#snippet players(chance: MatchChance)}
@@ -211,13 +226,23 @@
 {#if check.status === 'opening'}
 	<LoadingState label={OPENING} delay={250} class="mt-8" />
 {:else if check.status === 'off'}
-	<p bind:this={offBox} tabindex="-1" class="mt-8 max-w-md text-muted outline-none">{OFF}</p>
+	<p
+		bind:this={offBox}
+		tabindex="-1"
+		class={cn('mt-8 max-w-md text-muted outline-none', clearOfBars)}
+	>
+		{OFF}
+	</p>
 {:else}
 	<form {onsubmit} novalidate>
 		<FieldSet class={cn(sectionClass, 'gap-8')}>
 			<FieldLegend>{FORM_TITLE}</FieldLegend>
 			<!-- Each team is a container, so its slots can tell large text from the room they have. -->
-			<div class="@container grid gap-4" role="group" aria-labelledby="{uid}-form-team">
+			<div
+				class={cn('@container grid gap-4', clearOfBars)}
+				role="group"
+				aria-labelledby="{uid}-form-team"
+			>
 				<h2 id="{uid}-form-team" class="text-base font-semibold text-secondary">{TEAM}</h2>
 				<PlayerSlot
 					id="you"
@@ -229,7 +254,11 @@
 				/>
 				{#each partner as place (place.id)}{@render slotBox(place)}{/each}
 			</div>
-			<div class="@container grid gap-4" role="group" aria-labelledby="{uid}-form-opponents">
+			<div
+				class={cn('@container grid gap-4', clearOfBars)}
+				role="group"
+				aria-labelledby="{uid}-form-opponents"
+			>
 				<h2 id="{uid}-form-opponents" class="text-base font-semibold text-secondary">
 					{OPPONENTS}
 				</h2>
