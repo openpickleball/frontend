@@ -11,7 +11,14 @@ import {
 	MATCH_IN_TRIAL,
 	MAYBE_SAVED
 } from './event-match-copy.js';
-import { ALREADY_VOIDING, MAYBE_STARTED, UPLOADS_CLOSED, VOID_NOT_FOUND } from './upload-copy.js';
+import { VoidNotSent } from './services.js';
+import {
+	ALREADY_VOIDING,
+	MAYBE_STARTED,
+	UPLOADS_CLOSED,
+	VOID_NOT_FOUND,
+	VOID_NOT_SENT
+} from './upload-copy.js';
 
 export type ChangeProblem = {
 	/**
@@ -67,6 +74,7 @@ export function uploadVoidProblem(cause: unknown): ChangeProblem {
 		text,
 		twoFactorLink: false
 	});
+	if (cause instanceof VoidNotSent) return problem('retry', VOID_NOT_SENT);
 	if (!isAppError(cause)) return problem('retry', MAYBE_STARTED);
 	switch (cause.kind) {
 		case 'network':

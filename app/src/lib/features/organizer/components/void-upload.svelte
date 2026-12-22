@@ -1,11 +1,17 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
-	import type { EventMatch, OrganizerEvent, UploadSummary } from '#lib/domain/index.js';
+	import {
+		ROUTES,
+		type EventMatch,
+		type OrganizerEvent,
+		type UploadSummary
+	} from '#lib/domain/index.js';
 	import { Alert, AlertAction, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import { inTrial, windowClosed } from '../change-window.js';
-	import { TRY_AGAIN } from '../copy.js';
+	import { TRY_AGAIN, TWO_FACTOR_LINK } from '../copy.js';
 	import type { ChangeProblem } from '../event-match-problem.js';
 	import {
 		OWN_DISPUTES_LEFT,
@@ -40,6 +46,9 @@
 	} = $props();
 
 	let open = $state(false);
+	/** Why the backend refused for good. The button would fail the same way. */
+	let refused = $state.raw<ChangeProblem | null>(null);
+	let refusedBox = $state<HTMLElement | null>(null);
 
 	const running = $derived(poller.value?.status === 'running');
 	const left = $derived(
@@ -55,15 +64,34 @@
 		return trial ? TRIAL_LEAVES_NONE : OWN_DISPUTES_LEFT;
 	});
 
-	/** Another void runs: read how far it is. */
 	function onrefused(problem: ChangeProblem) {
+		// Another void runs: read how far it is. The button comes back when it is over.
 		if (problem.kind === 'stale') poller.checkAgain();
+		else refused = problem;
+	}
+
+	function closed() {
+		if (refusedBox) refusedBox.focus();
+		else onclosed();
 	}
 </script>
 
 {#if left && !running}
 	<Section title={VOID_UPLOAD}>
-		{#if blocked}
+		{#if refused}
+			<div class="grid max-w-md justify-items-start gap-4">
+				<p bind:this={refusedBox} tabindex="-1" class="text-muted outline-none">{refused.text}</p>
+				{#if refused.twoFactorLink}
+					<Button
+						variant="outline"
+						class="max-w-full whitespace-normal"
+						href={resolve(ROUTES.twoFactor)}
+					>
+						{TWO_FACTOR_LINK}
+					</Button>
+				{/if}
+			</div>
+		{:else if blocked}
 			<p class="max-w-md text-muted">{blocked}</p>
 		{:else if failed}
 			<Alert variant="destructive">
@@ -98,8 +126,7 @@
 	{event}
 	{upload}
 	{matches}
-	known={poller.value?.createdAt ?? null}
 	onstarted={(run) => poller.follow(run)}
 	{onrefused}
-	{onclosed}
+	onclosed={closed}
 />

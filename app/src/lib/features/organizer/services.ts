@@ -1202,22 +1202,33 @@ export async function getUploadVoid(
  * Throws `ReauthCancelled` on Cancel, `AccountChanged` when another account signed in meanwhile, and
  * an `AppError` otherwise. A 404 reads the memberships again first.
  *
- * `known` is the `createdAt` of the last void the page knows, null for none. With no clear answer
- * the void may have started, so its state is read: another one than `known` means that it did.
+ * The void's state is read right before each send. After an unclear answer it is read again, and
+ * another void than before means that this one started. `VoidNotSent` when a step before the send
+ * failed with no clear answer, such as that read, so nothing started.
  */
 export async function voidUpload(
 	file: string,
 	reason: string,
-	{ known, ...options }: ApiOption & { known: string | null }
+	options: ApiOption = {}
 ): Promise<UploadVoid> {
 	const { api = appApi } = options;
-	const send = () =>
-		unwrap(
-			api.open.POST('/api/v1/organizer/results-files/{code}/void', {
-				params: { path: { code: file } },
-				body: { reason }
-			})
-		);
+	/** The void before a send that may have worked. Undefined while nothing can have started. */
+	let before: string | null | undefined;
+	const send = async () => {
+		before = undefined;
+		before = (await getUploadVoid(file, options))?.createdAt ?? null;
+		try {
+			return await unwrap(
+				api.open.POST('/api/v1/organizer/results-files/{code}/void', {
+					params: { path: { code: file } },
+					body: { reason }
+				})
+			);
+		} catch (error) {
+			if (isAppError(error) && !isUnclear(error)) before = undefined;
+			throw error;
+		}
+	};
 	return forThisAccount((changed) =>
 		readOrRefresh(
 			async () => {
@@ -1225,8 +1236,9 @@ export async function voidUpload(
 					return toUploadVoid(await withReauth(send, { only: stepUp() }));
 				} catch (error) {
 					if (changed() || !isAppError(error) || !isUnclear(error)) throw error;
+					if (before === undefined) throw new VoidNotSent({ cause: error });
 					const now = await getUploadVoid(file, options).catch(() => null);
-					if (now && now.createdAt !== known) return now;
+					if (now && now.createdAt !== before) return now;
 					throw error;
 				}
 			},
@@ -1234,6 +1246,14 @@ export async function voidUpload(
 			options
 		)
 	);
+}
+
+/** The void of an upload did not start, because a step before the send failed. */
+export class VoidNotSent extends Error {
+	constructor(options?: ErrorOptions) {
+		super('The void was not sent.', options);
+		this.name = 'VoidNotSent';
+	}
 }
 
 /**
@@ -1245,4 +1265,18 @@ export function noteVoidedUpload(matches: readonly Match[]): void {
 		if (match.viewerSide !== null) matchCache.forget(match.code);
 	}
 	void needsYou.refresh();
+}
+
+/**
+ * Drops the member's own copies of an upload's matches that have another status now, whatever
+ * changed them and whenever. The bell's list is then read again.
+ */
+export function noteUploadMatches(matches: readonly Match[]): void {
+	const old = matches.filter((match) => {
+		if (match.viewerSide === null) return false;
+		const copy = matchCache.get(match.code);
+		return copy !== undefined && copy.status !== match.status;
+	});
+	for (const match of old) matchCache.forget(match.code);
+	if (old.length > 0) void needsYou.refresh();
 }

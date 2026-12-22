@@ -25,6 +25,7 @@ import {
 	getUploadVoid,
 	listEventUploads,
 	listUploadMatches,
+	noteUploadMatches,
 	noteVoidedUpload,
 	voidUpload
 } from './services.js';
@@ -81,6 +82,17 @@ const loseAnswer = () => {
 		throw new TypeError('Failed to fetch');
 	};
 };
+/** As `afterAnswer`, for the send itself and not the read of the void's state before it. */
+const afterPost = (run: () => void) => {
+	const wait = (request: Request) => {
+		if (request.method === 'POST') run();
+		else afterAnswer = wait;
+	};
+	afterAnswer = wait;
+};
+const lost = () => {
+	throw new TypeError('Failed to fetch');
+};
 const otherAccountSignsIn = () => {
 	afterAnswer = () => session.apply({ status: 'signed_in', email: 'someone-else@example.com' });
 };
@@ -100,7 +112,7 @@ const upload = (count = 2, code = FILE) =>
 		code,
 		Array.from({ length: count }, (_, n) => leagueMatch(random(n)))
 	);
-const send = (known: string | null = null) => voidUpload(FILE, 'The wrong file.', { known, api });
+const send = () => voidUpload(FILE, 'The wrong file.', { api });
 const posts = () => calls.filter((call) => call === `POST ${VOID}`);
 
 beforeEach(async () => {
@@ -200,7 +212,7 @@ describe('voidUpload', () => {
 
 	it('gives each refusal with its code, and reads the memberships again on a 404', async () => {
 		upload();
-		expect((await refusal(voidUpload('F-NONE', 'x', { known: null, api }))).status).toBe(404);
+		expect((await refusal(voidUpload('F-NONE', 'x', { api }))).status).toBe(404);
 		expect(calls).toContain('GET /api/v1/organizer/organizers');
 		await send();
 		expect((await refusal(send())).code).toBe('conflict');
@@ -211,44 +223,56 @@ describe('voidUpload', () => {
 
 	it('finds the void when its answer got lost, and sends nothing again', async () => {
 		upload();
-		loseAnswer();
+		afterPost(lost);
 		expect(await send()).toMatchObject({ total: 2 });
 		expect(posts()).toHaveLength(1);
 	});
 
-	it('throws when the answer got lost and the state is still the one the page knew', async () => {
-		upload();
-		const { createdAt } = await send();
+	it('throws when the answer got lost and the state is still the one from before', async () => {
+		const file = upload();
+		await send();
 		await getUploadVoid(FILE, { api });
 		await getUploadVoid(FILE, { api });
-		mockStore.state.resultsFiles![0].event = 'E-GONE';
+		calls.length = 0;
+		// The send reaches a backend that doesn't start a void.
 		afterAnswer = () => {
-			mockStore.state.resultsFiles![0].event = LEAGUE;
-			throw new TypeError('Failed to fetch');
+			file.event = 'E-GONE';
+			afterPost(() => {
+				file.event = LEAGUE;
+				lost();
+			});
 		};
-		expect((await refusal(send(createdAt))).kind).toBe('network');
+		expect((await refusal(send())).kind).toBe('network');
+		expect(calls).toEqual([`GET ${VOID}`, `POST ${VOID}`, `GET ${VOID}`]);
 	});
 
 	it('throws the lost answer when the state cannot be read either', async () => {
 		upload();
-		afterAnswer = () => {
+		afterPost(() => {
 			loseAnswer();
-			throw new TypeError('Failed to fetch');
-		};
+			lost();
+		});
 		expect((await refusal(send())).kind).toBe('network');
 	});
 
-	it('drops the answer, or a lost one, when another account signed in meanwhile', async () => {
+	it('sends nothing for another account that signed in during the read before it', async () => {
 		upload();
 		otherAccountSignsIn();
 		await expect(send()).rejects.toBeInstanceOf(AccountChanged);
-		await signIn(ORGANIZER_EMAIL);
-		afterAnswer = () => {
+		expect(posts()).toEqual([]);
+	});
+
+	it.each([
+		['the answer', () => {}],
+		['a lost answer', lost]
+	])('drops %s when another account signed in meanwhile', async (_, then) => {
+		upload();
+		afterPost(() => {
 			session.apply({ status: 'signed_in', email: 'someone-else@example.com' });
-			throw new TypeError('Failed to fetch');
-		};
+			then();
+		});
 		await expect(send()).rejects.toBeInstanceOf(AccountChanged);
-		expect(calls).not.toContain(`GET ${VOID}`);
+		expect(calls.at(-1)).toBe(`POST ${VOID}`);
 	});
 });
 
@@ -264,6 +288,25 @@ describe('noteVoidedUpload', () => {
 		expect(matchCache.get(own.code)).toBeUndefined();
 		expect(matchCache.get(other.code)).toBeDefined();
 		expect(refresh).toHaveBeenCalledOnce();
+		refresh.mockRestore();
+	});
+});
+
+describe('noteUploadMatches', () => {
+	const own = playedByMember();
+	const voided = playedByMember({ status: 'voided' });
+
+	it.each([
+		['forgets a copy with another status', own, voided, true],
+		['keeps a copy with the same status', voided, voided, false],
+		['leaves a match alone that the member has no copy of', null, voided, false]
+	])('%s, and reads the bell only then', (_, copy, fresh, changed) => {
+		matchCache.setOwnerSource(() => ownerKey(session.email, own.teamB.players[0].code));
+		if (copy) matchCache.remember(copy);
+		const refresh = vi.spyOn(needsYou, 'refresh').mockResolvedValue(undefined);
+		noteUploadMatches([fresh]);
+		expect(matchCache.get(own.code) !== undefined).toBe(copy !== null && !changed);
+		expect(refresh).toHaveBeenCalledTimes(changed ? 1 : 0);
 		refresh.mockRestore();
 	});
 });

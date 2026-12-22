@@ -27,11 +27,13 @@
 		AccountChanged,
 		findEventUpload,
 		listUploadMatches,
-		noteVoidedUpload
+		noteVoidedUpload,
+		noteUploadMatches
 	} from '../services.js';
 	import {
 		LOADING_UPLOAD,
 		MATCHES_NOW,
+		NO_MATCHES_YET,
 		NO_RECORDED_MATCHES,
 		REPORT_LINK,
 		UPLOAD_LOAD_ERROR,
@@ -68,41 +70,55 @@
 	const poller = untrack(() => new VoidPoller(file, { onfinished: () => void afterVoid() }));
 
 	/**
-	 * A finished void changed the matches, and the member's own copies of them. A file that was still
-	 * being checked can have recorded more than the page had, so those copies go too.
+	 * A finished void changed the matches, and the member's own copies of them. The copies the page
+	 * knows of go before the read, which can fail, and `load` finds any others.
 	 */
 	async function afterVoid() {
-		const before = found;
-		noteVoidedUpload(before?.matches ?? []);
-		await load();
-		if (found && found !== before && before?.upload.status === 'pending') {
-			noteVoidedUpload(found.matches);
-		}
+		noteVoidedUpload(found?.matches ?? []);
+		await reload();
 	}
 
-	/** Reads the upload and its matches. What is on screen stays until then, and when it fails. */
-	async function load(): Promise<void> {
+	/**
+	 * Reads the upload and its matches. What is on screen stays until then, and when it fails.
+	 * False when a newer read took over, or the account left.
+	 */
+	async function load(): Promise<boolean> {
 		const mine = ++reads;
 		status = 'loading';
 		try {
 			const upload = await findEventUpload(event.code, file);
 			const matches = upload ? await listUploadMatches(event.code, upload.code) : [];
-			if (mine !== reads) return;
+			if (mine !== reads) return false;
+			noteUploadMatches(matches);
 			found = upload && { upload, matches };
 			status = upload ? 'ready' : 'missing';
 		} catch (error) {
-			if (mine !== reads || error instanceof AccountChanged) return;
+			if (mine !== reads || error instanceof AccountChanged) return false;
 			problem = isAppError(error) ? error : null;
 			status = 'error';
 		}
+		return true;
 	}
 
+	/** What had focus when a reload started, until the last one is over. */
+	let held: Element | null = null;
+
 	/** Check again and Try again can be gone after the read, so focus then goes to the title. */
-	async function reload(press: MouseEvent) {
-		const button = press.currentTarget as HTMLElement;
-		await load();
+	async function reload(press?: MouseEvent) {
+		const focused = document.activeElement;
+		if (press) held = press.currentTarget as Element;
+		else if (focused && focused !== document.body) held = focused;
+		if (!(await load())) return;
 		await tick();
-		if (!button.isConnected) focusTitle();
+		const lost = document.activeElement === null || document.activeElement === document.body;
+		if (held && !held.isConnected && lost) focusTitle();
+		held = null;
+	}
+
+	/** A file that is still being checked may be voided by another member meanwhile. */
+	function checkAgain(press: MouseEvent) {
+		poller.checkAgain();
+		void reload(press);
 	}
 
 	onMount(() => {
@@ -172,7 +188,7 @@
 						size="sm"
 						aria-disabled={status === 'loading'}
 						onclick={(press) => {
-							if (status !== 'loading') void reload(press);
+							if (status !== 'loading') checkAgain(press);
 						}}
 					>
 						{CHECK_AGAIN}
@@ -227,7 +243,9 @@
 		{#if matches.length > 0}
 			<MatchTable label={UPLOAD_MATCHES_LABEL} {groups} />
 		{:else}
-			<p class="max-w-md text-muted">{NO_RECORDED_MATCHES}</p>
+			<p class="max-w-md text-muted">
+				{upload.status === 'pending' ? NO_MATCHES_YET : NO_RECORDED_MATCHES}
+			</p>
 		{/if}
 	</Section>
 

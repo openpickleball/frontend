@@ -10,35 +10,46 @@ import { getUploadVoid } from './services.js';
 export type VoidPollerOptions = {
 	/** Stands in for `getUploadVoid`. */
 	read?: (file: string) => Promise<UploadVoid | null>;
-	/** A void that this page saw running, or started, has finished. Not one that was over before. */
+	/**
+	 * A finished void that was not handled yet, once for each. One that the very first read finds
+	 * was over when the page opened, so it says nothing.
+	 */
 	onfinished?: () => void;
 };
 
 export class VoidPoller extends Poller<UploadVoid | null> {
-	#open = false;
+	/** The `createdAt` of the last finished void that was handled. */
+	#handled: string | null = null;
+	#reads = 0;
+	#onfinished: (() => void) | undefined;
 
 	constructor(
 		file: string,
 		{ read = (code) => getUploadVoid(code), onfinished }: VoidPollerOptions = {}
 	) {
 		super({
-			read: () => read(file),
+			read: () => {
+				this.#reads += 1;
+				return read(file);
+			},
 			goesOn: (run) => run?.status === 'running',
-			onread: (run) => {
-				if (run?.status === 'running') this.#open = true;
-				else if (run && this.#open) {
-					this.#open = false;
-					onfinished?.();
-				}
-			}
+			onread: (run) => this.#handle(run, this.#reads === 1)
 		});
+		this.#onfinished = onfinished;
 	}
 
 	/** Shows a void that has just started, and follows it. A read that is out is dropped. */
 	follow(run: UploadVoid): void {
 		this.stop();
-		this.#open = true;
 		this.value = run;
 		this.start();
+		// After a lost answer it can be over already.
+		this.#handle(run, false);
+	}
+
+	#handle(run: UploadVoid | null, silent: boolean): void {
+		if (run?.status !== 'finished' || run.createdAt === this.#handled) return;
+		this.#handled = run.createdAt;
+		if (!silent) this.#onfinished?.();
 	}
 }

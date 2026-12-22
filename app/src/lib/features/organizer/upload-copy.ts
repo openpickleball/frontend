@@ -39,6 +39,7 @@ export const SEE_UPLOAD = "See this upload's matches";
 export const UPLOAD_MATCHES_TITLE = 'Matches';
 export const UPLOAD_MATCHES_LABEL = 'Matches of this upload';
 export const NO_RECORDED_MATCHES = 'This upload recorded no matches.';
+export const NO_MATCHES_YET = 'No matches recorded yet.';
 
 export const FAILED_ROWS_TITLE = 'Rows that failed';
 export const FAILED_ROWS_LIST = 'The failed rows';
@@ -68,6 +69,9 @@ export const VOID_UNKNOWN = "We couldn't check whether this upload is being void
 export const VOID_UPLOAD_TITLE = 'Void this upload?';
 export const voidUploadMeans = (count: number, when: string) =>
 	`This voids up to ${matchCount(count)} from the file uploaded ${when}. They stop counting, and their players are told.`;
+/** For a file still being checked, which can have more matches than the page shows. */
+export const voidSoFarMeans = (when: string) =>
+	`This voids the matches recorded so far from the file uploaded ${when}. They stop counting, and their players are told.`;
 export const VOID_WHILE_CHECKING =
 	'The file is still being checked. No more of its rows will be recorded once the void starts.';
 export const VOID_IN_TRIAL =
@@ -87,6 +91,7 @@ export const VOID_NOT_FOUND =
 	"You can't void this upload. Its Event may have been deleted, or you may no longer manage it.";
 export const ALREADY_VOIDING =
 	'This upload is already being voided. Close this to see how far it is.';
+export const VOID_NOT_SENT = "The void wasn't sent. Check your connection, then try again.";
 export const MAYBE_STARTED =
 	"We can't tell if the void started. Reload this page before you try again.";
 

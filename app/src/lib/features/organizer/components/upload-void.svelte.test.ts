@@ -244,9 +244,7 @@ describe('the void', () => {
 		await openDialog();
 		mocked.getUploadVoid.mockResolvedValue(running({ total: 2, voided: 1 }));
 		await submit();
-		expect(mocked.voidUpload).toHaveBeenCalledExactlyOnceWith(FILE, 'The wrong file.', {
-			known: null
-		});
+		expect(mocked.voidUpload).toHaveBeenCalledExactlyOnceWith(FILE, 'The wrong file.');
 		await expect.element(dialog()).not.toBeInTheDocument();
 		await expect.element(progress()).toHaveFocus();
 		await expect.element(progress().getByText('1 of 2 matches done.')).toBeVisible();
@@ -311,16 +309,11 @@ describe('the void', () => {
 
 	it('can be started again when matches are left after one', async () => {
 		answers([match(1)]);
-		const before = uploadVoid();
-		mocked.getUploadVoid.mockResolvedValue(before);
+		mocked.getUploadVoid.mockResolvedValue(uploadVoid());
 		mocked.voidUpload.mockResolvedValue(running());
 		await openDialog();
 		await submit();
-		await vi.waitFor(() =>
-			expect(mocked.voidUpload).toHaveBeenCalledWith(FILE, 'The wrong file.', {
-				known: before.createdAt
-			})
-		);
+		await vi.waitFor(() => expect(mocked.voidUpload).toHaveBeenCalledWith(FILE, 'The wrong file.'));
 	});
 
 	it('drops the answer when another account signed in meanwhile', async () => {

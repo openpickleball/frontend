@@ -10,6 +10,7 @@
 		VOID_UPLOAD_TITLE,
 		VOID_WHILE_CHECKING,
 		tooOldNote,
+		voidSoFarMeans,
 		voidUploadMeans
 	} from '../upload-copy.js';
 	import { tooOldToUpload, voidable } from '../upload-rows.js';
@@ -25,7 +26,6 @@
 		event,
 		upload,
 		matches,
-		known,
 		onstarted,
 		onrefused,
 		onclosed
@@ -34,8 +34,6 @@
 		event: OrganizerEvent;
 		upload: UploadSummary;
 		matches: readonly EventMatch[];
-		/** When the last void the page knows of started, or null. See `voidUpload`. */
-		known: string | null;
 		onstarted: (run: UploadVoid) => void;
 		onrefused: (problem: ChangeProblem) => void;
 		onclosed: () => void;
@@ -43,22 +41,28 @@
 
 	const trial = $derived(inTrial(event));
 	const going = $derived(voidable(matches, trial));
+	/** The page may not have every match of a file still being checked, so that gets no number. */
+	const checking = $derived(upload.status === 'pending');
+	const means = $derived.by(() => {
+		const when = formatWhen(upload.createdAt);
+		return checking ? voidSoFarMeans(when) : voidUploadMeans(going.length, when);
+	});
 	const tooOld = $derived(tooOldToUpload(going));
 </script>
 
 <ReasonDialog
 	bind:open
 	title={VOID_UPLOAD_TITLE}
-	means={voidUploadMeans(going.length, formatWhen(upload.createdAt))}
+	{means}
 	submitLabel={VOID_UPLOAD_SUBMIT}
-	send={(reason) => voidUpload(upload.code, reason, { known })}
+	send={(reason) => voidUpload(upload.code, reason)}
 	problemOf={uploadVoidProblem}
 	ondone={onstarted}
 	{onrefused}
 	{onclosed}
 >
-	{#if upload.status === 'pending'}<p>{VOID_WHILE_CHECKING}</p>{/if}
+	{#if checking}<p>{VOID_WHILE_CHECKING}</p>{/if}
 	{#if trial}<p>{VOID_IN_TRIAL}</p>{/if}
-	{#if tooOld > 0}<p>{tooOldNote(tooOld, !trial)}</p>{/if}
+	{#if tooOld > 0 && !checking}<p>{tooOldNote(tooOld, !trial)}</p>{/if}
 	<p>{VOID_THEN_UPLOAD}</p>
 </ReasonDialog>
