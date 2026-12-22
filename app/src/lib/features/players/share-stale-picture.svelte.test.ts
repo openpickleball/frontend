@@ -20,6 +20,8 @@ const rating: Rating = {
 	percentile: null
 };
 
+// The browser can take seconds to encode a picture on a busy machine.
+const WAIT = { timeout: 10_000 };
 const encode = HTMLCanvasElement.prototype.toBlob;
 let encoded = 0;
 /** While set, a picture is not encoded until it is called. */
@@ -76,9 +78,9 @@ const press = (id: 'share-button' | 'save-button') =>
 async function openWithName() {
 	const screen = await render(ShareRatingDialog, { rating, name: 'Riley Marsh' });
 	await screen.getByRole('button', { name: 'Share your Doubles rating' }).click();
-	await expect.poll(() => encoded).toBe(1);
+	await expect.poll(() => encoded, WAIT).toBe(1);
 	await page.getByRole('switch', { name: 'Show my name' }).click();
-	await expect.poll(() => encoded).toBe(2);
+	await expect.poll(() => encoded, WAIT).toBe(2);
 	await expect.element(button('save-button')).toHaveAttribute('aria-disabled', 'false');
 }
 
@@ -91,7 +93,7 @@ describe('the picture from before the name switch moved', () => {
 		held = [];
 		await page.getByRole('switch', { name: 'Show my name' }).click();
 		await expect.element(card()).not.toHaveAccessibleName(/Riley Marsh/);
-		await expect.poll(() => held?.length).toBe(1);
+		await expect.poll(() => held?.length, WAIT).toBe(1);
 
 		press(id);
 		expect(used).not.toHaveBeenCalled();
@@ -100,6 +102,6 @@ describe('the picture from before the name switch moved', () => {
 		held![0]();
 		await expect.element(button(id)).toHaveAttribute('aria-disabled', 'false');
 		press(id);
-		await expect.poll(() => used.mock.calls.length).toBe(1);
+		await expect.poll(() => used.mock.calls.length, WAIT).toBe(1);
 	});
 });

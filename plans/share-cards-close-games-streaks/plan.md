@@ -16,9 +16,9 @@ Domain skills:
 
 Approval: this was an autonomous backlog run. Nobody was there to approve the plan, and Brad has not reviewed it. The wording and the choices under Decisions are open to his review on the pull request.
 
-Merge hold: the pull request waits for frontend#846 (#788) and frontend#847 (#789) to merge. They wait for a backend release with `get_my_insights` in production and for Privacy Policy version 26 (frontend#840).
+Merge hold: met. The pull request waited for frontend#846 (#788) and frontend#847 (#789), and both have merged.
 
-Branch: cut from `origin/issue-789-show-streaks-variety-and-format-split` (`d9fdbfc3`), which holds both, and the pull request has that branch as its base. "The diff" is the diff against that branch. New commits on it are merged in, never copied by a rebase.
+Branch: cut from `issue-789-show-streaks-variety-and-format-split` (`d9fdbfc3`). That branch is on `main` now, so `main` is merged in (never a rebase) and the pull request goes to `main`, not stacked. "The diff" is the diff against `origin/main`.
 
 ## Background
 
@@ -51,6 +51,7 @@ Branch: cut from `origin/issue-789-show-streaks-variety-and-format-split` (`d9fd
 - **From 18, on your own page only.** The Insights route passes `HowYouPlay` a `sharer` (`{ name: string | null }`) only when `canShareCard` says so, and `HowYouPlay` is only on your own view. Without `sharer` there is no button. An unknown birth means none.
 - **`ChartGroup` gets an optional `action` snippet**, at the right end of its title row, in every state (the group decides when to pass it). The title takes the space left and wraps. The button is the rating tile's 44px ghost icon button. A negative vertical margin keeps the title row the height it has without a button, so the group's spacing does not change.
 - **A picture that is out of date is never shared or saved.** Today, after the name switch moves, Share and Save picture still hold the picture before the change until the new one is encoded. So a quick press after turning the name off could share the name. The dialog now drops the old picture as soon as its words change, and both buttons wait (`aria-disabled`) for the new one. This is a small fix in code this change moves, and it also covers the rating card.
+- **The stale picture's test waits up to 10 seconds, not 1.** Brad approved this on 2026-12-22 (a comment on the issue records it), and only this: each `expect.poll` in the frozen `share-stale-picture.svelte.test.ts` gets `{ timeout: 10_000 }`. On a busy machine the browser took from 1 to 6.7 seconds to encode a picture the app had already asked for, so the test could fail in its setup, before its check. App code can't change that. What it checks stays the same, and it is frozen again. Vitest's own limit for a browser test is 15 seconds and is left as it is, so one wait can take its full 10 seconds, but not two in the same test.
 - **Nothing is saved in the browser**, no new origin, no new storage name. The policy pages don't change.
 
 ## Acceptance criteria
@@ -74,7 +75,9 @@ All under `app/` unless noted.
 
 - `src/lib/features/players/share-card.ts`: `RatingCardSpec`, `StatCardSpec`, `CardSpec`, `ShareCard`, `ratingCard(rating)`, `closeGamesCard(part, format)`, `bestRunCard(part, format)` (null below 3), `STREAK_CARD_MINIMUM`, and `drawCard` for both kinds. Tests in `share-card.test.ts` (additions only).
 - New `src/lib/features/players/share-card-dialog.svelte`: the dialog. `share-rating-dialog.svelte`: the wrapper.
-- New `src/lib/features/players/share-card-dialog.svelte.test.ts`: the stale picture, and the stat cards in the dialog and drawn.
+- New `src/lib/features/players/share-stale-picture.svelte.test.ts`: the stale picture, in its own file because it is frozen.
+- New `src/lib/features/players/share-card-dialog.svelte.test.ts`: the stat cards in the dialog and drawn.
+- `src/lib/features/players/types.ts`: `Sharer`, the `{ name }` that `sharer` holds.
 - `src/lib/ui/chart/chart-group.svelte`, its fixture and test: `action`.
 - `src/lib/features/players/close-games.svelte`, `streaks.svelte`, `how-you-play.svelte`: `sharer`, and the buttons. New `how-you-play-share.svelte.test.ts`.
 - `src/routes/players/[code]/insights/+page.svelte`: passes `sharer`.
@@ -106,7 +109,7 @@ All under `app/` unless noted.
 - Criteria 1, 5: component tests of `HowYouPlay` with and without `sharer`, close games `sparse` and `ready`, best run 2 and 3, and a latest run of 3 losses with a best run of 2. e2e for the preview, another player's page and an under 18 player (edit the mock player's birth).
 - Criteria 2, 4, 6: e2e with and without a share sheet, as `e2e/share-rating.spec.ts` does, for both cards.
 - Criterion 3: unit tests, Singles and Doubles.
-- Criterion 7: the frozen test.
+- Criterion 7: the frozen test. On `origin/main` (`01f4d8d9`), with only this file added, both cases fail on the check itself: `AssertionError: expected "vi.fn()" to not be called at all, but actually been called 1 times` (line 99). On this branch it passed in 10 of 10 runs of `pnpm vitest run how-you-play chart share` with 48 busy loops on 24 cores. With the 1 second wait it had failed in 3 of 8 such runs.
 - Criterion 8: the unedited tests, and the compared data URLs.
 - Criterion 9: e2e at the three widths in both themes with axe and the keyboard, and the large text spec.
 - Criterion 10: a drawn "123 of 456" with a long name, checked by its painted pixels staying inside the side margins, and by eye in the live drive.
