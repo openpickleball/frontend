@@ -1,6 +1,6 @@
 # Plan: Privacy Policy version 26, which covers Insights (issue #796)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. Static text only, but it makes promises to players, and `site/` has no automated tests. The steward signs off on the wording before merging. This was an autonomous run: Brad has not reviewed this plan or the text.
 
