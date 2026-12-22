@@ -130,7 +130,7 @@
 	});
 
 	// On a phone the bottom bar and the keyboard cover the page. The list always opens below the
-	// box, so bring it into view once it is placed, clear of the bar (scroll-mb-28).
+	// box, so bring it into view once it is placed. The scroll padding (layout.css) clears the bar.
 	$effect(() => {
 		if (!showList || !list) return;
 		const node = list;
@@ -266,12 +266,7 @@
 					</div>
 				{/snippet}
 			</Combobox.Input>
-			<Combobox.Content
-				bind:ref={list}
-				aria-label="Matching players"
-				avoidCollisions={false}
-				class="scroll-mb-28"
-			>
+			<Combobox.Content bind:ref={list} aria-label="Matching players" avoidCollisions={false}>
 				{#each hits as hit (hit.code)}
 					<Combobox.Item
 						value={hit.code}

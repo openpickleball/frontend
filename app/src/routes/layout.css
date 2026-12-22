@@ -125,6 +125,32 @@
 	}
 }
 
+/* Keyboard focus stays clear of the bars (frontend#859). The browser scrolls a focused control,
+   and an #anchor's target, into the room these leave. The app shell marks which bars the page
+   has: the tab bar below lg, and the top bar below lg, or at every width on the bare pages. The
+   extra 8px is the focus ring. It changes nothing until something scrolls into view. */
+@layer base {
+	:root:has([data-top-bar='always']) {
+		scroll-padding-top: calc(var(--header-height) + 8px);
+	}
+	/* The top bar is sticky, so its own controls are always on screen. Without this, focusing one
+	   scrolls the page up to get it out of the padding. With large text a 2.75rem (size-11) button
+	   is taller than the bar and starts above the screen, so the margin takes that in too. */
+	[data-sticky-bar] * {
+		scroll-margin-top: calc(
+			-1 * (var(--header-height) + 8px + max(0px, (2.75rem - var(--header-height)) / 2))
+		);
+	}
+	@variant max-lg {
+		:root:has([data-top-bar]) {
+			scroll-padding-top: calc(var(--header-height) + 8px);
+		}
+		:root:has([data-tab-bar]) {
+			scroll-padding-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 8px);
+		}
+	}
+}
+
 /* Theme switch: the toggle wraps the change in a view transition, and the page crossfades. */
 ::view-transition-old(root),
 ::view-transition-new(root) {

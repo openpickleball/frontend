@@ -13,12 +13,7 @@
 
 {#key done?.count}
 	{#if done}
-		<!-- Focus scrolls here, so leave room for the sticky top bar. -->
-		<div
-			bind:this={ref}
-			tabindex="-1"
-			class="my-8 max-w-md scroll-mt-(--header-height) outline-none"
-		>
+		<div bind:this={ref} tabindex="-1" class="my-8 max-w-md outline-none">
 			<Alert variant="success" class="wrap-anywhere">
 				<CircleCheckIcon aria-hidden="true" />
 				<AlertTitle>{done.title}</AlertTitle>

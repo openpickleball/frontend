@@ -164,11 +164,7 @@
 
 		{#key notices}
 			{#if notice}
-				<div
-					bind:this={noticeElement}
-					tabindex="-1"
-					class="mt-8 max-w-md scroll-mt-(--header-height) outline-none"
-				>
+				<div bind:this={noticeElement} tabindex="-1" class="mt-8 max-w-md outline-none">
 					<Alert variant="success">
 						<CircleCheckIcon aria-hidden="true" />
 						<AlertTitle>{notice}</AlertTitle>

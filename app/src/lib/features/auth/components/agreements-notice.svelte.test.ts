@@ -129,7 +129,6 @@ describe('AgreementsNotice', () => {
 		flushSync();
 		const heading = screen.getByRole('heading', { name: 'We updated our Privacy Policy' });
 		await vi.waitFor(() => expect(document.activeElement).toBe(heading.element()));
-		expect(getComputedStyle(heading.element()).scrollMarginTop).not.toBe('0px');
 	});
 
 	it('leaves focus alone when the hold was there on load', async () => {

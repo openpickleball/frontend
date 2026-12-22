@@ -191,13 +191,7 @@
 		<Alert role={null}>
 			<FileTextIcon aria-hidden="true" />
 			<AlertTitle>
-				<!-- The scroll margin keeps the heading clear of the sticky top bar when focus scrolls to it. -->
-				<h2
-					id="agreements-title"
-					bind:this={heading}
-					tabindex="-1"
-					class="scroll-mt-(--header-height) outline-none"
-				>
+				<h2 id="agreements-title" bind:this={heading} tabindex="-1" class="outline-none">
 					{title}
 				</h2>
 			</AlertTitle>

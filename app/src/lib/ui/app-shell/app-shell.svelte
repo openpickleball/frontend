@@ -51,8 +51,14 @@
 
 <SkipLink />
 
-<!-- eslint-disable-next-line local/no-arbitrary-tailwind-values -- side nav column beside the page, no default template -->
-<div class={['min-h-svh', nav && 'lg:grid lg:grid-cols-[auto_1fr]']}>
+<!-- The data attributes say which bars cover the page, for the scroll padding in layout.css. -->
+<!-- eslint-disable local/no-arbitrary-tailwind-values -- side nav column beside the page, no default template -->
+<div
+	class={['min-h-svh', nav && 'lg:grid lg:grid-cols-[auto_1fr]']}
+	data-top-bar={simple ? undefined : bare ? 'always' : 'phone'}
+	data-tab-bar={nav ? '' : undefined}
+>
+	<!-- eslint-enable local/no-arbitrary-tailwind-values -->
 	{#if nav}<SideNav {pathname} {account} {needsYou} {unread} {organize} {ownCode} />{/if}
 	<div>
 		{#if simple}

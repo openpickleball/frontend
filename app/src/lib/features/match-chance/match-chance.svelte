@@ -120,8 +120,6 @@
 		untrack(() => check.follow(now));
 	});
 
-	/** Room for the top bar and a phone's tab bar, on everything that `show` or an answer scrolls to. */
-	const clearOfBars = 'scroll-mt-20 scroll-mb-28';
 	let answerBox = $state<HTMLElement | null>(null);
 	let offBox = $state<HTMLElement | null>(null);
 
@@ -135,9 +133,9 @@
 	}
 
 	/**
-	 * Focuses an element and scrolls each of `parts` clear of the bars. When they don't all fit, the
-	 * last one wins. Focus alone would leave an element behind a bar, and scrolls nothing for one that
-	 * has focus already.
+	 * Focuses an element and scrolls each of `parts` clear of the bars, which the scroll padding in
+	 * layout.css leaves room for. When they don't all fit, the last one wins. Focus alone would
+	 * leave an element behind a bar, and scrolls nothing for one that has focus already.
 	 */
 	function show(element: HTMLElement, parts: (Element | null)[]) {
 		element.focus({ preventScroll: true });
@@ -188,7 +186,7 @@
 </script>
 
 {#snippet slotBox(place: Place)}
-	<div class={clearOfBars} data-place>
+	<div data-place>
 		<PlayerSlot
 			id={place.id}
 			label={place.label}
@@ -226,11 +224,7 @@
 {#if check.status === 'opening'}
 	<LoadingState label={OPENING} delay={250} class="mt-8" />
 {:else if check.status === 'off'}
-	<p
-		bind:this={offBox}
-		tabindex="-1"
-		class={cn('mt-8 max-w-md text-muted outline-none', clearOfBars)}
-	>
+	<p bind:this={offBox} tabindex="-1" class="mt-8 max-w-md text-muted outline-none">
 		{OFF}
 	</p>
 {:else}
@@ -238,11 +232,7 @@
 		<FieldSet class={cn(sectionClass, 'gap-8')}>
 			<FieldLegend>{FORM_TITLE}</FieldLegend>
 			<!-- Each team is a container, so its slots can tell large text from the room they have. -->
-			<div
-				class={cn('@container grid gap-4', clearOfBars)}
-				role="group"
-				aria-labelledby="{uid}-form-team"
-			>
+			<div class="@container grid gap-4" role="group" aria-labelledby="{uid}-form-team">
 				<h2 id="{uid}-form-team" class="text-base font-semibold text-secondary">{TEAM}</h2>
 				<PlayerSlot
 					id="you"
@@ -254,11 +244,7 @@
 				/>
 				{#each partner as place (place.id)}{@render slotBox(place)}{/each}
 			</div>
-			<div
-				class={cn('@container grid gap-4', clearOfBars)}
-				role="group"
-				aria-labelledby="{uid}-form-opponents"
-			>
+			<div class="@container grid gap-4" role="group" aria-labelledby="{uid}-form-opponents">
 				<h2 id="{uid}-form-opponents" class="text-base font-semibold text-secondary">
 					{OPPONENTS}
 				</h2>
@@ -288,18 +274,14 @@
 		<LoadingState label={CHECKING} class="mt-8" />
 	{:else if check.error}
 		{@const problem = problemText(check.error)}
-		<Alert variant="destructive" class={cn('mt-8', clearOfBars)} bind:ref={answerBox}>
+		<Alert variant="destructive" class="mt-8" bind:ref={answerBox}>
 			<CircleAlertIcon aria-hidden="true" />
 			<AlertTitle>{problem.title}</AlertTitle>
 			<AlertDescription>{problem.text}</AlertDescription>
 		</Alert>
 	{:else if check.chance}
 		{@const chance = check.chance}
-		<Section
-			title={chance.winPercent === null ? SPARSE_TITLE : READY_TITLE}
-			class={clearOfBars}
-			bind:ref={answerBox}
-		>
+		<Section title={chance.winPercent === null ? SPARSE_TITLE : READY_TITLE} bind:ref={answerBox}>
 			{#snippet tag()}
 				{#if chance.demonstration && chance.players.some((player) => player.rating)}
 					<DemonstrationBadge />
