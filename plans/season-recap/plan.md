@@ -63,6 +63,7 @@ Merge hold: backend release. `get_my_season_recap` is on the backend's `main` (b
   - This year, sparse: "OPEN has 3 matches for your 2026 recap so far." "Play 2 more to see it." with Record a match.
   - Last year: "You have no matches that count in 2025." or "OPEN has 3 matches for your 2025 recap." then "A recap needs 5 matches." with no button.
 - **Never "matches that count" for the matches in a recap.** The backend's `counted()` also takes a player's own report that an organizer or an app confirmed, which is not rated until a player on each team confirms it. The empty text keeps "no matches that count", which is true.
+- **A failed read of your player** shows `AccountError`, as Matches does, so only a network failure says to check the connection (frontend#867). `chance/+page.svelte`, which this page was copied from, had the same fault, so it is fixed the same way here.
 - **Copy:** plain, no praise, no streak nudges. The page never calls a rating an OPEN rating.
 - **Simple view:** the page opens inside the Simple layout as Insights does. No Simple version, as the Insights plan decided.
 - No cookie or storage name is added.
@@ -89,7 +90,7 @@ Merge hold: backend release. `get_my_season_recap` is on the backend's `main` (b
 - `app/src/lib/features/players/types.ts`, `services.ts`, `index.ts`: `SeasonRecap`, `fetchMySeasonRecap(year)`, exports.
 - New `app/src/lib/features/players/season-recap.ts`: pure helpers for years, words, tiles and cards. New `season-recap-view.svelte.ts` (`load(player, year)`, `retry`, `cancel`, on the pattern of `ActivityView`) and the lookup for the way in. New `season-recap.svelte` and `season-recap-link.svelte`. Tests beside each.
 - `app/src/lib/features/players/share-card.ts`: the recap rating spec and its drawing, wrapped captions, `CLOSE_GAMES_CARD_MINIMUM`.
-- New `app/src/routes/players/[code]/insights/recap/+page.svelte` and `+page.ts`. `insights/+page.svelte`: the way in.
+- New `app/src/routes/players/[code]/insights/recap/+page.svelte` and `+page.ts`. `insights/+page.svelte`: the way in. `insights/chance/+page.svelte`: the failure text of a failed read of your player, the fault this page copied from it. `page-failed-read.svelte.test.ts` beside both.
 - `app/src/lib/ui/app-shell/nav.ts`: Home is current on your own recap page.
 - New `app/src/lib/mocks/handlers/season-recap.ts`, sharing the counting helpers in `insights-summary.ts`, registered in `handlers/index.ts`.
 - New `app/src/lib/features/players/season-recap-testing.ts`, made-up recaps for the tests, and `season-recap-words.svelte.test.ts`. `share-card-dialog.svelte.test.ts`, `app-shell.test.ts` and `routes.test.ts`: the new cards and page.

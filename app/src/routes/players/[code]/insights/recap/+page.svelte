@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { ROUTES } from '#lib/domain/index.js';
+	import { AccountError } from '#lib/features/matches/index.js';
 	import {
 		FormatPick,
 		PlayerProfile,
@@ -18,9 +18,7 @@
 		recapQuery,
 		recapYears
 	} from '#lib/features/players/index.js';
-	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
-	import { Button } from '#lib/ui/button/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import type { PageProps } from './$types';
 
@@ -99,14 +97,11 @@
 {:else}
 	<h1 class="page-title">{RECAP_PAGE_NAME}</h1>
 	{#if owner.status === 'failed'}
-		<Alert variant="destructive" class="mt-8">
-			<CircleAlertIcon aria-hidden="true" />
-			<AlertTitle>We can't load your account.</AlertTitle>
-			<AlertDescription>Check your connection, then try again.</AlertDescription>
-			<AlertAction>
-				<Button variant="outline" size="sm" onclick={() => owner.retry()}>Try again</Button>
-			</AlertAction>
-		</Alert>
+		<AccountError
+			kind={owner.errorKind}
+			code={owner.errorCode}
+			onretry={() => void owner.retry()}
+		/>
 	{:else}
 		<LoadingState label="Loading this page…" variant="page" />
 	{/if}
