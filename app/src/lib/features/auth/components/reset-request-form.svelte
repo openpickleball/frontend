@@ -58,15 +58,22 @@
 			</CardTitle>
 			<!-- The same words whether or not an account uses this address. -->
 			<CardDescription>
-				If an account uses <strong class="font-semibold text-secondary">{sentTo}</strong>, we sent a
-				link to choose a new password.
+				If an account uses <strong class="font-semibold wrap-anywhere text-secondary">
+					{sentTo}
+				</strong>, we sent a link to choose a new password.
 			</CardDescription>
 		</CardHeader>
 		<CardContent>
 			<p class="text-sm text-faint">Nothing there after a few minutes? Check your spam folder.</p>
 		</CardContent>
 		<CardFooter>
-			<Button variant="outline" href={resolve(ROUTES.login)} class="w-full">Back to sign in</Button>
+			<Button
+				variant="outline"
+				href={resolve(ROUTES.login)}
+				class="w-full text-center whitespace-normal"
+			>
+				Back to sign in
+			</Button>
 		</CardFooter>
 	</Card>
 {:else}
@@ -90,7 +97,12 @@
 				/>
 			</CardContent>
 			<CardFooter>
-				<Button type="submit" aria-disabled={form.busy} aria-busy={form.busy} class="w-full">
+				<Button
+					type="submit"
+					aria-disabled={form.busy}
+					aria-busy={form.busy}
+					class="w-full whitespace-normal"
+				>
 					{#if form.busy}<Spinner />{/if}
 					{form.busy ? 'Sending…' : 'Send reset link'}
 				</Button>
