@@ -7,6 +7,10 @@ import { createEventHandlers } from './events';
 import { createInsightsSummaryHandlers } from './insights-summary';
 import { createInsightsHandlers } from './insights';
 import { createLinkRequestHandlers } from './link-requests';
+import {
+	createMatchPredictionHandlers,
+	createMatchPredictionsOffHandlers
+} from './match-prediction';
 import { createNotificationHandlers } from './notifications';
 import { createOpenHandlers } from './open';
 import { createOrganizerHandlers } from './organizers';
@@ -23,7 +27,8 @@ import { createPhotonHandlers } from './photon';
  * Every endpoint the app uses: allauth and the OPEN API (with `me/player`, player profiles and
  * ratings). Search comes before the OPEN handlers, because `/api/v1/players/{code}` would also
  * match `/api/v1/players/search`. The Event, organizer, club, partner and head-to-head records and
- * your own insights come after them, so the `mfa_required` gate in `open.ts` runs first.
+ * your own insights come after them, so the `mfa_required` gate in `open.ts` runs first. Match
+ * predictions that are off come before them, because the backend answers that 404 first.
  */
 export function createHandlers(store: MockStore = mockStore) {
 	return [
@@ -31,8 +36,10 @@ export function createHandlers(store: MockStore = mockStore) {
 		...createPasskeyHandlers(store),
 		...createProviderHandlers(store),
 		...createSearchHandlers(store),
+		...createMatchPredictionsOffHandlers(store),
 		...createOpenHandlers(store),
 		...createLinkRequestHandlers(store),
+		...createMatchPredictionHandlers(store),
 		...createAgreementHandlers(store),
 		...createVoidDisputeHandlers(store),
 		...createDataExportHandlers(store),

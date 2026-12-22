@@ -57,9 +57,12 @@
  * For a page with its own markup, such as Simple view's record form (frontend#761), which drives
  * `RecordForm` the way `RecordMatchForm` does: the draft store (`createDraftStore`, `isBlank`,
  * `parseDraft`), the slot search's words and wait (`RECORD_SEARCH_MESSAGES`, `SEARCH_DELAY`),
- * `TOO_OLD_MESSAGE`, `DUPLICATE_MESSAGE`, and the `QueueFn` and `Slot` types.
+ * `TOO_OLD_MESSAGE`, `DUPLICATE_MESSAGE`, and the `QueueFn` and `Slot` types. `PlayerSlot` is one
+ * place for a player, found by name or OPEN code, for a page that needs only the players
+ * (`features/match-chance`).
  */
 export { default as RecordMatchForm } from './components/record-form.svelte';
+export { default as PlayerSlot } from './components/player-slot.svelte';
 export {
 	correctDisputedMatch,
 	correctDisputedVoid,

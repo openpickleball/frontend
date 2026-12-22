@@ -21,6 +21,11 @@ const tamsin = PLAYERS.find((p) => p.key === 'tamsin')!;
 const NOBODY = buildCode('player', 'QQQQQQQ');
 const PAGES = [
 	{ name: 'Insights', path: `/players/${tamsin.code}/insights`, ready: 'Rating history' },
+	{
+		name: 'Check your chance',
+		path: `/players/${tamsin.code}/insights/chance`,
+		ready: "Who's playing?"
+	},
 	{ name: 'Notifications', path: '/notifications', ready: 'Mark all as read' },
 	{ name: 'Profile details', path: '/profile/details', ready: 'Add a picture' },
 	{ name: 'Community', path: '/insights/community', ready: "What these results don't show" },

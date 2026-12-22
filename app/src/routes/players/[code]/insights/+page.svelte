@@ -26,6 +26,7 @@
 		withRange,
 		type ChartRange
 	} from '#lib/features/players/index.js';
+	import { ChanceLink, chanceAvailable } from '#lib/features/match-chance/index.js';
 	import { addressPick } from './address-pick.svelte.js';
 	import type { PageProps } from './$types';
 
@@ -91,6 +92,14 @@
 	const sharer = $derived(
 		canShareCard(myCode.birthYear, myCode.birthMonth) ? { name: myCode.displayName } : undefined
 	);
+
+	// Whether "Your chance in a match" shows (frontend#804): on your own page only, once the backend
+	// says that it answers. Asked as soon as the page is known to be yours, so it seldom moves Stats.
+	let chanceOn = $state(false);
+	$effect(() => {
+		const own = owner.yours ? owner.viewer : null;
+		if (own) void chanceAvailable(own).then((answer) => (chanceOn = answer === 'on'));
+	});
 </script>
 
 <PlayerProfile
@@ -136,6 +145,9 @@
 				{/if}
 			{/snippet}
 		</PlayerRatingHistory>
+		{#if chanceOn && owner.yours && series.items.some((change) => change.format === pick.format)}
+			<ChanceLink code={profile.code} query={pick.query} />
+		{/if}
 	{/snippet}
 	{#snippet statsAside()}
 		<!-- Partner records are doubles only, and only with a partner to show. -->
