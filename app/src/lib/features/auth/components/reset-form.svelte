@@ -134,7 +134,12 @@
 				{/if}
 			</CardContent>
 			<CardFooter>
-				<Button type="submit" aria-disabled={form.busy} aria-busy={form.busy} class="w-full">
+				<Button
+					type="submit"
+					aria-disabled={form.busy}
+					aria-busy={form.busy}
+					class="w-full whitespace-normal"
+				>
 					{#if form.busy}<Spinner />{/if}
 					{form.busy ? 'Saving…' : 'Save new password'}
 				</Button>
@@ -172,7 +177,9 @@
 			</p>
 		</CardContent>
 		<CardFooter>
-			<Button href={resolve(ROUTES.login)} class="w-full">Sign in</Button>
+			<Button href={resolve(ROUTES.login)} class="w-full text-center whitespace-normal">
+				Sign in
+			</Button>
 		</CardFooter>
 	{:else}
 		<CardHeader>
@@ -184,7 +191,9 @@
 			</CardDescription>
 		</CardHeader>
 		<CardFooter>
-			<Button href={resolve(ROUTES.passwordReset)} class="w-full">Send a new link</Button>
+			<Button href={resolve(ROUTES.passwordReset)} class="w-full text-center whitespace-normal">
+				Send a new link
+			</Button>
 		</CardFooter>
 	{/if}
 </Card>

@@ -1,6 +1,6 @@
 # Plan: Build the shared parts of sign-in with Google and Facebook (issue #765)
 
-**Status:** active
+**Status:** done. The check on real phones with a live provider is still to do. It belongs to #766 and #767, which each turn a provider on.
 
 Risk tier: High. Auth is a forced High: this adds a way to sign in, a way to create an account, and changes to how an account signs in.
 
@@ -61,7 +61,7 @@ Under `app/`:
 - `src/lib/domain/schemas.ts` (the sign-up schema without a password), `src/lib/domain/routes.ts` (`providerCallback`, next to the account pages).
 - `src/routes/account/provider/callback/+page.svelte` (new), `src/routes/account/login/+page.svelte`, `src/routes/account/signup/+page.svelte`, `src/routes/profile/security/+page.svelte`.
 - Mocks: the store, `responses.ts`, `handlers/allauth.ts` or a new `handlers/providers.ts`. Off by default (`providers: []` in the config).
-- `AGENTS.md` (one bullet, away from the lines #841, #842 and #843 change), and the pilot line in `site/AGENTS.md`.
+- `AGENTS.md` (one bullet, and two older sentences it made incomplete), and the pilot line in `site/AGENTS.md`.
 - `login-form.svelte`, `passkey-button.svelte` and `change-password-form.svelte`: button text wraps, because these screens ran past 320px at 200% text.
 - Tests beside each file, `e2e/provider-sign-in.spec.ts`, `e2e/a11y.test.ts`, `e2e/large-text.spec.ts`.
 
@@ -125,7 +125,8 @@ Under `app/`:
 - Another tab changes the account before a connect, which would give the wrong account a way in. `stillSameAccount()` narrows it, and the backend decides.
 - "Use another way to sign in" ends the whole session, because no endpoint drops only the pending sign-up. The app reads the session first and sends nothing when another tab signed in. A tab that signs in between that read and the call is still signed out.
 - The mocks can't answer a page load (MSW skips navigations), so e2e answers the form post itself, and the live drive covers the real one.
-- Held PRs #841, #842, #843 and a local branch for #804 also change `app/AGENTS.md`, and #843 and #804 `routes.ts` and `nav.ts`. This leaves `nav.ts` alone.
+- #841, #842, #843 and #848 also changed files this changes. They have merged, and this branch has them. #804 is still open and changes `app/AGENTS.md`, `routes.ts` and `nav.ts`. This leaves `nav.ts` alone.
+- Known gap: a player who signed up with a provider and then opens Create account sees email sign-up's Check your email, which says to sign in with an email and password. `SignupForm` shows it for any session that waits for an email, and the session doesn't say how the sign-up was made.
 
 ## Proof
 
@@ -143,3 +144,17 @@ Under `app/`:
 - 13: `a11y.test.ts` and `large-text.spec.ts`.
 
 The live drive must show, against backend `main` with `dummy`: sign-up with a verified and an unverified address, under 13, login, login with two-factor, cancel, lost state, connect, connect without a confirmation, disconnect, the last way refused, a passwordless account's reset, an invite in `next` from a page with `no-referrer`, and a backend with no provider.
+
+What the live drives showed (2026-12-22, a local backend from its `main` with `dummy`, a throwaway database, headless Chromium):
+
+- The first drive, of the build, showed everything in the list above except two parts. `dummy` answers a lost state with its own 403 page on the backend's address, so the app never got the player back. The authorize address in `next` was not tried live, only in e2e. The form post had the app's origin and got a 302. Without the `strict-origin` policy it had `Origin: null` and got a 403.
+- It found one defect: an older pending sign-up hid a new provider sign-up. Fixed, with its test.
+- The second drive, of the review fixes: a first password typed in one tab never reached the account another tab had signed in to. "Use another way to sign in" went on as the other tab's account. A password set in another tab asked for the current one and kept the typed one. An unread two-factor state offered nothing until Try again worked. An account with no password and no two-factor got the reason, and no setup key was read. A reset named what it removes, removed the connected account and signed out the other session.
+- Only partly live: the words for a signed-in player after a lost connect. The callback address with its error was opened by hand, because `dummy` doesn't send it.
+- Not driven live: Check your email with no address after a 409 (unit tests), and a reset removing passkeys (read in the backend at v0.2.0).
+
+After the final check:
+
+- The emailed reset link's page scrolled sideways at 200% text on a 320px phone, by 111px on the form and 45px on "This link doesn't work anymore". Its buttons now wrap. `large-text.spec.ts` checks its three steps in both themes.
+- The pending notice on Sign in says "Signing in again the same way", which is true for an email and for a provider.
+- axe reports color-contrast on the locked fields of Finish creating your account: Man, Woman and, in ivory, Create account. It is not a violation. Each is natively disabled, inside a `fieldset disabled` until the age check passes, and WCAG 1.4.3 exempts inactive controls. Email sign-up's About you step gives the same result.

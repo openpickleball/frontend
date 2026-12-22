@@ -210,8 +210,8 @@
 								{#if verifyAttempts === 0}
 									<p>
 										We sent a link to {@render address()}. Open it to verify your email, then sign
-										in below. Signing in again with the same email sends a new link, at most once
-										every 3 minutes. Check your spam folder too.
+										in below. Signing in again the same way sends a new link, at most once every 3
+										minutes. Check your spam folder too.
 									</p>
 								{:else}
 									<p>
