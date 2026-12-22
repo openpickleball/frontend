@@ -638,6 +638,263 @@ for (const colorScheme of ['light', 'dark'] as const) {
 	}
 }
 
+// How you play (frontend#788): close games and points won in the picked format, on Tamsin's own
+// Insights only. The mock works them out from her confirmed matches with no hold.
+const howYouPlay = (page: Page) => page.getByRole('region', { name: 'How you play', exact: true });
+const howYouPlayHeading = (page: Page) => page.getByRole('heading', { name: 'How you play' });
+const group = (page: Page, name: string) =>
+	howYouPlay(page).getByRole('group', { name, exact: true });
+const pointsDots = (page: Page) => page.getByTestId('points-dot');
+const CLOSE_DOUBLES = 'You won 5 of 8 close games (62.5%).';
+const POINTS_DOUBLES = 'You won 54.0% of the points in your Doubles matches.';
+/** The format of each request for the insights summary, from now on. */
+function summaryReads(page: Page): (string | null)[] {
+	const reads: (string | null)[] = [];
+	page.on('request', (request) => {
+		const { pathname, searchParams } = new URL(request.url());
+		if (pathname === '/api/v1/me/insights/summary') reads.push(searchParams.get('format'));
+	});
+	return reads;
+}
+
+test('How you play comes after Stats and follows the format, with one read per format', async ({
+	page
+}) => {
+	const reads = summaryReads(page);
+	await page.goto(PAGE);
+	const close = group(page, 'Close games').getByTestId('chart-summary');
+	const points = group(page, 'Points won').getByTestId('chart-summary');
+	await expect(close).toHaveText(CLOSE_DOUBLES);
+	await expect(points).toHaveText(POINTS_DOUBLES);
+	await expect(pointsDots(page)).toHaveCount(9);
+	const titles = await page.locator('#main section h2').allTextContents();
+	expect(titles.map((title) => title.trim()).slice(-4)).toEqual([
+		'Stats',
+		'How you play',
+		'When you play',
+		'Community'
+	]);
+
+	await picker(page).getByRole('radio', { name: 'Singles' }).click();
+	await expect(close).toHaveText('You won 4 of 5 close games (80.0%).');
+	await expect(points).toHaveText('You won 55.2% of the points in your Singles matches.');
+	await expect(pointsDots(page)).toHaveCount(8);
+	await picker(page).getByRole('radio', { name: 'Doubles' }).click();
+	await expect(close).toHaveText(CLOSE_DOUBLES);
+	await expect(pointsDots(page)).toHaveCount(9);
+	expect(reads).toEqual(['doubles', 'singles']);
+});
+
+test("Points won agrees with the points in the player's own matches, and a dot opens its match", async ({
+	page
+}) => {
+	await page.goto(PAGE);
+	await pointsDots(page).last().focus();
+	await expect(pointsDots(page).last()).toHaveAccessibleName(
+		'8 Nov 2026: 46.4% of points, 13 to 15, 54.5% over the last 5 matches'
+	);
+	await page.keyboard.press('Home');
+	await expect(pointsDots(page).first()).toBeFocused();
+	await expect(group(page, 'Points won').getByTestId('chart-tooltip')).toContainText(
+		/17 Sept? 2026/
+	);
+	await page.keyboard.press('Enter');
+	await expect(page).toHaveURL(/\/matches\/M-/);
+});
+
+test('a tap on a Points won dot opens its match', async ({ page }) => {
+	await page.goto(PAGE);
+	const figure = page.getByTestId('points-won');
+	await figure.scrollIntoViewIfNeeded();
+	const position = await figure.evaluate((element) => {
+		const box = element.querySelector('svg')!.getBoundingClientRect();
+		const dot = element.querySelectorAll('a circle[r="4"]')[2].getBoundingClientRect();
+		return { x: dot.x - box.x + dot.width / 2, y: dot.y - box.y + dot.height / 2 };
+	});
+	const match = await pointsDots(page).nth(2).getAttribute('href');
+	await figure.getByRole('group').tap({ position });
+	await expect(page).toHaveURL(match!);
+});
+
+test('How you play says when there is no match in the format, with Record a match', async ({
+	page
+}) => {
+	await page.evaluate(() =>
+		window.__openMock!.edit((state) => {
+			for (const match of state.matches) if (match.format === 'doubles') match.status = 'voided';
+		})
+	);
+	await page.goto(PAGE);
+	await expect(
+		howYouPlay(page).getByText('You have no Doubles matches that count yet.')
+	).toBeVisible();
+	await expect(howYouPlay(page).getByRole('link', { name: 'Record a match' })).toHaveAttribute(
+		'href',
+		'/record'
+	);
+	await picker(page).getByRole('radio', { name: 'Singles' }).click();
+	await expect(pointsDots(page)).toHaveCount(8);
+});
+
+test('How you play says it failed on its own, and loads on Try again', async ({ page }) => {
+	await page.evaluate(() => window.__openMock!.failNext('GET', '/api/v1/me/insights/summary', 500));
+	// In the app, since a page load would forget the failure asked for.
+	await page.getByRole('link', { name: 'Insights' }).click();
+	await expect(chart(page)).toBeVisible();
+	await expect(howYouPlay(page).getByText("How you play didn't load.")).toBeVisible();
+	await howYouPlay(page).getByRole('button', { name: 'Try again' }).click();
+	await expect(group(page, 'Close games').getByTestId('chart-summary')).toHaveText(CLOSE_DOUBLES);
+	await expect(howYouPlay(page)).toBeFocused();
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+	for (const width of [320, 375, 1280]) {
+		test(`How you play opens its numbers by keyboard and fits (${colorScheme}, ${width}px)`, async ({
+			page
+		}) => {
+			await page.emulateMedia({ colorScheme });
+			await page.setViewportSize({ width, height: 900 });
+			await page.goto(PAGE);
+			await expect(pointsDots(page)).toHaveCount(9);
+			for (const [name, first] of [
+				['Close games', 'Won 5'],
+				['Points won', '8 Nov 2026 13 to 15 46.4% 54.5%'],
+				['Streaks', '8 Nov 2026 Lost'],
+				['Doubles and singles', 'Doubles 213 122 90 51.5%']
+			]) {
+				const table = group(page, name).getByRole('table');
+				await expect(table).toBeHidden();
+				await group(page, name).locator('summary').focus();
+				await page.keyboard.press('Enter');
+				await expect(table).toBeVisible();
+				await expect(table.getByRole('row').nth(1)).toHaveText(
+					new RegExp(first.split(' ').join('\\s*'))
+				);
+			}
+			await expectNoSidewaysScroll(page);
+			await expectNoAxeViolations(page, { include: 'section:has([data-testid="points-won"])' });
+		});
+	}
+}
+
+// Streaks, Variety of play and Doubles and singles (frontend#789), in the same section.
+const streakMarks = (page: Page) => page.getByTestId('streak-mark');
+const SPLIT = 'You won 51.5% of the points in Doubles and 55.2% in Singles.';
+
+test('Streaks and Variety follow the format, and Doubles and singles holds both, with no more reads', async ({
+	page
+}) => {
+	const reads = summaryReads(page);
+	const statsReads: string[] = [];
+	page.on('request', (request) => {
+		const { pathname } = new URL(request.url());
+		if (pathname.endsWith(`/players/${tamsin.code}/stats`)) statsReads.push(pathname);
+	});
+	await page.goto(PAGE);
+	const streaks = group(page, 'Streaks').getByTestId('chart-summary');
+	const variety = group(page, 'Variety of play');
+	const split = group(page, 'Doubles and singles').getByTestId('chart-summary');
+	await expect(streaks).toHaveText(
+		'Your best run is 4 wins in a row, and your latest run is 1 loss.'
+	);
+	await expect(streakMarks(page)).toHaveText(['W', 'W', 'W', 'L', 'W', 'W', 'W', 'W', 'L']);
+	await expect(variety).toContainText(/Partners\s*5\s*Opponents\s*7/);
+	await expect(split).toHaveText(SPLIT);
+
+	await picker(page).getByRole('radio', { name: 'Singles' }).click();
+	await expect(streaks).toHaveText(
+		'Your best run is 6 wins in a row, and your latest run is 1 win.'
+	);
+	await expect(variety).not.toContainText('Partners');
+	await expect(variety).toContainText(/Opponents\s*6/);
+	await expect(split).toHaveText(SPLIT);
+	// Stats and Points won say the same share for Singles.
+	await expect(stats(page)).toContainText('55.2%');
+	expect(reads).toEqual(['doubles', 'singles']);
+	expect(statsReads).toHaveLength(1);
+});
+
+test('the streak marks are one tab stop, and a mark opens its match', async ({ page }) => {
+	await page.goto(PAGE);
+	const marks = streakMarks(page);
+	await expect(marks).toHaveCount(9);
+	await group(page, 'Points won').locator('summary').focus();
+	await page.keyboard.press('Tab');
+	await expect(marks.last()).toBeFocused();
+	await expect(marks.last()).toHaveAccessibleName('8 Nov 2026: Lost');
+	await page.keyboard.press('Home');
+	await expect(marks.first()).toBeFocused();
+	await page.keyboard.press('Tab');
+	await expect(group(page, 'Streaks').locator('summary')).toBeFocused();
+	const match = await marks.nth(2).getAttribute('href');
+	await marks.nth(2).tap();
+	await expect(page).toHaveURL(match!);
+});
+
+test('a match with no winner is a "-" and leaves no latest run', async ({ page }) => {
+	await page.evaluate(() =>
+		window.__openMock!.edit((state) => {
+			for (const match of state.matches) {
+				if (match.format !== 'doubles' || match.playedOn !== '2026-11-08') continue;
+				match.games = [
+					{ ...match.games[0], a: 11, b: 9 },
+					{ ...match.games[0], a: 9, b: 11 }
+				];
+			}
+		})
+	);
+	await page.goto(PAGE);
+	await expect(streakMarks(page).last()).toHaveText('-');
+	await expect(streakMarks(page).last()).toHaveAccessibleName('8 Nov 2026: No winner');
+	await expect(group(page, 'Streaks').getByTestId('chart-summary')).toHaveText(
+		'Your best run is 4 wins in a row.'
+	);
+});
+
+test('Doubles and singles points to Stats after a failure, and follows its Try again', async ({
+	page
+}) => {
+	// Home reads the same stats, so let it finish first, or its read takes the failure.
+	const link = page.getByRole('link', { name: 'Insights' });
+	await expect(link).toBeVisible();
+	await page.evaluate(
+		(path) => window.__openMock!.failNext('GET', path, 500),
+		`/api/v1/players/${tamsin.code}/stats`
+	);
+	await link.click();
+	const split = group(page, 'Doubles and singles');
+	await expect(split).toContainText("Your stats didn't load. Try again under Stats.");
+	await expect(split.getByRole('button')).toHaveCount(0);
+	await page
+		.getByRole('region', { name: 'Stats' })
+		.getByRole('button', { name: 'Try again' })
+		.click();
+	await expect(split.getByTestId('chart-summary')).toHaveText(SPLIT);
+});
+
+test('How you play is not in the preview of your own Insights, which does not ask for it', async ({
+	page
+}) => {
+	const reads = summaryReads(page);
+	await page.goto(`${PAGE}?preview=1`);
+	await expect(chart(page)).toBeVisible();
+	await expect(stats(page).first()).toBeVisible();
+	await expect(howYouPlayHeading(page)).toHaveCount(0);
+	expect(reads).toEqual([]);
+});
+
+// The backend would answer with the viewer's own matches, so the page must not ask.
+test("How you play is not on another player's Insights, which does not ask for it", async ({
+	page
+}) => {
+	const reads = summaryReads(page);
+	await page.goto(`/players/${oren.code}/insights`);
+	await expect(chart(page)).toBeVisible();
+	await expect(stats(page).first()).toBeVisible();
+	await expect(howYouPlayHeading(page)).toHaveCount(0);
+	expect(reads).toEqual([]);
+});
+
 // When you play (frontend#790): the days Tamsin played, on her own Insights only. The mock counts
 // her confirmed matches with no hold, all in 2026, so the clock is fixed near them.
 const activity = (page: Page) => page.getByRole('region', { name: 'When you play', exact: true });

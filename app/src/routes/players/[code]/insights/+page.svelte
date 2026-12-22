@@ -6,6 +6,8 @@
 	import { SectionLink } from '#lib/ui/section/index.js';
 	import { CommunityLink } from '#lib/features/community/index.js';
 	import {
+		HowYouPlay,
+		InsightsSummaryView,
 		ActivityCalendar,
 		ActivityView,
 		PartnerStatsView,
@@ -72,6 +74,17 @@
 		() => data.format,
 		(query) => owner.query(withRange(query, range))
 	);
+
+	// How you play (frontend#788, #789), in the picked format and on your own view only: the backend
+	// answers with the signed-in player's matches, whoever's page asks. It loads apart from the
+	// profile, which can start before the app knows whose page it is.
+	const insights = new InsightsSummaryView();
+	const you = $derived(owner.yours ? owner.viewer : null);
+	$effect(() => {
+		const [mine, format] = [you, pick.group];
+		untrack(() => void insights.load(mine, format));
+		return () => insights.cancel();
+	});
 </script>
 
 <PlayerProfile
@@ -126,6 +139,7 @@
 			</SectionLink>
 		{/if}
 	{/snippet}
+	{#if owner.yours}<HowYouPlay view={insights} {stats} />{/if}
 	{#if owner.yours}<ActivityCalendar view={activity} />{/if}
 	{#if owner.yours}
 		<!-- Your own page only, not its preview: community stats are not about the player shown. -->

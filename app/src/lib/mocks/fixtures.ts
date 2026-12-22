@@ -1797,14 +1797,15 @@ function stats(
  * Stats by player, from counted matches only: made-up numbers. A doubles match counts under its
  * own format and under overall doubles. Tamsin has one tied mixed doubles match, so her wins and
  * losses add up to one less than played. No partner rating counts in her women's doubles, so that
- * mean is null, and singles never has one. A player left out has no counted match yet.
+ * mean is null, and singles never has one. Her singles are the 8 that count in `MATCHES`, so Stats
+ * and How you play agree there. A player left out has no counted match yet.
  */
 export const STATS: Partial<Record<PlayerKey, StatsByFormat>> = {
 	tamsin: {
 		doubles: stats([213, 122, 90], [431, 4052, 3810], [3.58, 74], [3.37, 68]),
 		mixed_doubles: stats([212, 121, 90], [429, 4031, 3794], [3.6, 75], [3.37, 68]),
 		doubles_women: stats([1, 1, 0], [2, 21, 16], null, [3.12, 41]),
-		singles: stats([2, 1, 1], [5, 47, 49])
+		singles: stats([8, 7, 1], [17, 174, 141])
 	},
 	oren: {
 		singles: stats([14, 8, 6], [30, 310, 285]),

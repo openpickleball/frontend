@@ -1066,6 +1066,42 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/me/insights/summary': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get My Insights
+		 * @description Your matches in one format, with close games, points, streaks, and variety.
+		 *
+		 *     Counts your matches that count toward ratings: a pending, disputed,
+		 *     held, or voided match is left out everywhere. Doubles counts every
+		 *     doubles match, mixed, men's, and women's included. Matches are listed
+		 *     in the order played (date, then time, then sequence), each with its
+		 *     result and points.
+		 *
+		 *     A close game is one won by 1 or 2 points. Streaks are runs of wins or
+		 *     losses in the order played; a match that is neither ends a run.
+		 *     Variety counts the different partners and opponents you played.
+		 *
+		 *     Each part has a state: empty, sparse (under its minimum: show the
+		 *     plain counts only, and share is null), or ready, with how many more
+		 *     it needs. No rating is read or worked out. It covers your own
+		 *     matches only, and every part is empty when you have no player yet.
+		 *     Not stored by clients: the answer is sent with Cache-Control: no-store.
+		 */
+		get: operations['get_my_insights'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/me/link-requests/{handle}': {
 		parameters: {
 			query?: never;
@@ -4154,6 +4190,39 @@ export interface components {
 		 */
 		CheckState: 'not_run' | 'passed' | 'failed';
 		/**
+		 * CloseGamesOut
+		 * @description Your close games: those won by 1 or 2 points.
+		 */
+		CloseGamesOut: {
+			/**
+			 * Lost
+			 * @description Close games your team lost.
+			 */
+			lost: number;
+			/**
+			 * Minimum
+			 * @description How many it takes for the part to be ready.
+			 */
+			minimum: number;
+			/**
+			 * Needed
+			 * @description How many more it takes to be ready: 0 once it is.
+			 */
+			needed: number;
+			/**
+			 * Share
+			 * @description The close games you won, as a fraction from 0 to 1. Null unless the part is ready.
+			 */
+			share: number | null;
+			/** @description Counts close games: empty with nothing to show, sparse under the minimum (show the plain counts only), or ready at the minimum or above. */
+			state: components['schemas']['ShownState'];
+			/**
+			 * Won
+			 * @description Close games your team won, by 2 points or fewer.
+			 */
+			won: number;
+		};
+		/**
 		 * ClubAdminOut
 		 * @description One admin of a Club, as its admins see it.
 		 *
@@ -4371,6 +4440,8 @@ export interface components {
 			club_roles: components['schemas']['ExportClubRoleOut'][];
 			/** Confirmations */
 			confirmations: components['schemas']['ExportConfirmationOut'][];
+			/** Connected Providers */
+			connected_providers: components['schemas']['ExportConnectedProviderOut'][];
 			/** Email Addresses */
 			email_addresses: components['schemas']['ExportEmailAddressOut'][];
 			/**
@@ -4769,6 +4840,24 @@ export interface components {
 			 * @description The match's OPEN Code.
 			 */
 			match: string;
+		};
+		/**
+		 * ExportConnectedProviderOut
+		 * @description One provider account connected to the Account (#176, ADR 0151).
+		 *
+		 *     ``uid`` is the provider's id for the player. OPEN keeps nothing else
+		 *     from the provider.
+		 */
+		ExportConnectedProviderOut: {
+			/**
+			 * Connected At
+			 * Format: date-time
+			 */
+			connected_at: string;
+			/** Provider */
+			provider: string;
+			/** Uid */
+			uid: string;
 		};
 		/**
 		 * ExportEmailAddressOut
@@ -5731,6 +5820,24 @@ export interface components {
 			 */
 			offset: number;
 		};
+		/**
+		 * InsightsSummaryOut
+		 * @description Your matches in one format, with close games, points, streaks, and
+		 *     variety of play. Plain counts only, no rating.
+		 */
+		InsightsSummaryOut: {
+			close_games: components['schemas']['CloseGamesOut'];
+			/** @description The match format summed up. */
+			format: components['schemas']['MatchFormat'];
+			/**
+			 * Matches
+			 * @description Your matches that count toward ratings, in the order played: by date, then on one day those with no time first and the rest by time played, then by sequence.
+			 */
+			matches: components['schemas']['SummaryMatchOut'][];
+			points: components['schemas']['PointsOut'];
+			streaks: components['schemas']['StreaksOut'];
+			variety: components['schemas']['VarietyOut'];
+		};
 		JsonValue: unknown;
 		/**
 		 * LinkOwnerOut
@@ -6245,6 +6352,12 @@ export interface components {
 			 */
 			provisional: boolean;
 		};
+		/**
+		 * MatchResult
+		 * @description A counted match's result from the player's side (``Outcome``).
+		 * @enum {string}
+		 */
+		MatchResult: 'win' | 'loss' | 'neither';
 		/**
 		 * MatchStatus
 		 * @description Where a Match is in confirmation.
@@ -8168,6 +8281,39 @@ export interface components {
 			region?: string | null;
 		};
 		/**
+		 * PointsOut
+		 * @description The points of your matches.
+		 */
+		PointsOut: {
+			/**
+			 * Lost
+			 * @description The other teams' points.
+			 */
+			lost: number;
+			/**
+			 * Minimum
+			 * @description How many it takes for the part to be ready.
+			 */
+			minimum: number;
+			/**
+			 * Needed
+			 * @description How many more it takes to be ready: 0 once it is.
+			 */
+			needed: number;
+			/**
+			 * Share
+			 * @description The points you won, as a fraction from 0 to 1. Null unless the part is ready and a point was played.
+			 */
+			share: number | null;
+			/** @description Counts matches: empty with nothing to show, sparse under the minimum (show the plain counts only), or ready at the minimum or above. */
+			state: components['schemas']['ShownState'];
+			/**
+			 * Won
+			 * @description Your team's points over the matches.
+			 */
+			won: number;
+		};
+		/**
 		 * PredictionGroupOut
 		 * @description The matches the engine gave a similar chance, and how they turned out.
 		 *
@@ -8887,6 +9033,12 @@ export interface components {
 			status: 'ok' | 'delayed';
 		};
 		/**
+		 * ShownState
+		 * @description How much a summary part has to show.
+		 * @enum {string}
+		 */
+		ShownState: 'empty' | 'sparse' | 'ready';
+		/**
 		 * SignupDetailsOut
 		 * @description The details given at signup that wait for the player to confirm or
 		 *     replace them (#476, ADR 0094). An empty ``POST /api/v1/me/player``
@@ -8910,6 +9062,38 @@ export interface components {
 			last_name: string;
 			/** Region */
 			region: string;
+		};
+		/**
+		 * StreaksOut
+		 * @description Your runs of wins and losses, in the order played.
+		 *
+		 *     A match that is neither a win nor a loss ends a run and starts none.
+		 */
+		StreaksOut: {
+			/**
+			 * Best Win
+			 * @description Your longest run of wins.
+			 */
+			best_win: number;
+			/**
+			 * Current Length
+			 * @description How many matches the newest run has, 0 with none.
+			 */
+			current_length: number;
+			/** @description The result of your newest run, win or loss. Null when your newest match is neither or you have none. */
+			current_result: components['schemas']['MatchResult'] | null;
+			/**
+			 * Minimum
+			 * @description How many it takes for the part to be ready.
+			 */
+			minimum: number;
+			/**
+			 * Needed
+			 * @description How many more it takes to be ready: 0 once it is.
+			 */
+			needed: number;
+			/** @description Counts matches: empty with nothing to show, sparse under the minimum (show the plain counts only), or ready at the minimum or above. */
+			state: components['schemas']['ShownState'];
 		};
 		/**
 		 * SubmissionFailureOut
@@ -8999,6 +9183,43 @@ export interface components {
 			win_by: components['schemas']['WinBy'];
 		};
 		/**
+		 * SummaryMatchOut
+		 * @description One of your matches that count toward ratings.
+		 */
+		SummaryMatchOut: {
+			/**
+			 * Code
+			 * @description The match's OPEN Code.
+			 */
+			code: string;
+			/**
+			 * Played On
+			 * Format: date
+			 * @description The date played, as recorded.
+			 */
+			played_on: string;
+			/**
+			 * Points Lost
+			 * @description The other team's points.
+			 */
+			points_lost: number;
+			/**
+			 * Points Won
+			 * @description Your team's points in the match.
+			 */
+			points_won: number;
+			/** @description win when your team won more games, loss when it won fewer, neither when both won as many, or the match has no game. */
+			result: components['schemas']['MatchResult'];
+		};
+		/**
+		 * SummaryQuery
+		 * @description The match format to sum up.
+		 */
+		SummaryQuery: {
+			/** @description singles or doubles. Doubles counts every doubles match: mixed, men's, and women's included. */
+			format: components['schemas']['MatchFormat'];
+		};
+		/**
 		 * Team
 		 * @description One side of a Match.
 		 * @enum {string}
@@ -9013,6 +9234,34 @@ export interface components {
 			a: boolean;
 			/** B */
 			b: boolean;
+		};
+		/**
+		 * VarietyOut
+		 * @description How many different players you played with and against.
+		 */
+		VarietyOut: {
+			/**
+			 * Minimum
+			 * @description How many it takes for the part to be ready.
+			 */
+			minimum: number;
+			/**
+			 * Needed
+			 * @description How many more it takes to be ready: 0 once it is.
+			 */
+			needed: number;
+			/**
+			 * Opponents
+			 * @description Different opponents.
+			 */
+			opponents: number;
+			/**
+			 * Partners
+			 * @description Different partners. Null for singles.
+			 */
+			partners: number | null;
+			/** @description Counts matches: empty with nothing to show, sparse under the minimum (show the plain counts only), or ready at the minimum or above. */
+			state: components['schemas']['ShownState'];
 		};
 		/**
 		 * VerificationRequestStatus
@@ -11989,6 +12238,74 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['ActivityOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	get_my_insights: {
+		parameters: {
+			query: {
+				/**
+				 * @description Singles or doubles.
+				 *
+				 *     The values are the two base values of ``open_engine.RatingFormat``. The
+				 *     engine's doubles categories (mixed, men's, women's) are not stored here:
+				 *     the engine adapter (``apps.ratings.engine_adapter``) derives them from
+				 *     the players.
+				 */
+				format: 'singles' | 'doubles';
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['InsightsSummaryOut'];
 				};
 			};
 			/** @description The request is not authenticated. */

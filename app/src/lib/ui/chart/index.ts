@@ -11,7 +11,8 @@
  * Every chart (frontend#787) has a one-sentence `ChartSummary` above it, the table behind "See the
  * numbers" (`ChartNumbers`, a disclosure under the chart, not a switch) built from the same
  * values, a `ChartUnlock` for its empty and sparse states and, where there is one, a
- * `ChartHowLink`. `ChartSection` puts them in order in a `Section`.
+ * `ChartHowLink`. `ChartSection` puts them in order in a `Section`. `ChartGroup` does the same
+ * under an `h3`, for one question in a section that holds several (frontend#788).
  */
 export { default as ChartFrame, type ChartPad, type ChartPlot } from './chart-frame.svelte';
 export { default as ChartValueAxis } from './chart-value-axis.svelte';
@@ -30,6 +31,7 @@ export { default as ChartNumbers, type ChartColumn, type ChartRow } from './char
 export { default as ChartHowLink } from './chart-how-link.svelte';
 export { default as ChartUnlock, type ChartUnlockProps } from './chart-unlock.svelte';
 export { default as ChartSection, type ChartState } from './chart-section.svelte';
+export { default as ChartGroup } from './chart-group.svelte';
 export { COMMUNITY_START, GROUP_WITHHELD, progressText } from './unlock.js';
 export { ChartPointer } from './pointer.svelte.js';
 export { RovingFocus, roveKey } from './roving.svelte.js';
