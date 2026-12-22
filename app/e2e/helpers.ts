@@ -390,10 +390,21 @@ export const DUMMY_ANSWER = {
 	verified: true
 };
 
+/**
+ * Wait until the mocks are set up and their worker controls this page. `__openMock` is there before
+ * the worker starts. A test that leaves in between opens a page that has a registered worker but no
+ * controller, and MSW reloads such a page, under whatever the test does next.
+ */
+async function mocksReady(page: Page) {
+	await page.waitForFunction(
+		() => window.__openMock !== undefined && navigator.serviceWorker.controller !== null
+	);
+}
+
 /** Turn the `dummy` provider on in the mocks (frontend#765). It is off everywhere else. */
 export async function turnOnProvider(page: Page) {
 	if (page.url() === 'about:blank') await page.goto('/account/login');
-	await page.waitForFunction(() => window.__openMock !== undefined);
+	await mocksReady(page);
 	await page.evaluate(() =>
 		window.__openMock!.edit((state) => {
 			state.providers = [{ id: 'dummy', name: 'Dummy' }];
@@ -407,8 +418,7 @@ export async function answerProvider(
 	answer: Partial<typeof DUMMY_ANSWER> = {},
 	process: 'login' | 'connect' = 'login'
 ) {
-	// Set once the mocks have started, which can be after the page has loaded.
-	await page.waitForFunction(() => window.__openMock !== undefined);
+	await mocksReady(page);
 	return page.evaluate(([given, way]) => window.__openMock!.answerProvider(given, way), [
 		{ ...DUMMY_ANSWER, ...answer },
 		process
