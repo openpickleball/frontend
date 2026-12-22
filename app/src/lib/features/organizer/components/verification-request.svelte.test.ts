@@ -3,13 +3,24 @@ import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import { AppError } from '#lib/api/index.js';
 import * as services from '../services.js';
-import { CHECKS_RUNNING, CHECKS_SLOW, checksLimit, COPY_VALUE } from '../verification-copy.js';
+import {
+	CHECKS_RUNNING,
+	CHECKS_SLOW,
+	checksLimit,
+	COPY_VALUE,
+	WITHDRAW,
+	WITHDRAW_FAILED,
+	WITHDRAW_GONE,
+	WITHDRAW_MEANS,
+	WITHDRAW_QUESTION
+} from '../verification-copy.js';
 import VerificationRequestView from './verification-request.svelte';
 
 vi.mock('../services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../services.js')>()),
 	checkVerificationRequest: vi.fn(),
-	getVerificationRequest: vi.fn()
+	getVerificationRequest: vi.fn(),
+	withdrawVerification: vi.fn()
 }));
 vi.mock('../verification-timing.js', () => ({ RECHECK_DELAY_MS: 0, RECHECK_READS: 3 }));
 const mocked = vi.mocked(services);
@@ -34,12 +45,20 @@ const NOT_RUN: services.VerificationRequest = {
 	listingsCheckedAt: null
 };
 
+const onwithdrawn = vi.fn();
+const onsettled = vi.fn();
+const onmfarequired = vi.fn();
+
 function show(request = REQUEST, onupdate: (next: services.VerificationRequest) => void = vi.fn()) {
 	return render(VerificationRequestView, {
 		organizer: request.organizer,
 		request,
 		onupdate,
-		onanswer: vi.fn()
+		name: 'Saltmarsh Open Play',
+		onanswer: vi.fn(),
+		onwithdrawn,
+		onsettled,
+		onmfarequired
 	});
 }
 
@@ -79,6 +98,10 @@ describe('VerificationRequestView', () => {
 				}
 			},
 			onupdate: vi.fn(),
+			name: 'Saltmarsh Open Play',
+			onwithdrawn,
+			onsettled,
+			onmfarequired,
 			onanswer
 		});
 		await expect.element(page.getByText('A moderator asked a question')).toBeVisible();
@@ -124,5 +147,78 @@ describe('VerificationRequestView', () => {
 		await page.getByRole('button', { name: 'Check again' }).click();
 		await expect.element(page.getByText(checksLimit('in 30 minutes'))).toBeVisible();
 		expect(mocked.getVerificationRequest).not.toHaveBeenCalled();
+	});
+
+	describe('withdrawing', () => {
+		const QUESTION = {
+			note: 'Can you add a link to a past event?',
+			askedAt: '2026-12-04T10:00:00Z',
+			answerBy: '2026-12-18T15:00:00Z'
+		};
+
+		it('asks first, then withdraws and tells the page', async () => {
+			mocked.withdrawVerification.mockResolvedValue();
+			await show();
+			await page.getByRole('button', { name: WITHDRAW }).click();
+			const dialog = page.getByRole('alertdialog');
+			await expect.element(dialog.getByText(WITHDRAW_MEANS)).toBeVisible();
+			await expect.element(dialog.getByText(WITHDRAW_QUESTION)).not.toBeInTheDocument();
+			expect(mocked.withdrawVerification).not.toHaveBeenCalled();
+			await dialog.getByRole('button', { name: WITHDRAW }).click();
+			await vi.waitFor(() => expect(onwithdrawn).toHaveBeenCalled());
+			expect(mocked.withdrawVerification).toHaveBeenCalledWith(REQUEST.organizer);
+		});
+
+		it('says an open question needs no answer', async () => {
+			await show({ ...REQUEST, question: QUESTION });
+			await page.getByRole('button', { name: WITHDRAW }).click();
+			await expect.element(page.getByText(WITHDRAW_QUESTION)).toBeVisible();
+		});
+
+		it('says the request is not open on a 404 and reads it again on close', async () => {
+			mocked.withdrawVerification.mockRejectedValue(
+				new AppError({
+					kind: 'not_found',
+					status: 404,
+					code: 'not_found',
+					message: 'x',
+					fields: {}
+				})
+			);
+			await show();
+			await page.getByRole('button', { name: WITHDRAW }).click();
+			await page.getByRole('alertdialog').getByRole('button', { name: WITHDRAW }).click();
+			await expect.element(page.getByText(WITHDRAW_GONE, { exact: false })).toBeVisible();
+			expect(onwithdrawn).not.toHaveBeenCalled();
+			await page.getByRole('alertdialog').getByRole('button', { name: 'Close' }).click();
+			await vi.waitFor(() => expect(onsettled).toHaveBeenCalled());
+		});
+
+		it('keeps the dialog open with the text on another failure', async () => {
+			mocked.withdrawVerification.mockRejectedValue(
+				new AppError({ kind: 'server', status: 500, code: 'x', message: 'x', fields: {} })
+			);
+			await show();
+			await page.getByRole('button', { name: WITHDRAW }).click();
+			await page.getByRole('alertdialog').getByRole('button', { name: WITHDRAW }).click();
+			await expect.element(page.getByText(WITHDRAW_FAILED)).toBeVisible();
+			expect(onwithdrawn).not.toHaveBeenCalled();
+		});
+
+		it('sends the page to the two-factor prompt on mfa_required', async () => {
+			mocked.withdrawVerification.mockRejectedValue(
+				new AppError({
+					kind: 'forbidden',
+					status: 403,
+					code: 'mfa_required',
+					message: 'x',
+					fields: {}
+				})
+			);
+			await show();
+			await page.getByRole('button', { name: WITHDRAW }).click();
+			await page.getByRole('alertdialog').getByRole('button', { name: WITHDRAW }).click();
+			await vi.waitFor(() => expect(onmfarequired).toHaveBeenCalled());
+		});
 	});
 });

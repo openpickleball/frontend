@@ -10,6 +10,7 @@
 	import { Badge, type BadgeVariant } from '#lib/ui/badge/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { Section } from '#lib/ui/section/index.js';
+	import WithdrawVerificationDialog from './withdraw-verification-dialog.svelte';
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import {
 		AccountChanged,
@@ -41,6 +42,9 @@
 		QUESTION_CLOSES,
 		QUESTION_TITLE,
 		VALUE_COPIED,
+		WITHDRAW,
+		WITHDRAW_TITLE,
+		withdrawText,
 		answerBy,
 		checksLimit,
 		lastChecked
@@ -55,17 +59,32 @@
 	 */
 	let {
 		organizer,
+		name,
 		request,
 		onupdate,
-		onanswer
+		onanswer,
+		onwithdrawn,
+		onsettled,
+		onmfarequired
 	}: {
 		organizer: string;
+		/** The organizer's name. */
+		name: string;
 		request: VerificationRequest;
 		/** A newer reading of the request. */
 		onupdate: (request: VerificationRequest) => void;
 		/** Open the answer form. */
 		onanswer: () => void;
+		/** The request was withdrawn. */
+		onwithdrawn: () => void;
+		/** The request was not open any more: read it again. */
+		onsettled: () => void;
+		/** The account has no two-factor. */
+		onmfarequired: () => void;
 	} = $props();
+
+	let withdrawOpen = $state(false);
+	let withdrawButton = $state<HTMLButtonElement | null>(null);
 
 	let busy = $state(false);
 	let running = $state(false);
@@ -250,3 +269,22 @@
 		</div>
 	</div>
 </Section>
+
+<Section title={WITHDRAW_TITLE}>
+	<p class="max-w-md text-base text-muted">{withdrawText(name)}</p>
+	<div class="mt-4">
+		<Button variant="destructive" bind:ref={withdrawButton} onclick={() => (withdrawOpen = true)}>
+			{WITHDRAW}
+		</Button>
+	</div>
+</Section>
+
+<WithdrawVerificationDialog
+	bind:open={withdrawOpen}
+	{organizer}
+	question={request.question !== null}
+	{onwithdrawn}
+	{onsettled}
+	{onmfarequired}
+	onclosed={() => withdrawButton?.focus()}
+/>
