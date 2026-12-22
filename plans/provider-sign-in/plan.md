@@ -62,7 +62,9 @@ Under `app/`:
 - `src/routes/account/provider/callback/+page.svelte` (new), `src/routes/account/login/+page.svelte`, `src/routes/account/signup/+page.svelte`, `src/routes/profile/security/+page.svelte`.
 - Mocks: the store, `responses.ts`, `handlers/allauth.ts` or a new `handlers/providers.ts`. Off by default (`providers: []` in the config).
 - `AGENTS.md` (one bullet, and two older sentences it made incomplete), and the pilot line in `site/AGENTS.md`.
-- `login-form.svelte`, `passkey-button.svelte` and `change-password-form.svelte`: button text wraps, because these screens ran past 320px at 200% text.
+- `login-form.svelte`, `passkey-button.svelte`, `change-password-form.svelte` and `reset-form.svelte`: button text wraps, because these screens ran past 320px at 200% text. `reset-form.svelte` also says what a reset removes.
+- `verify-email.svelte`: "Sign in to continue.", which is true for a player with no password too.
+- `README.md`: how to turn the made-up provider on in the mocks.
 - Tests beside each file, `e2e/provider-sign-in.spec.ts`, `e2e/a11y.test.ts`, `e2e/large-text.spec.ts`.
 
 ## Order of work
@@ -125,7 +127,7 @@ Under `app/`:
 - Another tab changes the account before a connect, which would give the wrong account a way in. `stillSameAccount()` narrows it, and the backend decides.
 - "Use another way to sign in" ends the whole session, because no endpoint drops only the pending sign-up. The app reads the session first and sends nothing when another tab signed in. A tab that signs in between that read and the call is still signed out.
 - The mocks can't answer a page load (MSW skips navigations), so e2e answers the form post itself, and the live drive covers the real one.
-- #841, #842, #843 and #848 also changed files this changes. They have merged, and this branch has them. #804 is still open and changes `app/AGENTS.md`, `routes.ts` and `nav.ts`. This leaves `nav.ts` alone.
+- #841, #842, #843, #848 and #850 also changed files this changes. They have merged, and this branch has them. #804 is still open and changes `app/AGENTS.md`, `routes.ts` and `nav.ts`. This leaves `nav.ts` alone.
 
 ## Proof
 
