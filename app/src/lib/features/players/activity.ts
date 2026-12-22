@@ -167,7 +167,7 @@ export function sparseText({ date, matches }: ActivityDay): string {
 
 /** What the calendar counts, and how much of the year it draws when that is not all of it. */
 export function activityNote({ days }: Activity, window: ActivityWindow): string {
-	const lines = ['Singles and doubles are counted together.'];
+	const lines = ['Only matches that count are shown, singles and doubles together.'];
 	if (window.months < 12) {
 		lines.push(`The calendar shows the last ${window.months} months.`);
 		// Dates in this form sort as text.

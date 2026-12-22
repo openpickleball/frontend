@@ -188,22 +188,22 @@ describe('sparseText', () => {
 describe('activityNote', () => {
 	const sent = activity({ '2026-01-05': 1, '2026-01-06': 1 });
 
-	it('says only that both formats count when the whole year is drawn', () => {
+	it('says only which matches are shown when the whole year is drawn', () => {
 		expect(activityNote(sent, activityWindow(sent, WIDE))).toBe(
-			'Singles and doubles are counted together.'
+			'Only matches that count are shown, singles and doubles together.'
 		);
 	});
 
 	it('says how many months are drawn, and that none of them has a day played', () => {
 		expect(activityNote(sent, activityWindow(sent, NARROW))).toBe(
-			'Singles and doubles are counted together. The calendar shows the last 3 months. You have no matches that count in these months.'
+			'Only matches that count are shown, singles and doubles together. The calendar shows the last 3 months. You have no matches that count in these months.'
 		);
 	});
 
 	it('leaves the last sentence out when a day in those months was played', () => {
 		const recent = activity({ '2026-01-05': 1, '2026-12-01': 1 });
 		expect(activityNote(recent, activityWindow(recent, MIDDLE))).toBe(
-			'Singles and doubles are counted together. The calendar shows the last 6 months.'
+			'Only matches that count are shown, singles and doubles together. The calendar shows the last 6 months.'
 		);
 	});
 });

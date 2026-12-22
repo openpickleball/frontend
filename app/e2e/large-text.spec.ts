@@ -63,7 +63,9 @@ for (const layout of ['standard', 'simple'] as const) {
 					if (name === 'Insights' && layout === 'standard') {
 						// Where you stand (frontend#366), from the mock's percentile for her Doubles.
 						await expect(page.getByRole('heading', { name: 'Where you stand' })).toBeVisible();
-						// When you play (frontend#790) loads after the page.
+					}
+					if (name === 'Insights') {
+						// When you play (frontend#790) loads after the page, in both layouts.
 						await expect(page.getByTestId('activity-note')).toBeVisible();
 					}
 					expect(

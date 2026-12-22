@@ -67,7 +67,7 @@ describe('When you play, with two days or more', () => {
 			.toHaveTextContent('You played on 4 days in the last year. Busiest day: Wednesday.');
 		await expect
 			.element(section().getByTestId('activity-note'))
-			.toHaveTextContent('Singles and doubles are counted together.');
+			.toHaveTextContent('Only matches that count are shown, singles and doubles together.');
 		const key = [...section().getByTestId('chart-key').element().querySelectorAll('li')];
 		expect(key.map(words)).toEqual(['1 match', '2 or 3 matches', '4 or more matches']);
 

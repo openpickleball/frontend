@@ -688,7 +688,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
 			await page.setViewportSize({ width, height: 900 });
 			await page.goto(PAGE);
 			const note = activity(page).getByTestId('activity-note');
-			if (months === 12) await expect(note).toHaveText('Singles and doubles are counted together.');
+			if (months === 12)
+				await expect(note).toHaveText(
+					'Only matches that count are shown, singles and doubles together.'
+				);
 			else await expect(note).toContainText(`The calendar shows the last ${months} months.`);
 
 			const table = activity(page).getByRole('table', { name: 'Days you played in the last year' });
