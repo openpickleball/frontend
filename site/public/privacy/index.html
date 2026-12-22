@@ -79,7 +79,7 @@
 
     <main id="main" tabindex="-1" class="wrap pt-16 pb-24 outline-none">
       <h1 class="max-w-[20ch] text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight text-balance">Privacy Policy</h1>
-      <p class="mt-4 text-sm tracking-wide text-faint">Version 26 · Effective December 26, 2026</p>
+      <p class="mt-4 text-sm tracking-wide text-faint">Version 27 · Effective January 2, 2027</p>
 
       <div class="legal">
         <h2>The short version</h2>
@@ -282,17 +282,24 @@
             format and when you last played. No OPEN rating is published yet.
           </li>
           <li>
-            <strong>Stats.</strong> OPEN doesn't store stats. It works them out from your matches that count toward
-            ratings each time they are asked for. For each format they show matches played, wins and losses, games, and
-            points won and lost. In doubles they also show the average current rating of your partners and of your
-            opponents. OPEN also works out, the same way, your record with each doubles partner and your record against
-            another player.
+            <strong>Stats.</strong> OPEN doesn't store stats. It works them out from your matches each time they are
+            asked for, and leaves out matches that are waiting for confirmation, disputed, held as a possible repeat or
+            voided. For each format they show matches played, wins and losses, games, and points won and lost. In
+            doubles they also show the average current rating of your partners and of your opponents. OPEN also works
+            out, the same way, your record with each doubles partner and your record against another player.
             <p>
               OPEN can also work out how many of your matches you played on each day, for up to a year at a time. Once
               the app has them, it will show you that and more from your own matches: your record in close games (games
               decided by 2 points or fewer), your share of the points in each match, your current and best streaks, and
               how many different partners and opponents you have played. Only you can ask OPEN for the stats in this
               paragraph.
+            </p>
+            <p>
+              OPEN can also work out a recap of one calendar year of your matches, singles and doubles together: how
+              many matches and days you played, your longest run of wins, your close games, and how many of your doubles
+              matches were with your most frequent partner. It never says who that partner is. From 5 matches, the recap
+              also shows your singles and doubles ratings from around that year, if OPEN has them. Only you can ask OPEN
+              for your recap.
             </p>
           </li>
           <li>
@@ -424,7 +431,10 @@
             <strong>CSV results files.</strong> If you upload a results file for an event, it holds the names and IDs of the
             players in it. Nobody can open the raw file through OPEN, and OPEN's logs never hold what is in it. OPEN empties
             the raw file when processing ends, or after about three days if it never finishes. The report on each row holds
-            row numbers, results, match codes and fixed messages, never a player's name or ID. Only you see it in the app.
+            row numbers, results, match codes and fixed messages, never a player's name or ID. Only you see it in the
+            app. Everyone who can manage the event's matches can also get a list of its files from OPEN: when each one
+            was uploaded and processed, whether that worked, and how many rows were recorded, were repeats or failed.
+            The list doesn't say who uploaded a file.
           </li>
         </ul>
 
@@ -505,6 +515,10 @@
           your rating, how reliable the rating is, that it is a demonstration rating, and openpb.org. It shows your name
           only if you turn that on, and never your OPEN Code. Once the app offers pictures of your other stats, they
           will work the same way. They will never name another player, and you will need to be 18 or older to make one.
+          Once the app has your recap of a year, you will also be able to make pictures from it in the same way. A
+          picture will show one figure from your year, such as how many matches you played or how often you played with
+          your most frequent partner, or your ratings in one format around that year, with how reliable each one is. It
+          will never name your partner.
         </p>
 
         <h3>Emails OPEN sends</h3>
@@ -616,15 +630,16 @@
           <li>
             <strong>Matches from an event:</strong> the people who act for the event's verified organizer, with two-factor
             sign-in on, can see every match of that event. That includes matches waiting for confirmation, confirmed,
-            disputed, held as a possible repeat or voided. They see the display names and OPEN Codes of its players, and
-            the date and scores. This includes players aged 13 to 17. They can confirm a match, settle a dispute about it,
-            or vouch for it when it is held. Until 30 days after the event ends, they can also add matches to the event,
-            and correct or void any match of the event. After that, they can correct or void one only to settle a dispute
-            about it. They must give a reason when they correct or void a match. OPEN keeps it in the record of changes,
-            and asks them not to name a player in it. While OPEN has a new organizer on trial, they can still see its
-            events' matches, but they can't confirm, correct or void one, settle a dispute or vouch. The same goes for a
-            match recorded during that trial, even after the trial ends. If they played in a match, they can't vouch for it
-            or settle a dispute about it as the organizer. They also can't change it once it has been disputed, unless the
+            disputed, held as a possible repeat or voided. They see the display names and OPEN Codes of its players, the
+            date and scores, any label it has, such as a round, and the code of the results file it came from, if any.
+            This includes players aged 13 to 17. They can confirm a match, settle a dispute about it, or vouch for it
+            when it is held. Until 30 days after the event ends, they can also add matches to the event, and correct or
+            void any match of the event. After that, they can correct or void one only to settle a dispute about it.
+            They must give a reason when they correct or void a match. OPEN keeps it in the record of changes, and asks
+            them not to name a player in it. While OPEN has a new organizer on trial, they can still see its events'
+            matches, but they can't confirm, correct or void one, settle a dispute or vouch. The same goes for a match
+            recorded during that trial, even after the trial ends. If they played in a match, they can't vouch for it or
+            settle a dispute about it as the organizer. They also can't change it once it has been disputed, unless the
             dispute was withdrawn. If they void a match you played in, or leave you out of a correction, OPEN tells you.
           </li>
           <li>
@@ -735,8 +750,9 @@
             setting allows it, and only for singles and doubles overall, never for mixed, men's or women's doubles. They
             also see the average partner and opponent ratings. An average leaves out players whose accounts are
             inactive or deleted. How many matches you played on each day, your close games, your share of the points,
-            your streaks, and how many partners and opponents you have had: only you can ask OPEN for these. Others can
-            still work out much of this from your confirmed matches, which every signed-in player can see.
+            your streaks, how many partners and opponents you have had, and your recap of a year: only you can ask OPEN
+            for these. Others can still work out much of this from your confirmed matches, which every signed-in player
+            can see.
           </li>
           <li>
             <strong>Where you stand:</strong> the app shows it only to you, on your Insights page. Other signed-in
@@ -1072,7 +1088,8 @@
           </li>
           <li>
             <strong>Where you scrolled</strong>, in session storage, so the back button takes you to the same place on a
-            page. It is deleted when you close the tab.
+            page. For the rankings, it also holds a code made from the time and a number, so the app can show the same
+            list again. The list itself is never saved in your browser. It is deleted when you close the tab.
           </li>
           <li>
             <strong>Matches waiting to send</strong>, in a database in your browser named <code>open-offline</code>. If
