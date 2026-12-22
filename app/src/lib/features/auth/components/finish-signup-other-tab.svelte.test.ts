@@ -9,7 +9,7 @@ import { endProviderSignup } from '../provider-sign-in.js';
 import { session } from '../session.svelte.js';
 import ProviderCallback from './provider-callback.svelte';
 
-vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidateAll: vi.fn() }));
+vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}), invalidateAll: vi.fn() }));
 vi.mock('../provider-sign-in.js', () => ({
 	SIGNUP_GONE: 'signup_gone',
 	pendingProviderEmail: vi.fn(async () => ({ email: '', verified: false })),

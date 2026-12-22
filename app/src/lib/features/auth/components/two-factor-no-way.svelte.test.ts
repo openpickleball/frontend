@@ -3,7 +3,7 @@
  * it scans a code (review finding 5, frontend#765). Made-up data only.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render } from 'vitest-browser-svelte';
+import { cleanup, render } from 'vitest-browser-svelte';
 import { session } from '../session.svelte.js';
 import { getTotpSetup, listAuthenticators, type Authenticators } from '../two-factor.js';
 import { passkeysSupported } from '../webauthn.js';
@@ -53,7 +53,10 @@ beforeEach(() => {
 		.mockResolvedValue({ status: 'off', secret: 'MOCKSECRET', totpUrl: 'otpauth://totp/x' });
 	session.apply({ status: 'signed_in', email: 'tamsin.vale@example.com', passwordless: true });
 });
-afterEach(() => session.reset());
+afterEach(async () => {
+	await cleanup();
+	session.reset();
+});
 
 describe.each([
 	['two-factor', undefined],
