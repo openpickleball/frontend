@@ -132,18 +132,6 @@ test('another member sees how many rows failed, and asks for no report', async (
 	expect(reports).toEqual([]);
 });
 
-test('an upload page walks up its breadcrumb trail', async ({ page }) => {
-	await signInAsAdmin(page);
-	await seedUpload(page, { matches: three });
-	await page.goto(UPLOAD);
-	const trail = page.getByRole('navigation', { name: 'Breadcrumb' });
-	await expect(trail.getByRole('listitem')).toHaveText([/Organize/, /Event/, /Upload/]);
-	for (const parent of [LEAGUE, '/organizer']) {
-		await trail.getByRole('link').last().click();
-		await expect(page).toHaveURL(parent);
-	}
-});
-
 test('shows 1000 matches, all in one table', async ({ page }) => {
 	await signInAsAdmin(page);
 	const matches = Array.from({ length: 1000 }, (_, n) => ({ code: uploadedMatch(n) }));

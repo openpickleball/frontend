@@ -100,7 +100,7 @@ export type VoidDisputeResult = (typeof VOID_DISPUTE_RESULTS)[number];
  * them.
  */
 export type VoidDispute = {
-	/** Whether a dispute waits for the organizer. */
+	/** Whether a dispute is open. For a match recorded in the organizer's trial, nobody can settle it. */
 	open: boolean;
 	/** The day an open dispute ends by itself, and the void then stands. Null when none is open. */
 	endsOn: string | null;
