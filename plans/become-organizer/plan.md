@@ -13,6 +13,7 @@ A moderator decides. No copy promises verification or a time frame. The backend 
 - [x] Mocks of every screen and state, approved by the maintainer before building.
 - [x] PR 1 (`Part of #424`): the "Become an organizer" row in Settings > Help and about, for every signed-in player, and `/organizer/new` with the create form (`create_organizer`). Mock handler, unit, component and e2e tests.
 - [x] PR 2 (`Closes #424`): `/organizer/verification/[code]` with the application form (`request_organizer_verification`), the request with its checks and Check again (`get_organizer_verification_request`, `check_organizer_verification_request`), the moderator's question with its answer-by date, and the answer (`update_organizer_verification_request`). Admin-only Apply and See request buttons on the Events callouts. Two-factor prompts, 409 and 429.
+- [x] PR 3 (`Closes #752`): "Withdraw this request", the last section of the request page (`withdraw_organizer_verification_request`): a confirm dialog, a recent two-factor step through `withReauth`, a toast, and the application form again. The 429 on sending a new request says only a few a day. Mocks approved by the maintainer first.
 
 ## Decisions
 
@@ -28,3 +29,4 @@ A moderator decides. No copy promises verification or a time frame. The backend 
 - 2026-12-04: the application's club field looks the code up (`get_club`) so the admin sees the club's name before sending. An unknown code is not added.
 - 2026-12-04: after a create, the app goes to the application. An admin without two-factor sees the prompt to set it up in place of the form, and the app reads nothing.
 - 2026-12-04: after sending, or Check again, the app reads the request up to three times, 1.5 seconds apart, until the listing check has a new time. The backend runs the checks in the background.
+- 2026-12-21, maintainer (#752): the withdraw control is the last Section on the request page, away from Answer by updating the form. The confirm says moderators stop reviewing, that OPEN keeps the closed request, and, only while a moderator's question is open, that the question needs no answer. It never says what moderators see, and never a number for the daily limit: "only a few a day for each organizer", shared by its admins, with the wait from Retry-After on a 429. The result is a toast only. A 404 says the request isn't open any more and reads it again on close. Any admin can withdraw. The button was built before the backend release that has the operation reached production, so the PR waits for that release before it merges.

@@ -124,6 +124,36 @@ test("an admin answers a moderator's question by sending the whole form again", 
 	await expect(page.getByRole('button', { name: 'Answer by updating the form' })).toHaveCount(0);
 });
 
+test('an admin withdraws the open request with a recent two-factor step', async ({ page }) => {
+	await signInWithCode(page, MANAGER_EMAIL);
+	await page.goto(THISTLE);
+	await expect(page.getByText('A moderator asked a question')).toBeVisible();
+	await expectNoSidewaysScroll(page, { against: 'viewport' });
+
+	await page.waitForFunction(() => '__openMock' in window);
+	await page.evaluate(() =>
+		(window as unknown as { __openMock: { ageSteps: () => void } }).__openMock.ageSteps()
+	);
+	await page.getByRole('button', { name: 'Withdraw request' }).click();
+	const dialog = page.getByRole('alertdialog', { name: 'Withdraw this verification request?' });
+	await expect(dialog.getByText('will need no answer', { exact: false })).toBeVisible();
+	await expect(dialog.getByText('only a few a day', { exact: false })).toBeVisible();
+	await dialog.getByRole('button', { name: 'Withdraw request' }).click();
+	const prompt = page.getByRole('dialog', { name: "Confirm it's you" });
+	await prompt.getByLabel('Code from your app').fill(MOCK_TOTP_CODE);
+	await prompt.getByRole('button', { name: 'Confirm' }).click();
+
+	await expect(page.getByText('Verification request withdrawn')).toBeVisible();
+	await expect(
+		page.getByRole('heading', { level: 1, name: 'Apply for verification' })
+	).toBeVisible();
+	// Organize no longer links to a request.
+	await page.goto('/organizer');
+	await expect(page.getByRole('link', { name: 'See request for Thistle Bay Social' })).toHaveCount(
+		0
+	);
+});
+
 for (const colorScheme of ['light', 'dark'] as const) {
 	test(`an open question fits 320px (${colorScheme})`, async ({ page }) => {
 		await page.setViewportSize({ width: 320, height: 640 });
