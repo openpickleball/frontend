@@ -10,10 +10,12 @@ import {
 	incorrectPassword,
 	invalidEmail,
 	mfaGuardRefusal,
+	providerOut,
 	reauthenticationRequired,
 	required,
 	unauthenticated,
 	userOut,
+	waysToReauthenticate,
 	type AllauthIssue
 } from '../responses';
 import {
@@ -55,7 +57,7 @@ const INVALID_RESET_KEY: AllauthIssue = {
 	param: 'key'
 };
 
-const SIGNUP_REFUSED: AllauthIssue = {
+export const SIGNUP_REFUSED: AllauthIssue = {
 	code: 'signup_refused',
 	message: "We can't create an account with these details."
 };
@@ -139,7 +141,7 @@ function birthIssues(body: Record<string, unknown>): AllauthIssue[] {
  * month, gender, names, optional city and region, then the two agreements. The
  * values are never echoed back.
  */
-function signupAgeIssues(body: Record<string, unknown>): AllauthIssue[] {
+export function signupAgeIssues(body: Record<string, unknown>): AllauthIssue[] {
 	const issues = birthIssues(body);
 	const division = body.gender_division;
 	if (division === undefined || division === null || division === '') {
@@ -177,7 +179,7 @@ function signupAgeIssues(body: Record<string, unknown>): AllauthIssue[] {
 }
 
 /** The details the backend holds for the create, from a body that passed `signupAgeIssues`. */
-function signupDetails(body: Record<string, unknown>): SignupDetails {
+export function signupDetails(body: Record<string, unknown>): SignupDetails {
 	const place = (value: unknown) => (typeof value === 'string' ? strip(value) : '');
 	return {
 		birthYear: Number(body.birth_year),
@@ -197,7 +199,7 @@ function signupDetails(body: Record<string, unknown>): SignupDetails {
  */
 const stripped = (value: unknown): unknown => (typeof value === 'string' ? value.trim() : value);
 
-const text = (value: unknown): string | undefined =>
+export const text = (value: unknown): string | undefined =>
 	typeof value === 'string' && value !== '' ? value : undefined;
 
 /** allauth's `TOTPAuthenticator` and `RecoveryCodesAuthenticator`, as listed. */
@@ -239,11 +241,7 @@ export function createAllauthHandlers(store: MockStore) {
 	 * account has, the password too, also where only a two-factor step is enough (ADR 0105).
 	 */
 	function emailReauthentication(account: MockAccount): Response {
-		return reauthenticationRequired(
-			store,
-			account.email,
-			hasMfa(account) ? ['reauthenticate', 'mfa_reauthenticate'] : ['reauthenticate']
-		);
+		return reauthenticationRequired(store, account.email, waysToReauthenticate(account));
 	}
 
 	return [
@@ -259,6 +257,9 @@ export function createAllauthHandlers(store: MockStore) {
 							login_by_code_enabled: false,
 							password_reset_by_code_enabled: false,
 							authentication_method: 'email'
+						},
+						socialaccount: {
+							providers: (store.state.providers ?? []).map(({ id }) => providerOut(store, id))
 						},
 						mfa: { supported_types: [...MFA_TYPES], passkey_login_enabled: true }
 					}
@@ -568,12 +569,20 @@ export function createAllauthHandlers(store: MockStore) {
 				if (!csrfValid(request, cookies, store)) return response.untyped(allauthCsrfFailed(store));
 				const account = store.currentAccount();
 				if (!account) return response.untyped(unauthenticated(store));
+				// A first password takes no current one, but a recent confirmation (`ChangePasswordView`).
+				const first = account.password === null;
+				if (first && !store.recentlyReauthenticated()) {
+					return response.untyped(
+						reauthenticationRequired(store, account.email, waysToReauthenticate(account))
+					);
+				}
 				const body = readObject(await readJson(request));
 				const current = text(stripped(body.current_password));
 				const next = text(stripped(body.new_password));
 				const issues: AllauthIssue[] = [];
-				if (!current) issues.push(required('current_password'));
-				else if (current !== account.password) issues.push(WRONG_CURRENT_PASSWORD);
+				if (!current) {
+					if (!first) issues.push(required('current_password'));
+				} else if (current !== account.password) issues.push(WRONG_CURRENT_PASSWORD);
 				if (!next) issues.push(required('new_password'));
 				else {
 					for (const issue of passwordErrors(next, account.email)) {
@@ -660,7 +669,7 @@ export function createAllauthHandlers(store: MockStore) {
 			return response.untyped(
 				allauthJson(store, 200, {
 					status: 200,
-					data: { email: token.email, user: userOut(token.email) },
+					data: { email: token.email, user: userOut(store, token.email) },
 					meta: { is_authenticating: store.state.pendingEmail === token.email }
 				})
 			);
@@ -711,7 +720,7 @@ export function createAllauthHandlers(store: MockStore) {
 			const token = store.tokenFor(key, 'reset_password');
 			if (!token) return response.untyped(allauthErrors(store, [INVALID_RESET_KEY]));
 			return response.untyped(
-				allauthJson(store, 200, { status: 200, data: { user: userOut(token.email) } })
+				allauthJson(store, 200, { status: 200, data: { user: userOut(store, token.email) } })
 			);
 		}),
 

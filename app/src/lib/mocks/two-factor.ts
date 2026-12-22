@@ -96,7 +96,10 @@ export function guardMfaChange(store: MockStore, recent: boolean): MfaGuard {
 		return {
 			ok: false,
 			kind: 'reauthenticate',
-			flows: hasMfa(account) ? ['reauthenticate', 'mfa_reauthenticate'] : ['reauthenticate']
+			flows: [
+				...(account.password === null ? [] : ['reauthenticate' as const]),
+				...(hasMfa(account) ? ['mfa_reauthenticate' as const] : [])
+			]
 		};
 	}
 	return { ok: true, account };
