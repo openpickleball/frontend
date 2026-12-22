@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
+import { MOCK_KEYS, MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import { buildCode } from '../src/lib/domain/codes';
-import { PROVIDER_SCREENS, signIn } from './helpers';
+import { PROVIDER_SCREENS, signIn, turnOnProvider } from './helpers';
 
 // Large browser text (frontend#829): with the root font size at 200%, no page scrolls sideways
 // on a 320px or 390px phone, in either theme, in the standard layout and the Simple layout.
@@ -267,5 +267,32 @@ for (const screen of PROVIDER_SCREENS) {
 		const over = await sideways(page);
 		const who = over === 0 ? '' : await offenders(page);
 		expect(over, `scrolls sideways: ${who}`).toBe(0);
+	});
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+	test(`a password reset does not scroll sideways at 200% text, 320px (${scheme})`, async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 320, height: 800 });
+		await page.emulateMedia({ colorScheme: scheme });
+		// With a provider on, the page has its longest text.
+		await turnOnProvider(page);
+		await largeText(page);
+		const step = async (heading: string) => {
+			await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+			const over = await sideways(page);
+			const who = over === 0 ? '' : await offenders(page);
+			expect.soft(over, `${heading} scrolls sideways: ${who}`).toBe(0);
+		};
+		await page.goto(`/account/password/reset/key/${MOCK_KEYS.resetPassword}`);
+		await expect(page.getByText(/It also disconnects any accounts/)).toBeVisible();
+		await step('Choose a new password');
+		await page.getByLabel('New password', { exact: true }).fill('a-fresh-mock-pass-42');
+		await page.getByRole('button', { name: 'Save new password' }).click();
+		await step('Password changed');
+		// The key works once.
+		await page.goto(`/account/password/reset/key/${MOCK_KEYS.resetPassword}`);
+		await step("This link doesn't work anymore");
 	});
 }
