@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { expectNoAxeViolations, expectNoSidewaysScroll, signIn } from './helpers';
+import { expectNoAxeViolations, expectNoSidewaysScroll, signIn, signOut } from './helpers';
 
 // Your own Insights page (frontend#477), reached from Home's "Insights" link, and
 // the old /ratings/history address, which redirects to it. Runs against PUBLIC_API_MOCK=all,
@@ -577,11 +577,26 @@ test('Where you stand links to the Doubles rankings', async ({ page }) => {
 	await expect(page).toHaveURL('/players');
 });
 
-test("Where you stand is not in the preview or on another player's Insights", async ({ page }) => {
+test('Where you stand is not in the preview of your own Insights', async ({ page }) => {
 	await page.goto(`${PAGE}?preview=1`);
 	await expect(chart(page)).toBeVisible();
 	await expect(standingHeading(page)).toHaveCount(0);
-	await page.goto(`/players/${oren.code}/insights`);
+});
+
+// The rating lookup sends Tamsin's 64 to every viewer, so another player opening her Insights gets
+// the same percentile and still sees no section: only your own page shows it.
+test("Where you stand is not on another player's Insights, though the percentile is sent", async ({
+	page
+}) => {
+	await signOut(page);
+	await signIn(page, 'kit@example.com', MOCK_PASSWORD);
+	const sent = page.waitForResponse(
+		(response) => response.url().includes(`/api/v1/players/${tamsin.code}/ratings`) && response.ok()
+	);
+	await page.goto(PAGE);
+	const body = (await (await sent).json()) as { ratings: { doubles?: { percentile: number } } };
+	expect(body.ratings.doubles?.percentile).toBe(64);
+	await expect(page.getByRole('heading', { level: 1, name: 'Tamsin Vale' })).toBeVisible();
 	await expect(chart(page)).toBeVisible();
 	await expect(standingHeading(page)).toHaveCount(0);
 });
