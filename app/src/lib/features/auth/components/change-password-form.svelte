@@ -15,12 +15,13 @@
 	import { sectionClass } from '#lib/ui/section/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import { cn } from '#lib/ui/utils.js';
-	import { isThrottled } from '../forms.js';
+	import { asAppError, isThrottled, serverMessages } from '../forms.js';
 	import { createAuthForm } from '../form.svelte.js';
 	import { passwordRuleMessage } from '../password-rules.js';
 	import { ReauthCancelled, withReauth } from '../reauth.svelte.js';
 	import { watchSameAccount } from '../same-account.js';
 	import { endedHere } from '../session-ended.js';
+	import { readSession } from '../session-read.js';
 	import { session } from '../session.svelte.js';
 	import { changePassword } from '../services.js';
 
@@ -49,13 +50,36 @@
 	const form = createAuthForm('chpw', ['current_password', 'new_password', 'new_password_confirm']);
 	/** The account has no password yet. */
 	const first = $derived(session.passwordless);
-	const { stillSameAccount } = watchSameAccount();
+	const { current, stillSameAccount } = watchSameAccount();
 	let done = $state(false);
 	/** What the last change says it did. */
 	let doneTitle = $state('');
 	/** Counted so a second change renders a new status, which is announced again. */
 	let changes = $state(0);
 	let statusElement = $state<HTMLElement | null>(null);
+
+	/** The first password was refused, or not sent, because the account has one already. */
+	class HasPassword extends Error {}
+
+	/** Another tab may have set it. Ask for it then, and keep the new password the player typed. */
+	async function askForCurrent() {
+		try {
+			if (session.passwordless) await readSession();
+		} catch {
+			// The message below says what to do.
+		}
+		if (!current()) return;
+		if (session.passwordless) {
+			form.problem = {
+				title: "We couldn't set your password. Reload the page and try again."
+			};
+			return;
+		}
+		await tick();
+		form.showFields({
+			current_password: 'Your account has a password now. Enter it to change it.'
+		});
+	}
 
 	function submit(event: SubmitEvent) {
 		done = false;
@@ -73,7 +97,10 @@
 				const verb = setsFirst ? 'set' : 'changed';
 				try {
 					await withReauth(async () => {
-						if (setsFirst && !(await stillSameAccount())) throw new ReauthCancelled();
+						if (setsFirst) {
+							if (!(await stillSameAccount())) throw new ReauthCancelled();
+							if (!session.passwordless) throw new HasPassword();
+						}
 						await change(data.current_password, data.new_password);
 					});
 				} catch (cause) {
@@ -81,6 +108,12 @@
 					// nothing, and an ended session goes to sign in, so neither shows one.
 					if (cause instanceof ReauthCancelled || endedHere(cause, sent, deps.invalidateAll))
 						return;
+					if (
+						setsFirst &&
+						(cause instanceof HasPassword || serverMessages(asAppError(cause)).current_password)
+					) {
+						return askForCurrent();
+					}
 					throw cause;
 				}
 				currentPassword = '';

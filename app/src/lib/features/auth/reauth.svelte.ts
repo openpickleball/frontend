@@ -15,6 +15,7 @@ import {
 	type ReauthCodeType,
 	type ReauthMethod
 } from '#lib/api/index.js';
+import { accountStateRead, checkMfaEnrolled } from './account-state.js';
 import { session } from './session.svelte.js';
 import { passkeysSupported } from './webauthn.js';
 
@@ -133,26 +134,63 @@ export function requestReauth(
 	);
 }
 
-/** Leaves out the password of an account known to have none, and its code with no two-factor. */
-function mayHave(method: ReauthMethod): boolean {
-	if (!session.passwordless) return true;
-	return method !== 'password' && (method !== 'code' || session.mfaEnrolled !== false);
+/**
+ * Can the signed-in player confirm that it is them? Always with a password. With none, only with
+ * two-factor. Null when that is not known yet, or its read failed: then ask for nothing, and offer
+ * nothing that needs an answer. The one place that decides this: don't work it out from
+ * `session.passwordless` and `session.mfaEnrolled` somewhere else.
+ */
+export function canConfirm(): boolean | null {
+	return session.passwordless ? session.mfaEnrolled : true;
 }
 
-/** The ways to confirm that `confirmItsYou` asks for. `requestReauth` adds a passkey to a code. */
-const waysNow = () => (['password', 'code'] as const).filter(mayHave);
+/**
+ * `canConfirm`, after a read of the account's two-factor when it is not known. It waits for a read
+ * that is out already. Still null when the read fails. No call for an account with a password.
+ */
+export async function readCanConfirm(): Promise<boolean | null> {
+	if (canConfirm() === null) await accountStateRead();
+	if (canConfirm() === null) await checkMfaEnrolled();
+	return canConfirm();
+}
 
-/** Can the signed-in player confirm it is them? Not with no password and no two-factor. */
-export const canConfirm = () => waysNow().length > 0;
+/**
+ * `methods`, without the password of an account known to have none. Throws when none is left, and
+ * when `canConfirm` is still not known: read it first.
+ */
+function waysFrom(
+	methods: readonly ReauthMethod[],
+	status: number,
+	cause?: unknown
+): ReauthMethod[] {
+	const confirms = canConfirm();
+	if (confirms === null) {
+		throw new AppError({
+			kind: 'server',
+			status: null,
+			code: 'two_factor_unread',
+			message: "We couldn't check your two-factor settings. Check your connection and try again.",
+			fields: {},
+			cause
+		});
+	}
+	const ways = session.passwordless
+		? methods.filter((method) => method !== 'password')
+		: [...methods];
+	if (!confirms || ways.length === 0) throw noWayToConfirm(status, cause);
+	return ways;
+}
 
 /**
  * Ask the player to confirm it is them now, before a step the backend can only refuse later, such as
  * a page load. Throws `ReauthCancelled` as `withReauth` does, and `NO_WAY_TO_CONFIRM`.
  */
 export async function confirmItsYou(): Promise<void> {
-	const methods = waysNow();
-	if (methods.length === 0) throw noWayToConfirm(403);
 	const sent = session.mark();
+	if (canConfirm() === null) await readCanConfirm();
+	if (!session.isCurrent(sent)) throw new ReauthCancelled();
+	// `requestReauth` adds a passkey to a code.
+	const methods = waysFrom(['password', 'code'], 403);
 	if (!(await requestReauth(methods)) || !session.isCurrent(sent)) throw new ReauthCancelled();
 }
 
@@ -186,7 +224,9 @@ export async function withReauth<T>(
 		// allauth's 401 lists the ways and code types the account has now; OPEN's 403 does not.
 		const fromBackend = (error as AppError).status === 401;
 		const ways = narrowed.length > 0 ? narrowed : offered;
-		const methods = fromBackend ? ways : ways.filter(mayHave);
+		if (!fromBackend && canConfirm() === null) await readCanConfirm();
+		if (!session.isCurrent(sent)) throw new ReauthCancelled();
+		const methods = fromBackend ? ways : waysFrom(ways, (error as AppError).status ?? 403, error);
 		if (methods.length === 0) throw noWayToConfirm((error as AppError).status ?? 403, error);
 		if (!(await requestReauth(methods, reauthCodeTypesOf(error as AppError), { fromBackend }))) {
 			throw new ReauthCancelled();

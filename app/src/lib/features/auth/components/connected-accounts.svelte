@@ -68,7 +68,7 @@
 	);
 	/** The backend keeps the last way to sign in. */
 	const lastWay = $derived(session.passwordless && accounts?.length === 1);
-	/** An account with no password and no two-factor can change nothing here. */
+	/** Null while it is not known: then no button and no reason. `PasswordSection` reads it. */
 	const confirms = $derived(canConfirm());
 
 	onMount(async () => {
@@ -197,7 +197,7 @@
 										: 'Connected'}
 								</ItemDescription>
 							</ItemContent>
-							{#if confirms && !lastWay}
+							{#if confirms === true && !lastWay}
 								<ItemActions>
 									<Button
 										variant="outline"
@@ -221,7 +221,7 @@
 								<ItemTitle>{name}</ItemTitle>
 								<ItemDescription>Not connected</ItemDescription>
 							</ItemContent>
-							{#if confirms}
+							{#if confirms === true}
 								<ItemActions>
 									<Button
 										variant="outline"
@@ -239,7 +239,7 @@
 					</li>
 				{/each}
 			</ItemGroup>
-			{#if !confirms}
+			{#if confirms === false}
 				<p class="mt-4 max-w-md text-sm text-muted">
 					Set a password first to change these. We need it to confirm it's you.
 				</p>

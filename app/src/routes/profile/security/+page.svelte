@@ -3,10 +3,9 @@
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import { ROUTES } from '#lib/domain/index.js';
 	import {
-		ChangePasswordForm,
 		ConnectedAccounts,
 		OrganizerMfaPrompt,
-		SetPassword,
+		PasswordSection,
 		passkeyCount,
 		session,
 		twoFactorStatus
@@ -55,12 +54,7 @@
 
 <SettingsPage title="Password and security">
 	{#if session.isSignedIn}
-		<!-- With no password and no two-factor, the first password comes from an emailed link. -->
-		{#if session.passwordless && session.mfaEnrolled !== true}
-			<SetPassword />
-		{:else}
-			<ChangePasswordForm />
-		{/if}
+		<PasswordSection />
 		<!-- A new one for another account, so nothing of the last one's stays. -->
 		{#key session.email}
 			<ConnectedAccounts />
