@@ -31,7 +31,8 @@ describe('PlayerProfile on your own page', () => {
 		['Matches', "Your matches didn't load."],
 		['Insights', "Your insights didn't load."],
 		['Rating history', "Your rating history didn't load."],
-		['Partners', "Your partners didn't load."]
+		['Partners', "Your partners didn't load."],
+		['Season recap', "Your season recap didn't load."]
 	])('names %s when it fails', async (pageName, text) => {
 		const screen = await render(PlayerProfile, {
 			...props('server'),

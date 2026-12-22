@@ -54,7 +54,7 @@ function stored(row: HistoryRow): Schemas['StoredRatingOut'] {
 /**
  * `year_ratings` in the backend's `apps/ratings/year_ratings.py`: the newest rating of the year and
  * the newest before it, or the year's first for a player first rated in it. `rows` is newest first,
- * and `counted` the player's matches that count.
+ * and `counted` the player's confirmed matches with no open hold.
  *
  * Two simpler rules, because the fixtures' rows have no `last_played` and no number of matches: a
  * row is placed by `recorded_at`, and only a live update's own match is checked against `counted`.
@@ -135,8 +135,8 @@ function seasonRecap(
 
 /**
  * `GET me/insights/recap`, after `get_my_season_recap` in the backend (backend#770): one calendar
- * year of the signed-in account's own matches that count, by the date played, with its ratings
- * before and after. An account with no player gets the empty recap. Placed after the OPEN handlers,
+ * year of the signed-in account's own confirmed matches with no open hold, by the date played, with
+ * its ratings before and after. An account with no player gets the empty recap. Placed after the OPEN handlers,
  * so their gates run first.
  */
 export function createSeasonRecapHandlers(store: MockStore) {

@@ -88,6 +88,7 @@ Merge hold: backend release. `get_my_season_recap` is on the backend's `main` (b
 - `app/src/lib/api/schema/open.json` and `app/src/lib/api/generated/open.d.ts`: refreshed from the backend's `main`. It also brings two description changes about Event end dates, with no change in types.
 - `app/src/lib/domain/routes.ts`: `playerInsightsRecap`.
 - `app/src/lib/features/players/types.ts`, `services.ts`, `index.ts`: `SeasonRecap`, `fetchMySeasonRecap(year)`, exports.
+- `app/src/lib/features/players/own-page.ts`, with its test in `player-profile-own.svelte.test.ts`: "Your season recap didn't load." when your profile fails on this page (frontend#867).
 - New `app/src/lib/features/players/season-recap.ts`: pure helpers for years, words, tiles and cards. New `season-recap-view.svelte.ts` (`load(player, year)`, `retry`, `cancel`, on the pattern of `ActivityView`) and the lookup for the way in. New `season-recap.svelte` and `season-recap-link.svelte`. Tests beside each.
 - `app/src/lib/features/players/share-card.ts`: the recap rating spec and its drawing, wrapped captions, `CLOSE_GAMES_CARD_MINIMUM`.
 - New `app/src/routes/players/[code]/insights/recap/+page.svelte` and `+page.ts`. `insights/+page.svelte`: the way in. `insights/chance/+page.svelte`: the failure text of a failed read of your player, the fault this page copied from it. `page-failed-read.svelte.test.ts` beside both.
