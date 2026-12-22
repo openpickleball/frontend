@@ -1,6 +1,6 @@
 # Show an upload's matches after they are recorded (issue #838, part 2)
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. An organizer can void up to 1000 other players' matches in one press (the backend decides who and which), it needs a recent two-factor step, it polls a background job, and it adds a route and a schema refresh.
 
@@ -118,6 +118,26 @@ The live drive must show, against the mocks at 320px, Pixel 7 and 1280px in both
 
 The default branch before the change: `pnpm test` in `app/` on `a6837efb`, 988 files and 9224 tests pass. No planned test says that two inputs behave alike or that a phrase the default branch has is absent, apart from the words in criterion 13. `grep -n "event's organizer" src/lib/features/matches/status.ts` on `a6837efb` finds the promise in `disputeCopy` ("asks the event's organizer to look at the void again") and `voidedCopy` ("The event's organizer can settle it until"), and `copy.ts` has "An OPEN Moderator voided this upload's matches."
 
+Results on 2026-12-22, at `f87104a7`. The gate passed: generated types unchanged, format, lint, check, 998 test files with 9345 tests, a build with the mocks off, `check:build`, 1078 e2e tests and 6 PWA tests.
+
+The live drive was a Playwright script with Chromium against `PUBLIC_API_MOCK=all pnpm dev`, with made-up matches put in the mock's state. The first item ran at 320px, 412px (the Pixel 7's width) and 1280px in both themes. The others ran at 412px in the dark theme, unless they say otherwise.
+
+- Recorded, duplicate and failed rows: the Uploads section, the upload page, the dialog and the finished void had no sideways scroll, no axe WCAG 2.1 AA violation and no page error.
+- Another member: "2 rows failed. Only the member who uploaded the file can see why.", with no request for the report and no link to it.
+- Only failed rows: "This upload recorded no matches.", the two rows with their reasons, and no void button.
+- A corrected match: the upload showed 1 voided. The void then said 3 voided and 1 voided before, and its link opened the corrected match, still confirmed.
+- Two-factor: Cancel kept the reason and showed no error. After the code, the void ran, and the finished message had the focus.
+- The trial: the dialog said up to 1 match. 1 was voided and 3 were left, with the reason. A sentence then took the button's place.
+- A lost answer: when the void had started, the page followed it to the end. When it hadn't, the dialog said "We can't tell if the void started." and kept the reason.
+- Already running: the refusal said so, and the page then followed that void. A page opened while a void ran showed "2 of 4 matches done." and then the end.
+- The window closed: a sentence and no button.
+- 1000 matches: all rows drawn in about 2 seconds at 320px and 1280px, with no sideways scroll. At 1280px, a void of all 1000 finished.
+- A CSV file uploaded through the form at 320px, then "See this upload's matches": both good rows in file order, winners first, and the bad row with its reason.
+
+The drive found two faults, fixed in `f87104a7`: a score broke after its hyphen in the 1280px table, and "This upload was voided" stood above matches that were left.
+
+The upload form on the Event page scrolls 32px sideways at 320px with 200% text. This change doesn't touch that form, so `e2e/large-text.spec.ts` checks only the Uploads section there, and the upload page in full.
+
 ## Decisions
 
 - 2026-12-22: "Void this upload" is part of this change. It shares the page, the table and the poller, so leaving it out would save little review.
@@ -127,3 +147,4 @@ The default branch before the change: `pnpm test` in `app/` on `a6837efb`, 988 f
 - 2026-12-22: when matches are left but this member can void none of them (in the trial with only confirmed ones, or only disputed ones the member played in), a sentence says why, instead of a dialog for "up to 0 matches". The button and the sentence are in `void-upload.svelte`.
 - 2026-12-22: "Void this upload" waits until the void's state is known, because the page must say which void it knew before it sends. A failed read says so, with Try again.
 - 2026-12-22: "Void this upload" sits above the matches, not under them, because an upload can have 1000.
+- 2026-12-22: the finished void's title is "The void finished" and the date, not "This upload was voided", because some of its matches can be left as they are.
