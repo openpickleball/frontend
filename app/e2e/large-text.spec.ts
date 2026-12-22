@@ -530,18 +530,13 @@ for (const scheme of ['light', 'dark'] as const) {
 				failed: 1
 			});
 			await page.goto(EVENT);
-			const uploads = page.getByRole('region', { name: 'Uploads' });
-			await expect(uploads.getByRole('link')).toBeVisible();
-			// The section only: the upload form above it is wider than a 320px phone at this size.
-			const past = await uploads.evaluate(
-				(section) =>
-					Math.max(
-						...[section, ...section.querySelectorAll('*')].map(
-							(one) => one.getBoundingClientRect().right
-						)
-					) - document.documentElement.clientWidth
-			);
-			expect.soft(past, "an Event's uploads reach past the edge").toBeLessThanOrEqual(0);
+			await expect(page.getByRole('region', { name: 'Uploads' }).getByRole('link')).toBeVisible();
+			await expectFits(page, "an Event's page");
+			await page.getByText('Two matches of the same teams on one day').click();
+			await expect(page.getByText('What the report may tell you:')).toBeVisible();
+			await page.getByRole('button', { name: 'Upload results' }).click();
+			await expect(page.getByRole('alert').first()).toBeVisible();
+			await expectFits(page, "an Event's page with the notes open and no file chosen");
 			await page.goto(UPLOAD);
 			await expect(page.getByText('Row 4')).toBeVisible();
 			await expectFits(page, 'an upload');
