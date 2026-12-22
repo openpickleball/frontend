@@ -59,6 +59,8 @@ test.beforeEach(async ({ page }) => {
 test('from Insights, a doubles match gets one estimate, and the trail goes back', async ({
 	page
 }) => {
+	// The mock's matches are in 2026, and the season recap (frontend#807) is by the year.
+	await page.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'));
 	await page.goto(INSIGHTS);
 	await expect(wayIn(page)).toBeVisible();
 	await expect(page.locator('#main section h2')).toHaveText([
@@ -68,6 +70,7 @@ test('from Insights, a doubles match gets one estimate, and the trail goes back'
 		'Stats',
 		'How you play',
 		'When you play',
+		'Season recap',
 		'Community'
 	]);
 	await wayIn(page).getByRole('link', { name: 'Check your chance' }).click();

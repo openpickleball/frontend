@@ -1,13 +1,11 @@
 <script lang="ts">
-	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { ROUTES, parsePlayerCode } from '#lib/domain/index.js';
 	import { MatchChance, PAGE_NAME } from '#lib/features/match-chance/index.js';
+	import { AccountError } from '#lib/features/matches/index.js';
 	import { PlayerProfile, pageOwner, playerTrail } from '#lib/features/players/index.js';
-	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
-	import { Button } from '#lib/ui/button/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { addressPick } from '../address-pick.svelte.js';
 	import type { PageProps } from './$types';
@@ -65,14 +63,11 @@
 {:else}
 	<h1 class="page-title">{PAGE_NAME}</h1>
 	{#if owner.status === 'failed'}
-		<Alert variant="destructive" class="mt-8">
-			<CircleAlertIcon aria-hidden="true" />
-			<AlertTitle>We can't load your account.</AlertTitle>
-			<AlertDescription>Check your connection, then try again.</AlertDescription>
-			<AlertAction>
-				<Button variant="outline" size="sm" onclick={() => owner.retry()}>Try again</Button>
-			</AlertAction>
-		</Alert>
+		<AccountError
+			kind={owner.errorKind}
+			code={owner.errorCode}
+			onretry={() => void owner.retry()}
+		/>
 	{:else}
 		<LoadingState label="Loading this page…" variant="page" />
 	{/if}

@@ -1066,6 +1066,46 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/me/insights/recap': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get My Season Recap
+		 * @description One calendar year of your matches, with your ratings before and after.
+		 *
+		 *     Counts your matches that count toward ratings: a pending, disputed,
+		 *     held, or voided match is left out everywhere. Singles and doubles count
+		 *     together. The year goes by the date played as recorded with the match,
+		 *     and the year now under way is answered with what there is so far.
+		 *
+		 *     A close game is one won by 1 or 2 points. partner is how many doubles
+		 *     matches you played with your most frequent partner: a number only, the
+		 *     partner is never named.
+		 *
+		 *     The state is empty, sparse (under 5 matches: plain counts, no ratings),
+		 *     or ready, with how many more matches it needs. The ratings before and
+		 *     after the year are stored demonstration ratings, each with its
+		 *     reliability. OPEN works out no difference between them. A format is
+		 *     left out when OPEN has no stored rating for that time that still
+		 *     matches your matches.
+		 *
+		 *     It covers your own matches only, and is empty when you have no player
+		 *     yet. Not stored by clients: the answer is sent with Cache-Control:
+		 *     no-store.
+		 */
+		get: operations['get_my_season_recap'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/me/insights/summary': {
 		parameters: {
 			query?: never;
@@ -4588,7 +4628,8 @@ export interface components {
 		 *
 		 *     ``organizer`` and ``club`` are OPEN Codes, in any case, with or
 		 *     without hyphens. The Club, when named, must have granted the
-		 *     Organizer a Club Organizer Grant (ADR 0021).
+		 *     Organizer a Club Organizer Grant (ADR 0021). ``end_date`` cannot be
+		 *     more than 30 days ago, by the UTC date.
 		 */
 		EventCreateIn: {
 			/** Club */
@@ -4714,7 +4755,8 @@ export interface components {
 		 *
 		 *     ``kind`` may change at any time and reaches only matches recorded
 		 *     after it (ADR 0035). ``name``, ``start_date``, and ``end_date`` change
-		 *     only while no match names the Event. The organizer and club cannot be
+		 *     only while no match names the Event, and a changed ``end_date`` cannot
+		 *     be more than 30 days ago, by the UTC date. The organizer and club cannot be
 		 *     changed here.
 		 */
 		EventUpdateIn: {
@@ -8882,6 +8924,49 @@ export interface components {
 			status: 'ok' | 'unavailable';
 		};
 		/**
+		 * RecapCloseGamesOut
+		 * @description Your close games of the year: those won by 1 or 2 points.
+		 */
+		RecapCloseGamesOut: {
+			/**
+			 * Lost
+			 * @description Close games your team lost.
+			 */
+			lost: number;
+			/**
+			 * Won
+			 * @description Close games your team won.
+			 */
+			won: number;
+		};
+		/**
+		 * RecapPartnerOut
+		 * @description How much you played with your most frequent partner, not named.
+		 */
+		RecapPartnerOut: {
+			/**
+			 * Doubles Matches
+			 * @description All your doubles matches of the year.
+			 */
+			doubles_matches: number;
+			/**
+			 * Matches Together
+			 * @description Doubles matches with the partner you played most with. The partner is never named.
+			 */
+			matches_together: number;
+		};
+		/**
+		 * RecapQuery
+		 * @description The calendar year to recap.
+		 */
+		RecapQuery: {
+			/**
+			 * Year
+			 * @description The calendar year, by the date played.
+			 */
+			year: number;
+		};
+		/**
 		 * RecordOut
 		 * @description A record from counted matches only, from the player's side.
 		 *
@@ -9021,6 +9106,53 @@ export interface components {
 		 */
 		ScoringType: 'side_out' | 'rally';
 		/**
+		 * SeasonRecapOut
+		 * @description One calendar year of your matches, singles and doubles together, with
+		 *     your ratings before and after it.
+		 */
+		SeasonRecapOut: {
+			/**
+			 * Best Win Streak
+			 * @description Your longest run of wins within the year, in the order played. A match that is neither a win nor a loss ends a run.
+			 */
+			best_win_streak: number;
+			close_games: components['schemas']['RecapCloseGamesOut'];
+			/**
+			 * Days Played
+			 * @description Different days you played on.
+			 */
+			days_played: number;
+			/**
+			 * Matches Played
+			 * @description Your matches of the year that count toward ratings.
+			 */
+			matches_played: number;
+			/**
+			 * Minimum
+			 * @description How many it takes for the part to be ready.
+			 */
+			minimum: number;
+			/**
+			 * Needed
+			 * @description How many more it takes to be ready: 0 once it is.
+			 */
+			needed: number;
+			/** @description Your most frequent doubles partner, as numbers only. Null when you played no doubles in the year. */
+			partner: components['schemas']['RecapPartnerOut'] | null;
+			/**
+			 * Ratings
+			 * @description Your singles and doubles ratings before and after the year. A format is left out when OPEN has no stored rating for that time that still matches your matches. Empty unless state is ready.
+			 */
+			ratings: components['schemas']['YearRatingOut'][];
+			/** @description Counts matches: empty with nothing to show, sparse under the minimum (show the plain counts only), or ready at the minimum or above. */
+			state: components['schemas']['ShownState'];
+			/**
+			 * Year
+			 * @description The calendar year summed up.
+			 */
+			year: number;
+		};
+		/**
 		 * ServiceStatusOut
 		 * @description Whether one OPEN service is keeping up. For the public status page.
 		 */
@@ -9062,6 +9194,59 @@ export interface components {
 			last_name: string;
 			/** Region */
 			region: string;
+		};
+		/**
+		 * StoredRatingOut
+		 * @description A player's rating as it was stored at one time, with its reliability.
+		 *
+		 *     The OPEN standard requires any app that shows an OPEN rating to show
+		 *     its reliability next to it.
+		 */
+		StoredRatingOut: {
+			/**
+			 * Demonstration
+			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @constant
+			 */
+			demonstration: true;
+			/**
+			 * Established
+			 * @description True once the engine labels the rating established: its reliability has reached the engine's threshold and the player has enough matches from a tournament, a league, or verified rec play in this rating format. Confirmed self-reported matches count toward the rating, at a lower weight, but never make it established on their own. Show a rating that is not established labeled as provisional, next to its reliability.
+			 */
+			established: boolean;
+			/**
+			 * Official
+			 * @description True for the two official OPEN ratings, singles and doubles. False for mixed, men's, and women's doubles: those are category stats, not official OPEN ratings, and have no ranking. Show them as stats, apart from the official ratings.
+			 */
+			official: boolean;
+			/**
+			 * Provisional
+			 * @description True when the rating holds live updates not yet confirmed by a replay of the ledger, or was never replayed. A provisional rating can change at the next replay. This is apart from established: a rating that is not established is shown as provisional too.
+			 */
+			provisional: boolean;
+			/**
+			 * Rating
+			 * @description The rating, as the engine gave it.
+			 */
+			rating: number;
+			/**
+			 * Recorded At
+			 * Format: date-time
+			 * @description When the rating was recorded. It can be after the year ends, because a recalculation records the rating again.
+			 */
+			recorded_at: string;
+			/**
+			 * Reliability
+			 * @description OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. Show a rating that is not established labeled as provisional, next to its reliability.
+			 */
+			reliability: number;
+			/** @description A plain label for this rating's OPEN-earned reliability. new: below 30. building: 30 or more, but not reliable. reliable: 60 or more, and only once the rating is established, so the level never says reliable while established is false. It compares the stored reliability as is, never rounded, so 59.6 is building. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Apps should show this level rather than their own thresholds. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. */
+			reliability_level: components['schemas']['ReliabilityLevel'];
+			/**
+			 * Spec Version
+			 * @description The OPEN rating spec version the rating follows.
+			 */
+			spec_version: string;
 		};
 		/**
 		 * StreaksOut
@@ -9508,6 +9693,25 @@ export interface components {
 		 * @enum {integer}
 		 */
 		WinBy: 1 | 2;
+		/**
+		 * YearRatingOut
+		 * @description Your rating before and after one year, in one official rating.
+		 *
+		 *     Both are ratings as stored. OPEN gives no difference between them.
+		 */
+		YearRatingOut: {
+			/** @description The last rating recorded while your latest rated match was in the year. A match confirmed late, after a match of a later year was rated, is not in it. */
+			after: components['schemas']['StoredRatingOut'];
+			/** @description The last rating from matches played before the year, or your first rating of the year when first_rated is true. Null when that first rating is also the one in after. */
+			before: components['schemas']['StoredRatingOut'] | null;
+			/**
+			 * First Rated
+			 * @description True when OPEN has no rating of yours in this format from before the year, or only one from matches that no longer count. before is then your first rating of the year.
+			 */
+			first_rated: boolean;
+			/** @description The official rating: singles or doubles. */
+			rating_format: components['schemas']['OfficialRatingFormat'];
+		};
 	};
 	responses: never;
 	parameters: never;
@@ -12238,6 +12442,67 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['ActivityOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	get_my_season_recap: {
+		parameters: {
+			query: {
+				/** @description The calendar year, by the date played. */
+				year: number;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SeasonRecapOut'];
 				};
 			};
 			/** @description The request is not authenticated. */

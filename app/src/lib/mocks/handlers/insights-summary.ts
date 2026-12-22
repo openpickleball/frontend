@@ -13,10 +13,10 @@ const POINTS_MINIMUM = 5;
 const STREAKS_MINIMUM = 3;
 const VARIETY_MINIMUM = 3;
 /** `CLOSE_GAME_MARGIN`: a close game's winner won it by at most this many points. */
-const CLOSE_GAME_MARGIN = 2;
+export const CLOSE_GAME_MARGIN = 2;
 
 /** `Shown.of`: a part's state for `count` against its `minimum`. */
-function shown(count: number, minimum: number) {
+export function shown(count: number, minimum: number) {
 	const state: Schemas['ShownState'] = count === 0 ? 'empty' : count < minimum ? 'sparse' : 'ready';
 	return { state, minimum, needed: Math.max(minimum - count, 0) };
 }
@@ -42,15 +42,15 @@ type Side = ReturnType<typeof side>;
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 /** How many games the player's team won by 1 to `margin` points. */
-const wonBy = (games: number[][], margin = Infinity) =>
+export const wonBy = (games: number[][], margin = Infinity) =>
 	games.filter(([own, other]) => own > other && own - other <= margin).length;
-const lostBy = (games: number[][], margin?: number) =>
+export const lostBy = (games: number[][], margin?: number) =>
 	wonBy(
 		games.map(([own, other]) => [other, own]),
 		margin
 	);
 
-function summaryMatch({ match, games }: Side): Schemas['SummaryMatchOut'] {
+export function summaryMatch({ match, games }: Side): Schemas['SummaryMatchOut'] {
 	const won = wonBy(games);
 	const lost = lostBy(games);
 	return {
@@ -63,7 +63,7 @@ function summaryMatch({ match, games }: Side): Schemas['SummaryMatchOut'] {
 }
 
 /** `_streaks`: a match that is neither a win nor a loss ends a run and starts none. */
-function streaks(results: MatchResult[]): Schemas['StreaksOut'] {
+export function streaks(results: MatchResult[]): Schemas['StreaksOut'] {
 	let run = 0;
 	let best = 0;
 	results.forEach((result, index) => {
@@ -79,18 +79,25 @@ function streaks(results: MatchResult[]): Schemas['StreaksOut'] {
 	};
 }
 
+/** The matches of `code` that count, singles and doubles, from its side and in the order played. */
+export function countedMatches(store: MockStore, code: string | undefined): Side[] {
+	return (
+		store.state.matches
+			.filter((match) => match.status === 'confirmed' && !match.hold)
+			.filter((match) => code && (match.teamA.includes(code) || match.teamB.includes(code)))
+			// The store has no time played, so the order within a day is the order recorded.
+			.sort((a, b) => a.playedOn.localeCompare(b.playedOn) || a.seq - b.seq)
+			.map((match) => side(match, code!))
+	);
+}
+
 /** `insights_summary`: the player's own counted matches in one format, in the order played. */
 function insightsSummary(
 	store: MockStore,
 	code: string | undefined,
 	format: MatchFormat
 ): Schemas['InsightsSummaryOut'] {
-	const played = store.state.matches
-		.filter((match) => match.status === 'confirmed' && !match.hold && match.format === format)
-		.filter((match) => code && (match.teamA.includes(code) || match.teamB.includes(code)))
-		// The store has no time played, so the order within a day is the order recorded.
-		.sort((a, b) => a.playedOn.localeCompare(b.playedOn) || a.seq - b.seq)
-		.map((match) => side(match, code!));
+	const played = countedMatches(store, code).filter(({ match }) => match.format === format);
 	const matches = played.map(summaryMatch);
 	const games = played.flatMap((one) => one.games);
 	const closeWon = wonBy(games, CLOSE_GAME_MARGIN);

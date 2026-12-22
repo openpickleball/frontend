@@ -30,7 +30,9 @@ import type {
 	PlayerStats,
 	PrivacyKey,
 	RatingHistoryPage,
+	SeasonRecap,
 	SignupDetails,
+	StoredRating,
 	WonAndLost
 } from './types.js';
 
@@ -629,6 +631,48 @@ export async function fetchMyActivity({ api = appApi }: ApiOption = {}): Promise
 		start: dto.start_date,
 		end: dto.end_date,
 		days: dto.days.map((day) => ({ date: day.played_on, matches: day.matches_played }))
+	};
+}
+
+/**
+ * Your own recap of a calendar `year`, from `GET me/insights/recap` (`get_my_season_recap`). It
+ * always answers for the signed-in player, whichever page asks, so only your own page may ask.
+ * Everything is as sent. Throws an `AppError` on a failure.
+ */
+export async function fetchMySeasonRecap(
+	year: number,
+	{ api = appApi }: ApiOption = {}
+): Promise<SeasonRecap> {
+	const dto = await unwrap(
+		api.open.GET('/api/v1/me/insights/recap', { params: { query: { year } } })
+	);
+	return {
+		year: dto.year,
+		state: dto.state,
+		minimum: dto.minimum,
+		needed: dto.needed,
+		matchesPlayed: dto.matches_played,
+		daysPlayed: dto.days_played,
+		bestWinStreak: dto.best_win_streak,
+		closeGames: { won: dto.close_games.won, lost: dto.close_games.lost },
+		partner: dto.partner && {
+			matchesTogether: dto.partner.matches_together,
+			doublesMatches: dto.partner.doubles_matches
+		},
+		ratings: dto.ratings.map((rating) => ({
+			format: rating.rating_format,
+			firstRated: rating.first_rated,
+			before: rating.before && toStoredRating(rating.before),
+			after: toStoredRating(rating.after)
+		}))
+	};
+}
+
+function toStoredRating(dto: OpenComponents['schemas']['StoredRatingOut']): StoredRating {
+	return {
+		value: dto.rating,
+		reliabilityLevel: dto.reliability_level,
+		demonstration: dto.demonstration
 	};
 }
 

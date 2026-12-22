@@ -660,6 +660,8 @@ function summaryReads(page: Page): (string | null)[] {
 test('How you play comes after Stats and follows the format, with one read per format', async ({
 	page
 }) => {
+	// The mock's matches are in 2026, and the season recap (frontend#807) is by the year.
+	await page.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'));
 	const reads = summaryReads(page);
 	await page.goto(PAGE);
 	const close = group(page, 'Close games').getByTestId('chart-summary');
@@ -667,11 +669,14 @@ test('How you play comes after Stats and follows the format, with one read per f
 	await expect(close).toHaveText(CLOSE_DOUBLES);
 	await expect(points).toHaveText(POINTS_DOUBLES);
 	await expect(pointsDots(page)).toHaveCount(9);
+	// The way to the season recap loads on its own.
+	await expect(page.getByRole('heading', { name: 'Season recap' })).toBeVisible();
 	const titles = await page.locator('#main section h2').allTextContents();
-	expect(titles.map((title) => title.trim()).slice(-4)).toEqual([
+	expect(titles.map((title) => title.trim()).slice(-5)).toEqual([
 		'Stats',
 		'How you play',
 		'When you play',
+		'Season recap',
 		'Community'
 	]);
 
@@ -916,7 +921,7 @@ function activityReads(page: Page): string[] {
 	return reads;
 }
 
-test('When you play is last before Community on your own Insights, and a format pick leaves it alone', async ({
+test('When you play is near the end of your own Insights, and a format pick leaves it alone', async ({
 	page
 }) => {
 	await page.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'));
@@ -924,8 +929,14 @@ test('When you play is last before Community on your own Insights, and a format 
 	await page.goto(PAGE);
 	const summary = activity(page).getByTestId('chart-summary');
 	await expect(summary).toHaveText(SUMMARY);
+	// The way to the season recap (frontend#807) loads on its own.
+	await expect(page.getByRole('heading', { name: 'Season recap' })).toBeVisible();
 	const titles = await page.locator('#main section h2').allTextContents();
-	expect(titles.map((title) => title.trim()).slice(-2)).toEqual(['When you play', 'Community']);
+	expect(titles.map((title) => title.trim()).slice(-3)).toEqual([
+		'When you play',
+		'Season recap',
+		'Community'
+	]);
 	await expect(activity(page).getByRole('button', { name: /Demonstration/ })).toHaveCount(0);
 	expect(reads).toHaveLength(1);
 

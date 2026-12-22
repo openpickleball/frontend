@@ -12,6 +12,8 @@ import {
 	loadCardFonts,
 	type CardSpec
 } from './share-card.js';
+import { recapRatings, recapTiles } from './season-recap.js';
+import { ratingOf, recapOf, storedOf } from './season-recap-testing.js';
 
 // The cards for close games and the best run (frontend#805). Made-up numbers and names.
 
@@ -42,6 +44,12 @@ const CARDS = [
 		file: 'open-doubles-best-run.png'
 	}
 ];
+
+/** The season recap's cards (frontend#807), by key, with the longest words: the year under way. */
+const recapCard = (key: string, more: Parameters<typeof recapOf>[0] = {}) =>
+	recapTiles(recapOf(more), 2026).find((tile) => tile.key === key)!.card!;
+const yearCard = (...args: Parameters<typeof ratingOf>) =>
+	recapRatings(recapOf({ ratings: [ratingOf(...args)] }), 2026)[0].card;
 
 const share = vi.fn(async (data: ShareData) => void data);
 
@@ -152,6 +160,44 @@ describe('the drawn picture', () => {
 		expect(right).toBeLessThanOrEqual(CARD_WIDTH - 76);
 		// The mark, (the name), the kicker, the figure and the caption.
 		expect(lines).toHaveLength(4 + names);
+	});
+
+	it.each([
+		['matches played', recapCard('matches').spec(null), 4],
+		['days played', recapCard('days', { daysPlayed: 366 }).spec(LONG), 5],
+		['the best run', recapCard('run').spec(LONG), 5],
+		['close games', recapCard('close', { closeGames: { won: 123, lost: 333 } }).spec(null), 4],
+		// Its caption takes two lines.
+		['the partner matches', recapCard('partner').spec(null), 5],
+		[
+			'888 partner matches with a long name',
+			recapCard('partner', { partner: { matchesTogether: 888, doublesMatches: 888 } }).spec(LONG),
+			6
+		],
+		// The mark, the format, then the labels, the ratings, the levels and the pill.
+		['one rating', yearCard('singles', { before: null }).spec(null), 6],
+		['two ratings', yearCard('doubles').spec(null), 6],
+		['two ratings with a long name', yearCard('doubles', { firstRated: true }).spec(LONG), 7]
+	])('keeps the recap card of %s inside the margins, each line on its own', (_, spec, count) => {
+		const { left, right, lines } = painted(draw(spec));
+		expect(left).toBeGreaterThanOrEqual(76);
+		expect(right).toBeLessThanOrEqual(CARD_WIDTH - 76);
+		expect(lines).toHaveLength(count);
+	});
+
+	it('keeps the two ratings of a recap card in their own columns', () => {
+		const wide = storedOf(18.88, 'reliable');
+		const data = draw(
+			yearCard('doubles', { firstRated: true, before: wide, after: wide }).spec(null)
+		);
+		// The rows from the labels to the levels, and the gap between the two columns.
+		const { lines } = painted(data);
+		for (let y = lines[2][0]; y <= lines[4][1]; y++) {
+			for (let x = 512; x < 568; x++) {
+				const i = (y * CARD_WIDTH + x) * 4;
+				expect([data[i], data[i + 1], data[i + 2]], `${x}, ${y}`).toEqual([255, 255, 255]);
+			}
+		}
 	});
 
 	it('has no Demonstration pill or reliability ring', () => {

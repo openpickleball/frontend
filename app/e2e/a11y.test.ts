@@ -26,6 +26,9 @@ import {
 // Oren's profile: a made-up player who shows where he plays and his ratings.
 const PLAYER_ROUTE = `/players/${PLAYERS.find((p) => p.key === 'oren')!.code}`;
 
+// The signed-in player's own season recap, which nobody else has.
+const RECAP_ROUTE = `/players/${PLAYERS.find((p) => p.key === 'tamsin')!.code}/insights/recap`;
+
 // Every route. Dynamic segments get made-up values.
 const ROUTES = [
 	'/',
@@ -38,6 +41,7 @@ const ROUTES = [
 	'/players',
 	PLAYER_ROUTE,
 	`${PLAYER_ROUTE}/ratings`,
+	RECAP_ROUTE,
 	'/profile',
 	'/settings',
 	'/profile/security',
@@ -60,6 +64,7 @@ const ROUTES = [
 
 // The signed-in routes send a signed-out visitor to sign in, so sign in to the mock backend first.
 const SIGNED_IN_ROUTES = new Set([
+	RECAP_ROUTE,
 	'/',
 	'/record',
 	'/matches',
@@ -191,10 +196,18 @@ for (const scheme of ['dark', 'light'] as const) {
 	for (const route of ROUTES) {
 		test(`${route} has no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
 			await page.emulateMedia({ colorScheme: scheme });
+			// The mock's matches are in 2026, and the recap is by the year.
+			if (route === RECAP_ROUTE) {
+				await page.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'));
+			}
 			if (SIGNED_IN_ROUTES.has(route)) await signInAsPlayer(page);
 			await page.goto(route);
 			await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 			if (route === '/settings') await emailsLoaded(page);
+			if (route === RECAP_ROUTE) {
+				await expect(page.getByTestId('recap-figures')).toBeVisible();
+				await expect(page.getByTestId('recap-ratings')).toBeVisible();
+			}
 
 			const results = await new AxeBuilder({ page })
 				.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])

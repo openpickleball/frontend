@@ -201,6 +201,12 @@
  *   the signed-in player's own days, whichever page asks, so only your own Insights page asks.
  *   `ActivityView` loads them for one player and drops late answers. `ActivityCalendar` is the
  *   section.
+ * - Season recap (`season-recap.ts`, frontend#807). `fetchMySeasonRecap(year)` reads `GET
+ *   me/insights/recap`: one calendar year of the signed-in player's own matches, whichever page asks,
+ *   so only your own pages ask. `SeasonRecapView` loads one year for one player and drops late
+ *   answers. `SeasonRecap` is the page's body: the year switcher, a tile for each figure, and the
+ *   ratings around the year, each with its own card when `sharer` is given. `RecapOffer` finds the
+ *   year your own Insights links to with `SeasonRecapLink`: the first ready one, or none.
  * - Partners and head-to-head (`partner-stats.ts`, backend#416, #368). `fetchPartnerStats(code)`
  *   reads `GET players/{code}/stats/partners` (`list_player_partner_stats`): a record per
  *   partner in counted doubles matches of every format, in the backend's order, with every
@@ -312,6 +318,16 @@ export { deltaClass, formatDelta } from './rating-history-chart.js';
 export { RANGE_PARAM, parseRange, withRange, type ChartRange } from './chart-range.js';
 export { ActivityView } from './activity-view.svelte.js';
 export { default as ActivityCalendar } from './activity-calendar.svelte';
+export { RecapOffer, SeasonRecapView } from './season-recap-view.svelte.js';
+export { default as SeasonRecap } from './season-recap.svelte';
+export { default as SeasonRecapLink } from './season-recap-link.svelte';
+export {
+	RECAP_PAGE_NAME,
+	YEAR_PARAM,
+	parseRecapYear,
+	recapQuery,
+	recapYears
+} from './season-recap.js';
 export { PlayerStatsView, type StatsFetcher, type StatsStatus } from './stats.svelte.js';
 export { InsightsSummaryView } from './insights-summary.svelte.js';
 export { default as HowYouPlay } from './how-you-play.svelte';
