@@ -1,6 +1,6 @@
 # Plan: Add share cards for close games and streaks (issue #805)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. Low, raised for a dialog and a drawn picture that a unit test cannot fully exercise. It mostly adds: the rating card's words, picture and rules stay as they are. No auth, stored data or request to the backend changes.
 
