@@ -30,7 +30,7 @@ Checked on 2026-12-21 against backend `main` at ed35cadf and frontend `main` at 
 | Matches per day | #778 comment, backend PR 755 |
 | Close games, points, streaks, variety | backend#725 (not built) |
 | Where you stand | backend ADR 0109, inventory row `ratings.RatingPercentile`, frontend#366 |
-| Community stats | backend ADR 0153. Accepted: openpickleball/backend#757 records the approval |
+| Community stats | backend ADR 0153. Accepted since backend PR 763 (3063876b); openpickleball/backend#757 records the approval |
 | Rounded totals anyone can see | backend ADR 0143 (`GET status/network`) |
 | Match predictions | #778 comment, backend ADR 0146. Off (`MATCH_PREDICTIONS_ENABLED`) |
 | Rating card on partner websites | backend ADR 0149 on `main`, "Privacy Policy text needed". This card isn't built. An earlier version is on backend `main` (`/embed/v1/`, `public_card`, settable only through the API by an adult), and backend#717 replaces it. The ADR's status line still says Proposed |
@@ -196,7 +196,7 @@ What it leaves out: "the number that says where you stand in rankings, the recor
 - A false public promise is the main one, so each line is checked against its source.
 - **ADR 0149's first passage is changed here to the future tense.** Read as written, it says that an app can show the card today. No partner app exists, and the card the ADR describes isn't built. Only the earlier version is (see Found while checking). The facts are the same.
 - The rating card's five passages can come out on their own if Brad doesn't want them in this version.
-- The policy describes what the next app release adds (Simple view, the email switches, the share picture, the same-teams question, Where you stand). v1.4.0 has none of these. So that app release has to be live before this merges.
+- The policy describes what the next app release adds (Simple view, the email switches, the share picture, the same-teams question, Where you stand). v1.4.0 has none of these. So that app release has to be live before this merges. The new storage names and the matches per day endpoint are then live without policy text until `open-sites` is deployed, so both releases, the merge and the deploy happen close together, on one day if possible.
 - Merging doesn't publish the site. This merges only after the steward's sign-off, and once the backend release that asks for 26 is in production and the app release is live. `open-sites` is deployed right after the merge. The reviewer sets the effective date to that day if it isn't December 26, 2026.
 - The policy promises an email before a change that matters to a player takes effect, and nothing sends one. The steward confirms at sign-off that OPEN has no real players, or emails them first.
 - The Terms (`site/public/terms/index.html`, the likely-repeat item under Matches) say flatly what this version now says with "usually" (backend ADR 0148). The Terms stay at 8 here, so that wording goes to #778 for the next Terms version, unless the steward wants it now.
