@@ -31,7 +31,7 @@ Approval: a backlog run. The design is the maintainer's: the decision comment on
 - **Wording.** Section title "Where you stand". Summary: "Your doubles rating is higher than 64% of ranked players." (lowercase format name from the pick, the number exactly as sent). The approved plan's sentence, kept as written.
 - **Placement.** First on the Insights page, right after the format picker and before Rating history ("Where you are now" comes first in the approved plan's page structure).
 - **Demonstration.** One `DemonstrationBadge` in the section's `tag`, shown when the backend says the rating is a demonstration (`rating.demonstration`), as every rating section does (frontend#533). Copy never calls it an OPEN ranking or an official standing.
-- **Rankings link.** The section's `aside` holds a `SectionLink` "Rankings" to the Players page with the picked format (`/players?format=doubles` or `singles`), since rankings are part of Players.
+- **Rankings link.** The section's `aside` holds a `SectionLink` "Rankings" to the Players page with the picked format (`/players` for Doubles, the page's default, or `/players?format=singles`), since rankings are part of Players.
 - **No How this works link.** There is no page that explains the percentile yet; `ChartSection`'s `how` is optional.
 
 ## Acceptance criteria
@@ -40,7 +40,7 @@ Approval: a backlog run. The design is the maintainer's: the decision comment on
 2. On your own Insights page (`/players/{your code}/insights`, not `?preview=1`), with Doubles picked and a doubles rating whose `percentile` is 64, a section titled "Where you stand" shows right after the format picker and before the rating history section, with:
    - the summary sentence "Your doubles rating is higher than 64% of ranked players." (Singles: "Your singles rating ...");
    - one Demonstration badge after the title when the rating is a demonstration, and none otherwise;
-   - a "Rankings" section link to `/players?format=doubles` (or `singles` for Singles);
+   - a "Rankings" section link to the Doubles rankings, `/players` (or `/players?format=singles` for Singles);
    - a horizontal bar from 0 to 100 with a marker at the percentile, built from the shared chart parts (`ChartFrame` and the marks, colors only from `CHART_TONES`/`CHART_CLASSES`), with a screen reader caption that says the same as the summary, and the ends labelled 0 and 100 and the marker labelled with the value;
    - "See the numbers" (`ChartNumbers`) with a caption, columns "Format" and "Higher than", and one row: the picked format's name ("Doubles") and "64%".
 3. The section is absent (no "Where you stand" heading in the page) when: the picked format's percentile is null; the player has no rating in the picked format; the page is another player's Insights; the page is your own Insights in the preview (`?preview=1`).
@@ -64,7 +64,7 @@ Approval: a backlog run. The design is the maintainer's: the decision comment on
 - `app/src/routes/players/[code]/insights/+page.svelte`: pass `standing={owner.yours}`.
 - `app/src/lib/mocks/fixtures.ts` and `app/src/lib/mocks/players.ts`: a fixed made-up percentile for the signed-in mock player's established doubles rating; others stay null.
 - `app/e2e/insights.spec.ts` (and `app/e2e/large-text.spec.ts` if needed): the section shows on your own Insights with the mock, not in the preview.
-- Done differently: the mock sends the fixed percentile (`PERCENTILES` in `fixtures.ts`) only on the backend's terms (an established, not provisional rating of a player in rankings), so Tamsin's Doubles fixture is no longer provisional, and `integration.test.ts` and `services.test.ts` say so. The section has its own `chart-summary` and `chart-numbers`, so the rating history locators in `e2e/insights.spec.ts` and `e2e/large-text.spec.ts` now look inside `player-rating-history`. The Rankings link is built with `resolve(ROUTES.players)` and the query from `rankingsQuery`.
+- Done differently: the mock sends the fixed percentile (`PERCENTILES` in `fixtures.ts`) only on the backend's terms (an established, not provisional rating of a player in rankings), so Tamsin's Doubles fixture is no longer provisional, and `integration.test.ts` and `services.test.ts` say so. The section has its own `chart-summary` and `chart-numbers`, so the rating history locators in `e2e/insights.spec.ts` and `e2e/large-text.spec.ts` now look inside `player-rating-history`. The Rankings link is built with `resolve(ROUTES.players)` and the query from `rankingsQuery`, at the address the Players page keeps: `/players` for Doubles (its default, which it rewrites `?format=doubles` to) and `/players?format=singles` for Singles, not `/players?format=doubles` as criterion 2 first said. `rankingAddress` in the rankings feature says the same, but rankings imports players, so players cannot import it back.
 - Existing tests that count sections or headings on Insights, if any break because the mock player now has a standing: update them only where the new section is the reason, and say so.
 - `app/AGENTS.md`: the Insights and Demonstration bullets.
 - `plans/player-standing/plan.md`: this plan, status done at the end.

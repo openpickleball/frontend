@@ -33,7 +33,10 @@ export function standingRows(format: RatingFormat, percentile: number): ChartRow
 	return [{ key: format, cells: [FORMAT_LABELS[format], `${percentile}%`] }];
 }
 
-/** The query for the rankings on the Players page, in the picked format. */
+/**
+ * The query for the rankings on the Players page, in the picked format, as that page writes it:
+ * nothing for Doubles, its default, and `?format=singles` for Singles.
+ */
 export function rankingsQuery(format: RatingFormat): string {
-	return `?format=${format}`;
+	return format === 'doubles' ? '' : `?format=${format}`;
 }
