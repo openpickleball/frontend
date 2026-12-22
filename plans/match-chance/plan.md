@@ -101,7 +101,7 @@ PR #842 (#790), and #788, #789, #794, #795 and #805, merged while this was open,
 ## Risks
 
 - **The availability question depends on the backend's order of checks.** ADR 0146 decides that order and the backend tests it. If it changed, the answer would be "not known" or "off", so the way in would hide. It could never show another player's data.
-- **It leaves a 422 in the browser's network log** once per page load, and again after a question that gets a 404. It is harmless, and a code comment says why.
+- **It leaves a 422 in the browser's network log** once per page load, and again after a question that gets a 404 while estimates are on. It is harmless, and a code comment says why.
 - **The way in can appear a moment after the page.** It moves Stats down once. The availability question starts as soon as the app knows the page is yours.
 - **Import order.** `find-players`, `record-match` and `players` import each other, and `load-order.test.ts` guards it. Nothing in those three may import `match-chance`.
 - **`RecordForm` keeps a partner and a second opponent when the format changes to singles.** Only the slots in use may be sent.
@@ -124,7 +124,7 @@ The live drive must show, on the mock dev server: a doubles and a singles answer
 
 No planned test asserts that two inputs behave alike on the default branch. The phrases the copy test forbids are checked only in this feature's own new strings.
 
-There are two specs for the box behind the top bar because the first, `match-chance-wrong-box.spec.ts`, has a mistake, and the workflow doesn't let a run change a test that already caught its defect: it reads the hidden side nav's header, so it takes the top bar's edge to be 0 instead of 64. It catches the defect that was found, but not a box partly behind the bar, or a message or a team's name behind it. `match-chance-clear-of-top-bar.spec.ts` measures from the header that is drawn.
+There are two specs for the box behind the top bar because the first, `match-chance-wrong-box.spec.ts`, has a mistake. It reads the hidden side nav's header, so it takes the top bar's edge to be 0 instead of 64. The workflow doesn't let a run change a test that already caught its defect without approval, so the first one stays as it was. It catches the defect that was found, but not a box partly behind the bar, or a message or a team's name behind it. `match-chance-clear-of-top-bar.spec.ts` measures from the header that is drawn.
 
 `E2E_PORT=4186 pnpm e2e clear-of-top-bar` with `match-chance.svelte` from before the fix (e171052b), then with the fix, on 2026-12-22. Each line of the first run names what was behind a bar:
 
