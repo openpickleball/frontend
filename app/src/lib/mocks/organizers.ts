@@ -82,6 +82,8 @@ export type MockVerificationRequest = FixtureVerificationRequest & {
 
 /** Check runs and answers an organizer may start in an hour (a few, as the backend limits them). */
 export const VERIFICATION_RUNS_PER_HOUR = 3;
+/** `request_organizer_verification` is limited per organizer a UTC day, shared by its admins. */
+export const VERIFICATION_REQUESTS_PER_DAY = 5;
 
 export type VerificationResult<T> =
 	| { ok: true; value: T }
@@ -352,6 +354,9 @@ export function createVerificationRequest(
 	const { organizer: code, verified } = admin.value;
 	if (verified || verificationRequestOf(store, code)) return { ok: false, kind: 'conflict' };
 	if ((body.clubs ?? []).some((c) => !store.club(c))) return { ok: false, kind: 'validation' };
+	const sends = (store.state.verificationSends ??= {});
+	if ((sends[code] ?? 0) >= VERIFICATION_REQUESTS_PER_DAY) return { ok: false, kind: 'throttled' };
+	sends[code] = (sends[code] ?? 0) + 1;
 	const createdAt = new Date().toISOString();
 	const hasWebsite = Boolean(body.website);
 	const request: MockVerificationRequest = {
@@ -383,6 +388,27 @@ export function createVerificationRequest(
 	const membership = store.accountByEmail(email)?.organizers?.find((m) => m.organizer === code);
 	if (membership) membership.verification_requested = true;
 	return { ok: true, value: { organizer: code, created_at: createdAt } };
+}
+
+/**
+ * `withdraw_organizer_verification_request` after the guard: closes the open request, for any
+ * admin member. 404 when none is open. A withdrawal never counts against the daily limit.
+ */
+export function withdrawVerificationRequest(
+	store: MockStore,
+	email: string,
+	organizer: string
+): VerificationResult<{ organizer: string }> {
+	const admin = verificationAdmin(store, email, organizer);
+	if (!admin.ok) return admin;
+	const code = admin.value.organizer;
+	if (!verificationRequestOf(store, code)) return { ok: false, kind: 'not_found' };
+	delete (store.state.verificationRequests ??= {})[code];
+	for (const account of store.state.accounts) {
+		const membership = account.organizers?.find((m) => m.organizer === code);
+		if (membership) membership.verification_requested = false;
+	}
+	return { ok: true, value: { organizer: code } };
 }
 
 /** `check_organizer_verification_request`: the runs are limited per organizer. */

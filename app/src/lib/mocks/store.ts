@@ -557,6 +557,8 @@ export type MockState = {
 	organizerCounter?: number;
 	/** Open verification requests by organizer code. Built from the fixtures on first use. */
 	verificationRequests?: Record<string, MockVerificationRequest>;
+	/** Verification requests sent today by organizer code, for the daily limit. */
+	verificationSends?: Record<string, number>;
 	/** The current agreement versions, once one moved. Left out: `AGREEMENT_VERSIONS`. */
 	agreementVersions?: Record<AgreementName, number>;
 	/** Link requests an account has opened, by handle. Older snapshots have none. */
