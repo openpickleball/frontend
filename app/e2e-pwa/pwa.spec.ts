@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../e2e/fixtures';
 
@@ -82,6 +83,32 @@ test('the app shell renders offline, on the home page and on a deep link', async
 	}
 	await page.reload();
 	await expect(page).toHaveTitle(/OPEN Pickleball/);
+	await context.setOffline(false);
+});
+
+// Dialogs and other parts load when they are needed (frontend#863), which can be offline.
+test('every script of the build opens offline, the late ones too', async ({ page, context }) => {
+	const scripts = readdirSync('build/_app/immutable', { recursive: true, encoding: 'utf8' })
+		.filter((file) => file.endsWith('.js'))
+		.map((file) => `/_app/immutable/${file}`);
+	expect(scripts.length).toBeGreaterThan(100);
+	await page.goto('/');
+	await controlled(page);
+
+	await context.setOffline(true);
+	const missing = await page.evaluate(async (paths) => {
+		const answers = await Promise.all(
+			paths.map(async (path) => ({
+				path,
+				ok: await fetch(path).then(
+					(answer) => answer.ok && !!answer.headers.get('content-type')?.includes('javascript'),
+					() => false
+				)
+			}))
+		);
+		return answers.filter((answer) => !answer.ok).map((answer) => answer.path);
+	}, scripts);
+	expect(missing).toEqual([]);
 	await context.setOffline(false);
 });
 

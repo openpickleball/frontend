@@ -6,6 +6,7 @@
 		FormatPick,
 		PartnerRecords,
 		PartnerStatsView,
+		PlayerDetail,
 		PlayerProfile,
 		fetchPartnerStats,
 		pageOwner,
@@ -34,7 +35,7 @@
 	{partners}
 	{pick}
 	fixedPick
-	detail
+	detail={PlayerDetail}
 	pageName="Partners"
 	loadingDelay={250}
 	{owner}

@@ -4,6 +4,7 @@
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
 	import {
 		EveryChange,
+		PlayerDetail,
 		PlayerProfile,
 		RatingHistorySeries,
 		combineSections,
@@ -34,7 +35,15 @@
 	);
 </script>
 
-<PlayerProfile {code} {section} {pick} detail pageName="Rating history" loadingDelay={250} {owner}>
+<PlayerProfile
+	{code}
+	{section}
+	{pick}
+	detail={PlayerDetail}
+	pageName="Rating history"
+	loadingDelay={250}
+	{owner}
+>
 	{#snippet trail(profile)}
 		<Trail
 			items={playerTrail({

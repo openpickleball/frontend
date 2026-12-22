@@ -54,4 +54,4 @@ export {
 } from './copy.js';
 export { memoryStore, type QueueStore } from './store.js';
 export type { MatchBody, Problem, QueuedMatch } from './types.js';
-export { default as QueueNotice } from './components/queue-notice.svelte';
+export { default as QueueNotice } from './components/queue-notice-late.svelte';

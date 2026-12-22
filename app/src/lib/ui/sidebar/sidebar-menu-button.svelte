@@ -1,5 +1,6 @@
 <script lang="ts" module>
-	import { tv, type VariantProps } from 'tailwind-variants';
+	import type { VariantProps } from 'tailwind-variants/lite';
+	import { cn, tv, type WithElementRef } from '#lib/ui/utils.js';
 
 	// Restyled to the site: a full pill per item, and the one focus ring from layout.css.
 	export const sidebarMenuButtonVariants = tv({
@@ -19,7 +20,6 @@
 </script>
 
 <script lang="ts">
-	import { cn, type WithElementRef } from '#lib/ui/utils.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 

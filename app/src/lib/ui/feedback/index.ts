@@ -1,6 +1,5 @@
-import FeedbackButton from './feedback-button.svelte';
-
-export { FeedbackButton };
+export { default as FeedbackButton } from './feedback-button.svelte';
+export { default as FeedbackDialogLate } from './feedback-dialog-late.svelte';
 export {
 	FEEDBACK_EMBED_URL,
 	FEEDBACK_FORM_ID,

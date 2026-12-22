@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import { AppError } from '#lib/api/index.js';
 import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
+import PlayerDetail from './player-detail.svelte';
 import PlayerProfile from './player-profile.svelte';
 import type { PlayerProfileDeps } from './player-profile.svelte.js';
 import { HEAD_TO_HEAD, PARTNERS, PROFILE_CODE, VIEWER_CODE } from './partner-stats-testing.js';
@@ -63,7 +64,7 @@ describe('PlayerProfile your record', () => {
 			render: () => '<h2 data-testid="below">Matches</h2>'
 		}));
 		const screen = await render(PlayerProfile, {
-			detail: true,
+			detail: PlayerDetail,
 			code: PROFILE_CODE,
 			deps: deps(),
 			stats: new PlayerStatsView(async () => STATS),
@@ -81,7 +82,7 @@ describe('PlayerProfile your record', () => {
 
 	it('shows Your record right after Stats when there is no rating history', async () => {
 		const screen = await render(PlayerProfile, {
-			detail: true,
+			detail: PlayerDetail,
 			code: PROFILE_CODE,
 			deps: deps(),
 			stats: new PlayerStatsView(async () => STATS),
@@ -99,7 +100,7 @@ describe('PlayerProfile your record', () => {
 		let answerPartners!: (value: PartnerStats | null) => void;
 		let answerH2h!: (value: HeadToHead | null) => void;
 		const screen = await render(PlayerProfile, {
-			detail: true,
+			detail: PlayerDetail,
 			code: PROFILE_CODE,
 			deps: deps(),
 			...views(
@@ -131,7 +132,7 @@ describe('PlayerProfile your record', () => {
 		const partnerFetch = vi.fn<PartnerStatsFetcher>(async () => PARTNERS);
 		const h2hFetch = vi.fn<HeadToHeadFetcher>(async () => HEAD_TO_HEAD);
 		await render(PlayerProfile, {
-			detail: true,
+			detail: PlayerDetail,
 			code: PROFILE_CODE,
 			deps: deps({ fetchProfile }),
 			...views(partnerFetch, h2hFetch)
@@ -145,7 +146,7 @@ describe('PlayerProfile your record', () => {
 	it('shows no record and no Partners on your own profile', async () => {
 		const h2hFetch = vi.fn<HeadToHeadFetcher>(async () => HEAD_TO_HEAD);
 		await render(PlayerProfile, {
-			detail: true,
+			detail: PlayerDetail,
 			code: VIEWER_CODE.toLowerCase(),
 			deps: deps(),
 			...views(async () => PARTNERS, h2hFetch)

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { ROUTES } from '#lib/domain/index.js';
 	import {
@@ -13,12 +14,13 @@
 		OwnCodeGate,
 		PlayerProfile,
 		PlayerStatsView,
-		ShareRatingDialog,
 		canShareCard,
 		combineSections,
+		loadShareRatingDialog,
 		myCode
 	} from '#lib/features/players/index.js';
 	import { SimpleHome, SimpleViewNote, simpleView } from '#lib/features/simple-view/index.js';
+	import { Late } from '#lib/ui/late/index.js';
 
 	// Home is the player's own profile: the same page as /players/[code], with
 	// the code and its Copy button, links to the public view and the details form, and the recent
@@ -35,6 +37,14 @@
 	// on always opens another page (`turnOn()` goes to the "Simple view is on" page). A remount,
 	// such as the agreements notice's, reads it again.
 	const simple = simpleView.active;
+
+	// Share loads after Home shows. Its place in the tile is held, so nothing moves. If it can't
+	// load, the tile has no Share, and nothing the player pressed is lost.
+	const share = new Late(loadShareRatingDialog);
+	$effect(() => {
+		if (simple || !canShareCard(myCode.birthYear, myCode.birthMonth)) return;
+		untrack(() => void share.load());
+	});
 
 	// Back on Home, the page returns to where the player left it once it has its full height.
 	// Each view keeps its own position under its own id, and an entry the other view left holds
@@ -87,7 +97,11 @@
 				{#snippet ratingAction(rating)}
 					<!-- Your own Home only, at 18 and over. Never on another player's page or the preview. -->
 					{#if canShareCard(myCode.birthYear, myCode.birthMonth)}
-						<ShareRatingDialog {rating} name={myCode.displayName} />
+						<div class="size-11">
+							{#if share.current}
+								<share.current {rating} name={myCode.displayName} />
+							{/if}
+						</div>
 					{/if}
 				{/snippet}
 				{#snippet codeRow()}

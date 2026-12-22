@@ -7,7 +7,7 @@
 	import { resolve } from '$app/paths';
 	import { Avatar, AvatarFallback, AvatarImage } from '#lib/ui/avatar/index.js';
 	import * as DropdownMenu from '#lib/ui/dropdown-menu/index.js';
-	import { FeedbackButton } from '#lib/ui/feedback/index.js';
+	import { FeedbackDialogLate } from '#lib/ui/feedback/index.js';
 	import {
 		SETTINGS_ITEM,
 		accountCurrent,
@@ -94,6 +94,4 @@
 </DropdownMenu.Root>
 
 <!-- No opener of its own: the menu row above opens it. -->
-<FeedbackButton bind:open={feedbackOpen} onCloseAutoFocus={focusAccountTrigger}>
-	{#snippet trigger()}{/snippet}
-</FeedbackButton>
+<FeedbackDialogLate bind:open={feedbackOpen} onCloseAutoFocus={focusAccountTrigger} />

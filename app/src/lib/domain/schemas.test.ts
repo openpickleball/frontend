@@ -6,15 +6,13 @@
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import { buildCode } from './codes';
+import { EMAIL_MAX_LENGTH, loginSchema, normalizeEmail } from './email';
 import {
-	EMAIL_MAX_LENGTH,
 	PASSWORD_MIN_LENGTH,
 	birthMonthSchema,
 	birthYearSchema,
 	emailSchema,
-	loginSchema,
 	matchInputSchema,
-	normalizeEmail,
 	passwordChangeSchema,
 	passwordResetRequestSchema,
 	passwordResetSchema,
@@ -248,6 +246,14 @@ describe('loginSchema', () => {
 		expect(loginSchema.safeParse({ email: 'sam@example.org', password: '' }).success).toBe(false);
 		const short = loginSchema.safeParse({ email: 'sam@example.org', password: ' a ' });
 		expect(short.success && short.data.password).toBe(' a ');
+	});
+
+	it('gives every issue at once, under its field', () => {
+		const empty = loginSchema.safeParse({ email: ' ', password: '' });
+		expect(empty.success ? [] : empty.error.issues).toEqual([
+			{ path: ['email'], message: 'Enter a valid email address.' },
+			{ path: ['password'], message: 'Enter your password.' }
+		]);
 	});
 });
 

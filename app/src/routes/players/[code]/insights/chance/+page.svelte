@@ -4,7 +4,12 @@
 	import { ROUTES, parsePlayerCode } from '#lib/domain/index.js';
 	import { MatchChance, PAGE_NAME } from '#lib/features/match-chance/index.js';
 	import { AccountError } from '#lib/features/matches/index.js';
-	import { PlayerProfile, pageOwner, playerTrail } from '#lib/features/players/index.js';
+	import {
+		PlayerDetail,
+		PlayerProfile,
+		pageOwner,
+		playerTrail
+	} from '#lib/features/players/index.js';
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { addressPick } from '../address-pick.svelte.js';
@@ -43,7 +48,14 @@
 </svelte:head>
 
 {#if own?.ok}
-	<PlayerProfile {code} {pick} detail pageName={PAGE_NAME} loadingDelay={250} {owner}>
+	<PlayerProfile
+		{code}
+		{pick}
+		detail={PlayerDetail}
+		pageName={PAGE_NAME}
+		loadingDelay={250}
+		{owner}
+	>
 		{#snippet trail(profile)}
 			<Trail
 				items={playerTrail({

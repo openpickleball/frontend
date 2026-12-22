@@ -5,13 +5,14 @@
 	import { ROUTES } from '#lib/domain/index.js';
 	import {
 		LoginForm,
-		PasskeyOffer,
 		goAfterSignIn,
 		inviteNext,
 		keepAuthorizeNext,
 		loadAccountState,
+		loadPasskeyOffer,
 		passkeyStepDue
 	} from '#lib/features/auth/index.js';
+	import { Late } from '#lib/ui/late/index.js';
 
 	// Back to where the player was going, but only to a path on this site.
 	function go() {
@@ -21,6 +22,7 @@
 	// After a password sign-in, with a code or without, one passkey step comes before `next`. A
 	// passkey sign-in and a sign-up never set the offer, so they go straight on.
 	let step = $state(false);
+	const offer = new Late(loadPasskeyOffer);
 	async function signedIn() {
 		// `loadAccountState` does not throw today, but a failed read must never leave a signed-in
 		// player on Sign in: with no answer, there is no step.
@@ -29,7 +31,8 @@
 		} catch {
 			return go();
 		}
-		if (passkeyStepDue()) step = true;
+		// The step is an offer. If its code can't load, the player goes on without it.
+		if (passkeyStepDue() && (await offer.load())) step = true;
 		else go();
 	}
 </script>
@@ -38,8 +41,8 @@
 	<title>{step ? 'Sign in faster next time' : 'Sign in'} · OPEN Pickleball</title>
 </svelte:head>
 
-{#if step}
-	<PasskeyOffer onfinish={go} />
+{#if step && offer.current}
+	<offer.current onfinish={go} />
 {:else}
 	<LoginForm
 		onsuccess={signedIn}

@@ -4,6 +4,10 @@
 	"private": true,
 	"license": "AGPL-3.0-or-later",
 	"type": "module",
+	"sideEffects": [
+		"**/*.css",
+		"./src/lib/domain/zod.ts"
+	],
 	"packageManager": "pnpm@12.18.0",
 	"engines": {
 		"node": "26.x"
@@ -17,6 +21,7 @@
 		"dev:stack": "bash scripts/dev-stack.sh",
 		"build": "vite build",
 		"check:build": "node scripts/check-build.mjs",
+		"check:size": "node scripts/check-size.mjs",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''; git config core.hooksPath .githooks || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && tsc -p src/service-worker --noEmit",

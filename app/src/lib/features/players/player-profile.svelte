@@ -5,6 +5,7 @@
 	import { failedOnHold } from '#lib/features/auth/index.js';
 	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
+	import { Late, LateProblem } from '#lib/ui/late/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { NotFound } from '#lib/ui/not-found/index.js';
 	import type { FormatPick } from './format-pick.svelte.js';
@@ -12,9 +13,6 @@
 	import type { PageOwner } from './page-owner.svelte.js';
 	import PreviewNote from './preview-note.svelte';
 	import { fetchPlayerProfile, fetchRatings } from './services.js';
-	import FormatPicker from './format-picker.svelte';
-	import FormatStats from './format-stats.svelte';
-	import HeadToHead from './head-to-head.svelte';
 	import LightbulbIcon from '@lucide/svelte/icons/lightbulb';
 	import { SectionLink } from '#lib/ui/section/index.js';
 	import type { HeadToHeadView, PartnerStatsView } from './partner-stats.svelte.js';
@@ -24,10 +22,9 @@
 		type PlayerProfileDeps
 	} from './player-profile.svelte.js';
 	import { divisionAndAgeText } from './profile-copy.js';
-	import PlayerStanding from './player-standing.svelte';
 	import ProfileHeader from './profile-header.svelte';
 	import RatingsCard from './ratings-card.svelte';
-	import ReportPictureDialog from './report-picture-dialog.svelte';
+	import type PlayerDetail from './player-detail.svelte';
 	import type { PlayerStatsView } from './stats.svelte.js';
 	import type { PlayerProfile, ProfileSection, Rating } from './types.js';
 
@@ -39,7 +36,7 @@
 		pick,
 		partners,
 		headToHead,
-		detail = false,
+		detail: Detail,
 		ratingsHref,
 		pageName,
 		own = false,
@@ -99,9 +96,10 @@
 		 * the title and nothing about who the player is, the picker, `history`, the full Stats,
 		 * then `children`. The compare page (`/players/[code]/compare`) is the same with
 		 * `headToHead`: the picker, then "Your record". No rating tile. The profile shows the tiles and an
-		 * "Insights" link to this page instead.
+		 * "Insights" link to this page instead. The page passes `PlayerDetail`, so the profile and
+		 * Home don't download these parts (frontend#863).
 		 */
-		detail?: boolean;
+		detail?: typeof PlayerDetail;
 		/**
 		 * The address of the player's Insights page. The profile's "Insights" link goes to it. With
 		 * `stats`.
@@ -185,6 +183,17 @@
 			fetchRatings: (code) => fetchRatings(code, { viewAs: owner?.viewAs })
 		};
 		return new PlayerProfileView(reads, sections.length > 0 ? combineSections(...sections) : null);
+	});
+
+	const detail = $derived(!!Detail);
+
+	// "Report picture" loads only where it shows, after the page (frontend#863).
+	const canReport = $derived(
+		!detail && !!view.profile?.picture && !!viewer && viewer !== view.profile.code
+	);
+	const report = new Late(() => import('./report-picture-dialog.svelte'));
+	$effect(() => {
+		if (canReport) untrack(() => void report.load());
 	});
 
 	const held = $derived(owner?.held ?? 'ready');
@@ -279,11 +288,16 @@
 		compact={detail}
 		picture={profile.picture}
 	/>
-	{#if !detail && profile.picture && viewer && viewer !== profile.code}
+	{#if canReport}
 		<!-- A new dialog for each player, so an answer for one never shows on another. -->
 		{#key profile.code}
-			<div class="mt-4">
-				<ReportPictureDialog code={profile.code} name={profile.displayName} />
+			<!-- Holds the button's height, so nothing moves when it comes. -->
+			<div class="mt-4 min-h-10">
+				{#if report.current}
+					<report.current code={profile.code} name={profile.displayName} />
+				{:else if report.failed}
+					<LateProblem late={report} title="Report picture didn't load." />
+				{/if}
 			</div>
 		{/key}
 	{/if}
@@ -298,30 +312,19 @@
 			</p>
 		{/if}
 	{/if}
-	{#if detail && pick}
-		<FormatPicker {pick} fixed={fixedPick} />
-	{/if}
-	{#if detail}
-		{#if standing && pick}
-			<PlayerStanding
-				rating={view.ratings?.ratings.find((one) => one.format === pick.format)}
-				format={pick.format}
-			/>
-		{/if}
-		{@render history?.(profile)}
-		{#if stats}
-			<!-- Singles and Doubles only, and reliability shows once, on the tile on the profile
-			     (maintainer rules, 2026-11-29). -->
-			<FormatStats
-				view={stats}
-				name={profile.displayName}
-				format={pick?.format}
-				aside={statsAside}
-			/>
-		{/if}
-		{#if headToHead}
-			<HeadToHead view={headToHead} {partners} name={profile.displayName} format={pick?.format} />
-		{/if}
+	{#if Detail}
+		<Detail
+			{profile}
+			ratings={view.ratings}
+			{pick}
+			{fixedPick}
+			{standing}
+			{history}
+			{stats}
+			{statsAside}
+			{headToHead}
+			{partners}
+		/>
 	{:else}
 		{#if showRatings}
 			<RatingsCard

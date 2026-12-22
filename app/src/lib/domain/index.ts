@@ -4,6 +4,7 @@ export * from './codes';
 export * from './models';
 export * from './repeat-match';
 export * from './scores';
+export * from './email';
 export * from './schemas';
 export * from './mappers';
 export * from './birth';

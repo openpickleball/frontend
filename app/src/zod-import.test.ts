@@ -49,3 +49,18 @@ describe("imports of 'zod'", () => {
 		expect(errors).toEqual([]);
 	});
 });
+
+describe("imports of 'tailwind-variants'", () => {
+	it('rejects the full package, says where to import from, and lets its types through', async () => {
+		const file = 'src/lib/ui/example/example.ts';
+		const errors = await zodErrors(file, "import { tv } from 'tailwind-variants'; export { tv };");
+		expect(errors).toHaveLength(1);
+		expect(errors[0]).toContain('src/lib/ui/utils.ts');
+		expect(
+			await zodErrors(
+				file,
+				"import type { VariantProps } from 'tailwind-variants'; export type A = VariantProps<never>;"
+			)
+		).toEqual([]);
+	});
+});

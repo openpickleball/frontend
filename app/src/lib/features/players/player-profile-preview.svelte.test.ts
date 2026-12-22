@@ -2,6 +2,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { AppError, AGREEMENTS_REQUIRED_MESSAGE } from '#lib/api/index.js';
 import { agreements } from '#lib/features/auth/index.js';
+import PlayerDetail from './player-detail.svelte';
 import PlayerProfile from './player-profile.svelte';
 import type { PlayerProfile as Profile, PlayerRatings } from './types.js';
 
@@ -169,7 +170,7 @@ describe('PlayerProfile with an owner', () => {
 		const first = callout.getByText('This is your profile as other players see it.');
 		await expect.element(first).toBeVisible();
 		await expect.element(compare).toBeVisible();
-		await screen.rerender({ detail: true });
+		await screen.rerender({ detail: PlayerDetail });
 		await expect.element(first).toBeVisible();
 		await expect.element(compare).not.toBeInTheDocument();
 	});

@@ -6,7 +6,7 @@
 	import SettingsIcon from '@lucide/svelte/icons/settings';
 	import { resolve } from '$app/paths';
 	import { Avatar, AvatarFallback, AvatarImage } from '#lib/ui/avatar/index.js';
-	import { FeedbackButton } from '#lib/ui/feedback/index.js';
+	import { FeedbackDialogLate } from '#lib/ui/feedback/index.js';
 	import * as Sheet from '#lib/ui/sheet/index.js';
 	import * as Sidebar from '#lib/ui/sidebar/index.js';
 	import {
@@ -120,6 +120,4 @@
 </Sheet.Root>
 
 <!-- No opener of its own: the sheet row above opens it. -->
-<FeedbackButton bind:open={feedbackOpen} onCloseAutoFocus={focusAccountTrigger}>
-	{#snippet trigger()}{/snippet}
-</FeedbackButton>
+<FeedbackDialogLate bind:open={feedbackOpen} onCloseAutoFocus={focusAccountTrigger} />

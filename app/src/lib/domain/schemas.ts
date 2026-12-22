@@ -9,6 +9,7 @@
  * schema check on one score), so a form groups game errors by the `games.<i>` prefix.
  */
 import { z } from './zod';
+import { emailError, lowercase, normalizeEmail } from './email';
 import {
 	EVENT_KINDS,
 	type BestOf,
@@ -24,6 +25,8 @@ import {
 	type GameScore,
 	type ValidatedMatch
 } from './scores';
+
+export { emailError, normalizeEmail };
 
 /** The names of the form's fields mapped to the backend's. Keys of any other shape pass through. */
 const BACKEND_FIELD: Record<string, string> = {
@@ -111,8 +114,6 @@ export const matchInputSchema = z
 
 // Accounts
 
-/** The longest email address the backend stores. `apps/accounts/validators.py`: `EMAIL_MAX_LENGTH`. */
-export const EMAIL_MAX_LENGTH = 254;
 /**
  * The shortest password the backend takes: Django's `MinimumLengthValidator`,
  * which `AUTH_PASSWORD_VALIDATORS` lists with no options, so 8. The backend also
@@ -120,31 +121,6 @@ export const EMAIL_MAX_LENGTH = 254;
  * Only the server can check those, and its message is shown when it does.
  */
 export const PASSWORD_MIN_LENGTH = 8;
-
-/** NFKC, strip, lowercase per character: `normalize_email_address` in the backend. */
-export function normalizeEmail(email: string): string {
-	return [...email.normalize('NFKC').trim()].map((c) => c.toLowerCase()).join('');
-}
-
-// Django's EmailValidator, reduced to what a browser can check.
-const LOCAL_PART = String.raw`[-!#$%&'*+/=?^_\`{}|~0-9a-z]+(?:\.[-!#$%&'*+/=?^_\`{}|~0-9a-z]+)*`;
-const LABEL = String.raw`[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?`;
-// The last label: letters or hyphens, 2 to 63, no leading or trailing hyphen, or `xn--`.
-const TLD = String.raw`(?:[a-z](?:[a-z-]{0,61}[a-z])|xn--[a-z0-9-]{1,57}[a-z0-9])`;
-const EMAIL_FORMAT = new RegExp(`^${LOCAL_PART}@(?:(?:${LABEL}\\.)+${TLD}|localhost)$`, 'i');
-
-/** The first rule an already-normalized address breaks, in the backend's order: ASCII, length, format. */
-export function emailError(normalized: string): string | null {
-	// eslint-disable-next-line no-control-regex
-	if (!/^[\u0000-\u007f]*$/.test(normalized)) {
-		return 'Email addresses may contain only ASCII characters.';
-	}
-	if (normalized.length > EMAIL_MAX_LENGTH) {
-		return `Email addresses may be at most ${EMAIL_MAX_LENGTH} characters.`;
-	}
-	if (!EMAIL_FORMAT.test(normalized)) return 'Enter a valid email address.';
-	return null;
-}
 
 /** A new address for sign-up: normalized as the backend does (NFKC, strip, lowercase), then checked. */
 export const emailSchema = z
@@ -168,15 +144,12 @@ export const canonicalEmailSchema = z
 		const message = emailError(email);
 		if (message) ctx.addIssue({ code: 'custom', message });
 	})
-	.transform((email) => [...email].map((c) => c.toLowerCase()).join(''));
+	.transform(lowercase);
 
 /** A new password, for sign-up and a reset. Not trimmed. */
 export const newPasswordSchema = z
 	.string('Enter a password.')
 	.min(PASSWORD_MIN_LENGTH, `Use at least ${PASSWORD_MIN_LENGTH} characters.`);
-
-/** The password for logging in: only that something was typed. */
-export const loginPasswordSchema = z.string('Enter your password.').min(1, 'Enter your password.');
 
 /** The earliest birth year the backend takes. `apps/players/age.py`. */
 export const BIRTH_YEAR_MIN = 1900;
@@ -413,7 +386,6 @@ export const providerSignupSchema = z
 	.refine(namesFit, namesTogether)
 	.transform((input) => ({ email: input.email, ...flattenCity(input) }));
 
-export const loginSchema = z.object({ email: canonicalEmailSchema, password: loginPasswordSchema });
 export const passwordResetRequestSchema = z.object({ email: canonicalEmailSchema });
 export const passwordResetSchema = z.object({
 	key: z.string('The reset link is not valid.').min(1, 'The reset link is not valid.'),
@@ -460,7 +432,6 @@ export type SignupInput = z.input<typeof signupSchema>;
 export type SignupAccountInput = z.input<typeof signupAccountSchema>;
 export type SignupDetailsInput = z.input<typeof signupDetailsSchema>;
 export type SignupAgeInput = z.input<typeof signupAgeSchema>;
-export type LoginInput = z.input<typeof loginSchema>;
 export type PasswordResetRequestInput = z.input<typeof passwordResetRequestSchema>;
 export type PasswordResetInput = z.input<typeof passwordResetSchema>;
 export type PasswordChangeInput = z.input<typeof passwordChangeSchema>;
