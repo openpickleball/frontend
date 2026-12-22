@@ -67,13 +67,13 @@ A new last paragraph in the item:
 
 > OPEN can also work out a recap of one calendar year of your matches, singles and doubles together: how many matches and days you played, your longest run of wins, your close games, and how many of your doubles matches were with your most frequent partner. It never says who that partner is. From 5 matches, the recap also shows your singles and doubles ratings from around that year, if OPEN has them. Only you can ask OPEN for your recap.
 
-**If you run events, CSV results files.** At the end:
+**If you run events, CSV results files.** "Only you see it in the app." becomes "Only you see that report in the app." At the end:
 
 > Everyone who can manage the event's matches can also get a list of its files from OPEN: when each one was uploaded and processed, whether that worked, and how many rows were recorded, were repeats or failed. The list doesn't say who uploaded a file.
 
 **Sharing a picture of your rating.** At the end:
 
-> Once the app has your recap of a year, you will also be able to make pictures from it in the same way. A picture will show one figure from your year, such as how many matches you played or how often you played with your most frequent partner, or your ratings in one format around that year, with how reliable each one is. It will never name your partner.
+> Once the app shows your recap of a year, you will also be able to make pictures from it in the same way. A picture will show one figure from your year, such as how many matches you played or how often you played with your most frequent partner, or your ratings in one format around that year, with how reliable each one is. It will never name your partner.
 
 **Who can see what, Matches from an event.** "They see the display names and OPEN Codes of its players, and the date and scores." becomes:
 
@@ -83,7 +83,7 @@ A new last paragraph in the item:
 
 > your streaks, how many partners and opponents you have had, and your recap of a year: only you can ask OPEN for these.
 
-**Cookies and browser storage, Where you scrolled.** After the first sentence:
+**Cookies and browser storage, Where you scrolled.** At the end:
 
 > For the rankings, it also holds a code made from the time and a number, so the app can show the same list again. The list itself is never saved in your browser.
 
