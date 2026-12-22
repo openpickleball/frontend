@@ -1,0 +1,174 @@
+/**
+ * The words and numbers of "How you play" on your own Insights page (frontend#788): your close
+ * games and your share of points, in the picked format. The backend says how much there is to show
+ * (`state` and `needed`) and nothing here compares a count with a minimum. The shares are of the
+ * player's own points as sent. They are not ratings.
+ */
+import type { MatchFormat } from '#lib/domain/index.js';
+import type { ChartColumn, ChartRow, ChartUnlockProps } from '#lib/ui/chart/index.js';
+import { FORMAT_LABELS, formatMatchesPlayed, formatPlayedOn } from './ratings.js';
+import { formatPercentage } from './stats.js';
+import type { InsightsMatch, WonAndLost } from './types.js';
+
+export const HOW_YOU_PLAY_TITLE = 'How you play';
+export const HOW_YOU_PLAY_NOTE = 'Pending, disputed, voided and on hold matches are left out.';
+
+/** What the section says with no match in the format. */
+export function noMatches(format: MatchFormat): ChartUnlockProps {
+	return {
+		text: `You have no ${FORMAT_LABELS[format]} matches that count yet.`,
+		unlock: 'This section starts with your first one.'
+	};
+}
+
+/** The percentage a share stands for, without floating point noise, so 23 of 80 is 28.75. */
+const percent = (share: number) => Number((share * 100).toPrecision(12));
+
+/** "64.3%" for a share from 0 to 1, as "Points won" in Stats has it. */
+export const shareText = (share: number) => formatPercentage(percent(share));
+
+// Close games
+
+export const CLOSE_GAMES_TITLE = 'Close games';
+export const CLOSE_GAMES_NOTE = 'A close game is won by 1 or 2 points.';
+export const CLOSE_GAMES_COLUMNS: readonly ChartColumn[] = [
+	{ key: 'result', label: 'Result' },
+	{ key: 'games', label: 'Games', align: 'end' }
+];
+
+export const closeGamesCaption = (format: MatchFormat) =>
+	`Close games in your ${FORMAT_LABELS[format]} matches`;
+
+const closeGames = (count: number) => `${count} close ${count === 1 ? 'game' : 'games'}`;
+
+export function closeGamesSummary({ won, lost, share }: WonAndLost): string {
+	const figure = share === null ? '' : ` (${shareText(share)})`;
+	return `You won ${won} of ${closeGames(won + lost)}${figure}.`;
+}
+
+export function closeGamesUnlock(
+	{ state, needed, won, lost }: WonAndLost,
+	format: MatchFormat
+): ChartUnlockProps {
+	if (state === 'empty') {
+		return {
+			text: `You have no close ${FORMAT_LABELS[format]} games yet.`,
+			unlock: `Your record shows here after ${closeGames(needed)}.`
+		};
+	}
+	return {
+		text: `You have played ${closeGames(won + lost)} and won ${won === 0 ? 'none' : won}.`,
+		unlock: `Play ${needed} more to see your record here.`
+	};
+}
+
+export const closeGamesRows = ({ won, lost }: WonAndLost): ChartRow[] => [
+	{ key: 'won', cells: ['Won', String(won)] },
+	{ key: 'lost', cells: ['Lost', String(lost)] }
+];
+
+// Points won
+
+export const POINTS_TITLE = 'Points won';
+export const POINTS_COLUMNS: readonly ChartColumn[] = [
+	{ key: 'date', label: 'Date' },
+	{ key: 'points', label: 'Points', align: 'end' },
+	{ key: 'share', label: 'Share', align: 'end' },
+	{ key: 'recent', label: 'Last 5 matches', align: 'end' }
+];
+
+/** The line covers a match and the ones before it, this many in all. */
+const RECENT_MATCHES = 5;
+/** The most matches drawn, so the dots never crowd on a narrow phone. */
+const MOST_DRAWN = 30;
+
+export const pointsCaption = (format: MatchFormat) =>
+	`Your share of points in each ${FORMAT_LABELS[format]} match, newest first`;
+
+export const pointsSummary = (share: number, format: MatchFormat) =>
+	`You won ${shareText(share)} of the points in your ${FORMAT_LABELS[format]} matches.`;
+
+/** What a part with no chart says: too few matches, or enough with no point played. */
+export function pointsUnlock(
+	{ state, needed, won, lost }: WonAndLost,
+	played: number,
+	format: MatchFormat
+): ChartUnlockProps {
+	const label = FORMAT_LABELS[format];
+	if (state === 'ready') return { text: `Your ${label} matches have no points recorded.` };
+	const count = `${played} ${label} ${played === 1 ? 'match' : 'matches'}`;
+	return {
+		text:
+			won + lost === 0
+				? `You have played ${count} with no points recorded.`
+				: `You have won ${won} of ${won + lost} points in ${count}.`,
+		unlock: `Play ${needed} more ${needed === 1 ? 'match' : 'matches'} to see your trend.`
+	};
+}
+
+/** One drawn match. */
+export type TrendPoint = InsightsMatch & {
+	/** Your share of the match's points, from 0 to 1. */
+	share: number;
+	/** Your share of all points over this match and the ones before it, `over` in all. */
+	recent: number;
+	/** How many matches `recent` covers: 5, or fewer at the start. */
+	over: number;
+};
+
+export type PointsTrend = {
+	/** The matches drawn, oldest first. */
+	points: TrendPoint[];
+	/** There are older matches, which are not drawn. */
+	more: boolean;
+};
+
+function shareOf(matches: readonly InsightsMatch[]): number {
+	const won = matches.reduce((sum, match) => sum + match.pointsWon, 0);
+	const lost = matches.reduce((sum, match) => sum + match.pointsLost, 0);
+	return won / (won + lost);
+}
+
+/** The latest matches, in the order sent. One with no point played has no share, so it is left out. */
+export function pointsTrend(matches: readonly InsightsMatch[]): PointsTrend {
+	const played = matches.filter((match) => match.pointsWon + match.pointsLost > 0);
+	const points = played.map((match, index) => {
+		const recent = played.slice(Math.max(0, index + 1 - RECENT_MATCHES), index + 1);
+		return { ...match, share: shareOf([match]), recent: shareOf(recent), over: recent.length };
+	});
+	return { points: points.slice(-MOST_DRAWN), more: points.length > MOST_DRAWN };
+}
+
+/** What the dots and the line are, under the chart. */
+export function trendNote({ points, more }: PointsTrend): string {
+	const latest = more ? `The chart shows your latest ${MOST_DRAWN} matches. ` : '';
+	const start = points.length > 0 && points[0].over < RECENT_MATCHES;
+	return `${latest}Each dot is one match. The line is your share over ${RECENT_MATCHES} matches in a row${start ? ', or fewer at the start' : ''}.`;
+}
+
+/** "33 to 30", your points first. */
+export const pointsText = ({ pointsWon, pointsLost }: InsightsMatch) =>
+	`${pointsWon} to ${pointsLost}`;
+
+/** What the line covers at a match: "the last 5 matches", or "3 matches" at the start. */
+export const coversText = ({ over }: TrendPoint) =>
+	over < RECENT_MATCHES ? formatMatchesPlayed(over) : `the last ${over} matches`;
+
+/** The name of a dot, which links to its match. */
+export const trendName = (point: TrendPoint) =>
+	`${formatPlayedOn(point.playedOn)}: ${shareText(point.share)} of points, ${pointsText(point)}, ${shareText(point.recent)} over ${coversText(point)}`;
+
+export const pointsRows = ({ points }: PointsTrend): ChartRow[] =>
+	points.toReversed().map((point) => ({
+		key: point.code,
+		cells: [
+			formatPlayedOn(point.playedOn),
+			pointsText(point),
+			shareText(point.share),
+			shareText(point.recent)
+		]
+	}));
+
+/** The shares as whole and part percentages, for the value axis. */
+export const trendValues = ({ points }: PointsTrend) =>
+	points.flatMap((point) => [percent(point.share), percent(point.recent)]);

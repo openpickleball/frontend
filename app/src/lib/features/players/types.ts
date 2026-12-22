@@ -1,5 +1,5 @@
 import type { OpenComponents } from '#lib/api/index.js';
-import type { PlayerCode } from '#lib/domain/index.js';
+import type { MatchFormat, PlayerCode } from '#lib/domain/index.js';
 import type { ReliabilityLevel } from '#lib/ui/reliability-meter/index.js';
 
 /**
@@ -326,6 +326,41 @@ export type PartnerRecord = WinLossRecord & { partner: RecordPlayer };
  */
 export type PartnerStats = {
 	partners: PartnerRecord[];
+};
+
+/** How much a part of your insights has to show. The backend decides it. */
+export type ShownState = OpenComponents['schemas']['ShownState'];
+
+/** One of your matches in the picked format, from your side (frontend#788). */
+export type InsightsMatch = {
+	code: string;
+	/** The date played, `YYYY-MM-DD`. Kept as text so no time zone shifts it. */
+	playedOn: string;
+	pointsWon: number;
+	pointsLost: number;
+};
+
+/** What you won and lost of one thing, as sent: close games, or points. */
+export type WonAndLost = {
+	state: ShownState;
+	/** How many it takes for the part to be ready. */
+	minimum: number;
+	/** How many more it takes, 0 once it is ready. */
+	needed: number;
+	won: number;
+	lost: number;
+	/** What you won, from 0 to 1. Null until the part is ready, or with nothing to divide. */
+	share: number | null;
+};
+
+/** Your own matches in one format, oldest first, and what they add up to (frontend#788). */
+export type InsightsSummary = {
+	format: MatchFormat;
+	matches: InsightsMatch[];
+	/** Counts games: those won by 1 or 2 points. */
+	closeGames: WonAndLost;
+	/** Counts points, and its state counts matches. */
+	points: WonAndLost;
 };
 
 /**

@@ -147,6 +147,11 @@ const DATE_OPTIONS: Intl.DateTimeFormatOptions = {
 };
 const LAST_PLAYED_FORMAT = new Intl.DateTimeFormat('en-GB', { ...DATE_OPTIONS, timeZone: 'UTC' });
 
+/** "2 Nov 2026" for a calendar date (`YYYY-MM-DD`), the same in every time zone. */
+export function formatPlayedOn(date: string): string {
+	return LAST_PLAYED_FORMAT.format(new Date(date));
+}
+
 /** "Last played 2 Nov 2026", or `null` when the date is missing or not a date. */
 export function formatLastPlayed(lastPlayed: string | null): string | null {
 	if (lastPlayed === null) return null;
