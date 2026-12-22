@@ -31,18 +31,20 @@ Checked on 2026-12-21 against backend `main` at ed35cadf and frontend `main` at 
 | Close games, points, streaks, variety | backend#725 (not built) |
 | Where you stand | backend ADR 0109, inventory row `ratings.RatingPercentile`, frontend#366 |
 | Community stats | backend ADR 0153. Its status line still says Proposed. openpickleball/backend#757 records Brad's approval, and backend PR 763 changes the line |
+| Rounded totals anyone can see | backend ADR 0143 (`GET status/network`) |
 | Match predictions | #778 comment, backend ADR 0146. Off (`MATCH_PREDICTIONS_ENABLED`) |
-| Rating card on partner websites | backend ADR 0149 on `main`, "Privacy Policy text needed". Not built (backend#717). Its status line also still says Proposed |
+| Rating card on partner websites | backend ADR 0149 on `main`, "Privacy Policy text needed". This card isn't built. An earlier version is on backend `main` (`/embed/v1/`, `public_card`, settable only through the API by an adult), and backend#717 replaces it. The ADR's status line also still says Proposed |
 | Rating change email and the two email switches | #778 comment (#784), backend ADR 0145. The email is off (`RATING_CHANGE_EMAILS_ENABLED`) |
 | `simple-view`, `simple-view-note` | #778 comments (#758, #764), `simple-view.svelte.ts` |
 | Codes kept with a waiting match | #778 comment (#783), `features/offline/store.ts` |
-| Share card | #778 comment (#797), `share-card.ts` |
+| Share card | #778 comment (#797), `share-card.ts`. Pictures of other stats: frontend#805 (not built) |
 | Withdrawing a verification request | frontend#752, backend PR 706, ADR 0064 |
 
 ### Found while checking
 
 - **Flags on matches:** backend ADR 0148 changed what happens to a likely repeat, so "keeps both from counting" and "the newer match is voided" are no longer always true. A player's answer that a match is another one is also new, and stored (`another_match`).
 - **A club's events:** backend ADR 0147 lets any signed-in player list a club's events, those with no match yet included. The policy doesn't say so.
+- **The earlier rating card:** an adult can turn on `public_card` through the API, and `/embed/v1/` then shows their card without sign-in. No policy version mentions it, and this one doesn't either. It goes to backend#717, which replaces that card.
 
 ### Left out on purpose
 
@@ -66,11 +68,11 @@ Links in brackets are in-page links. Quotes are the visible words.
 
 After the privacy settings item, a new item:
 
-> Your email settings: whether you get the email about a recorded match, and the summary of your rating changes (see "Emails OPEN sends" below). For the summary, OPEN also keeps which rating changes it hasn't told you about yet, and the day it last sent you one.
+> Your email settings: whether you get the email about a recorded match, and the summary of your rating changes (see "Emails OPEN sends" below). Once the summary is turned on, OPEN will also keep which rating changes it hasn't told you about yet, and the day it last sent you one.
 
 Stats, at the end of the item:
 
-> OPEN can also show you how many of your matches you played on each day, for up to a year at a time. Once the app has them, it will show you more from your own matches, worked out the same way: your record in close games (games decided by 2 points or fewer), your share of the points in each match, your current and best streaks, and how many different partners and opponents you have played. Only you can ask OPEN for the stats in this paragraph.
+> OPEN can also work out how many of your matches you played on each day, for up to a year at a time. Once the app has them, it will show you that and more from your own matches: your record in close games (games decided by 2 points or fewer), your share of the points in each match, your current and best streaks, and how many different partners and opponents you have played. Only you can ask OPEN for the stats in this paragraph.
 
 The Stats item becomes two paragraphs, so that "this paragraph" is clear.
 
@@ -86,7 +88,7 @@ Flags on matches, the first and third sentences change, and one is added at the 
 
 > If the earlier match is confirmed and the hold is not settled within 14 days, the newer match is usually voided.
 
-> If you report a match for teams that already have one that day, you can say that it is another match. OPEN keeps that answer and shows it with the match.
+> If a player already reported a match between the same teams that day, you can say that yours is another match. OPEN keeps that answer and shows it with the match.
 
 ### If you run events or act for a club
 
@@ -96,7 +98,7 @@ A request to verify an organizer, at the end:
 
 ### A new part after Profile pictures: "Sharing a picture of your rating"
 
-> From 18, you can make a picture of one of your ratings in the app, to share or save. Your own device draws the picture, and the app doesn't send it to OPEN. Nobody else gets it unless you share it. It shows the format, your rating, how reliable the rating is, that it is a demonstration rating, and openpb.org. It shows your name only if you turn that on, and never your OPEN Code.
+> From 18, you can make a picture of one of your ratings in the app, to share or save. Your own device draws the picture, and the app doesn't send it to OPEN. Nobody else gets it unless you share it. It shows the format, your rating, how reliable the rating is, that it is a demonstration rating, and openpb.org. It shows your name only if you turn that on, and never your OPEN Code. The app may later offer pictures of your other stats. They will work the same way, will never name another player, and won't be offered before you turn 18.
 
 ### Emails OPEN sends
 
@@ -134,12 +136,12 @@ A club's name, at the end:
 
 > OPEN will show community stats: charts about OPEN as a whole, added one by one as each is ready. Every signed-in player will be able to see them, whether or not they are counted. Partner apps won't get them. A chart will never name a player or link to one.
 
-> - **Charts about players:** how ratings are spread, how they vary by age and by gender division, and how many players each state has. You will be counted if you are 18 or older, you appear in rankings and your rating has settled, unless you opt out.
-> - **The details we will use:** a chart by age, gender division or state will count you only while other signed-in players can see that detail about you. If you hide it, that chart leaves you out. To keep players under 18 out, OPEN may check your age even if you hide it, and does nothing else with it.
+> - **Charts about players:** how ratings are spread, how they vary by age and by gender division, and how many players each state has. You will be counted if you are 18 or older, you appear in rankings and your rating has settled, unless you opt out. The chart by age uses your age on January 1, so it first counts you the year after you turn 18.
+> - **The details we will use:** a chart by age, gender division or state will count you only while other signed-in players can see that detail about you. If you hide it, that chart leaves you out. To keep players under 18 out, OPEN may check your age even if you hide it, and will use that check for nothing else in these charts.
 > - **How to opt out:** in the app, under Settings, then Profile visibility. Turn off "Appear in rankings", and you will be left out of every chart about players. To be left out of one kind of chart, set your age, your gender division or your city and region to "only you". Turning off "Appear in rankings for my area" also leaves you out of the chart by state. There is no separate setting for community stats, so you can't stay in rankings and be left out of all of them.
 > - **When that takes effect:** at the chart's next update. The chart of how ratings are spread will be updated once a week, and charts by age, gender division or state once a month. The same goes for deleting your account.
 > - **Players under 18:** never counted in a chart about players.
-> - **Totals about matches:** how many matches are played, when, and whether they are singles or doubles. These will include every match that counts toward ratings, whoever played it. That includes matches of players aged 13 to 17 and of players who left rankings. You can't opt out of these totals. They say nothing about who played.
+> - **Totals about matches:** how many matches are played, when, and whether they are singles or doubles. These will include every match that counts toward ratings, whoever played it. That includes matches of players aged 13 to 17 and of players who left rankings. You can't opt out of these totals. They say nothing about who played. OPEN also shows anyone, signed in or not, a few rounded totals, such as how many matches count and how many players have a rating. Those include every player with a rating and an active account, whatever their age or settings, and name nobody.
 > - **Small groups:** we will show a group of players by age, gender division or state only if it has at least 20 players, and a range of ratings only if it has at least 10. We will round the numbers. This lowers the risk that a chart says something about one person, but doesn't remove it: someone who already knows most of a small group could still learn a little about the rest.
 > - **What we will keep:** only the latest version of each chart, with rounded numbers and no names of players.
 
@@ -157,15 +159,21 @@ After Theme, two new items:
 
 Matches waiting to send: "and, if OPEN turned the match down, OPEN's reasons." becomes "if OPEN turned the match down, OPEN's reasons, and, if OPEN already has matches between the same teams that day, those matches' OPEN Codes."
 
-After the app's list, a new part, "On partner websites": ADR 0149's passage, word for word, with `__cf_bm` as code, after this first sentence: "OPEN has no partner apps yet, so no partner website shows a rating card today."
+After the app's list, a new part, "On partner websites": ADR 0149's passage, word for word, with `__cf_bm` as code.
 
 ### Ages
 
-A new item after the one about privacy settings: "Players under 18 will never be counted in community stats about players. Totals about matches will include their matches (see [Community stats](#community-stats) above)."
+A new item after the one about privacy settings: "Players under 18 will never be counted in a community chart about players. Totals will include them and their matches (see [Community stats](#community-stats) above)."
+
+### Deleting your account
+
+What goes: "the number that says where you stand in rankings, the rating changes waiting for an email," goes in after "your notices in the app,".
 
 ### Getting a copy of your data
 
 What it holds: "your privacy settings" becomes "your privacy and email settings".
+
+What it leaves out: "the number that says where you stand in rankings, which rating changes are waiting for an email," goes in after "invites you sent,".
 
 ### Your choices
 
@@ -186,11 +194,12 @@ What it holds: "your privacy settings" becomes "your privacy and email settings"
 ## Risks
 
 - A false public promise is the main one, so each line is checked against its source.
-- **ADR 0149's first passage is changed here to the future tense.** Read as written, it says that an app can show the card today. No partner app exists, and the card isn't built. The facts are the same.
+- **ADR 0149's first passage is changed here to the future tense.** Read as written, it says that an app can show the card today. No partner app exists, and the card the ADR describes isn't built. Only the earlier version is (see Found while checking). The facts are the same.
 - The rating card's five passages can come out on their own if Brad doesn't want them in this version.
-- The policy describes what the next app release adds (Simple view, the email switches, the share picture, the same-teams question). v1.4.0 has none of these. So the app release goes out before the text or with it.
+- The policy describes what the next app release adds (Simple view, the email switches, the share picture, the same-teams question, Where you stand). v1.4.0 has none of these. So the app release goes out before the text or with it.
 - Merging doesn't publish the site. This merges only after the steward's sign-off and once the backend release that asks for 26 is in production, and `open-sites` is deployed right after the merge. The reviewer sets the effective date to that day if it isn't December 26, 2026.
 - The policy promises an email before a change that matters to a player takes effect, and nothing sends one. The steward confirms at sign-off that OPEN has no real players, or emails them first.
+- The Terms (`site/public/terms/index.html`, the likely-repeat item under Matches) say flatly what this version now says with "usually" (backend ADR 0148). The Terms stay at 8 here, so that wording goes to #778 for the next Terms version, unless the steward wants it now.
 - Not done: the reset wording. It changes when the reset is done (backend#711, #778).
 
 ## Proof
