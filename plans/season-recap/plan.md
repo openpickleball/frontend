@@ -92,7 +92,7 @@ Merge hold: backend release. `get_my_season_recap` is on the backend's `main` (b
 - `app/src/lib/ui/app-shell/nav.ts`: Home is current on your own recap page.
 - New `app/src/lib/mocks/handlers/season-recap.ts`, sharing the counting helpers in `insights-summary.ts`, registered in `handlers/index.ts`.
 - New `app/src/lib/features/players/season-recap-testing.ts`, made-up recaps for the tests. `share-card-dialog.svelte.test.ts`, `app-shell.test.ts` and `routes.test.ts`: the new cards and page.
-- New `app/e2e/season-recap.spec.ts`. `insights.spec.ts`: the order of the last sections. `breadcrumbs.spec.ts`, `large-text.spec.ts` and `a11y.test.ts`: the new page.
+- New `app/e2e/season-recap.spec.ts`. `insights.spec.ts` and `match-chance.spec.ts`: the order of the sections on Insights, with the clock fixed in 2026. `breadcrumbs.spec.ts`, `large-text.spec.ts` and `a11y.test.ts`: the new page.
 - `app/AGENTS.md`: a Season recap bullet, and the Large text, Two ways to narrow, Demonstration, Share card, Breadcrumbs and Insights bullets. The Large text bullet also gets "Check your chance" back after "Insights": its test checks that page, and a merge lost it from the list.
 - This plan.
 

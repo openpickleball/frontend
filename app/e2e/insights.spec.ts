@@ -660,6 +660,8 @@ function summaryReads(page: Page): (string | null)[] {
 test('How you play comes after Stats and follows the format, with one read per format', async ({
 	page
 }) => {
+	// The mock's matches are in 2026, and the season recap (frontend#807) is by the year.
+	await page.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'));
 	const reads = summaryReads(page);
 	await page.goto(PAGE);
 	const close = group(page, 'Close games').getByTestId('chart-summary');
@@ -667,11 +669,14 @@ test('How you play comes after Stats and follows the format, with one read per f
 	await expect(close).toHaveText(CLOSE_DOUBLES);
 	await expect(points).toHaveText(POINTS_DOUBLES);
 	await expect(pointsDots(page)).toHaveCount(9);
+	// The way to the season recap loads on its own.
+	await expect(page.getByRole('heading', { name: 'Season recap' })).toBeVisible();
 	const titles = await page.locator('#main section h2').allTextContents();
-	expect(titles.map((title) => title.trim()).slice(-4)).toEqual([
+	expect(titles.map((title) => title.trim()).slice(-5)).toEqual([
 		'Stats',
 		'How you play',
 		'When you play',
+		'Season recap',
 		'Community'
 	]);
 
