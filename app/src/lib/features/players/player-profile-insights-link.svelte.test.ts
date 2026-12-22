@@ -26,7 +26,8 @@ const RATED: PlayerRatings = {
 			demonstration: true,
 			updatedAt: '2026-11-17T09:00:00Z',
 			matchesPlayed: 12,
-			lastPlayed: '2026-11-17'
+			lastPlayed: '2026-11-17',
+			percentile: null
 		} satisfies Rating
 	]
 };

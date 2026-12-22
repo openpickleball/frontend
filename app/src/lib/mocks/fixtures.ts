@@ -1622,13 +1622,11 @@ export const RATINGS: Partial<Record<PlayerKey, RatingsByFormat>> = {
 	tamsin: {
 		// Every doubles match counts toward overall Doubles too, as the backend does, so her 213
 		// doubles matches in `STATS` give her a Doubles rating next to the mixed and women's ones.
-		doubles: demo('doubles', 3.41, 66, '2026-11-17T09:00:00Z', 213, '2026-11-16', {
-			provisional: true
-		}),
-		mixed_doubles: demo('mixed_doubles', 3.42, 65, '2026-11-17T09:00:00Z', 212, '2026-11-02', {
-			provisional: true
-		}),
-		doubles_women: demo('doubles_women', 3.31, 40, '2026-11-16T09:00:00Z', 1, '2026-11-16', {
+		// None is provisional: the newest change in each is the recount of 2026-11-17T21:00Z. Her
+		// Doubles is established too, so the rating lookup may send its percentile.
+		doubles: demo('doubles', 3.41, 66, '2026-11-17T21:00:00Z', 213, '2026-11-16'),
+		mixed_doubles: demo('mixed_doubles', 3.42, 65, '2026-11-17T21:00:00Z', 212, '2026-11-02'),
+		doubles_women: demo('doubles_women', 3.31, 40, '2026-11-17T21:00:00Z', 1, '2026-11-16', {
 			established: false
 		})
 	},
@@ -1640,6 +1638,16 @@ export const RATINGS: Partial<Record<PlayerKey, RatingsByFormat>> = {
 	},
 	bea: { singles: demo('singles', 3.05, 72, '2026-11-15T09:00:00Z', 31, '2026-11-15') }
 };
+
+/**
+ * Percentiles the rating lookup sends (`LookupRatingOut.percentile`): fixed made-up numbers, never
+ * worked out from other players. Only Tamsin's Doubles has one, so her own Insights page shows
+ * Where you stand (frontend#366). Every other rating's percentile is null, as the backend sends it
+ * for a pool with too few ranked players.
+ */
+export const PERCENTILES: Partial<
+	Record<PlayerKey, Partial<Record<'singles' | 'doubles', number>>>
+> = { tamsin: { doubles: 64 } };
 
 type RatingHistoryItemOut = components['schemas']['RatingHistoryItemOut'];
 
@@ -1675,9 +1683,11 @@ function change(
 
 /**
  * Rating history by player, newest first, as `list_player_rating_history` sends it: made-up
- * numbers. The newest change in each format matches `RATINGS`. Tamsin's has more than one page,
- * with recounts (`replay`) and a singles rating a recount took away (`removed`, with the numbers
- * removed). Each of her live updates names the match that made it: one of her confirmed matches in
+ * numbers. The newest change in each format matches `RATINGS`. A recount replays the whole
+ * ledger, as the backend's does, so it writes a row at the same moment for every format the player
+ * is rated in, and a rating whose newest change is a recount is not provisional. Tamsin's has more
+ * than one page, with recounts (`replay`) and a singles rating a recount took away (`removed`, with
+ * the numbers removed). Each of her live updates names the match that made it: one of her confirmed matches in
  * `MATCHES`, not held, of the change's format and played no later than the change was recorded.
  * A mixed, men's or women's doubles match also counts toward overall Doubles in the backend, so
  * her Doubles live updates name her doubles matches of any kind, her mixed ones included. Her
@@ -1687,6 +1697,12 @@ function change(
  */
 export const RATING_HISTORY: Partial<Record<PlayerKey, readonly RatingHistoryItemOut[]>> = {
 	tamsin: [
+		// A recount after her last matches kept the same numbers in every format she is rated in,
+		// so none of her ratings is provisional, and the rating lookup may send her Doubles
+		// percentile.
+		change('doubles', 'replay', 3.41, 66, '2026-11-17T21:00:00Z'),
+		change('mixed_doubles', 'replay', 3.42, 65, '2026-11-17T21:00:00Z'),
+		change('doubles_women', 'replay', 3.31, 40, '2026-11-17T21:00:00Z', { established: false }),
 		change('mixed_doubles', 'live_update', 3.42, 65, '2026-11-17T09:00:00Z', {
 			provisional: true,
 			match: buildCode('match', fillerRandom(4)),
@@ -1713,9 +1729,6 @@ export const RATING_HISTORY: Partial<Record<PlayerKey, readonly RatingHistoryIte
 			match: buildCode('match', fillerRandom(16)),
 			delta: 0.02
 		}),
-		change('doubles_women', 'replay', 3.28, 35, '2026-11-12T09:00:00Z', {
-			established: false
-		}),
 		change('doubles', 'live_update', 3.33, 56, '2026-11-11T09:00:00Z', {
 			provisional: true,
 			match: buildCode('match', 'N3QH7DFR5KZ'),
@@ -1740,6 +1753,7 @@ export const RATING_HISTORY: Partial<Record<PlayerKey, readonly RatingHistoryIte
 		})
 	],
 	oren: [
+		change('singles', 'replay', 3.62, 80, '2026-11-17T09:00:00Z'),
 		change('doubles', 'replay', 3.79, 88, '2026-11-17T09:00:00Z'),
 		change('doubles_men', 'replay', 3.84, 91, '2026-11-17T09:00:00Z')
 	],

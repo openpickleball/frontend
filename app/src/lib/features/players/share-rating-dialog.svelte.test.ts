@@ -14,7 +14,8 @@ const rating: Rating = {
 	demonstration: true,
 	updatedAt: '2026-11-15T09:00:00Z',
 	matchesPlayed: 12,
-	lastPlayed: '2026-11-02'
+	lastPlayed: '2026-11-02',
+	percentile: null
 };
 
 function stubShare(canShare: boolean) {

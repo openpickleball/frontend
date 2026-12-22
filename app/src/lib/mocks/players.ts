@@ -2,7 +2,7 @@ import type { components } from '../api/generated/open';
 import { buildCode } from '../domain/codes';
 import { counterCode } from './codes';
 import { now } from './clock';
-import { PLAYERS, STATS, type RatingsByFormat, type StatsByFormat } from './fixtures';
+import { PERCENTILES, PLAYERS, STATS, type RatingsByFormat, type StatsByFormat } from './fixtures';
 import {
 	AGE_REFUSAL,
 	ageGroup,
@@ -437,8 +437,9 @@ export function ratingsFor(
 
 /**
  * `get_player_ratings` as the rating lookup sends it: `ratingsFor` plus each rating's
- * percentile. The mock never works one out, so each is null, as the backend sends it when
- * it has none.
+ * percentile. The mock never works one out: it sends the fixed `PERCENTILES` number, the same to
+ * every viewer, and only where the backend could send one (an established rating that is not
+ * provisional, of a player in rankings). Every other percentile is null.
  */
 export function ratingLookupFor(
 	store: MockStore,
@@ -447,9 +448,14 @@ export function ratingLookupFor(
 ): PlayerRatingLookupOut | undefined {
 	const out = ratingsFor(store, code, viewerEmail);
 	if (!out) return undefined;
+	const player = store.playerByCode(code);
+	const key = PLAYERS.find((p) => p.code === player?.code)?.key;
+	const fixed: Partial<Record<string, number>> = (key && PERCENTILES[key]) || {};
+	const ranked = player?.privacy.ranking_visibility === 'signed_in';
 	const ratings: PlayerRatingLookupOut['ratings'] = {};
 	for (const [format, rating] of Object.entries(out.ratings)) {
-		ratings[format] = { ...rating, percentile: null };
+		const sent = ranked && rating.established && !rating.provisional ? fixed[format] : undefined;
+		ratings[format] = { ...rating, percentile: sent ?? null };
 	}
 	return { ...out, ratings };
 }

@@ -57,7 +57,8 @@ describe('reliability copy', () => {
 			demonstration: true,
 			updatedAt: '2026-11-15T09:00:00Z',
 			matchesPlayed: 31,
-			lastPlayed: '2026-11-03'
+			lastPlayed: '2026-11-03',
+			percentile: null
 		};
 		const terms: InfoTerm[] = [...Object.values(RATING_TERMS), ...ratingTerms([rating], '1.0.0')];
 		for (const item of terms) {

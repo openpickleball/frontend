@@ -58,6 +58,10 @@ for (const layout of ['standard', 'simple'] as const) {
 				for (const { name, path, ready } of PAGES) {
 					await page.goto(path);
 					await expect(page.getByText(ready, { exact: false }).first(), name).toBeVisible();
+					if (name === 'Insights' && layout === 'standard') {
+						// Where you stand (frontend#366), from the mock's percentile for her Doubles.
+						await expect(page.getByRole('heading', { name: 'Where you stand' })).toBeVisible();
+					}
 					expect(
 						await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)
 					).toBe('32px');
@@ -79,7 +83,7 @@ for (const scheme of ['light', 'dark'] as const) {
 		await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 		await largeText(page);
 		await page.goto(`/players/${tamsin.code}/insights`);
-		const numbers = page.getByTestId('chart-numbers');
+		const numbers = page.getByTestId('player-rating-history').getByTestId('chart-numbers');
 		await numbers.locator('summary').click();
 		await expect(numbers.getByRole('table')).toBeVisible();
 		const over = await sideways(page);

@@ -17,6 +17,7 @@ function doubles(more: Partial<Rating>): string | undefined {
 			updatedAt: '2026-11-15T09:00:00Z',
 			matchesPlayed: null,
 			lastPlayed: null,
+			percentile: null,
 			...more
 		}
 	]);
@@ -51,7 +52,8 @@ describe('ratingTerms: what reliability means, and the link to how it is calcula
 			demonstration: true,
 			updatedAt: '2026-11-15T09:00:00Z',
 			matchesPlayed: 31,
-			lastPlayed: null
+			lastPlayed: null,
+			percentile: null
 		}
 	];
 

@@ -13,17 +13,20 @@
 		deps,
 		stats,
 		series,
-		pick
+		pick,
+		standing = false
 	}: {
 		code: string;
 		deps: PlayerProfileDeps;
 		stats: PlayerStatsView;
 		series: RatingHistorySeries;
 		pick: FormatPick;
+		/** Where you stand, as on your own Insights page. */
+		standing?: boolean;
 	} = $props();
 </script>
 
-<PlayerProfile {code} {deps} {stats} {pick} detail>
+<PlayerProfile {code} {deps} {stats} {pick} {standing} detail>
 	{#snippet history(profile)}
 		<PlayerRatingHistory {series} player={profile.code} mine={null} format={pick.format} />
 	{/snippet}

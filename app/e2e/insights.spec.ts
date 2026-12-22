@@ -1,13 +1,13 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { expectNoAxeViolations, expectNoSidewaysScroll, signIn } from './helpers';
+import { expectNoAxeViolations, expectNoSidewaysScroll, signIn, signOut } from './helpers';
 
 // Your own Insights page (frontend#477), reached from Home's "Insights" link, and
 // the old /ratings/history address, which redirects to it. Runs against PUBLIC_API_MOCK=all,
 // signed in as Tamsin Vale (player@example.com). Her made-up changes: Doubles has four live
-// updates and a recount, Mixed doubles two live updates and a recount, Singles a removal and two
-// live updates. The page offers Singles and Doubles only.
+// updates and two recounts, Mixed doubles two live updates and two recounts, Singles a removal and
+// two live updates. The page offers Singles and Doubles only.
 
 const tamsin = PLAYERS.find((p) => p.key === 'tamsin')!;
 const oren = PLAYERS.find((p) => p.key === 'oren')!;
@@ -105,10 +105,18 @@ test('the chart colors each point by its change, with a key under it (frontend#5
 			);
 	await page.goto(PAGE);
 	await expect(chart(page)).toHaveAttribute('data-format', 'doubles');
-	// Doubles, oldest first: a fall, two rises, a recount with no change, then a rise.
+	// Doubles, oldest first: a fall, two rises, a recount with no change, a rise, then a recount
+	// at the same numbers.
 	await expect
 		.poll(fills)
-		.toEqual(['fill-danger', 'fill-success', 'fill-success', 'fill-secondary', 'fill-success']);
+		.toEqual([
+			'fill-danger',
+			'fill-success',
+			'fill-success',
+			'fill-secondary',
+			'fill-success',
+			'fill-secondary'
+		]);
 	const key = page.getByTestId('chart-key');
 	await expect(key).toHaveAttribute('aria-hidden', 'true');
 	await expect(key.locator('li')).toHaveText(['Rise', 'Fall']);
@@ -137,11 +145,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
 			await expect(chart(page)).toHaveAttribute('data-format', 'doubles');
 			const strip = chart(page).getByTestId('chart-strip');
 			await expect(strip).toBeVisible();
-			// Doubles, oldest first: three changes at Building, then two at Reliable.
+			// Doubles, oldest first: three changes at Building, then three at Reliable.
 			await expect(strip.getByTestId('chart-strip-run')).toHaveCount(2);
 			await expect(strip.getByTestId('chart-strip-word')).toHaveText(['Building', 'Reliable']);
 			await expect(chart(page).locator('figcaption')).toHaveText(
-				'Doubles rating over time, 5 changes. Reliability: Building at first, then Reliable from 16 Nov 2026.'
+				'Doubles rating over time, 6 changes. Reliability: Building at first, then Reliable from 16 Nov 2026.'
 			);
 
 			// By keyboard: on a point, Home goes to the oldest and End to the newest.
@@ -225,9 +233,10 @@ test('All changes lists each change in the picked format, with the change as sen
 	await expect(page).toHaveURL(`${PAGE}/history`);
 	await expect(page.getByRole('heading', { level: 1, name: 'Tamsin Vale' })).toBeVisible();
 	await expect(picker(page).getByRole('radio', { name: 'Doubles' })).toBeChecked();
-	// Doubles: four live updates and a recount, the recount among them.
+	// Doubles: four live updates and two recounts, five to a page. The first page holds both
+	// recounts, the newest change first.
 	await expect(every(page)).toHaveCount(5);
-	await expect(page.getByTestId('every-change').getByText('Recounted')).toBeVisible();
+	await expect(page.getByTestId('every-change').getByText('Recounted')).toHaveCount(2);
 	await expect(page.getByTestId('history-delta').first()).toHaveText(/^[+−]\d\.\d\d$/);
 	await expect(page.getByTestId('every-change')).toContainText(/Rating [+−]\d\.\d\d/);
 	// Each row shows the change only: no rating after it and no reliability line.
@@ -277,7 +286,8 @@ test('a tap on a linked chart point opens its match', async ({ page }) => {
 	const position = await chart(page).evaluate((figure) => {
 		const svg = figure.querySelector('svg')!;
 		const box = svg.getBoundingClientRect();
-		const dots = svg.querySelectorAll('circle[r="4"]');
+		// The newest linked point: her newest Doubles change is a recount, which has no match.
+		const dots = svg.querySelectorAll('a circle[r="4"]');
 		const dot = dots[dots.length - 1].getBoundingClientRect();
 		return { x: dot.x - box.x + dot.width / 2, y: dot.y - box.y + dot.height / 2 };
 	});
@@ -389,22 +399,22 @@ test('the time range narrows the chart, stays in the address and carries across 
 	page
 }) => {
 	// Her Doubles points are 10 to 17 November and her Singles points 7 and 9 November, so a month
-	// back from 12 December keeps three Doubles points and no Singles one.
+	// back from 12 December keeps four Doubles points and no Singles one.
 	await page.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'));
 	await page.goto(PAGE);
 	const range = page.getByRole('combobox', { name: 'Time range' });
 	const points = chart(page).getByTestId('chart-point');
 	await expect(range).toHaveValue('all');
 	await expect(range.getByRole('option')).toHaveText(['All time', '1 month']);
-	await expect(points).toHaveCount(5);
+	await expect(points).toHaveCount(6);
 
 	await range.selectOption('1m');
 	await expect(page).toHaveURL(`${PAGE}?range=1m`);
-	await expect(points).toHaveCount(3);
+	await expect(points).toHaveCount(4);
 
 	await page.reload();
 	await expect(range).toHaveValue('1m');
-	await expect(points).toHaveCount(3);
+	await expect(points).toHaveCount(4);
 
 	// A format pick keeps the range. Singles has only its 16 November removal in the last month,
 	// so there is a change but nothing to chart.
@@ -428,7 +438,9 @@ test('the time range narrows the chart, stays in the address and carries across 
 
 // The summary, the table behind See the numbers and How this works (frontend#787). The table holds
 // the same changes the points are drawn from, newest first.
-const numbers = (page: Page) => page.getByTestId('chart-numbers');
+// Where you stand has its own (frontend#366), so these look inside the rating history only.
+const history = (page: Page) => page.getByTestId('player-rating-history');
+const numbers = (page: Page) => history(page).getByTestId('chart-numbers');
 const tableRows = (page: Page) =>
 	numbers(page)
 		.locator('tbody tr')
@@ -445,7 +457,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 			await page.setViewportSize({ width, height: 900 });
 			await page.goto(PAGE);
 			await expect(chart(page)).toHaveAttribute('data-format', 'doubles');
-			await expect(page.getByTestId('chart-summary')).toHaveText(
+			await expect(history(page).getByTestId('chart-summary')).toHaveText(
 				/^The Doubles rating was \d\.\d\d on \d+ \w+ 2026 and \d\.\d\d on \d+ \w+ 2026\.$/
 			);
 			const table = numbers(page).getByRole('table', {
@@ -471,7 +483,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 						([date, rating, change, level]) => `${date}: ${rating}, ${change}, Reliability ${level}`
 					)
 			).toEqual(names.reverse());
-			await expect(table.getByRole('rowheader')).toHaveCount(5);
+			await expect(table.getByRole('rowheader')).toHaveCount(6);
 			await expect(table.getByRole('columnheader')).toHaveText([
 				'Date',
 				'Rating',
@@ -497,9 +509,9 @@ test('See the numbers follows the range and the format', async ({ page }) => {
 	await page.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'));
 	await page.goto(PAGE);
 	await numbers(page).locator('summary').click();
-	await expect(numbers(page).locator('tbody tr')).toHaveCount(5);
+	await expect(numbers(page).locator('tbody tr')).toHaveCount(6);
 	await page.getByRole('combobox', { name: 'Time range' }).selectOption('1m');
-	await expect(numbers(page).locator('tbody tr')).toHaveCount(3);
+	await expect(numbers(page).locator('tbody tr')).toHaveCount(4);
 	await page.getByRole('combobox', { name: 'Time range' }).selectOption('all');
 	await picker(page).getByRole('radio', { name: 'Singles' }).click();
 	await expect(chart(page)).toHaveAttribute('data-format', 'singles');
@@ -525,3 +537,102 @@ test("another player's Insights has the same table, with unlinked points", async
 	);
 	await expectNoAxeViolations(page, { include: '[data-testid="player-rating-history"]' });
 });
+
+// Where you stand (frontend#366): on your own Insights only, from the percentile the mock sends
+// for Tamsin's Doubles (a fixed made-up 64). Her Singles has none.
+const standing = (page: Page) => page.getByRole('region', { name: 'Where you stand', exact: true });
+const standingHeading = (page: Page) => page.getByRole('heading', { name: 'Where you stand' });
+
+test('Where you stand shows first after the picker, then goes with Singles and comes back', async ({
+	page
+}) => {
+	await page.goto(PAGE);
+	await expect(standing(page)).toBeVisible();
+	await expect(standing(page).getByTestId('chart-summary')).toHaveText(
+		'Your doubles rating is higher than 64% of ranked players.'
+	);
+	await expect(
+		standing(page).getByRole('button', { name: 'Demonstration, what this means' })
+	).toHaveCount(1);
+	await expect(standing(page).getByTestId('standing-marker')).toBeVisible();
+	// The first section after the picker, before the rating history.
+	const order = await page
+		.locator('[data-testid="format-picker"], section')
+		.evaluateAll((nodes) =>
+			nodes.map((node) =>
+				node.matches('[data-testid="format-picker"]')
+					? 'picker'
+					: (node.querySelector('h2')?.textContent?.trim() ?? '')
+			)
+		);
+	expect(order.slice(order.indexOf('picker'), order.indexOf('picker') + 3)).toEqual([
+		'picker',
+		'Where you stand',
+		'Rating history'
+	]);
+
+	await picker(page).getByRole('radio', { name: 'Singles' }).click();
+	await expect(chart(page)).toHaveAttribute('data-format', 'singles');
+	await expect(standingHeading(page)).toHaveCount(0);
+	await picker(page).getByRole('radio', { name: 'Doubles' }).click();
+	await expect(standing(page)).toBeVisible();
+});
+
+test('Where you stand links to the Doubles rankings', async ({ page }) => {
+	await page.goto(PAGE);
+	const link = standing(page).getByRole('link', { name: 'Rankings' });
+	// Doubles is the Players page's default, which it leaves out of the address.
+	await expect(link).toHaveAttribute('href', '/players');
+	await link.click();
+	await expect(page).toHaveURL('/players');
+});
+
+test('Where you stand is not in the preview of your own Insights', async ({ page }) => {
+	await page.goto(`${PAGE}?preview=1`);
+	await expect(chart(page)).toBeVisible();
+	await expect(standingHeading(page)).toHaveCount(0);
+});
+
+// The rating lookup sends Tamsin's 64 to every viewer, so another player opening her Insights gets
+// the same percentile and still sees no section: only your own page shows it.
+test("Where you stand is not on another player's Insights, though the percentile is sent", async ({
+	page
+}) => {
+	await signOut(page);
+	await signIn(page, 'kit@example.com', MOCK_PASSWORD);
+	const sent = page.waitForResponse(
+		(response) => response.url().includes(`/api/v1/players/${tamsin.code}/ratings`) && response.ok()
+	);
+	await page.goto(PAGE);
+	const body = (await (await sent).json()) as { ratings: { doubles?: { percentile: number } } };
+	expect(body.ratings.doubles?.percentile).toBe(64);
+	await expect(page.getByRole('heading', { level: 1, name: 'Tamsin Vale' })).toBeVisible();
+	await expect(chart(page)).toBeVisible();
+	await expect(standingHeading(page)).toHaveCount(0);
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+	for (const width of [320, 375, 1280]) {
+		test(`Where you stand opens its numbers by keyboard and fits (${colorScheme}, ${width}px)`, async ({
+			page
+		}) => {
+			await page.emulateMedia({ colorScheme });
+			await page.setViewportSize({ width, height: 900 });
+			await page.goto(PAGE);
+			await expect(standing(page)).toBeVisible();
+			const table = standing(page).getByRole('table', {
+				name: 'Your doubles rating against ranked players'
+			});
+			await expect(table).toBeHidden();
+			await standing(page).locator('summary').focus();
+			await page.keyboard.press('Enter');
+			await expect(table).toBeVisible();
+			await expect(table.getByRole('rowheader')).toHaveText('Doubles');
+			await expect(table.getByRole('cell')).toHaveText('64%');
+			await expectNoSidewaysScroll(page);
+			await expectNoAxeViolations(page, {
+				include: 'section:has([data-testid="player-standing"])'
+			});
+		});
+	}
+}

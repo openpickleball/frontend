@@ -1445,8 +1445,8 @@ describe('get_player_ratings', () => {
 			profile_url: `https://openpb.org/players/${tamsin}`,
 			demonstration: true,
 			ratings: {
-				doubles: { rating: 3.41, reliability: 66, provisional: true, demonstration: true },
-				mixed_doubles: { rating: 3.42, reliability: 65, provisional: true, demonstration: true },
+				doubles: { rating: 3.41, reliability: 66, provisional: false, demonstration: true },
+				mixed_doubles: { rating: 3.42, reliability: 65, provisional: false, demonstration: true },
 				doubles_women: { rating: 3.31, reliability: 40 }
 			}
 		});
@@ -1469,6 +1469,35 @@ describe('get_player_ratings', () => {
 		mockStore.logout();
 		const own = await signedIn();
 		expect(Object.keys((await unwrap(ratingsOf(own, tamsin))).ratings)).toHaveLength(3);
+	});
+
+	it('sends the fixed made-up percentile on her doubles rating only, to every viewer', async () => {
+		const percentiles = async (api: Api) =>
+			Object.entries((await unwrap(ratingsOf(api, tamsin))).ratings).map(
+				([format, rating]) => [format, rating.percentile] as const
+			);
+		const expected = [
+			['doubles', 64],
+			['mixed_doubles', null],
+			['doubles_women', null]
+		];
+		expect(await percentiles(await signedIn())).toEqual(expected);
+		mockStore.logout();
+		const kit = await signedIn('kit@example.com');
+		expect(await percentiles(kit)).toEqual(expected);
+		// Every other player's percentiles stay null.
+		const oren = await unwrap(ratingsOf(kit, code('oren')));
+		expect(Object.values(oren.ratings).map((rating) => rating.percentile)).toEqual([
+			null,
+			null,
+			null
+		]);
+	});
+
+	it('sends no percentile once she leaves rankings, as the backend does', async () => {
+		mockStore.playerByCode(tamsin)!.privacy.ranking_visibility = 'private';
+		const body = await unwrap(ratingsOf(await signedIn(), tamsin));
+		expect(body.ratings.doubles?.percentile).toBeNull();
 	});
 });
 
@@ -1493,21 +1522,36 @@ describe('list_player_rating_history', () => {
 	it('pages the changes newest first, each a demonstration with its reliability', async () => {
 		const api = await signedIn();
 		const first = await unwrap(historyOf(api, tamsin, { limit: 5 }));
-		expect(first.count).toBe(13);
+		expect(first.count).toBe(15);
 		expect(first.items).toHaveLength(5);
+		// Her newest recount wrote a row in each format she is rated in, at the same numbers, so
+		// none of those ratings is provisional.
+		expect(first.items.slice(0, 3).map((item) => [item.rating_format, item.kind])).toEqual([
+			['doubles', 'replay'],
+			['mixed_doubles', 'replay'],
+			['doubles_women', 'replay']
+		]);
 		expect(first.items[0]).toMatchObject({
+			rating_format: 'doubles',
+			kind: 'replay',
+			rating: 3.41,
+			reliability: 66,
+			provisional: false,
+			demonstration: true
+		});
+		expect(first.items[3]).toMatchObject({
 			rating_format: 'mixed_doubles',
 			kind: 'live_update',
 			rating: 3.42,
 			reliability: 65,
 			demonstration: true
 		});
-		expect(first.items.map((item) => item.kind)).toContain('removed');
 		const times = first.items.map((item) => item.recorded_at);
 		expect([...times].sort().reverse()).toEqual(times);
 		const second = await unwrap(historyOf(api, tamsin, { limit: 5, offset: 5 }));
-		expect(second).toMatchObject({ count: 13 });
+		expect(second).toMatchObject({ count: 15 });
 		expect(second.items).toHaveLength(5);
+		expect(second.items.map((item) => item.kind)).toContain('removed');
 		expect(await unwrap(historyOf(api, code('kit')))).toEqual({ items: [], count: 0 });
 	});
 
