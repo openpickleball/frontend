@@ -556,8 +556,8 @@
 					name="format"
 					label="Format"
 					options={[
-						{ value: 'singles', label: 'Singles' },
-						{ value: 'doubles', label: 'Doubles' }
+						{ value: 'doubles', label: 'Doubles' },
+						{ value: 'singles', label: 'Singles' }
 					]}
 					bind:value={() => form.format, (v) => (form.format = v as MatchFormat)}
 				/>
