@@ -253,6 +253,15 @@ export async function fetchMySettings({
 	}
 }
 
+let saves = 0;
+
+/**
+ * How many times the player saved their name, place or privacy settings since the app opened. A
+ * list kept in memory with the player's own row in it, such as a ranking, may be out of date once
+ * this has moved.
+ */
+export const mySettingsSaves = (): number => saves;
+
 /**
  * Save a change with `PATCH me/player` and return the settings the backend now holds.
  * The backend decides what the player may change. Throws an `AppError` on failure.
@@ -262,6 +271,7 @@ export async function updateMySettings(
 	{ api = appApi }: ApiOption = {}
 ): Promise<MySettings> {
 	const dto = await unwrap(api.open.PATCH('/api/v1/me/player', { body: toUpdateIn(change) }));
+	saves++;
 	return toMySettings(dto);
 }
 
@@ -333,7 +343,9 @@ export async function updateMyPlace(
 	{ api = appApi }: ApiOption = {}
 ): Promise<MyProfile> {
 	const body: PlayerUpdateIn = { city: change.city, region: change.region };
-	return toMyProfile(await unwrap(api.open.PATCH('/api/v1/me/player', { body })));
+	const dto = await unwrap(api.open.PATCH('/api/v1/me/player', { body }));
+	saves++;
+	return toMyProfile(dto);
 }
 
 /** The name the picture goes under. The backend reads the bytes, not the name. */

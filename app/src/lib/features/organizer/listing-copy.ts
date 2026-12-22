@@ -6,7 +6,7 @@
  * Listing makes a name public that may be a person's, so the dialog says so before anything is sent.
  * The public list has organizers only, so no text promises a place for an app.
  */
-import type { AppError } from '#lib/api/index.js';
+import { failureAdvice, type AppError, type AppErrorKind } from '#lib/api/index.js';
 import { platformsProblem } from './platforms-copy.js';
 
 /** The public list on openpb.org. Matches the page's canonical address. */
@@ -51,7 +51,8 @@ export const takeOffText = (organizer: string): ListingText => ({
 export const LISTING_TWO_FACTOR_TITLE = 'Turn on two-factor sign-in to change the listing.';
 
 /** After a sent change with no clear answer. The backend may have made it. */
-export const LISTING_UNCLEAR = "We can't tell if that worked. Check your connection and try again.";
+export const listingUnclear = (kind: AppErrorKind) =>
+	`We can't tell if that worked. ${failureAdvice(kind)}`;
 
 export const listingUnverified = (organizer: string) =>
 	`OPEN must verify ${organizer} before it can be listed.`;

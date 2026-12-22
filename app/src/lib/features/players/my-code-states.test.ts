@@ -255,6 +255,35 @@ describe('a failed re-read before a confirm', () => {
 	});
 });
 
+/** The gate words an `error` by its kind: only `network` blames the connection (frontend#867). */
+describe('the kind of a failed load', () => {
+	const failing = (kind: AppErrorKind) =>
+		createMyCode({
+			fetchMyPlayer: async () => {
+				throw new AppError({ kind, status: null, code: kind, message: '', fields: {} });
+			}
+		});
+
+	it.each(['network', 'server'] as const)('keeps %s, and a reset drops it', async (kind) => {
+		const mine = failing(kind);
+		await mine.load();
+		expect(mine.status).toBe('error');
+		expect(mine.errorKind).toBe(kind);
+		mine.reset();
+		expect(mine.errorKind).toBeNull();
+	});
+
+	it('is server for a fault in the app, and null for a refusal with its own status', async () => {
+		const mine = createMyCode({ fetchMyPlayer: () => Promise.reject(new Error('boom')) });
+		await mine.load();
+		expect(mine.errorKind).toBe('server');
+		const out = failing('unauthenticated');
+		await out.load();
+		expect(out.status).toBe('signed-out');
+		expect(out.errorKind).toBeNull();
+	});
+});
+
 /**
  * Review round 1, finding 1 (issue #448). (a) A load while a confirm's POST is in flight read
  * `GET me/player` before the create committed and `GET me/signup-details` after it, so a player

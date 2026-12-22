@@ -12,7 +12,7 @@
  * that members can settle disputes, or add, correct or void a match one by one, before the trial
  * that starts when OPEN verifies the organizer has ended.
  */
-import type { AppError } from '#lib/api/index.js';
+import { loadFailedText, type AppError, type AppErrorKind } from '#lib/api/index.js';
 import { ORGANIZER_NAME_MAX } from './copy.js';
 import { platformsProblem } from './platforms-copy.js';
 import type { MemberRole } from './services.js';
@@ -47,8 +47,7 @@ export const RENAME_TWO_FACTOR_TITLE = 'Turn on two-factor sign-in to change the
 
 export const MEMBERS_TITLE = 'Members';
 export const MEMBERS_LOADING = 'Loading the members…';
-export const MEMBERS_LOAD_FAILED =
-	"We can't load these members right now. Check your connection and try again.";
+export const membersLoadFailed = (kind: AppErrorKind) => loadFailedText(kind, 'these members');
 export const membersNotShown = (organizer: string) =>
 	`We can't show you the members of ${organizer}. If you joined lately, you may have to wait before you can see them.`;
 export const managedByAdmin = (organizer: string) =>

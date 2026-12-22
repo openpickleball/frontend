@@ -8,7 +8,7 @@ import { AccountChanged } from '#lib/features/organizer/index.js';
 import {
 	CLUB_TWO_FACTOR_TITLE,
 	ENTER_ORGANIZER_CODE,
-	ORGANIZERS_LOAD_FAILED,
+	organizersLoadFailed,
 	ORGANIZER_CODE_HINT,
 	ORGANIZER_LISTED,
 	ORGANIZER_UNKNOWN,
@@ -144,7 +144,7 @@ describe('the list', () => {
 	});
 
 	it.each([
-		['offline', offline(), ORGANIZERS_LOAD_FAILED],
+		['offline', offline(), organizersLoadFailed('network')],
 		[
 			'the updated terms',
 			refusal({ status: 403, kind: 'forbidden', code: AGREEMENTS_REQUIRED }),

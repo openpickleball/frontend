@@ -2,12 +2,9 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { ROUTES } from '#lib/domain/index.js';
-	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
-	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
-	import { Button } from '#lib/ui/button/index.js';
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
-	import { HistoryView } from '#lib/features/matches/index.js';
+	import { AccountError, HistoryView } from '#lib/features/matches/index.js';
 	import { PlayerProfile, pageOwner, playerTrail } from '#lib/features/players/index.js';
 	import type { PageProps } from './$types';
 
@@ -52,14 +49,11 @@
 {:else}
 	<h1 class="page-title">Matches</h1>
 	{#if owner.status === 'failed'}
-		<Alert variant="destructive" class="mt-8">
-			<CircleAlertIcon aria-hidden="true" />
-			<AlertTitle>We can't load your account.</AlertTitle>
-			<AlertDescription>Check your connection, then try again.</AlertDescription>
-			<AlertAction>
-				<Button variant="outline" size="sm" onclick={() => owner.retry()}>Try again</Button>
-			</AlertAction>
-		</Alert>
+		<AccountError
+			kind={owner.errorKind}
+			code={owner.errorCode}
+			onretry={() => void owner.retry()}
+		/>
 	{:else}
 		<LoadingState label="Loading matches…" variant="page" />
 	{/if}

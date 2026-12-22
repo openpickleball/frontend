@@ -1,6 +1,7 @@
-import { isAppError } from '#lib/api/index.js';
+import { failureAdvice, isAppError } from '#lib/api/index.js';
 
-const FALLBACK = "We couldn't save that. Check your connection and try again.";
+/** For a fault in the app itself. A lost connection is an `AppError` with its own message. */
+const FALLBACK = `We couldn't save that. ${failureAdvice(null)}`;
 
 /** Why a save failed, to show: the backend's message for `field` when it sent one. */
 export function messageOf(error: unknown, field?: string): string {

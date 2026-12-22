@@ -2,6 +2,7 @@
 	import { onMount, tick } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
+	import { loadFailedText, type AppErrorKind } from '#lib/api/index.js';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import {
@@ -43,7 +44,8 @@
 	let offered = $state<Provider[]>([]);
 	/** Null until the list is read. */
 	let accounts = $state<ConnectedAccount[] | null>(null);
-	let failed = $state(false);
+	/** Why the list didn't load, or null when it did or is still loading. */
+	let failed = $state<AppErrorKind | null>(null);
 
 	let problem = $state('');
 	let notice = $state<string | null>(null);
@@ -82,13 +84,13 @@
 	});
 
 	async function load() {
-		failed = false;
+		failed = null;
 		const sent = session.mark();
 		try {
 			const found = await listConnectedAccounts();
 			if (current()) accounts = found;
 		} catch (cause) {
-			if (current() && !endedHere(cause, sent)) failed = true;
+			if (current() && !endedHere(cause, sent)) failed = asAppError(cause).kind;
 		}
 	}
 
@@ -177,9 +179,7 @@
 
 		{#if failed}
 			<div class="mt-8 grid max-w-md justify-items-start gap-4">
-				<p class="text-muted">
-					We can't load your sign-in accounts right now. Check your connection and try again.
-				</p>
+				<p class="text-muted">{loadFailedText(failed, 'your sign-in accounts')}</p>
 				<Button variant="outline" size="sm" onclick={() => void load()}>Try again</Button>
 			</div>
 		{:else if accounts === null}

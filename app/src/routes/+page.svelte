@@ -69,11 +69,12 @@
 		fallbackClass="mt-8"
 		loading="Loading your profile…"
 		signedOut="Sign in to see your profile."
-		errorText="We can't reach the server, so we can't load your profile. Check your connection and try again."
+		what="your profile"
 	>
 		{#snippet children(mine)}
 			<PlayerProfile
 				code={mine}
+				own
 				{section}
 				{stats}
 				ratingsHref={resolve(ROUTES.playerInsights, { code: mine })}

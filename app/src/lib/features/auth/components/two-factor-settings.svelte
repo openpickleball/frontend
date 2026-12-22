@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { onMount, tick, untrack } from 'svelte';
-	import { isAppError } from '#lib/api/index.js';
+	import { isAppError, loadFailedText, toAppError, type AppErrorKind } from '#lib/api/index.js';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import {
@@ -40,7 +40,7 @@
 
 	type View =
 		| { status: 'loading' }
-		| { status: 'error' }
+		| { status: 'error'; kind: AppErrorKind }
 		| {
 				status: 'off';
 				secret: string;
@@ -189,12 +189,12 @@
 					? { status: 'off', secret: setup.secret, totpUrl: setup.totpUrl, authenticators, email }
 					: { status: 'on', authenticators: await listAuthenticators() };
 			if (newest()) view = next;
-		} catch {
+		} catch (cause) {
 			if (!newest()) return;
 			if (quiet && shown) {
 				problem = `We couldn't refresh your ${subject}. Reload the page to see them.`;
 			} else {
-				view = { status: 'error' };
+				view = { status: 'error', kind: toAppError(cause).kind };
 			}
 		}
 	}
@@ -365,7 +365,7 @@
 	{:else if view.status === 'error'}
 		<div class="mt-8">
 			<p class="max-w-md text-base text-muted">
-				We can't load your {subject} right now. Check your connection and try again.
+				{loadFailedText(view.kind, `your ${subject}`)}
 			</p>
 			<Button variant="outline" size="sm" class="mt-4" onclick={() => load()}>Try again</Button>
 		</div>

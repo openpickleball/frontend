@@ -1,4 +1,4 @@
-import { isAppError } from '#lib/api/index.js';
+import { isAppError, toAppError, type AppErrorKind } from '#lib/api/index.js';
 import { SavedChoices, messageOf } from './saved-choices.svelte.js';
 import { fetchMySettings, privacyField, updateMySettings } from './services.js';
 import type { MySettings, MySettingsChange, Privacy, PrivacyKey } from './types.js';
@@ -27,6 +27,8 @@ export type SettingsDeps = {
 export class SettingsStore {
 	/** The failed read's error code, such as `agreements_required`. Null otherwise. */
 	errorCode = $state<string | null>(null);
+	/** The failed read's kind: only `network` is about the connection. Null otherwise. */
+	errorKind = $state<AppErrorKind | null>(null);
 	status = $state<SettingsStatus>('idle');
 	/** The name other players see, as the backend last sent it. */
 	displayName = $state('');
@@ -63,6 +65,7 @@ export class SettingsStore {
 		this.status = 'loading';
 		this.#privacy.drop();
 		this.errorCode = null;
+		this.errorKind = null;
 		try {
 			const settings = await this.#deps.fetchMySettings();
 			if (run !== this.#run) return;
@@ -76,6 +79,7 @@ export class SettingsStore {
 			if (run !== this.#run) return;
 			this.status = 'error';
 			this.errorCode = isAppError(error) ? error.code : null;
+			this.errorKind = toAppError(error).kind;
 		}
 	}
 

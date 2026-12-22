@@ -45,6 +45,7 @@ vi.mock('#lib/features/players/index.js', async (actual) => {
 			viewAs: undefined,
 			viewer: 'P-9HJD-3XKB',
 			errorCode: null,
+			errorKind: null,
 			retry: async () => {},
 			query: () => ''
 		})

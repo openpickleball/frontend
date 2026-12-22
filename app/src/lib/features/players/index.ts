@@ -343,6 +343,7 @@ export {
 	fetchPlayerStats,
 	fetchRatingHistory,
 	fetchRatings,
+	mySettingsSaves,
 	removeMyPicture,
 	reportPicture,
 	uploadMyPicture,
@@ -354,6 +355,7 @@ export { default as RatingHistory } from './rating-history.svelte';
 export { default as RatingHistoryChart } from './rating-history-chart.svelte';
 export { default as CodeStrip } from './code-strip.svelte';
 export { default as OwnCodeGate } from './own-code-gate.svelte';
+export { gateErrorText } from './gate-error.js';
 export { default as SettingsPage } from './settings-page.svelte';
 export { default as VisibilitySettings } from './visibility-settings.svelte';
 export { default as CommunityStats } from './community-stats.svelte';

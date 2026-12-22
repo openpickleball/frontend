@@ -36,6 +36,7 @@
 		type QueuedMatch,
 		type SentMatch
 	} from '#lib/features/offline/index.js';
+	import { forgetRankings } from '#lib/features/rankings/index.js';
 	import { clearAllDrafts } from '#lib/features/record-match/index.js';
 	import { toast } from 'svelte-sonner';
 	import { ROUTES } from '#lib/domain/index.js';
@@ -79,6 +80,7 @@
 				matchCache.reset();
 				needsYou.reset();
 				notifications.reset();
+				forgetRankings();
 				// Another account on this device must never get this one's notices.
 				if (wasSignedIn) void devicePush.forget();
 			});
@@ -134,6 +136,7 @@
 			myCode.reset();
 			needsYou.reset();
 			notifications.reset();
+			forgetRankings();
 			// The backend removes this device's subscription on a sign out. The browser drops it too.
 			const push = devicePush.forget();
 			const matches = email ? offlineQueue.forgetEmail(email) : offlineQueue.forget();

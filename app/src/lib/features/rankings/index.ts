@@ -16,6 +16,9 @@
  *   the next at the number of entries read so far, and late answers for an older pick are
  *   dropped. Rows are shown as sent: the app sorts, ranks, filters and dedupes nothing, and never
  *   finds the viewer's place in the list. The backend decides who appears.
+ * - Back and Forward show the rows the player left, however many Show more had loaded, with no new
+ *   read (`kept-rankings.ts`, frontend#861). The rows are in memory only. `forgetRankings` drops
+ *   them: the root layout calls it on a sign out and for another account.
  * - `rankingAddress` and `parseRankingAddress` write and read the pick in the address
  *   (`?format=singles&area=city`, empty for Doubles everywhere). On Players the address also holds the search text (`?q=`). It keeps the choice,
  *   never the place, and a choice the player's place does not allow reads as everywhere.
@@ -31,6 +34,7 @@ export {
 	type AreaChoice,
 	type AreaControl
 } from './area.js';
+export { forgetRankings } from './kept-rankings.js';
 export { RankingFeed, type RankingFetcher } from './ranking-feed.svelte.js';
 export {
 	EVERYWHERE,

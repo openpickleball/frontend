@@ -35,7 +35,7 @@
 	import {
 		ADMINS_INTRO,
 		ADMINS_LOADING,
-		ADMINS_LOAD_FAILED,
+		adminsLoadFailed,
 		ADMINS_TITLE,
 		NO_PLAYER_WHY,
 		NO_PLAYER_WHY_YOU,
@@ -223,7 +223,7 @@
 	{code}
 	title={ADMINS_TITLE}
 	loading={ADMINS_LOADING}
-	failed={ADMINS_LOAD_FAILED}
+	failed={adminsLoadFailed}
 	notShown={adminsNotShown(name)}
 >
 	{#snippet children(rows)}

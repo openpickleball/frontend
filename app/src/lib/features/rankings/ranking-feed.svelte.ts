@@ -1,4 +1,5 @@
 import { isAppError, type AppErrorKind } from '#lib/api/index.js';
+import type { KeptRanking } from './kept-rankings.js';
 import {
 	EVERYWHERE,
 	type RankingArea,
@@ -92,6 +93,34 @@ export class RankingFeed {
 			this.status = 'error';
 			return true;
 		}
+	}
+
+	/** The list as it is now, to keep for Back. Null unless it has loaded. */
+	get kept(): KeptRanking | null {
+		if (this.status !== 'ready') return null;
+		return {
+			format: this.format,
+			area: this.area,
+			entries: this.entries,
+			areaTooSmall: this.areaTooSmall,
+			demonstration: this.demonstration,
+			hasMore: this.#more
+		};
+	}
+
+	/** Show a kept list again, with no read. Drops any answer still in flight. */
+	restore(ranking: KeptRanking): void {
+		this.#run++;
+		this.format = ranking.format;
+		this.area = ranking.area;
+		this.entries = ranking.entries;
+		this.areaTooSmall = ranking.areaTooSmall;
+		this.demonstration = ranking.demonstration;
+		this.#more = ranking.hasMore;
+		this.errorKind = null;
+		this.moreStatus = 'idle';
+		this.moreErrorKind = null;
+		this.status = 'ready';
 	}
 
 	/** Read the first page again with the same pick. Resolves as `load` does. */

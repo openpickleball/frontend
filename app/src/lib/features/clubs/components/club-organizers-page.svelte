@@ -22,7 +22,7 @@
 		ALLOW_TITLE,
 		ENTER_ORGANIZER_CODE,
 		ORGANIZERS_LOADING,
-		ORGANIZERS_LOAD_FAILED,
+		organizersLoadFailed,
 		ORGANIZERS_TITLE,
 		ORGANIZER_CODE_HINT,
 		ORGANIZER_CODE_LABEL,
@@ -162,7 +162,7 @@
 	{code}
 	title={ORGANIZERS_TITLE}
 	loading={ORGANIZERS_LOADING}
-	failed={ORGANIZERS_LOAD_FAILED}
+	failed={organizersLoadFailed}
 	notShown={organizersNotShown(name)}
 >
 	{#snippet children(rows)}

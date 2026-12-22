@@ -295,6 +295,29 @@ export function waitText(seconds: number | null): string {
 	return `in ${hours} ${hours === 1 ? 'hour' : 'hours'}`;
 }
 
+/**
+ * Why a read failed and what to do next, for a page's own failure text. Only a lost connection
+ * (`network`, a timeout included) asks the player to check it. A 5xx, and anything else a page has
+ * no words of its own for, is a fault on our side.
+ */
+export function failureAdvice(kind: AppErrorKind | null): string {
+	switch (kind) {
+		case 'network':
+			return 'Check your connection and try again.';
+		case 'throttled':
+			return 'Too many requests in a short time. Wait a minute, then try again.';
+		case 'unauthenticated':
+			return MESSAGES.unauthenticated;
+		default:
+			return MESSAGES.server;
+	}
+}
+
+/** "We can't load your details right now." and the advice. `what` names it, such as "your details". */
+export function loadFailedText(kind: AppErrorKind | null, what: string): string {
+	return `We can't load ${what} right now. ${failureAdvice(kind)}`;
+}
+
 function stripBody(field: string): string {
 	return field.replace(/^body\./, '');
 }

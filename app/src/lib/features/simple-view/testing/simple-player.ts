@@ -67,6 +67,7 @@ export const owner = (held: Held = 'ready', preview = false, more: object = {}) 
 	viewer: (preview ? CODE : VIEWER) as string | null,
 	viewAs: preview ? ('signed_in' as const) : undefined,
 	errorCode: null,
+	errorKind: null,
 	retry: vi.fn(async () => {}),
 	...more
 });
