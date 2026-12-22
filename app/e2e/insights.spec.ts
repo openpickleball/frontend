@@ -690,7 +690,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 			const note = activity(page).getByTestId('activity-note');
 			if (months === 12)
 				await expect(note).toHaveText(
-					'Only matches that count are shown, singles and doubles together.'
+					'Pending, disputed, voided and on hold matches are left out. Singles and doubles are counted together.'
 				);
 			else await expect(note).toContainText(`The calendar shows the last ${months} months.`);
 

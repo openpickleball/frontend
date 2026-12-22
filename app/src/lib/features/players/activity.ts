@@ -165,9 +165,16 @@ export function sparseText({ date, matches }: ActivityDay): string {
 	return `You played on 1 day in the last year: ${formatDay(date)}, ${formatMatchesPlayed(matches)}.`;
 }
 
-/** What the calendar counts, and how much of the year it draws when that is not all of it. */
+/**
+ * What the calendar leaves out, and how much of the year it draws when that is not all of it. It
+ * doesn't say that it shows matches that count: a player's own report that an organizer or an app
+ * confirmed is in it, and is not rated until a player on each team confirms it.
+ */
 export function activityNote({ days }: Activity, window: ActivityWindow): string {
-	const lines = ['Only matches that count are shown, singles and doubles together.'];
+	const lines = [
+		'Pending, disputed, voided and on hold matches are left out.',
+		'Singles and doubles are counted together.'
+	];
 	if (window.months < 12) {
 		lines.push(`The calendar shows the last ${window.months} months.`);
 		// Dates in this form sort as text.
