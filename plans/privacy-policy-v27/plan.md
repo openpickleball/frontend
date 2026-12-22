@@ -63,6 +63,8 @@ Checked on 2026-12-22 against backend `main` at 2ce26ed1 and frontend `main` at 
 
 > It works them out from your confirmed matches each time they are asked for, and leaves out matches that are disputed, held as a possible repeat or voided. If an organizer or a partner app confirms a match that a player reported, it is in your stats even before a player on each team has confirmed it, although it doesn't count toward ratings until then.
 
+The next sentence's "For each format they show matches played" becomes "For each format, your stats show matches played".
+
 A new last paragraph in the item:
 
 > OPEN can also work out a recap of one calendar year of your matches, singles and doubles together: how many matches and days you played, your longest run of wins, your close games, and how many of your doubles matches were with your most frequent partner. It never says who that partner is. From 5 matches, the recap also shows your singles and doubles ratings from around that year, if OPEN has ones that still fit your matches. Only you can ask OPEN for your recap.
@@ -73,7 +75,7 @@ A new last paragraph in the item:
 
 **Sharing a picture of your rating.** At the end:
 
-> Once the app shows your recap of a year, you will also be able to make pictures from it in the same way, from 18. A picture will show one figure from your year, such as how many matches you played or how often you played with your most frequent partner, or your ratings in one format around that year, with how reliable each one is. It will never name your partner.
+> Once the app shows your recap of a year, you will also be able to make pictures from it in the same way, if you are 18 or older. A picture will show one figure from your year, such as how many matches you played or how often you played with your most frequent partner, or your ratings in one format around that year, with how reliable each one is. It will never name your partner.
 
 **Who can see what, Matches from an event.** "They see the display names and OPEN Codes of its players, and the date and scores." becomes:
 
