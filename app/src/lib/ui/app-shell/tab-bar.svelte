@@ -26,7 +26,11 @@
 <!-- Mobile only: from 1024px the side nav takes over. The nav's pages (Home, Record, Players, and
      Organize for an organizer member or a club admin), then the Account tab: the initials, opening a sheet with the
      account menu's items. Five tabs are 64px each at 320px, so a label fits on one line.
-     The current tab is semibold and drops the letter spacing. -->
+     The current tab is semibold and drops the letter spacing.
+     The bar keeps its height with large text. Each tab is a size container, and once a label no
+     longer fits under its icon (less than 2.5rem of height) or in its tab (less than 3.3rem of
+     width: "Organize" takes 3.25rem) only the icon shows. The label stays in the tab for a screen
+     reader (frontend#853). -->
 <nav
 	aria-label="Main"
 	class={[
@@ -39,10 +43,10 @@
 		<a
 			href={resolve(item.href)}
 			aria-current={current ? 'page' : undefined}
-			class="flex flex-col items-center justify-center gap-1 text-xs tracking-wide text-muted hover:text-secondary focus-visible:-outline-offset-6 aria-[current=page]:font-semibold aria-[current=page]:tracking-normal aria-[current=page]:text-secondary"
+			class="@container-size flex flex-col items-center justify-center gap-1 text-xs tracking-wide text-muted hover:text-secondary focus-visible:-outline-offset-6 aria-[current=page]:font-semibold aria-[current=page]:tracking-normal aria-[current=page]:text-secondary"
 		>
 			<NavIcon name={item.icon} class={current ? 'size-5 stroke-2' : 'size-5'} />
-			{item.label}
+			<span class="[@container_((width<3.3rem)_or_(height<2.5rem))]:sr-only">{item.label}</span>
 		</a>
 	{/each}
 	{#if account}<AccountTab {pathname} {account} />{/if}

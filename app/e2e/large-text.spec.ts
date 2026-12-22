@@ -1,8 +1,15 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { MOCK_KEYS, MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
+import {
+	EVENT_MATCH,
+	MOCK_KEYS,
+	MOCK_PASSWORD,
+	ORGANIZER_EMAIL,
+	PLAYERS,
+	VERIFIED_EMAIL
+} from '../src/lib/mocks/fixtures';
 import { buildCode } from '../src/lib/domain/codes';
-import { PROVIDER_SCREENS, signIn, turnOnProvider } from './helpers';
+import { PROVIDER_SCREENS, mainNav, signIn, signInWithCode, turnOnProvider } from './helpers';
 
 // Large browser text (frontend#829): with the root font size at 200%, no page scrolls sideways
 // on a 320px or 390px phone, in either theme, in the standard layout and the Simple layout.
@@ -320,4 +327,155 @@ for (const scheme of ['light', 'dark'] as const) {
 		await page.goto(`/account/password/reset/key/${MOCK_KEYS.resetPassword}`);
 		await step("This link doesn't work anymore");
 	});
+}
+
+// The record form's other pages, its submit button and column headings, and the tab bar
+// (frontend#853).
+
+/** The made-up organizer admin, with two-factor on and a player, so all five tabs show. */
+async function signInAsOrganizer(page: Page) {
+	await page.goto('/account/login');
+	await page.waitForFunction(() => '__openMock' in window);
+	await page.evaluate((email) => {
+		const mock = window.__openMock as unknown as { turnOnTwoFactor: (email: string) => void };
+		mock.turnOnTwoFactor(email);
+	}, ORGANIZER_EMAIL);
+	await signInWithCode(page, ORGANIZER_EMAIL, { open: false });
+	await page.getByLabel('Month').selectOption('6');
+	await page.getByLabel('Year').fill('1990');
+	await page.getByRole('radio', { name: 'Woman' }).click();
+	await page.getByLabel('First name').fill('Wren');
+	await page.getByLabel('Last name').fill('Mock');
+	await page.getByRole('button', { name: 'Save and show my code' }).click();
+	await expect(page.getByRole('heading', { name: 'Finish your player profile' })).toHaveCount(0);
+}
+
+/** Every call that changes something fails, as with no connection. A page load ends it. */
+const loseConnection = (page: Page) =>
+	page.evaluate(() => {
+		const real = window.fetch;
+		window.fetch = async (input, init) => {
+			const method = (input instanceof Request ? input.method : init?.method) ?? 'GET';
+			if (method !== 'GET') throw new TypeError('made-up lost connection');
+			return real(input, init);
+		};
+	});
+
+const submit = (page: Page) => page.getByRole('main').locator('button[type="submit"]');
+
+/** The submit button is a rounded box, not a tall oval, and the headings stay in the column. */
+async function expectFormShape(page: Page, state: string) {
+	const shape = await submit(page).evaluate((button) => ({
+		height: button.getBoundingClientRect().height,
+		radius: parseFloat(getComputedStyle(button).borderTopLeftRadius)
+	}));
+	expect.soft(shape.radius, `${state}: the submit button's corners`).toBeLessThan(50);
+	expect.soft(shape.height, `${state}: the submit button's height`).toBeLessThan(200);
+	const past = await page.getByRole('group', { name: 'Game 1' }).evaluate((row) => {
+		const range = document.createRange();
+		range.selectNodeContents(row.previousElementSibling!);
+		return range.getBoundingClientRect().right - row.getBoundingClientRect().right;
+	});
+	expect.soft(past, `${state}: a column heading reaches into the margin`).toBeLessThanOrEqual(0.5);
+}
+
+/** Each tab is on screen and 44px or more, and its label fits in it or is hidden from view. */
+async function expectTabsFit(page: Page, names: string[]) {
+	const nav = mainNav(page);
+	for (const name of names) {
+		const tab = nav.getByRole(name === 'Account' ? 'button' : 'link', { name, exact: true });
+		const box = (await tab.boundingBox())!;
+		expect(box.width, name).toBeGreaterThanOrEqual(44);
+		expect(box.height, name).toBeGreaterThanOrEqual(44);
+		expect(box.y + box.height, name).toBeLessThanOrEqual(page.viewportSize()!.height);
+		const inside = await tab.evaluate((element) => {
+			const outer = element.getBoundingClientRect();
+			return [...element.children].every((child) => {
+				const inner = child.getBoundingClientRect();
+				return (
+					inner.left >= outer.left - 1 &&
+					inner.right <= outer.right + 1 &&
+					inner.top >= outer.top - 1 &&
+					inner.bottom <= outer.bottom + 1
+				);
+			});
+		});
+		expect(inside, `${name} is cut off`).toBe(true);
+	}
+	// At the end of the page, nothing is left behind the bar.
+	await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+	const last = (await page.getByRole('contentinfo').getByRole('link').last().boundingBox())!;
+	expect(last.y + last.height).toBeLessThanOrEqual((await nav.boundingBox())!.y);
+}
+
+const LEAGUE = '/organizer/events/E-SEED-0001/matches';
+const DISPUTED = buildCode('match', EVENT_MATCH);
+
+for (const scheme of ['light', 'dark'] as const) {
+	for (const width of [320, 390]) {
+		test(`the player's correction page and four tabs fit at 200% text: ${scheme}, ${width}px`, async ({
+			page
+		}) => {
+			await page.setViewportSize({ width, height: 800 });
+			await page.emulateMedia({ colorScheme: scheme });
+			await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+			await largeText(page);
+
+			await page.goto('/record');
+			await expect(page.getByTestId('chip')).toHaveText(tamsin.code);
+			await expectFormShape(page, 'record');
+			await expectTabsFit(page, ['Home', 'Record', 'Players', 'Account']);
+
+			await page.goto(`/matches/${buildCode('match', '3FTB8ZRMK6P')}/correct`);
+			await expect(submit(page)).toHaveText('Save the correction');
+			await expectFits(page, 'a correction');
+			await expectFormShape(page, 'a correction');
+			await page.getByLabel("Game 1, your team's points").fill('');
+			await submit(page).click();
+			await expect(page.getByText('to save this correction')).toBeVisible();
+			await expectFits(page, 'a correction with errors');
+			await page.getByLabel("Game 1, your team's points").fill('11');
+			await page.getByLabel("Game 1, opponents' points").fill('2');
+			await loseConnection(page);
+			await submit(page).click();
+			await expect(
+				page.getByText('Everything you entered is still here', { exact: false })
+			).toBeVisible();
+			await expectFits(page, 'a correction that could not be sent');
+		});
+
+		test(`the organizer's form pages and five tabs fit at 200% text: ${scheme}, ${width}px`, async ({
+			page
+		}) => {
+			await page.setViewportSize({ width, height: 800 });
+			await page.emulateMedia({ colorScheme: scheme });
+			// A day on which the made-up league's matches can change.
+			await page.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'));
+			await signInAsOrganizer(page);
+			await largeText(page);
+
+			for (const { name, path } of [
+				{ name: 'settle', path: `/matches/${DISPUTED}/settle` },
+				{ name: 'add a match', path: `${LEAGUE}/new` },
+				{ name: 'correct an Event match', path: `${LEAGUE}/${DISPUTED}/correct` }
+			]) {
+				await page.goto(path);
+				await expect(submit(page)).toBeVisible();
+				await expectFits(page, name);
+				await expectFormShape(page, name);
+				await submit(page).click();
+				await expect(page.locator('#error-summary')).toBeVisible();
+				await expectFits(page, `${name} with errors`);
+			}
+			await expectTabsFit(page, ['Home', 'Record', 'Players', 'Organize', 'Account']);
+
+			// Sent with no connection, a settle shows its failure notice.
+			await page.goto(`/matches/${DISPUTED}/settle`);
+			await page.getByRole('textbox', { name: 'Reason' }).fill('Checked the score sheet.');
+			await loseConnection(page);
+			await submit(page).click();
+			await expect(page.getByText('Check your connection, then try again.')).toBeVisible();
+			await expectFits(page, 'a settle that could not be sent');
+		});
+	}
 }
