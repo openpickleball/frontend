@@ -187,10 +187,11 @@
 
 <div class="grid gap-1.5">
 	{#if code}
-		<div class="flex min-w-0">
+		<!-- A container query, so it grows with the text: only at large text do the parts wrap. -->
+		<div class="@container flex min-w-0">
 			<span
 				class={[
-					'inline-flex min-h-11 max-w-full min-w-0 items-center gap-x-2 rounded-3xl border bg-surface py-1 pl-4 text-secondary',
+					'@max-3xs:flex-wrap inline-flex min-h-11 max-w-full min-w-0 items-center gap-x-2 rounded-3xl border bg-surface py-1 pl-4 text-secondary',
 					locked || fixed ? 'pr-4' : 'pr-0',
 					error ? 'border-danger' : locked || fixed ? 'border-line' : 'border-secondary'
 				]}

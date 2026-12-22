@@ -222,7 +222,8 @@
 				{#each opponents as place (place.id)}{@render slotBox(place)}{/each}
 			</div>
 			<div>
-				<Button type="submit" aria-disabled={check.status === 'checking'}>
+				<!-- Wraps at large text, so it never widens the page. -->
+				<Button type="submit" aria-disabled={check.status === 'checking'} class="whitespace-normal">
 					{#if check.status === 'checking'}<Spinner />{/if}
 					{PAGE_NAME}
 				</Button>
