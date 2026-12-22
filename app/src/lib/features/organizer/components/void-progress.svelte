@@ -11,7 +11,6 @@
 	import {
 		CORRECTED_STAND,
 		UPLOAD_NOW,
-		UPLOAD_RIGHT_FILE,
 		VOIDING,
 		VOID_READ_ERROR,
 		VOID_STALLED,
@@ -93,20 +92,19 @@
 					</ul>
 				{/if}
 				{#if !windowClosed(event)}
-					<p>{UPLOAD_NOW}</p>
+					<p>
+						{UPLOAD_NOW[0]}
+						<Button
+							variant="link"
+							size="inline"
+							href={resolve('/organizer/events/[code]', { code: event.code })}
+						>
+							{UPLOAD_NOW[1]}
+						</Button>
+						{UPLOAD_NOW[2]}
+					</p>
 				{/if}
 			</AlertDescription>
-			{#if !windowClosed(event)}
-				<AlertAction>
-					<Button
-						variant="outline"
-						size="sm"
-						href={resolve('/organizer/events/[code]', { code: event.code })}
-					>
-						{UPLOAD_RIGHT_FILE}
-					</Button>
-				</AlertAction>
-			{/if}
 		</Alert>
 	{/if}
 </div>

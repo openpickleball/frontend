@@ -101,5 +101,5 @@ export const voidedBefore = (count: number) =>
 export const leftAsIs = (count: number) =>
 	`${count} ${count === 1 ? 'was left as it is' : 'were left as they are'}. That happens to a disputed match when the member who voided the upload played in it, and to a match recorded during your organizer's trial once it no longer waits for confirmation.`;
 export const CORRECTED_STAND = 'These matches replaced one that was voided, and they still stand:';
-export const UPLOAD_RIGHT_FILE = 'Upload the right file';
-export const UPLOAD_NOW = 'You can upload the right file now.';
+/** "You can upload the right file now.", with the middle as the link to the Event's upload form. */
+export const UPLOAD_NOW = ['You can', 'upload the right file', 'now.'] as const;

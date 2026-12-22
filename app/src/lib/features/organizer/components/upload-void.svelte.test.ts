@@ -257,7 +257,7 @@ describe('the void', () => {
 		await expect.element(page.getByTestId('now-voided')).toHaveTextContent('2');
 		expect(mocked.noteVoidedUpload).toHaveBeenCalled();
 		await expect
-			.element(progress().getByRole('link', { name: 'Upload the right file' }))
+			.element(progress().getByRole('link', { name: 'upload the right file' }))
 			.toHaveAttribute('href', `/organizer/events/${LEAGUE.code}`);
 	});
 

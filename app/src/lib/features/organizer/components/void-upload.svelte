@@ -79,7 +79,13 @@
 			<div class="grid justify-items-start gap-4">
 				<p class="max-w-md text-muted">{VOID_UPLOAD_TEXT}</p>
 				{#if !unknown}
-					<Button variant="outline" onclick={() => (open = true)}>{VOID_UPLOAD}</Button>
+					<Button
+						variant="outline"
+						class="max-w-full whitespace-normal"
+						onclick={() => (open = true)}
+					>
+						{VOID_UPLOAD}
+					</Button>
 				{/if}
 			</div>
 		{/if}

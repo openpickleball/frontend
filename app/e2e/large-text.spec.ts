@@ -10,6 +10,7 @@ import {
 } from '../src/lib/mocks/fixtures';
 import { buildCode } from '../src/lib/domain/codes';
 import { PROVIDER_SCREENS, mainNav, signIn, signInWithCode, turnOnProvider } from './helpers';
+import { LEAGUE as EVENT, UPLOAD, seedUpload, uploadedMatch } from './uploads';
 
 // Large browser text (frontend#829): with the root font size at 200%, no page scrolls sideways
 // on a 320px or 390px phone, in either theme, in the standard layout and the Simple layout.
@@ -519,6 +520,38 @@ for (const scheme of ['light', 'dark'] as const) {
 				await expectFits(page, `${name} with errors`);
 			}
 			await expectTabsFit(page, ['Home', 'Record', 'Players', 'Organize', 'Account']);
+
+			// An upload with its matches, and the void of all of them (frontend#838).
+			await seedUpload(page, {
+				matches: [
+					{ code: uploadedMatch(1), eventLabel: 'Consolation round' },
+					{ code: uploadedMatch(2), status: 'pending' }
+				],
+				failed: 1
+			});
+			await page.goto(EVENT);
+			const uploads = page.getByRole('region', { name: 'Uploads' });
+			await expect(uploads.getByRole('link')).toBeVisible();
+			// The section only: the upload form above it is wider than a 320px phone at this size.
+			const past = await uploads.evaluate(
+				(section) =>
+					Math.max(
+						...[section, ...section.querySelectorAll('*')].map(
+							(one) => one.getBoundingClientRect().right
+						)
+					) - document.documentElement.clientWidth
+			);
+			expect.soft(past, "an Event's uploads reach past the edge").toBeLessThanOrEqual(0);
+			await page.goto(UPLOAD);
+			await expect(page.getByText('Row 4')).toBeVisible();
+			await expectFits(page, 'an upload');
+			await page.getByRole('button', { name: 'Void this upload' }).click();
+			await expect(page.getByRole('dialog')).toBeVisible();
+			await expectFits(page, 'the dialog that voids an upload');
+			await page.getByRole('textbox', { name: 'Reason' }).fill('The wrong file.');
+			await page.getByRole('button', { name: 'Void the upload' }).click();
+			await expect(page.getByText('2 matches voided.')).toBeVisible();
+			await expectFits(page, 'a voided upload');
 
 			// Sent with no connection, a settle shows its failure notice.
 			await page.goto(`/matches/${DISPUTED}/settle`);
