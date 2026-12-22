@@ -105,10 +105,18 @@ test('the chart colors each point by its change, with a key under it (frontend#5
 			);
 	await page.goto(PAGE);
 	await expect(chart(page)).toHaveAttribute('data-format', 'doubles');
-	// Doubles, oldest first: a fall, two rises, a recount with no change, then a rise.
+	// Doubles, oldest first: a fall, two rises, a recount with no change, a rise, then a recount
+	// at the same numbers.
 	await expect
 		.poll(fills)
-		.toEqual(['fill-danger', 'fill-success', 'fill-success', 'fill-secondary', 'fill-success']);
+		.toEqual([
+			'fill-danger',
+			'fill-success',
+			'fill-success',
+			'fill-secondary',
+			'fill-success',
+			'fill-secondary'
+		]);
 	const key = page.getByTestId('chart-key');
 	await expect(key).toHaveAttribute('aria-hidden', 'true');
 	await expect(key.locator('li')).toHaveText(['Rise', 'Fall']);
@@ -137,11 +145,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
 			await expect(chart(page)).toHaveAttribute('data-format', 'doubles');
 			const strip = chart(page).getByTestId('chart-strip');
 			await expect(strip).toBeVisible();
-			// Doubles, oldest first: three changes at Building, then two at Reliable.
+			// Doubles, oldest first: three changes at Building, then three at Reliable.
 			await expect(strip.getByTestId('chart-strip-run')).toHaveCount(2);
 			await expect(strip.getByTestId('chart-strip-word')).toHaveText(['Building', 'Reliable']);
 			await expect(chart(page).locator('figcaption')).toHaveText(
-				'Doubles rating over time, 5 changes. Reliability: Building at first, then Reliable from 16 Nov 2026.'
+				'Doubles rating over time, 6 changes. Reliability: Building at first, then Reliable from 16 Nov 2026.'
 			);
 
 			// By keyboard: on a point, Home goes to the oldest and End to the newest.
@@ -225,9 +233,10 @@ test('All changes lists each change in the picked format, with the change as sen
 	await expect(page).toHaveURL(`${PAGE}/history`);
 	await expect(page.getByRole('heading', { level: 1, name: 'Tamsin Vale' })).toBeVisible();
 	await expect(picker(page).getByRole('radio', { name: 'Doubles' })).toBeChecked();
-	// Doubles: four live updates and a recount, the recount among them.
+	// Doubles: four live updates and two recounts, five to a page. The first page holds both
+	// recounts, the newest change first.
 	await expect(every(page)).toHaveCount(5);
-	await expect(page.getByTestId('every-change').getByText('Recounted')).toBeVisible();
+	await expect(page.getByTestId('every-change').getByText('Recounted')).toHaveCount(2);
 	await expect(page.getByTestId('history-delta').first()).toHaveText(/^[+−]\d\.\d\d$/);
 	await expect(page.getByTestId('every-change')).toContainText(/Rating [+−]\d\.\d\d/);
 	// Each row shows the change only: no rating after it and no reliability line.
@@ -277,7 +286,8 @@ test('a tap on a linked chart point opens its match', async ({ page }) => {
 	const position = await chart(page).evaluate((figure) => {
 		const svg = figure.querySelector('svg')!;
 		const box = svg.getBoundingClientRect();
-		const dots = svg.querySelectorAll('circle[r="4"]');
+		// The newest linked point: her newest Doubles change is a recount, which has no match.
+		const dots = svg.querySelectorAll('a circle[r="4"]');
 		const dot = dots[dots.length - 1].getBoundingClientRect();
 		return { x: dot.x - box.x + dot.width / 2, y: dot.y - box.y + dot.height / 2 };
 	});
@@ -389,22 +399,22 @@ test('the time range narrows the chart, stays in the address and carries across 
 	page
 }) => {
 	// Her Doubles points are 10 to 17 November and her Singles points 7 and 9 November, so a month
-	// back from 12 December keeps three Doubles points and no Singles one.
+	// back from 12 December keeps four Doubles points and no Singles one.
 	await page.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'));
 	await page.goto(PAGE);
 	const range = page.getByRole('combobox', { name: 'Time range' });
 	const points = chart(page).getByTestId('chart-point');
 	await expect(range).toHaveValue('all');
 	await expect(range.getByRole('option')).toHaveText(['All time', '1 month']);
-	await expect(points).toHaveCount(5);
+	await expect(points).toHaveCount(6);
 
 	await range.selectOption('1m');
 	await expect(page).toHaveURL(`${PAGE}?range=1m`);
-	await expect(points).toHaveCount(3);
+	await expect(points).toHaveCount(4);
 
 	await page.reload();
 	await expect(range).toHaveValue('1m');
-	await expect(points).toHaveCount(3);
+	await expect(points).toHaveCount(4);
 
 	// A format pick keeps the range. Singles has only its 16 November removal in the last month,
 	// so there is a change but nothing to chart.
@@ -473,7 +483,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 						([date, rating, change, level]) => `${date}: ${rating}, ${change}, Reliability ${level}`
 					)
 			).toEqual(names.reverse());
-			await expect(table.getByRole('rowheader')).toHaveCount(5);
+			await expect(table.getByRole('rowheader')).toHaveCount(6);
 			await expect(table.getByRole('columnheader')).toHaveText([
 				'Date',
 				'Rating',
@@ -499,9 +509,9 @@ test('See the numbers follows the range and the format', async ({ page }) => {
 	await page.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'));
 	await page.goto(PAGE);
 	await numbers(page).locator('summary').click();
-	await expect(numbers(page).locator('tbody tr')).toHaveCount(5);
+	await expect(numbers(page).locator('tbody tr')).toHaveCount(6);
 	await page.getByRole('combobox', { name: 'Time range' }).selectOption('1m');
-	await expect(numbers(page).locator('tbody tr')).toHaveCount(3);
+	await expect(numbers(page).locator('tbody tr')).toHaveCount(4);
 	await page.getByRole('combobox', { name: 'Time range' }).selectOption('all');
 	await picker(page).getByRole('radio', { name: 'Singles' }).click();
 	await expect(chart(page)).toHaveAttribute('data-format', 'singles');

@@ -738,7 +738,7 @@ describe('fetchRatings', () => {
 					reliabilityLevel: 'reliable',
 					established: true,
 					demonstration: true,
-					updatedAt: '2026-11-17T09:00:00Z',
+					updatedAt: '2026-11-17T21:00:00Z',
 					matchesPlayed: 213,
 					lastPlayed: '2026-11-16',
 					percentile: 64
@@ -932,9 +932,10 @@ describe('fetchRatingHistory', () => {
 	it('reads one page of 5, newest first, as the backend sent it', async () => {
 		const page = await fetchRatingHistory(tamsin.code, 0, { api });
 		expect(calls.map((c) => c.call)).toEqual([`GET /api/v1/players/${tamsin.code}/rating-history`]);
-		expect(page?.count).toBe(13);
+		expect(page?.count).toBe(14);
 		expect(page?.items).toHaveLength(5);
-		expect(page?.items[0]).toEqual({
+		expect(page?.items[0]).toMatchObject({ format: 'doubles', kind: 'replay', value: 3.41 });
+		expect(page?.items[1]).toEqual({
 			format: 'mixed_doubles',
 			kind: 'live_update',
 			value: 3.42,
@@ -946,7 +947,7 @@ describe('fetchRatingHistory', () => {
 			match: buildCode('match', 'ZZZ00000004'),
 			delta: 0.04
 		});
-		expect(page?.items[4]).toMatchObject({ format: 'singles', kind: 'removed', value: 2.95 });
+		expect(page?.items[4]).toMatchObject({ format: 'doubles', kind: 'replay', value: 3.37 });
 	});
 
 	it('asks for the page at the offset it is given', async () => {

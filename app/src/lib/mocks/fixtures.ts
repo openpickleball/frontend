@@ -1622,8 +1622,9 @@ export const RATINGS: Partial<Record<PlayerKey, RatingsByFormat>> = {
 	tamsin: {
 		// Every doubles match counts toward overall Doubles too, as the backend does, so her 213
 		// doubles matches in `STATS` give her a Doubles rating next to the mixed and women's ones.
-		// Established and not provisional, so the rating lookup may send its percentile.
-		doubles: demo('doubles', 3.41, 66, '2026-11-17T09:00:00Z', 213, '2026-11-16'),
+		// Established and not provisional (her newest Doubles change is a recount), so the rating
+		// lookup may send its percentile.
+		doubles: demo('doubles', 3.41, 66, '2026-11-17T21:00:00Z', 213, '2026-11-16'),
 		mixed_doubles: demo('mixed_doubles', 3.42, 65, '2026-11-17T09:00:00Z', 212, '2026-11-02', {
 			provisional: true
 		}),
@@ -1696,6 +1697,9 @@ function change(
  */
 export const RATING_HISTORY: Partial<Record<PlayerKey, readonly RatingHistoryItemOut[]>> = {
 	tamsin: [
+		// A recount after her last Doubles match kept the same numbers, so her Doubles rating rests
+		// on a recount and is not provisional, and the rating lookup may send its percentile.
+		change('doubles', 'replay', 3.41, 66, '2026-11-17T21:00:00Z'),
 		change('mixed_doubles', 'live_update', 3.42, 65, '2026-11-17T09:00:00Z', {
 			provisional: true,
 			match: buildCode('match', fillerRandom(4)),

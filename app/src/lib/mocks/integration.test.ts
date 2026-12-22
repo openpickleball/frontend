@@ -1522,21 +1522,31 @@ describe('list_player_rating_history', () => {
 	it('pages the changes newest first, each a demonstration with its reliability', async () => {
 		const api = await signedIn();
 		const first = await unwrap(historyOf(api, tamsin, { limit: 5 }));
-		expect(first.count).toBe(13);
+		expect(first.count).toBe(14);
 		expect(first.items).toHaveLength(5);
+		// Her newest Doubles change is a recount at the same numbers, so that rating is not
+		// provisional.
 		expect(first.items[0]).toMatchObject({
+			rating_format: 'doubles',
+			kind: 'replay',
+			rating: 3.41,
+			reliability: 66,
+			provisional: false,
+			demonstration: true
+		});
+		expect(first.items[1]).toMatchObject({
 			rating_format: 'mixed_doubles',
 			kind: 'live_update',
 			rating: 3.42,
 			reliability: 65,
 			demonstration: true
 		});
-		expect(first.items.map((item) => item.kind)).toContain('removed');
 		const times = first.items.map((item) => item.recorded_at);
 		expect([...times].sort().reverse()).toEqual(times);
 		const second = await unwrap(historyOf(api, tamsin, { limit: 5, offset: 5 }));
-		expect(second).toMatchObject({ count: 13 });
+		expect(second).toMatchObject({ count: 14 });
 		expect(second.items).toHaveLength(5);
+		expect(second.items.map((item) => item.kind)).toContain('removed');
 		expect(await unwrap(historyOf(api, code('kit')))).toEqual({ items: [], count: 0 });
 	});
 
