@@ -19,6 +19,7 @@
 	import { createAuthForm } from '../form.svelte.js';
 	import { passwordRuleMessage } from '../password-rules.js';
 	import { ReauthCancelled, withReauth } from '../reauth.svelte.js';
+	import { watchSameAccount } from '../same-account.js';
 	import { endedHere } from '../session-ended.js';
 	import { session } from '../session.svelte.js';
 	import { changePassword } from '../services.js';
@@ -28,7 +29,8 @@
 	 * and the password rules, and ends the account's other sessions; this only asks.
 	 *
 	 * An account with no password but with two-factor sets its first one here, after a code or a
-	 * passkey (`withReauth`), and is not asked for a current one.
+	 * passkey (`withReauth`), and is not asked for a current one. So it asks the backend who is signed
+	 * in right before each try: another tab shares the cookie.
 	 */
 	let {
 		deps = {}
@@ -47,6 +49,7 @@
 	const form = createAuthForm('chpw', ['current_password', 'new_password', 'new_password_confirm']);
 	/** The account has no password yet. */
 	const first = $derived(session.passwordless);
+	const { stillSameAccount } = watchSameAccount();
 	let done = $state(false);
 	/** What the last change says it did. */
 	let doneTitle = $state('');
@@ -66,9 +69,13 @@
 			run: async (data) => {
 				const change = deps.changePassword ?? changePassword;
 				const sent = session.mark();
-				const verb = first ? 'set' : 'changed';
+				const setsFirst = first;
+				const verb = setsFirst ? 'set' : 'changed';
 				try {
-					await withReauth(() => change(data.current_password, data.new_password));
+					await withReauth(async () => {
+						if (setsFirst && !(await stillSameAccount())) throw new ReauthCancelled();
+						await change(data.current_password, data.new_password);
+					});
 				} catch (cause) {
 					// `createAuthForm` would show any throw as an error. A cancelled prompt changed
 					// nothing, and an ended session goes to sign in, so neither shows one.

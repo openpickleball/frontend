@@ -29,7 +29,7 @@ import { fail, settle, type Settled } from './allauth-call.js';
 import { forgetUnclearOnSignIn } from './delete-account.js';
 import { holdsLinkAddress, safeNext } from './guard.js';
 import { PROVIDERS } from './providers.js';
-import { applyState, stateOf } from './session-read.js';
+import { applyState, readSession, stateOf } from './session-read.js';
 import type { Provider, SessionState } from './session.svelte.js';
 import { alreadySignedIn } from './sign-in.js';
 
@@ -234,8 +234,17 @@ export async function finishProviderSignup(
 	return state;
 }
 
-/** Drop the sign-up that waits. It stays here when the backend didn't confirm, to try again. */
+/**
+ * Drop the sign-up that waits. It stays here when the backend didn't confirm, to try again. The only
+ * way to drop it ends the session, so it asks who is signed in first: when another tab signed in, it
+ * drops nothing and the store has that account.
+ */
 export async function endProviderSignup({ api = appApi }: ApiOption = {}): Promise<void> {
+	const now = await readSession({ api });
+	if (now.status === 'signed_in') return;
+	if (now.status === 'dropped') {
+		throw problem('server', 'session_unread', "We couldn't check your sign-in. Try again.");
+	}
 	const result = await settle(
 		api.allauth.DELETE('/_allauth/{client}/v1/auth/session', { params: allauthParams })
 	);

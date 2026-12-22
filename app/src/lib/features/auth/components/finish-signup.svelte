@@ -17,6 +17,7 @@
 		finishProviderSignup,
 		pendingProviderEmail
 	} from '../provider-sign-in.js';
+	import { session } from '../session.svelte.js';
 	import { BIRTH_FIELDS, DETAILS_FIELDS, createAgeCheck } from '../signup-details.svelte.js';
 	import SignupDetailsStep, { type SignupValues } from './signup-details-step.svelte';
 
@@ -113,7 +114,8 @@
 		leaveProblem = '';
 		try {
 			await endProviderSignup();
-			onother();
+			// Another tab signed in: the page follows that account.
+			if (!session.isSignedIn) onother();
 		} catch (cause) {
 			leaveProblem = asAppError(cause).message;
 			leaving = false;

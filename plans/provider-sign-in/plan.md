@@ -98,9 +98,11 @@ Under `app/`:
 | `pending_verification` | Check your email, worded for a player with no password: sign in the same way again for a new link. No Start over: the provider's account keeps the address it was given. |
 | Nothing | The `unknown` words. |
 
-**Finish sign-up.** One screen. Title "Finish creating your account", one line that names the provider, the email (suggested, editable, said to need a check by email when it is not the one the provider verified), then `SignupDetailsStep` without "Step 2 of 2" and Back. It has the pilot line screen 1 has (one shared constant), because a player who starts from Sign in never sees screen 1. It says: already have an OPEN account? Sign in to it first, then connect the provider in Password and security. "Use another way to sign in" ends the pending sign-up on the backend (`DELETE auth/session`), then goes to Sign in with `next`. `connected_other` and a sign-up that is no longer pending show the callback's words for them. The provider's names in the answer are never read.
+**Finish sign-up.** One screen. Title "Finish creating your account", one line that names the provider, the email (suggested, editable, said to need a check by email when it is not the one the provider verified), then `SignupDetailsStep` without "Step 2 of 2" and Back. It has the pilot line screen 1 has (one shared constant), because a player who starts from Sign in never sees screen 1. It says: already have an OPEN account? Sign in to it first, then connect the provider in Password and security. "Use another way to sign in" reads the session, ends the pending sign-up on the backend (`DELETE auth/session`), then goes to Sign in with `next`. When another tab signed in, it ends nothing and goes on as that account. `connected_other` and a sign-up that is no longer pending show the callback's words for them. The provider's names in the answer are never read.
 
 **Password and security.** "Sign-in accounts", after the password section, only when there is a provider to offer. Never "Connected apps" words: one line says that these are ways to sign in to OPEN. Connect asks to confirm, checks `stillSameAccount()`, then starts the round trip with `process=connect` and `next=/profile/security`. Disconnect asks in a dialog, checks the account, and runs through `withReauth`. Its answer is the new list. `account_not_found` reads the list again. With no password and one account left there is no Disconnect but the reason. With no way to confirm there is no Connect either, and the reason points to Set a password. A failed read has its own text and Try again.
+
+**Set a first password here** (with two-factor). It asks `stillSameAccount()` before each try, the one after the prompt too, because no current password shows whose account it is.
 
 **Set a password by email.** `requestPasswordReset(session.email)` through `stillSameAccount()`. Say before the press that using the link signs the player out everywhere and disconnects their sign-in accounts, which they can connect again after.
 
@@ -117,6 +119,7 @@ Under `app/`:
 - `Origin: null` on the form post. Covered above.
 - A passwordless account treated as signed out by a 401. Covered by criterion 9, on every caller of `withReauth`.
 - Another tab changes the account before a connect, which would give the wrong account a way in. `stillSameAccount()` narrows it, and the backend decides.
+- "Use another way to sign in" ends the whole session, because no endpoint drops only the pending sign-up. The app reads the session first and sends nothing when another tab signed in. A tab that signs in between that read and the call is still signed out.
 - The mocks can't answer a page load (MSW skips navigations), so e2e answers the form post itself, and the live drive covers the real one.
 - Held PRs #841, #842, #843 and a local branch for #804 also change `app/AGENTS.md`, and #843 and #804 `routes.ts` and `nav.ts`. This leaves `nav.ts` alone.
 
