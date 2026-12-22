@@ -18,8 +18,15 @@
 
 {#if session.isOrganizer && session.mfaEnrolled === false}
 	<!-- Only the title: the section or page around it has the way to set two-factor up (#284). -->
-	<Alert class={className}>
-		<ShieldAlertIcon aria-hidden="true" />
-		<AlertTitle>Organizer actions need two-factor authentication.</AlertTitle>
-	</Alert>
+	<!-- With large text on a phone the title goes under the icon (frontend#862). -->
+	<div class={['@container', className]}>
+		<Alert>
+			<ShieldAlertIcon aria-hidden="true" />
+			<AlertTitle
+				class="@max-3xs:group-has-[>svg]/alert:col-span-full @max-3xs:group-has-[>svg]/alert:col-start-1"
+			>
+				Organizer actions need two-factor authentication.
+			</AlertTitle>
+		</Alert>
+	</div>
 {/if}

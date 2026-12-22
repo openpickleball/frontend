@@ -46,15 +46,16 @@
 >
 	<!-- The link's name is this sentence. The drawn row below repeats it for the eye. -->
 	<span class="sr-only">{rowLabel(match, you, hold)}</span>
-	<div class="min-w-0 flex-1" aria-hidden="true">
-		<div class="flex items-start justify-between gap-4">
-			<div class="min-w-0">
+	<div class="@container min-w-0 flex-1" aria-hidden="true">
+		<!-- With large text on a phone the score goes under the players (frontend#862). -->
+		<div class="flex items-start justify-between gap-4 @max-3xs:flex-wrap @max-3xs:gap-y-1">
+			<div class="min-w-0 @max-3xs:basis-full">
 				<p class="font-semibold text-secondary" data-testid="row-players">
 					{rowPlayers(match, you)}
 				</p>
 				<p class="mt-1 text-sm text-muted">{matchSubtitle(match)}</p>
 			</div>
-			<div class="flex-none text-right">
+			<div class="flex-none text-right @max-3xs:min-w-0 @max-3xs:flex-initial @max-3xs:text-left">
 				<p
 					class={[
 						'text-secondary tabular-nums',
@@ -62,7 +63,10 @@
 					]}
 					data-testid="row-score"
 				>
-					{scoreLine(match, viewpoint(match))}
+					<!-- A line breaks between games, never inside one. -->
+					{#each scoreLine(match, viewpoint(match)).split(', ') as game, index (index)}{index > 0
+							? ', '
+							: ''}<span class="whitespace-nowrap">{game}</span>{/each}
 				</p>
 				{#if result}
 					<p

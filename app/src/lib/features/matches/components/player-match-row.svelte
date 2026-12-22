@@ -91,7 +91,9 @@
 {#snippet teamBlock(team: (typeof teams)[number])}
 	<div
 		class={[
-			'flex items-start justify-between gap-4',
+			// Large text on a phone leaves no room for names beside the scores: they go under the
+			// names, their columns still on the right (frontend#862).
+			'flex items-start justify-between gap-4 @max-3xs:flex-wrap @max-3xs:gap-y-1',
 			team.won === true && 'font-semibold text-secondary',
 			team.won === false && 'text-muted',
 			team.won === null && 'text-secondary'
@@ -99,7 +101,7 @@
 		data-testid="feed-team"
 		data-won={team.won === null ? undefined : String(team.won)}
 	>
-		<p class="grid min-w-0" data-testid="feed-names">
+		<p class="grid min-w-0 @max-3xs:basis-full" data-testid="feed-names">
 			{#each team.players as one, index (index)}
 				{#if index > 0}<span class="sr-only">{AND}</span>{/if}
 				<span class="wrap-anywhere">{one.displayName}</span>
@@ -107,7 +109,7 @@
 		</p>
 		<p
 			class={[
-				'flex flex-none gap-2 tabular-nums',
+				'flex flex-none gap-2 tabular-nums @max-3xs:ml-auto @max-3xs:max-w-full @max-3xs:flex-wrap @max-3xs:justify-end',
 				match.status === 'voided' && 'line-through decoration-faint'
 			]}
 			data-testid="feed-scores"
@@ -163,7 +165,7 @@
 		data-testid="feed-row"
 		data-status={match.status}
 	>
-		<div class="grid min-w-0 flex-1 gap-2">
+		<div class="@container grid min-w-0 flex-1 gap-2">
 			{@render body()}
 		</div>
 		<ChevronRight
@@ -176,7 +178,7 @@
 	<article
 		id={feedRowId(match.code)}
 		tabindex="-1"
-		class="grid gap-2 py-4 outline-none focus-visible:focus-ring"
+		class="@container grid gap-2 py-4 outline-none focus-visible:focus-ring"
 		data-testid="feed-row"
 		data-status={match.status}
 	>

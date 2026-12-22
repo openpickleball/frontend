@@ -47,7 +47,7 @@
 		</EmptyDescription>
 	</EmptyHeader>
 	{#if homeLink}
-		<EmptyContent>
+		<EmptyContent class="@container self-stretch">
 			<Button href={resolve('/')}>Back to home</Button>
 		</EmptyContent>
 	{/if}

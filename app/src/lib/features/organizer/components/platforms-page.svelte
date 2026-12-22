@@ -251,7 +251,15 @@
 									<div class="grid gap-2">
 										<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
 											<ItemTitle>{row.name}</ItemTitle>
-											{#if status}<Badge variant={status.variant}>{status.label}</Badge>{/if}
+											{#if status}
+												<!-- With large text a long status wraps in the column (frontend#862). -->
+												<Badge
+													variant={status.variant}
+													class="h-auto min-h-6 max-w-full shrink whitespace-normal wrap-anywhere"
+												>
+													{status.label}
+												</Badge>
+											{/if}
 										</div>
 										{#if status?.why}<p class="max-w-md text-sm">{status.why}</p>{/if}
 										<div class="text-sm text-muted">

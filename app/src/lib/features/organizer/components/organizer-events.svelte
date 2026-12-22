@@ -56,6 +56,10 @@
 	 * Display only: the backend decides who may do what, and its answers are shown as they come.
 	 * `page` is 1 for the newest Events, from `?page=` in the address.
 	 */
+	/** A notice's words go under its icon when large text leaves no room beside it. */
+	const UNDER_ICON =
+		'@max-3xs:group-has-[>svg]/alert:col-span-full @max-3xs:group-has-[>svg]/alert:col-start-1';
+
 	let { page = 1 }: { page?: number } = $props();
 
 	let status = $state<'loading' | 'ready' | 'error'>('loading');
@@ -159,18 +163,19 @@
 <Section title={EVENTS_TITLE}>
 	<div class="grid gap-8">
 		{#if waiting.length > 0 || inTrial.length > 0 || session.mfaEnrolled === false}
-			<div class="grid gap-4">
+			<!-- With large text on a phone a notice's words go under its icon (frontend#862). -->
+			<div class="@container grid gap-4">
 				{#each waiting as membership (membership.organizer)}
 					<Alert>
 						<ClockIcon aria-hidden="true" />
-						<AlertTitle>
+						<AlertTitle class={UNDER_ICON}>
 							{membership.verification_requested
 								? waitingForVerification(membership.name)
 								: notVerifiedYet(membership.name)}
 						</AlertTitle>
 						<!-- Display only: the backend decides who may apply, and refuses anyone but an admin. -->
 						{#if membership.role === 'admin'}
-							<AlertDescription>
+							<AlertDescription class={UNDER_ICON}>
 								<Button
 									variant="outline"
 									size="sm"
@@ -189,8 +194,8 @@
 					{@const trial = membership.trial!}
 					<Alert>
 						<ClockIcon aria-hidden="true" />
-						<AlertTitle>{trialTitle(membership.name)}</AlertTitle>
-						<AlertDescription class="grid gap-2">
+						<AlertTitle class={UNDER_ICON}>{trialTitle(membership.name)}</AlertTitle>
+						<AlertDescription class={['grid gap-2', UNDER_ICON].join(' ')}>
 							<p>{TRIAL_TEXT}</p>
 							<p class="text-secondary">
 								<strong>{trial.confirmed_matches} of {trial.matches_required}</strong> matches confirmed.
@@ -220,7 +225,7 @@
 		{/if}
 
 		{#if canCreate}
-			<div>
+			<div class="@container">
 				<Button onclick={openNew}>
 					<PlusIcon aria-hidden="true" />
 					{NEW_EVENT}
@@ -277,7 +282,7 @@
 							<p class="text-base text-muted">
 								{organizerName(event.organizer)} · {dates(event)}
 							</p>
-							<div class="flex flex-wrap gap-3">
+							<div class="@container flex flex-wrap gap-3">
 								<Button
 									variant="outline"
 									size="sm"
@@ -310,7 +315,7 @@
 					<span class="text-base text-muted" data-testid="range">
 						{rangeLabel(offset, items.length, count)}
 					</span>
-					<div class="flex gap-2">
+					<div class="flex flex-wrap gap-2">
 						<Button variant="outline" size="sm" href={pageHref(current - 1)} disabled={!hasNewer}>
 							Newer
 						</Button>

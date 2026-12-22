@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import {
 	EVENT_MATCH,
+	MANAGER_EMAIL,
 	MOCK_KEYS,
 	MOCK_PASSWORD,
 	ORGANIZER_EMAIL,
@@ -527,6 +528,142 @@ for (const scheme of ['light', 'dark'] as const) {
 			await submit(page).click();
 			await expect(page.getByText('Check your connection, then try again.')).toBeVisible();
 			await expectFits(page, 'a settle that could not be sent');
+		});
+	}
+}
+
+// The rest of the app (frontend#862): more pages, their buttons and the match rows.
+
+/** No button's label runs past the screen or out of its button. */
+async function expectNoCutButtons(page: Page, name: string) {
+	const cut = await page.evaluate(() =>
+		[...document.querySelectorAll<HTMLElement>('[data-slot="button"]')]
+			.filter((button) => {
+				const box = button.getBoundingClientRect();
+				const wide = button.scrollWidth > button.clientWidth + 1;
+				return box.width > 1 && (box.right > document.documentElement.clientWidth + 0.5 || wide);
+			})
+			.map((button) => button.textContent?.trim())
+	);
+	expect.soft(cut, `${name}: buttons cut off`).toEqual([]);
+}
+
+/** The page at the address now shows `ready`, fits, and cuts off no button. */
+async function expectPageFits(page: Page, name: string, ready: string) {
+	await expect(page.getByText(ready, { exact: false }).first(), name).toBeVisible();
+	const over = await sideways(page);
+	const who = over === 0 ? '' : await offenders(page);
+	expect.soft(over, `${name} scrolls sideways: ${who}`).toBe(0);
+	await expectNoCutButtons(page, name);
+}
+
+/** How many lines a word takes inside the element: more than one means it broke inside. */
+const linesOfWord = (element: Element, word: string) => {
+	const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+	for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+		const at = node.textContent!.indexOf(word);
+		if (at < 0) continue;
+		const range = document.createRange();
+		range.setStart(node, at);
+		range.setEnd(node, at + word.length);
+		return range.getClientRects().length;
+	}
+	return 0;
+};
+
+const HISTORY = `/players/${tamsin.code}/matches`;
+
+for (const scheme of ['light', 'dark'] as const) {
+	for (const width of [320, 390]) {
+		const open = async (page: Page) => {
+			await page.setViewportSize({ width, height: 800 });
+			await page.emulateMedia({ colorScheme: scheme });
+			await page.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'));
+			await largeText(page);
+		};
+
+		test(`sign in, the settings pages and not found fit at 200% text: ${scheme}, ${width}px`, async ({
+			page
+		}) => {
+			await open(page);
+			await page.goto('/account/login');
+			await expectPageFits(page, 'Sign in', 'Forgot your password?');
+			await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+			for (const { name, path, ready } of [
+				{ name: 'Signed-in devices', path: '/account/sessions', ready: 'Sign out of all other' },
+				{ name: 'Password and security', path: '/profile/security', ready: 'Passkeys' },
+				{ name: 'Two-factor', path: '/profile/two-factor', ready: 'Setup key' },
+				{ name: 'Become an organizer', path: '/organizer/new', ready: 'Create organizer' },
+				{ name: 'Page not found', path: '/nothing-here', ready: 'Back to home' }
+			]) {
+				await page.goto(path);
+				await expectPageFits(page, name, ready);
+			}
+		});
+
+		test(`rankings, rating history and matches fit at 200% text: ${scheme}, ${width}px`, async ({
+			page
+		}) => {
+			await open(page);
+			await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+			await page.goto('/players');
+			await expectPageFits(page, 'Players', 'Demonstration');
+			await page.goto(`/players/${tamsin.code}/insights/history`);
+			await expectPageFits(page, 'Rating history', 'Recounted');
+
+			// Home's match rows: the names have the row's width, and no tag breaks inside a word.
+			await page.goto('/');
+			const feed = page.getByTestId('feed-row').first();
+			await expect(feed).toBeVisible();
+			const names = (await feed.getByTestId('feed-names').first().boundingBox())!;
+			const scores = (await feed.getByTestId('feed-scores').first().boundingBox())!;
+			expect(scores.y, 'the scores are under the names').toBeGreaterThanOrEqual(
+				names.y + names.height - 0.5
+			);
+			expect(names.width).toBeGreaterThan(width / 2);
+
+			await page.goto(HISTORY);
+			await expectPageFits(page, 'Matches', 'Older');
+			const row = page.getByTestId('match-row').filter({ hasText: 'Needs your confirmation' });
+			const players = (await row.first().getByTestId('row-players').boundingBox())!;
+			const score = (await row.first().getByTestId('row-score').boundingBox())!;
+			expect(score.y, 'the score is under the players').toBeGreaterThanOrEqual(
+				players.y + players.height - 0.5
+			);
+			const tag = row.first().locator('[data-slot="badge"]');
+			expect(await tag.evaluate(linesOfWord, 'confirmation')).toBe(1);
+
+			await row.first().click();
+			await expect(page).toHaveURL(/\/matches\/M-/);
+			await expectPageFits(page, 'A match waiting for you', 'Confirm score');
+		});
+
+		test(`an organizer without two-factor sees pages that fit at 200% text: ${scheme}, ${width}px`, async ({
+			page
+		}) => {
+			await open(page);
+			await signIn(page, ORGANIZER_EMAIL, MOCK_PASSWORD);
+			await page.goto('/organizer');
+			await expectPageFits(page, 'Organize', 'Set up two-factor');
+			await page.goto('/organizer/events/E-SEED-0001');
+			await expectPageFits(page, 'An Event', 'Set up two-factor');
+		});
+
+		test(`Organize, an Event and Platforms fit at 200% text: ${scheme}, ${width}px`, async ({
+			page
+		}) => {
+			await open(page);
+			await signInWithCode(page, MANAGER_EMAIL);
+			await page.goto('/organizer');
+			await expectPageFits(page, 'Organize', 'See request');
+			const platforms = await page
+				.locator('a[href*="/organizer/platforms/"]')
+				.first()
+				.getAttribute('href');
+			await page.goto('/organizer/events/E-SEED-0001');
+			await expectPageFits(page, 'An Event', 'Upload results');
+			await page.goto(platforms!);
+			await expectPageFits(page, 'Platforms', 'Client ID');
 		});
 	}
 }

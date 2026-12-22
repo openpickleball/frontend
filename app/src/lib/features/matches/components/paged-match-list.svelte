@@ -75,7 +75,7 @@
 			<span class="text-base text-muted">
 				{rangeLabel(view.offset, view.items.length, view.count)}
 			</span>
-			<div class="flex gap-2">
+			<div class="flex flex-wrap gap-2">
 				<Button
 					variant="outline"
 					size="sm"
