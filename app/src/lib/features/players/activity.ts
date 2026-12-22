@@ -109,20 +109,26 @@ export function monthLabels(window: ActivityWindow): MonthLabel[] {
 }
 
 /**
- * Where each month's name goes when a week is `pitch` pixels wide and a name needs `room`. One
- * that would run past `width` is left out, and so is the earlier of two that would touch.
+ * Where each month's name goes when a week is `pitch` pixels wide, a name takes up to `name` and
+ * two names need a `gap` between them. The newest month moves back inside `width` when it has only
+ * just begun, or is left out when it would then touch the one before. Of any other two that would
+ * touch, the earlier is left out.
  */
 export function placeMonths(
 	labels: readonly MonthLabel[],
-	{ pitch, room, width }: { pitch: number; room: number; width: number }
+	{ pitch, name, gap, width }: { pitch: number; name: number; gap: number; width: number }
 ): { text: string; x: number }[] {
+	const wanted = labels.map(({ text, column }) => ({ text, x: column * pitch }));
+	const newest = wanted.at(-1);
+	const edge = width - name;
+	if (newest && newest.x > edge) {
+		const before = wanted.at(-2);
+		if (before && before.x + name + gap > edge) wanted.pop();
+		else newest.x = Math.max(0, edge);
+	}
 	const placed: { text: string; x: number }[] = [];
-	let limit = width;
-	for (const { text, column } of labels.toReversed()) {
-		const x = column * pitch;
-		if (x + room > limit) continue;
-		placed.unshift({ text, x });
-		limit = x;
+	for (const label of wanted.toReversed()) {
+		if (placed.length === 0 || label.x + name + gap <= placed[0].x) placed.unshift(label);
 	}
 	return placed;
 }

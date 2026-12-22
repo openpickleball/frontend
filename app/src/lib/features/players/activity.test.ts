@@ -133,15 +133,22 @@ describe('the month labels', () => {
 		{ text: 'Dec', column: 10 }
 	];
 
-	it('drops the earlier of two that would touch', () => {
-		const placed = placeMonths(labels, { pitch: 11, room: 36, width: 200 });
-		expect(placed.map((label) => label.text)).toEqual(['Oct', 'Nov', 'Dec']);
-		expect(placed[0].x).toBe(11);
+	const place = (width: number) => placeMonths(labels, { pitch: 11, name: 28, gap: 8, width });
+
+	it('leaves out the earlier of two that would touch', () => {
+		expect(place(200)).toEqual([
+			{ text: 'Oct', x: 11 },
+			{ text: 'Nov', x: 55 },
+			{ text: 'Dec', x: 110 }
+		]);
 	});
 
-	it('drops one that would run past the end', () => {
-		const placed = placeMonths(labels, { pitch: 11, room: 36, width: 121 });
-		expect(placed.map((label) => label.text)).toEqual(['Oct', 'Nov']);
+	it('moves the newest month back inside the edge when it has just begun', () => {
+		expect(place(132).at(-1)).toEqual({ text: 'Dec', x: 104 });
+	});
+
+	it('leaves the newest month out when moving it would touch the one before', () => {
+		expect(place(116).map((label) => label.text)).toEqual(['Oct', 'Nov']);
 	});
 });
 

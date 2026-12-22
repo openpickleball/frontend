@@ -59,6 +59,9 @@ Merge hold: the pull request waits for a backend release with `get_my_activity` 
 - New `app/src/lib/features/players/activity.ts`: pure helpers (UTC calendar dates, level of a count, the window for a width, the grid's cells and month labels, summary, table rows) with `activity.test.ts`.
 - New `app/src/lib/features/players/activity-view.svelte.ts`: `ActivityView`, on the pattern of `PlayerStatsView` (a newer load wins, `retry`, `cancel`), with a test.
 - New `app/src/lib/features/players/activity-calendar.svelte`: the section, with `activity-calendar.svelte.test.ts`.
+- New `app/src/lib/features/players/activity-mark.svelte`: one day's mark, shared by the calendar and its key.
+- `app/src/lib/ui/chart/chart-key.svelte`: an optional `mark` snippet, because this key's entries differ by shape and it could only draw round swatches.
+- `app/src/lib/ui/chart/chart-section.svelte`: passes on the section's element and attributes, so focus can go to the section after a retry.
 - `app/src/lib/features/players/index.ts`: exports.
 - `app/src/routes/players/[code]/insights/+page.svelte`: loads it and passes it as `children`.
 - `app/src/lib/mocks/`: the handler, in a new `handlers/insights.ts` registered after the OPEN handlers, the count from the store, and tests.
