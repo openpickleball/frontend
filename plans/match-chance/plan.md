@@ -84,7 +84,7 @@ Final wording goes through the humanizer skill and `app/AGENTS.md`. Departures a
 - `app/src/routes/players/[code]/insights/chance/+page.svelte` and `+page.ts` (new). `app/src/routes/routes.test.ts`: its title.
 - `app/src/routes/players/[code]/insights/+page.svelte`: the way in, in the `history` snippet after `PlayerRatingHistory`, only while `owner.yours`.
 - `app/src/lib/mocks/handlers/match-prediction.ts` (new, with a test), its line in `handlers/index.ts`, and an optional `predictionsOff` in `MockState` (`mocks/store.ts`). The handler for estimates that are off comes before the handlers with the sign-in gates, because the backend answers that 404 first.
-- `app/e2e/match-chance.spec.ts` and `match-chance-refusal.spec.ts` (new; the second is for a refusal that ended behind the tab bar, found in the live drive), `match-chance-asks-once.spec.ts` (new, with `overlapping-questions.test.ts` beside `services.ts`, for Insights asking twice, found in review), `match-chance-press.spec.ts` (new, for a press by mouse or touch that was lost while a box still had text, found in review), `match-chance-wrong-box.spec.ts` (new, for a refused press that went to a box behind the top bar on a short phone, found in the running app), one row in `PAGES` in `large-text.spec.ts`, and one step in `breadcrumbs.spec.ts`.
+- `app/e2e/match-chance.spec.ts` and `match-chance-refusal.spec.ts` (new; the second is for a refusal that ended behind the tab bar, found in the live drive), `match-chance-asks-once.spec.ts` (new, with `overlapping-questions.test.ts` beside `services.ts`, for Insights asking twice, found in review), `match-chance-press.spec.ts` (new, for a press by mouse or touch that was lost while a box still had text, found in review), `match-chance-wrong-box.spec.ts` (new, for a refused press that went to a box behind the top bar on a short phone, found in the running app), `match-chance-clear-of-top-bar.spec.ts` (new, for the same defect), one row in `PAGES` in `large-text.spec.ts`, and one step in `breadcrumbs.spec.ts`.
 - `app/AGENTS.md`: a bullet of its own after the Compare bullet, and the new page in the bullets on Demonstration labels, breadcrumbs and Insights.
 
 PR #842 (#790), and #789, #794, #795 and #805 after it, merged while this was open, and main is merged into this branch. Main's versions of `section-link.svelte` and `player-slot.svelte` are kept whole, with their own fix for 200% text, so this change no longer touches either. The page gives the slots the `@container` that main's version needs. The order on your own Insights is Where you stand, Rating history, Your chance in a match, Stats, How you play, When you play, Community.
@@ -123,5 +123,19 @@ PR #842 (#790), and #789, #794, #795 and #805 after it, merged while this was op
 The live drive must show, on the mock dev server: a doubles and a singles answer, a player with no rating, the 404 text for a code no player has, estimates off, the way in from Insights and back by the trail, by keyboard, in both themes, at 320, 375 and 1280.
 
 No planned test asserts that two inputs behave alike on the default branch. The phrases the copy test forbids are checked only in this feature's own new strings.
+
+There are two specs for the box behind the top bar because the first, `match-chance-wrong-box.spec.ts`, was frozen with a mistake: it reads the hidden side nav's header, so it takes the top bar's edge to be 0 instead of 64. It catches the defect that was found, but not a box partly behind the bar, or a message or a team's name behind it. `match-chance-clear-of-top-bar.spec.ts` measures from the header that is drawn.
+
+`E2E_PORT=4186 pnpm e2e clear-of-top-bar` with `match-chance.svelte` from before the fix (e171052b), then with the fix, on 2026-12-22. Each line of the first run names what was behind a bar:
+
+```
+without the fix: 8 failed
+  an empty partner box, by tap and by Enter: control, message, team
+  an empty second opponent box, by tap and by Enter: team
+  a repeated player, by tap and by Enter: team
+  a box that has focus already, at 100% text: control, message, team
+  a box that has focus already, at 200% text: control, message
+with the fix: 80 passed (--repeat-each=10, beside 12 busy processes)
+```
 
 Baseline: `pnpm test` on `origin/main` at 41a78638, Node 26.13.1: 914 files, 8435 tests passed.
