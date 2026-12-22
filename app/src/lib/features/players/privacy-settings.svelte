@@ -75,11 +75,11 @@
 	<div class="mb-4 grid max-w-md gap-2" data-testid="community-stats-intro">
 		<p class="text-muted">
 			{#if nameLocked}
-				Community stats will be charts about OPEN as a whole. None are shown yet. Charts about
-				players will never count anyone under 18.
+				Community stats will be charts about OPEN as a whole. None that count players are shown yet.
+				Charts about players will never count anyone under 18.
 			{:else}
 				Some of these settings will also decide whether community stats count you. Those will be
-				charts about OPEN as a whole. None are shown yet.
+				charts about OPEN as a whole. None that count players are shown yet.
 			{/if}
 		</p>
 		<div>

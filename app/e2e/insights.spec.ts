@@ -668,10 +668,11 @@ test('How you play comes after Stats and follows the format, with one read per f
 	await expect(points).toHaveText(POINTS_DOUBLES);
 	await expect(pointsDots(page)).toHaveCount(9);
 	const titles = await page.locator('#main section h2').allTextContents();
-	expect(titles.map((title) => title.trim()).slice(-3)).toEqual([
+	expect(titles.map((title) => title.trim()).slice(-4)).toEqual([
 		'Stats',
 		'How you play',
-		'When you play'
+		'When you play',
+		'Community'
 	]);
 
 	await picker(page).getByRole('radio', { name: 'Singles' }).click();
@@ -915,7 +916,7 @@ function activityReads(page: Page): string[] {
 	return reads;
 }
 
-test('When you play is last on your own Insights, and a format pick leaves it alone', async ({
+test('When you play is last before Community on your own Insights, and a format pick leaves it alone', async ({
 	page
 }) => {
 	await page.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'));
@@ -923,7 +924,8 @@ test('When you play is last on your own Insights, and a format pick leaves it al
 	await page.goto(PAGE);
 	const summary = activity(page).getByTestId('chart-summary');
 	await expect(summary).toHaveText(SUMMARY);
-	await expect(page.locator('#main section h2').last()).toHaveText('When you play');
+	const titles = await page.locator('#main section h2').allTextContents();
+	expect(titles.map((title) => title.trim()).slice(-2)).toEqual(['When you play', 'Community']);
 	await expect(activity(page).getByRole('button', { name: /Demonstration/ })).toHaveCount(0);
 	expect(reads).toHaveLength(1);
 

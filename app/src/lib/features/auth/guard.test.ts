@@ -18,6 +18,7 @@ describe('isGuardedPath', () => {
 			'/profile/privacy',
 			'/profile/data',
 			'/community-stats',
+			'/insights/community',
 			'/settings',
 			'/organizer',
 			'/account/export/abc123',
@@ -41,6 +42,8 @@ describe('isGuardedPath', () => {
 			'/profiles',
 			'/settingsx',
 			'/community-statsx',
+			'/insights/communityx',
+			'/insights',
 			'/ratingsx',
 			'/organizers',
 			'/x'

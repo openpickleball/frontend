@@ -82,6 +82,7 @@ All under `app/` unless noted.
 - `src/lib/features/players/close-games.svelte`, `streaks.svelte`, `how-you-play.svelte`: `sharer`, and the buttons. New `how-you-play-share.svelte.test.ts`.
 - `src/routes/players/[code]/insights/+page.svelte`: passes `sharer`.
 - `src/lib/features/players/index.ts`: the header comment, if it lists the parts.
+- `e2e/insights.spec.ts`: Tab reaches the Streaks share button before the marks.
 - New `e2e/share-stats.spec.ts`. `e2e/large-text.spec.ts` already covers Insights: add a check that the two buttons are on the page there.
 - `AGENTS.md`: the Share card, Insights and Charts bullets.
 - This plan.
