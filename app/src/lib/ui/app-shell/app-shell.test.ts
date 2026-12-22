@@ -100,6 +100,14 @@ describe('isCurrent', () => {
 		expect(isCurrent(home, `/players/${own}/matches`)).toBe(false);
 	});
 
+	it('marks Home on the Community page, which your own Insights links to', () => {
+		expect(isCurrent(home, '/insights/community')).toBe(true);
+		for (const item of [record, players, settings]) {
+			expect(isCurrent(item, '/insights/community'), item.href).toBe(false);
+		}
+		expect(isCurrent(home, '/insights/communityx')).toBe(false);
+	});
+
 	it('marks nothing on Matches, Ratings and Rating history', () => {
 		for (const path of ['/matches', '/matches/M-7QK2-H9WD-3NFA', '/ratings', '/ratings/history']) {
 			for (const item of NAV_ITEMS)

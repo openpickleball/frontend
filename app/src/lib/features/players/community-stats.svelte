@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import { ROUTES } from '#lib/domain/index.js';
+	import { Button } from '#lib/ui/button/index.js';
 	import {
 		Item,
 		ItemActions,
@@ -17,8 +18,9 @@
 	/**
 	 * How community stats work (frontend#795): who will be counted, how to opt out and when it takes
 	 * effect. The rules are the backend's (ADR 0153, and ADR 0143 for the public totals), and the
-	 * Privacy Policy says the same. No community stats are shown yet, so everything here says
-	 * "will". Change it when the first chart shows.
+	 * Privacy Policy says the same. No chart about players and no match total is shown yet,
+	 * so everything about them says "will". Change it when the first one shows. The Community page's
+	 * one chart (frontend#794) comes from a published test and counts nobody in OPEN.
 	 */
 
 	/** The settings that leave a player out, the widest first. Each row opens its switch. */
@@ -55,8 +57,15 @@
 
 <div class={['mt-4', text]}>
 	<p class="font-semibold text-secondary">
-		No community stats are shown in the app yet. This page says how they will work, so you can
-		choose now.
+		No community stats about OPEN's players are shown in the app yet. This page says how they will
+		work, so you can choose now.
+	</p>
+	<p data-testid="community-today">
+		The <Button variant="link" size="inline" href={resolve(ROUTES.community)}>
+			Community page
+		</Button>
+		shows how OPEN's predictions turned out. That chart comes from a published test, not from matches
+		recorded in OPEN.
 	</p>
 	<p>
 		Community stats will be charts about OPEN as a whole, such as how ratings are spread. Every
