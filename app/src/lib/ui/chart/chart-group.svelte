@@ -21,6 +21,7 @@
 		how,
 		unlock,
 		note,
+		action,
 		children
 	}: {
 		title: string;
@@ -38,6 +39,8 @@
 		unlock?: ChartUnlockProps;
 		/** A line that holds in every state, such as what a word means. Last. */
 		note?: string;
+		/** An icon button at the end of the title row, in every state. */
+		action?: Snippet;
 		/** The chart. */
 		children?: Snippet;
 	} = $props();
@@ -46,7 +49,13 @@
 </script>
 
 <div role="group" aria-labelledby={id} class="grid min-w-0 gap-4">
-	<h3 {id} class="text-base font-semibold text-secondary">{title}</h3>
+	<div class="flex items-start justify-between gap-4">
+		<h3 {id} class="min-w-0 text-base font-semibold text-secondary">{title}</h3>
+		{#if action}
+			<!-- A 44px button in a 24px line: the margin keeps the row as high as it is without one. -->
+			<div class="-my-2.5 shrink-0">{@render action()}</div>
+		{/if}
+	</div>
 	{#if state === 'full'}
 		{#if summary}<ChartSummary text={summary} />{/if}
 		{@render children?.()}

@@ -195,6 +195,8 @@
  *   late answers. `HowYouPlay` is the section, with a group per question: close games and points,
  *   then streaks, variety of play, and Doubles beside Singles (`how-you-play-more.ts`,
  *   frontend#789), which reads the page's own `PlayerStatsView` and asks for nothing more.
+ *   `sharer`, given only when `canShareCard` allows it, adds the share cards (`share-card.ts`,
+ *   frontend#805) to close games and streaks.
  * - When you play (`activity.ts`, frontend#790). `fetchMyActivity()` reads `GET me/insights/activity`:
  *   the signed-in player's own days, whichever page asks, so only your own Insights page asks.
  *   `ActivityView` loads them for one player and drops late answers. `ActivityCalendar` is the

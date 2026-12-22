@@ -820,6 +820,9 @@ test('the streak marks are one tab stop, and a mark opens its match', async ({ p
 	await expect(marks).toHaveCount(9);
 	await group(page, 'Points won').locator('summary').focus();
 	await page.keyboard.press('Tab');
+	// The group's share button comes first (frontend#805).
+	await expect(page.getByRole('button', { name: 'Share your best run' })).toBeFocused();
+	await page.keyboard.press('Tab');
 	await expect(marks.last()).toBeFocused();
 	await expect(marks.last()).toHaveAccessibleName('8 Nov 2026: Lost');
 	await page.keyboard.press('Home');

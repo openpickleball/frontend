@@ -15,24 +15,30 @@
 		streaksSummary,
 		streaksUnlock
 	} from './how-you-play-more.js';
-	import type { InsightsMatch, MatchResult, Streaks } from './types.js';
+	import ShareCardDialog from './share-card-dialog.svelte';
+	import { bestRunCard } from './share-card.js';
+	import type { InsightsMatch, MatchResult, Sharer, Streaks } from './types.js';
 
 	/**
 	 * "Streaks" in "How you play" (frontend#789): a mark for each of the latest matches, linked to
 	 * it. Shape, fill and letter tell the results apart, never green or red. An HTML list, not an
 	 * SVG, so the marks grow with the text and wrap. The table holds all they say, so no tooltip.
+	 * A best run that is long enough has a card to share (frontend#805).
 	 */
 	let {
 		part,
 		matches,
-		format
+		format,
+		sharer
 	}: {
 		part: Streaks;
 		/** Oldest first. */
 		matches: readonly InsightsMatch[];
 		format: MatchFormat;
+		sharer?: Sharer;
 	} = $props();
 
+	const card = $derived(sharer ? bestRunCard(part, format) : null);
 	const latest = $derived(latestMatches(matches));
 	const shown = $derived(
 		(['win', 'loss', 'neither'] as const).filter(
@@ -63,6 +69,12 @@
 	</span>
 {/snippet}
 
+{#snippet share()}
+	{#if card && sharer}
+		<ShareCardDialog {card} name={sharer.name} testid="share-best-run" />
+	{/if}
+{/snippet}
+
 <ChartGroup
 	title={STREAKS_TITLE}
 	state={part.state === 'ready' ? 'full' : 'sparse'}
@@ -71,6 +83,7 @@
 	columns={STREAKS_COLUMNS}
 	rows={streaksRows(matches)}
 	unlock={streaksUnlock(part, matches.length, format)}
+	action={card ? share : undefined}
 >
 	<ol class="flex flex-wrap gap-1" aria-label="Your latest matches, oldest first">
 		{#each latest as match, index (match.code)}
