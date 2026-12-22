@@ -229,7 +229,8 @@ export async function finishProviderSignup(
 		if (conflict) throw problem('not_found', SIGNUP_GONE, 'This sign-up is no longer open.');
 		fail(result);
 	}
-	applyState(state, { api }, details.email);
+	// After a 409 the email that waits is an older sign-up's, so nothing was sent to this address.
+	applyState(state, { api }, conflict ? null : details.email);
 	forgetUnclearOnSignIn(state);
 	return state;
 }

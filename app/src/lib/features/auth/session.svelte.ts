@@ -250,9 +250,9 @@ class Session {
 	/**
 	 * Take the backend's answer. `typedEmail` is kept while verification is pending. Without one, the
 	 * address of an account that was signed in here is forgotten: the pending one may be another
-	 * account's, from another tab (frontend#277).
+	 * account's, from another tab (frontend#277). Null forgets the address this page knew.
 	 */
-	apply(state: SessionState, typedEmail?: string): void {
+	apply(state: SessionState, typedEmail?: string | null): void {
 		const left =
 			this.status === 'signed_in' && !(state.status === 'signed_in' && this.email === state.email);
 		const sameAccount =
@@ -283,7 +283,7 @@ class Session {
 		}
 		if (state.status === 'signed_in') this.email = state.email;
 		else if (state.status === 'pending_verification')
-			this.email = typedEmail ?? (left ? null : this.email);
+			this.email = typedEmail !== undefined ? typedEmail : left ? null : this.email;
 		else this.email = null;
 		if (left) for (const listener of this.#leaveListeners) listener();
 	}

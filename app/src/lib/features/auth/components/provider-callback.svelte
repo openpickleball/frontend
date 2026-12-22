@@ -16,7 +16,7 @@
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { inviteNext, loginUrl } from '../guard.js';
 	import { goAfterSignIn } from '../navigation.js';
-	import { callbackProblem } from '../provider-errors.js';
+	import { callbackProblem, signedInProblem } from '../provider-errors.js';
 	import { session } from '../session.svelte.js';
 	import CheckEmail from './check-email.svelte';
 	import FinishSignup from './finish-signup.svelte';
@@ -35,8 +35,12 @@
 	let leaving = $state(false);
 
 	const code = $derived(search.get('error') ?? ended);
-	const connect = $derived(search.get('error_process') === 'connect' || session.isSignedIn);
-	const problem = $derived(callbackProblem(code ?? 'unknown', connect));
+	const connect = $derived(search.get('error_process') === 'connect');
+	/** A sign-in failed, or a connect that got lost, and the player is signed in. */
+	const signedIn = $derived(!connect && session.isSignedIn);
+	const problem = $derived(
+		signedIn ? signedInProblem(code ?? 'unknown') : callbackProblem(code ?? 'unknown', connect)
+	);
 	const login = $derived(loginUrl(search.get('next') ?? ''));
 
 	const view = $derived.by(() => {
@@ -51,12 +55,14 @@
 	});
 
 	const TITLES = {
-		problem: 'Sign in',
 		leaving: 'Sign in',
 		unread: 'Sign in',
 		email: 'Check your email',
 		signup: 'Finish creating your account'
 	} as const;
+
+	/** The tab names the problem, as the heading does, without its full stop. */
+	const title = $derived(view === 'problem' ? problem.title.replace(/\.$/, '') : TITLES[view]);
 
 	function toLogin() {
 		leaving = true;
@@ -78,7 +84,7 @@
 </script>
 
 <svelte:head>
-	<title>{TITLES[view]} · OPEN Pickleball</title>
+	<title>{title} · OPEN Pickleball</title>
 </svelte:head>
 
 <div class="contents" data-sveltekit-replacestate>
@@ -116,7 +122,16 @@
 				</CardHeader>
 			{/if}
 			<CardFooter>
-				{#if view === 'problem' && connect}
+				{#if view === 'problem' && signedIn}
+					<Button href={resolve(ROUTES.home)} class="w-full whitespace-normal">Go to Home</Button>
+					<Button
+						variant="outline"
+						href={resolve(ROUTES.security)}
+						class="w-full whitespace-normal"
+					>
+						Password and security
+					</Button>
+				{:else if view === 'problem' && connect}
 					<Button href={resolve(ROUTES.security)} class="w-full whitespace-normal">
 						Password and security
 					</Button>

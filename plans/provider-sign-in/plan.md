@@ -57,7 +57,7 @@ Under `app/`:
 - `src/lib/features/auth/navigation.ts`: `goAfterSignIn` can always replace the entry. `guard.ts`: only if a test shows the callback address needs it (it already counts as holding `next`).
 - `src/lib/features/auth/round-trip.svelte.ts` (new): one round trip at a time, for the buttons and for Connect. `session-ended.ts` (new): the one `endedHere` that `change-password-form.svelte` and `signed-in-sessions.svelte` each had, now also for the connected accounts.
 - `src/lib/features/auth/signup-details.svelte.ts` (new): the age check that `signup-form.svelte` had, now shared with finish sign-up.
-- Components in `src/lib/features/auth/components/` (new): `provider-buttons.svelte`, `provider-callback.svelte`, `finish-signup.svelte`, `connected-accounts.svelte`, `set-password.svelte`, `password-section.svelte` (which of the two password sections shows, or neither). Changed: `two-factor-settings.svelte`, `login-form.svelte`, `signup-form.svelte`, `signup-account-step.svelte`, `signup-details-step.svelte`, `check-email.svelte`, `change-password-form.svelte`.
+- Components in `src/lib/features/auth/components/` (new): `provider-buttons.svelte`, `provider-callback.svelte`, `finish-signup.svelte`, `connected-accounts.svelte`, `set-password.svelte`, `password-section.svelte` (keyed on the account's address with `connected-accounts.svelte`, which of the two password sections shows, or neither). Changed: `two-factor-settings.svelte`, `login-form.svelte`, `signup-form.svelte`, `signup-account-step.svelte`, `signup-details-step.svelte`, `check-email.svelte`, `change-password-form.svelte`.
 - `src/lib/domain/schemas.ts` (the sign-up schema without a password), `src/lib/domain/routes.ts` (`providerCallback`, next to the account pages).
 - `src/routes/account/provider/callback/+page.svelte` (new), `src/routes/account/login/+page.svelte`, `src/routes/account/signup/+page.svelte`, `src/routes/profile/security/+page.svelte`.
 - Mocks: the store, `responses.ts`, `handlers/allauth.ts` or a new `handlers/providers.ts`. Off by default (`providers: []` in the config).
@@ -90,7 +90,7 @@ Under `app/`:
 
 | State | Shows or does |
 | --- | --- |
-| `error` in the address | The error's words. A connect (`error_process=connect`, or the player is signed in): a link to Password and security. A login: "Go to sign in", with `next`, because the player picks the way there. |
+| `error` in the address | The error's words, in the tab title too. A connect (`error_process=connect`): a link to Password and security. A failed sign-in while the player is signed in: words that claim no connect, because a lost connect comes back the same way, with Go to Home and Password and security. A login: "Go to sign in", with `next`, because the player picks the way there. |
 | Session not read | "We couldn't check your sign-in", Try again reads it again. |
 | Signed in | `goAfterSignIn`, replacing. |
 | `providerSignup` | Finish sign-up. |
@@ -98,13 +98,15 @@ Under `app/`:
 | `pending_verification` | Check your email, worded for a player with no password: sign in the same way again for a new link. No Start over: the provider's account keeps the address it was given. |
 | Nothing | The `unknown` words. |
 
-**Finish sign-up.** One screen. Title "Finish creating your account", one line that names the provider, the email (suggested, editable, said to need a check by email when it is not the one the provider verified), then `SignupDetailsStep` without "Step 2 of 2" and Back. It has the pilot line screen 1 has (one shared constant), because a player who starts from Sign in never sees screen 1. It says: already have an OPEN account? Sign in to it first, then connect the provider in Password and security. "Use another way to sign in" reads the session, ends the pending sign-up on the backend (`DELETE auth/session`), then goes to Sign in with `next`. When another tab signed in, it ends nothing and goes on as that account. `connected_other` and a sign-up that is no longer pending show the callback's words for them. The provider's names in the answer are never read.
+**Finish sign-up.** One screen. Title "Finish creating your account", one line that names the provider, the email (suggested, editable, said to need a check by email when it is not the one the provider verified), then `SignupDetailsStep` without "Step 2 of 2" and Back. It has the pilot line screen 1 has (one shared constant), because a player who starts from Sign in never sees screen 1. It says: already have an OPEN account? Sign in to it first, then connect the provider in Password and security. "Use another way to sign in" reads the session, ends the pending sign-up on the backend (`DELETE auth/session`), then goes to Sign in with `next`. When another tab signed in, it ends nothing and goes on as that account. `connected_other` and a sign-up that is no longer pending show the callback's words for them. The provider's names in the answer are never read. After a 409, Check your email names no address, because the email that waits is an older sign-up's.
 
 **Password and security.** "Sign-in accounts", after the password section, only when there is a provider to offer. Never "Connected apps" words: one line says that these are ways to sign in to OPEN. Connect asks to confirm, checks `stillSameAccount()`, then starts the round trip with `process=connect` and `next=/profile/security`. Disconnect asks in a dialog, checks the account, and runs through `withReauth`. Its answer is the new list. `account_not_found` reads the list again. With no password and one account left there is no Disconnect but the reason. With no way to confirm there is no Connect either, and the reason points to Set a password. A failed read has its own text and Try again.
 
 **Can the player confirm it's them?** `canConfirm()` in `reauth.svelte.ts` is the one answer: yes, no, or null when two-factor is not known for an account with no password. `readCanConfirm()` reads it then. While it is null, Password and security shows neither way to set a password and no Connect or Disconnect: it loads, then says that the read failed, with Try again. Anything that asks to confirm reads it first. An account with a password never waits and makes no extra call. With a known no and no method, the two-factor and Passkeys pages say to set a password first, and read no setup key.
 
 **Set a first password here** (with two-factor). It asks `stillSameAccount()` before each try, the one after the prompt too, because no current password shows whose account it is. When the account got a password in another tab, the form asks for that one, and keeps the new password the player typed.
+
+**The reset page** (`reset-form.svelte`) says before and after that a reset signs the player out on every device and removes any passkeys (true in production today, v0.2.0). While a provider is offered it also says that it disconnects any sign-in accounts. The words are the same for every account.
 
 **Set a password by email.** `requestPasswordReset(session.email)` through `stillSameAccount()`. Say before the press that using the link signs the player out everywhere and disconnects their sign-in accounts, which they can connect again after.
 
@@ -134,6 +136,7 @@ Under `app/`:
 - 7, 8, 9: component tests, service tests, e2e.
 - 11: `pnpm api:gen` with no diff, `schema-drift.test.ts`.
 - 12: a test that no storage name is set by the round trip.
+- `first-password-taken.svelte.test.ts` was frozen with a line that could never pass: `toHaveTextContent` takes a string here, and the line gave it a pattern. Brad approved the change on 2026-12-22, and commit 29527f29 makes only that one: the same message, as text. Run at that commit, before the fix and with no type or load error, both cases that use the line still fail because no message shows: `VitestBrowserElementError: Cannot find element with locator: page.getByRole('alert')`, `Tests 4 failed (4)`. The run is at 29527f29 and not at the merge base, where the form has no first password.
 - 13: `a11y.test.ts` and `large-text.spec.ts`.
 
 The live drive must show, against backend `main` with `dummy`: sign-up with a verified and an unverified address, under 13, login, login with two-factor, cancel, lost state, connect, connect without a confirmation, disconnect, the last way refused, a passwordless account's reset, an invite in `next` from a page with `no-referrer`, and a backend with no provider.

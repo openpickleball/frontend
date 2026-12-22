@@ -62,7 +62,11 @@ export function stateOf(result: Settled): SessionState {
  * Put the backend's answer in the store. When it signs an account in (from anything else, or
  * as another account), read that account's state too, without waiting for it.
  */
-export function applyState(state: SessionState, options: ApiOption, typedEmail?: string): void {
+export function applyState(
+	state: SessionState,
+	options: ApiOption,
+	typedEmail?: string | null
+): void {
 	const newlySignedIn =
 		state.status === 'signed_in' && !(session.isSignedIn && session.email === state.email);
 	session.apply(state, typedEmail);

@@ -54,9 +54,10 @@
 
 <SettingsPage title="Password and security">
 	{#if session.isSignedIn}
-		<PasswordSection />
-		<!-- A new one for another account, so nothing of the last one's stays. -->
+		<!-- New ones for another account, so nothing of the last one's stays. Keyed on nothing else: a
+		first password keeps its notice and focus. -->
 		{#key session.email}
+			<PasswordSection />
 			<ConnectedAccounts />
 		{/key}
 
