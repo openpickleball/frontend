@@ -8,7 +8,8 @@
 		unlock,
 		how,
 		note,
-		figures = false
+		figures = false,
+		action = false
 	}: {
 		state: ChartState;
 		unlock?: ComponentProps<typeof ChartGroup>['unlock'];
@@ -16,8 +17,12 @@
 		note?: string;
 		/** Figures and no chart, so no summary and no table. */
 		figures?: boolean;
+		/** A button at the end of the title row. */
+		action?: boolean;
 	} = $props();
 </script>
+
+{#snippet share()}<button type="button">Share</button>{/snippet}
 
 <ChartGroup
 	title="Matches by month"
@@ -36,6 +41,7 @@
 	{how}
 	{unlock}
 	{note}
+	action={action ? share : undefined}
 >
 	<div data-testid="made-up-chart">A made-up chart</div>
 </ChartGroup>

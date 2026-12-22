@@ -13,6 +13,7 @@
 	import StatsAlert from './stats-alert.svelte';
 	import type { PlayerStatsView } from './stats.svelte.js';
 	import Streaks from './streaks.svelte';
+	import type { Sharer } from './types.js';
 	import Variety from './variety.svelte';
 
 	/**
@@ -22,12 +23,15 @@
 	 */
 	let {
 		view,
-		stats
+		stats,
+		sharer
 	}: {
 		/** The parent owns it and loads it. */
 		view: InsightsSummaryView;
 		/** The page's own Stats, for Doubles and singles, which is left out without it. */
 		stats?: PlayerStatsView;
+		/** Only for a player who may share a card (`canShareCard`). No share button without it. */
+		sharer?: Sharer;
 	} = $props();
 
 	let root = $state<HTMLElement | null>(null);
@@ -64,9 +68,9 @@
 			<div class="relative grid min-w-0 gap-8">
 				<!-- One rem wide, to read the text size from. -->
 				<span class="invisible absolute w-4" aria-hidden="true" bind:clientWidth={rem}></span>
-				<CloseGames part={closeGames} {format} {rem} />
+				<CloseGames part={closeGames} {format} {rem} {sharer} />
 				<PointsWon part={points} {matches} {format} {rem} />
-				<Streaks part={streaks} {matches} {format} />
+				<Streaks part={streaks} {matches} {format} {sharer} />
 				<Variety part={variety} />
 				{#if stats && stats.status !== 'idle' && stats.status !== 'hidden'}
 					<FormatSplit view={stats} {rem} />

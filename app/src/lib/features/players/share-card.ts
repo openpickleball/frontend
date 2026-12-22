@@ -1,7 +1,8 @@
+import type { MatchFormat } from '#lib/domain/index.js';
 import type { ReliabilityLevel } from '#lib/ui/reliability-meter/index.js';
 import markSvg from '#lib/assets/mark.svg?raw';
 import { FORMAT_LABELS, formatRating } from './ratings.js';
-import type { RatingFormat } from './types.js';
+import type { Rating, RatingFormat, Streaks, WonAndLost } from './types.js';
 
 /** The picture's size: 4:5, which fits feeds and stories. */
 export const CARD_WIDTH = 1080;
@@ -61,7 +62,7 @@ export type CardInput = {
 	name: string | null;
 };
 
-export type CardSpec = {
+export type RatingCardSpec = {
 	name: string | null;
 	format: string;
 	rating: string;
@@ -74,14 +75,47 @@ export type CardSpec = {
 	description: string;
 };
 
+/** A card of one number and one line. A count from matches, so it has no Demonstration label. */
+export type StatCardSpec = {
+	name: string | null;
+	/** The line over the number. */
+	kicker: string;
+	figure: string;
+	/** The line under the number. */
+	caption: string;
+	footer: readonly string[];
+	host: string;
+	/** What a screen reader hears for the picture. */
+	description: string;
+};
+
+export type CardSpec = RatingCardSpec | StatCardSpec;
+
+/** One card in the share dialog: its words, and the picture with a name or without. */
+export type ShareCard = {
+	/** Names the button and the dialog. */
+	title: string;
+	/** The picture's file name. Never a name or a code. */
+	fileName: string;
+	/** Goes with the picture in a share sheet. No link in it: `SHARE_URL` is sent beside it. */
+	text: string;
+	/** What the picture says. `name` is the display name, or null to leave it off. */
+	spec: (name: string | null) => CardSpec;
+};
+
+const FOOTER = ['Free, open-source pickleball', 'ratings. Join in the app.'] as const;
+
+/** The name to draw: null for none, or for a blank one. */
+const nameOrNull = (name: string | null) => name?.trim() || null;
+
 const LEVEL_WORDS: Readonly<Record<ReliabilityLevel, string>> = {
 	new: 'New',
 	building: 'Building',
 	reliable: 'Reliable'
 };
 
-export function cardSpec({ format, value, level, name }: CardInput): CardSpec {
-	const trimmed = name?.trim() ? name.trim() : null;
+export function cardSpec({ format, value, level, name }: CardInput): RatingCardSpec {
+	const trimmed = nameOrNull(name);
 	const formatLabel = FORMAT_LABELS[format];
 	const rating = formatRating(value);
 	const pill = 'Demonstration rating';
@@ -92,7 +126,7 @@ export function cardSpec({ format, value, level, name }: CardInput): CardSpec {
 		level,
 		levelLabel: LEVEL_WORDS[level],
 		pill,
-		footer: ['Free, open-source pickleball', 'ratings. Join in the app.'],
+		footer: FOOTER,
 		host: SHARE_HOST,
 		description: [
 			trimmed,
@@ -114,6 +148,68 @@ export function cardFileName(format: RatingFormat): string {
 /** The text that goes with the picture in a share sheet. No link in it: `url` carries that. */
 export function shareText(format: RatingFormat): string {
 	return `My ${FORMAT_LABELS[format]} rating on OPEN. It is a demonstration rating.`;
+}
+
+export function ratingCard(rating: Rating): ShareCard {
+	const { format, value, reliabilityLevel: level } = rating;
+	return {
+		title: `Share your ${FORMAT_LABELS[format]} rating`,
+		fileName: cardFileName(format),
+		text: shareText(format),
+		spec: (name) => cardSpec({ format, value, level, name })
+	};
+}
+
+function statSpec(
+	name: string | null,
+	words: Pick<StatCardSpec, 'kicker' | 'figure' | 'caption'>
+): StatCardSpec {
+	const { kicker, figure, caption } = words;
+	const trimmed = nameOrNull(name);
+	return {
+		name: trimmed,
+		kicker,
+		figure,
+		caption,
+		footer: FOOTER,
+		host: SHARE_HOST,
+		description: [trimmed, kicker, `${figure} ${caption}`, SHARE_HOST].filter(Boolean).join('. ')
+	};
+}
+
+/** Close games (frontend#805). Offered when the backend's `state` for them is `ready`. */
+export function closeGamesCard({ won, lost }: WonAndLost, format: MatchFormat): ShareCard {
+	const label = FORMAT_LABELS[format];
+	const figure = `${won} of ${won + lost}`;
+	return {
+		title: 'Share your close games',
+		fileName: `open-${format}-close-games.png`,
+		text: `I won ${figure} close games in my ${label} matches on OPEN.`,
+		spec: (name) => statSpec(name, { kicker: label, figure, caption: 'close games won' })
+	};
+}
+
+/**
+ * The fewest wins in a row that get a card (frontend#805). The app counts here because the API's
+ * `state` for streaks counts matches, not the length of the run.
+ */
+export const STREAK_CARD_MINIMUM = 3;
+
+/** The best run of wins, never the latest one. Null when it is too short for a card. */
+export function bestRunCard({ bestWin }: Streaks, format: MatchFormat): ShareCard | null {
+	if (bestWin < STREAK_CARD_MINIMUM) return null;
+	const label = FORMAT_LABELS[format];
+	return {
+		title: 'Share your best run',
+		fileName: `open-${format}-best-run.png`,
+		text: `My best ${label} run on OPEN is ${bestWin} wins in a row.`,
+		spec: (name) =>
+			statSpec(name, {
+				kicker: `Best ${label} run`,
+				figure: String(bestWin),
+				caption: 'wins in a row'
+			})
+	};
 }
 
 /** The theme's colors, resolved to values a canvas can paint with. */
@@ -230,11 +326,14 @@ function drawRing(
 
 /**
  * Draw the card on a 1080 x 1350 canvas: the mark and wordmark, then (name, format, rating,
- * reliability, Demonstration label) in the middle, and the line and host at the foot.
+ * reliability, Demonstration label) in the middle, and the line and host at the foot. A stat card
+ * has its kicker, figure and caption in the same places, with no ring and no label.
  */
 export function drawCard(ctx: CanvasRenderingContext2D, spec: CardSpec, colors: CardColors): void {
 	const W = CARD_WIDTH;
 	const H = CARD_HEIGHT;
+	const [kicker, figure] =
+		'figure' in spec ? [spec.kicker, spec.figure] : [spec.format, spec.rating];
 	ctx.save();
 	ctx.fillStyle = colors.primary;
 	ctx.fillRect(0, 0, W, H);
@@ -249,7 +348,7 @@ export function drawCard(ctx: CanvasRenderingContext2D, spec: CardSpec, colors: 
 	ctx.fillText('OPEN', PAD + 80 + 24, PAD + 40);
 	ctx.textBaseline = 'alphabetic';
 
-	// Middle block heights.
+	// Middle block heights, the same for every card.
 	const nameH = spec.name ? 62 + 47 : 0;
 	const kickH = 44;
 	const numH = 21 + 270 + 27;
@@ -274,39 +373,43 @@ export function drawCard(ctx: CanvasRenderingContext2D, spec: CardSpec, colors: 
 	ctx.fillStyle = colors.muted;
 	ctx.font = `600 36px ${BODY}`;
 	setSpacing(ctx, 5);
-	ctx.fillText(spec.format.toUpperCase(), PAD, y + 34);
+	ctx.fillText(kicker.toUpperCase(), PAD, y + 34);
 	setSpacing(ctx, 0);
 	y += kickH;
 
 	y += 21;
 	ctx.fillStyle = colors.secondary;
-	ctx.font = `400 270px ${KRONA}`;
-	setSpacing(ctx, -5);
-	ctx.fillText(spec.rating, PAD - 11, y + 232);
-	setSpacing(ctx, 0);
+	drawFigure(ctx, figure, y + 232, W - PAD * 2);
 	y += 270 + 27;
 
-	drawRing(ctx, PAD, y, 80, spec.level, colors);
-	ctx.fillStyle = colors.secondary;
-	ctx.font = `600 54px ${BODY}`;
-	ctx.textBaseline = 'middle';
-	ctx.fillText(spec.levelLabel, PAD + 80 + 24, y + 42);
-	ctx.textBaseline = 'alphabetic';
-	y += relH + 50;
+	if ('figure' in spec) {
+		ctx.font = `600 54px ${BODY}`;
+		ctx.textBaseline = 'middle';
+		ctx.fillText(spec.caption, PAD, y + 42);
+		ctx.textBaseline = 'alphabetic';
+	} else {
+		drawRing(ctx, PAD, y, 80, spec.level, colors);
+		ctx.fillStyle = colors.secondary;
+		ctx.font = `600 54px ${BODY}`;
+		ctx.textBaseline = 'middle';
+		ctx.fillText(spec.levelLabel, PAD + 80 + 24, y + 42);
+		ctx.textBaseline = 'alphabetic';
+		y += relH + 50;
 
-	// The Demonstration label: an outlined pill.
-	ctx.font = `600 36px ${BODY}`;
-	const textW = ctx.measureText(spec.pill).width;
-	const pillW = textW + 2 * 36;
-	const h = 84;
-	ctx.lineWidth = 6;
-	ctx.strokeStyle = colors.line;
-	roundRect(ctx, PAD + 3, y + 3, pillW - 6, h - 6, (h - 6) / 2);
-	ctx.stroke();
-	ctx.fillStyle = colors.secondary;
-	ctx.textBaseline = 'middle';
-	ctx.fillText(spec.pill, PAD + 36, y + h / 2 + 1);
-	ctx.textBaseline = 'alphabetic';
+		// The Demonstration label: an outlined pill.
+		ctx.font = `600 36px ${BODY}`;
+		const textW = ctx.measureText(spec.pill).width;
+		const pillW = textW + 2 * 36;
+		const h = 84;
+		ctx.lineWidth = 6;
+		ctx.strokeStyle = colors.line;
+		roundRect(ctx, PAD + 3, y + 3, pillW - 6, h - 6, (h - 6) / 2);
+		ctx.stroke();
+		ctx.fillStyle = colors.secondary;
+		ctx.textBaseline = 'middle';
+		ctx.fillText(spec.pill, PAD + 36, y + h / 2 + 1);
+		ctx.textBaseline = 'alphabetic';
+	}
 
 	// Foot.
 	const footTop = footTop0;
@@ -320,6 +423,24 @@ export function drawCard(ctx: CanvasRenderingContext2D, spec: CardSpec, colors: 
 	ctx.textAlign = 'right';
 	ctx.fillText(spec.host, W - PAD, footTop + footH - 14);
 	ctx.restore();
+}
+
+/** The big number, as large as fits `max` pixels, and never larger than a rating. */
+function drawFigure(
+	ctx: CanvasRenderingContext2D,
+	text: string,
+	baseline: number,
+	max: number
+): void {
+	const at = (size: number) => {
+		ctx.font = `400 ${size}px ${KRONA}`;
+		setSpacing(ctx, (-5 * size) / 270);
+		return ctx.measureText(text).width;
+	};
+	let size = 270;
+	while (at(size) > max && size > 1) size--;
+	ctx.fillText(text, PAD - (11 * size) / 270, baseline);
+	setSpacing(ctx, 0);
 }
 
 /** `text`, cut with an ellipsis until it fits `max` pixels. */
