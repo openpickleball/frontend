@@ -78,19 +78,38 @@ export type ChanceAvailable = (
  * one question that is wrong on purpose, with the player on both sides. Backend ADR 0146 fixes the
  * order of the checks: turned on, that is a 422 before any other player or rating is read, and
  * turned off, everything is a 404. So the 422 in the browser's network log is expected. A known
- * answer is kept, and `fresh` asks past it.
+ * answer is kept, and calls that overlap share the question that is out. `fresh` asks anew, past
+ * both, and an older question's late answer never replaces a newer one.
  */
 export function createChanceAvailability(options: ApiOption = {}): ChanceAvailable {
-	let known: 'on' | 'off' | null = null;
-	return async (own, { fresh = false } = {}) => {
-		if (known && !fresh) return known;
+	/** The newest known answer, by the order the questions were sent in. */
+	let known: { answer: 'on' | 'off'; order: number } | null = null;
+	/** The newest question still out. */
+	let out: { own: string; answer: Promise<ChanceAnswerable> } | null = null;
+	let sent = 0;
+
+	async function ask(own: string, order: number): Promise<ChanceAnswerable> {
 		try {
 			await fetchMatchChance({ format: 'singles', team: [own], opponents: [own] }, options);
 		} catch (cause) {
 			const status = isAppError(cause) ? cause.status : null;
-			if (status === 422 || status === 404) return (known = status === 422 ? 'on' : 'off');
+			if (status === 422 || status === 404) {
+				const answer = status === 422 ? 'on' : 'off';
+				if (!known || known.order < order) known = { answer, order };
+				return answer;
+			}
 		}
 		return 'unknown';
+	}
+
+	return async (own, { fresh = false } = {}) => {
+		if (!fresh && known) return known.answer;
+		if (!fresh && out?.own === own) return out.answer;
+		const question = { own, answer: ask(own, ++sent) };
+		out = question;
+		const answer = await question.answer;
+		if (out === question) out = null;
+		return answer;
 	};
 }
 
