@@ -76,13 +76,13 @@ Under `app/`:
 7. [x] The callback page and finish sign-up.
 8. [x] Connected sign-in accounts and Set a password.
 9. [x] e2e, docs.
-10. [ ] The gate, then the live drive against backend `main` with the `dummy` provider.
+10. [x] The gate, then the live drive against backend `main` with the `dummy` provider.
 
 ## Details
 
 **Starting a round trip.** On a press: hold the button and the page's other ways to sign in, read the config again (it sets the CSRF cookie, and proves there is a connection and the provider is still on, because a failure after the form is sent is a bare backend page, with no way back in an installed app), read the token with `readCsrfToken(document.cookie)`, build a hidden form, submit it. A failed read shows a message and sends nothing. The button works again after 5 seconds, or on `pageshow` from the back-forward cache.
 
-**Referer and Origin.** On a page whose address holds a secret the policy is `no-referrer`. A form post then carries `Origin: null`, which Django's CSRF check refuses. So right before the submit, add a referrer meta with `strict-origin`: the backend and the provider can see only the app's origin, never a path or query. Set it for every start, so there is one path. Prove it in real Chromium.
+**Referer and Origin.** On a page whose address holds a secret the policy is `no-referrer`. A form post then carries `Origin: null`, which Django's CSRF check refuses. So right before the submit, add a referrer meta with `strict-origin`: the backend and the provider can see only the app's origin, never a path or query. Set it for every start, so there is one path. The live drive proved both in real Chromium: without the meta the form had `Origin: null` and got a 403, and with it the app's origin and a 302.
 
 **`next`.** `callback_url` is `/account/provider/callback`, plus `?next=` with `safeNext`'s answer. That stays between the app and the backend. A page whose address holds a link address must not leave it in the history: replace the entry's address with the page's bare one right before the submit. The callback always replaces its own entry on the way out, for any `next`, or the back button would send the player forward again.
 

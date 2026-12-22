@@ -38,10 +38,11 @@ const REDIRECT_PATH = '/_allauth/browser/v1/auth/provider/redirect';
 
 /**
  * The providers the app can send a player to. allauth's `dummy` stands in for them where the mocks
- * are (dev, tests and mock builds). A production build has no trace of it.
+ * are (dev, tests and mock builds). A production build has no trace of it: `__API_MOCKS__` is
+ * `false` there, and naming it in the line itself lets the build drop the word.
  */
 export function knownProviderIds(mocks = __API_MOCKS__): string[] {
-	return [...PROVIDERS.map(({ id }) => id), ...(mocks ? ['dummy'] : [])];
+	return [...PROVIDERS.map(({ id }) => id), ...(__API_MOCKS__ && mocks ? ['dummy'] : [])];
 }
 
 type OfferOptions = ApiOption & {
