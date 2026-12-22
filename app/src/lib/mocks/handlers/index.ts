@@ -5,6 +5,7 @@ import { createClubHandlers } from './clubs';
 import { createDataExportHandlers } from './data-export';
 import { createEventHandlers } from './events';
 import { createLinkRequestHandlers } from './link-requests';
+import { createMatchPredictionHandlers, createPredictionsOffHandlers } from './match-prediction';
 import { createNotificationHandlers } from './notifications';
 import { createOpenHandlers } from './open';
 import { createOrganizerHandlers } from './organizers';
@@ -26,8 +27,10 @@ export function createHandlers(store: MockStore = mockStore) {
 		...createAllauthHandlers(store),
 		...createPasskeyHandlers(store),
 		...createSearchHandlers(store),
+		...createPredictionsOffHandlers(store),
 		...createOpenHandlers(store),
 		...createLinkRequestHandlers(store),
+		...createMatchPredictionHandlers(store),
 		...createAgreementHandlers(store),
 		...createVoidDisputeHandlers(store),
 		...createDataExportHandlers(store),
