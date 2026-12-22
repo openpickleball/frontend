@@ -84,7 +84,7 @@ All under `app/` unless noted.
 - New `src/lib/features/players/how-you-play-more.ts`: pure words and numbers for the three groups, with `how-you-play-more.test.ts`. `how-you-play.ts` keeps the first two and the section's own.
 - New `streaks.svelte`, `variety.svelte` and `format-split.svelte` in `src/lib/features/players/`.
 - `src/lib/features/players/how-you-play.svelte`: the groups, a `stats` prop (`PlayerStatsView`, optional), and the two failure texts.
-- New `src/lib/features/players/how-you-play-more.svelte.test.ts`: component tests for the three groups.
+- New `src/lib/features/players/how-you-play-more.svelte.test.ts`: component tests for the three groups. New `how-you-play-no-wins.svelte.test.ts`: no line mentions a best run when there is no win.
 - `src/lib/ui/chart/chart-group.svelte` and its test: `summary`, `caption`, `columns` and `rows` optional.
 - `src/lib/mocks/fixtures.ts`: Tamsin's singles `STATS`.
 - `src/routes/players/[code]/insights/+page.svelte`: passes `stats`.
