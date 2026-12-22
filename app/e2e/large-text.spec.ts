@@ -26,6 +26,11 @@ const PAGES = [
 		path: `/players/${tamsin.code}/insights/chance`,
 		ready: "Who's playing?"
 	},
+	{
+		name: 'Season recap',
+		path: `/players/${tamsin.code}/insights/recap`,
+		ready: 'Your ratings in 2026'
+	},
 	{ name: 'Notifications', path: '/notifications', ready: 'Mark all as read' },
 	{ name: 'Profile details', path: '/profile/details', ready: 'Add a picture' },
 	{ name: 'Community', path: '/insights/community', ready: "What these results don't show" },
@@ -92,6 +97,8 @@ for (const layout of ['standard', 'simple'] as const) {
 						await expect(page.getByRole('button', { name: /^Share your/ })).toHaveCount(2);
 						// When you play (frontend#790) loads after the page, in both layouts.
 						await expect(page.getByTestId('activity-note')).toBeVisible();
+						// The way to the season recap (frontend#807) loads after the page too.
+						await expect(page.getByRole('link', { name: 'See your recap' })).toBeVisible();
 					}
 					expect(
 						await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)

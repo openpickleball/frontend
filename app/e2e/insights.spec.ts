@@ -916,7 +916,7 @@ function activityReads(page: Page): string[] {
 	return reads;
 }
 
-test('When you play is last before Community on your own Insights, and a format pick leaves it alone', async ({
+test('When you play is near the end of your own Insights, and a format pick leaves it alone', async ({
 	page
 }) => {
 	await page.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'));
@@ -924,8 +924,14 @@ test('When you play is last before Community on your own Insights, and a format 
 	await page.goto(PAGE);
 	const summary = activity(page).getByTestId('chart-summary');
 	await expect(summary).toHaveText(SUMMARY);
+	// The way to the season recap (frontend#807) loads on its own.
+	await expect(page.getByRole('heading', { name: 'Season recap' })).toBeVisible();
 	const titles = await page.locator('#main section h2').allTextContents();
-	expect(titles.map((title) => title.trim()).slice(-2)).toEqual(['When you play', 'Community']);
+	expect(titles.map((title) => title.trim()).slice(-3)).toEqual([
+		'When you play',
+		'Season recap',
+		'Community'
+	]);
 	await expect(activity(page).getByRole('button', { name: /Demonstration/ })).toHaveCount(0);
 	expect(reads).toHaveLength(1);
 

@@ -26,6 +26,9 @@ import {
 // Oren's profile: a made-up player who shows where he plays and his ratings.
 const PLAYER_ROUTE = `/players/${PLAYERS.find((p) => p.key === 'oren')!.code}`;
 
+// The signed-in player's own season recap, which nobody else has.
+const RECAP_ROUTE = `/players/${PLAYERS.find((p) => p.key === 'tamsin')!.code}/insights/recap`;
+
 // Every route. Dynamic segments get made-up values.
 const ROUTES = [
 	'/',
@@ -38,6 +41,7 @@ const ROUTES = [
 	'/players',
 	PLAYER_ROUTE,
 	`${PLAYER_ROUTE}/ratings`,
+	RECAP_ROUTE,
 	'/profile',
 	'/settings',
 	'/profile/security',
@@ -60,6 +64,7 @@ const ROUTES = [
 
 // The signed-in routes send a signed-out visitor to sign in, so sign in to the mock backend first.
 const SIGNED_IN_ROUTES = new Set([
+	RECAP_ROUTE,
 	'/',
 	'/record',
 	'/matches',
@@ -195,6 +200,9 @@ for (const scheme of ['dark', 'light'] as const) {
 			await page.goto(route);
 			await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 			if (route === '/settings') await emailsLoaded(page);
+			if (route === RECAP_ROUTE) {
+				await expect(page.getByRole('radio', { name: /^20\d\d$/ })).toHaveCount(2);
+			}
 
 			const results = await new AxeBuilder({ page })
 				.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])

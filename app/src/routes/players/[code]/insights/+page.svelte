@@ -15,6 +15,8 @@
 		PlayerRatingHistory,
 		PlayerStatsView,
 		RatingHistorySeries,
+		RecapOffer,
+		SeasonRecapLink,
 		canShareCard,
 		fetchPartnerStats,
 		fetchPlayerStats,
@@ -23,6 +25,7 @@
 		pageOwner,
 		parseRange,
 		playerTrail,
+		recapYears,
 		withRange,
 		type ChartRange
 	} from '#lib/features/players/index.js';
@@ -93,6 +96,16 @@
 		canShareCard(myCode.birthYear, myCode.birthMonth) ? { name: myCode.displayName } : undefined
 	);
 
+	// The season recap to link to (frontend#807), on your own view only, for the reason above: this
+	// year's when it is ready, or else last year's. With neither, nothing shows.
+	const recap = new RecapOffer();
+	const years = recapYears();
+	$effect(() => {
+		const mine = you;
+		untrack(() => void recap.load(mine, years));
+		return () => recap.cancel();
+	});
+
 	// Whether "Your chance in a match" shows (frontend#804): on your own page only, once the backend
 	// says that it answers. Asked as soon as the page is known to be yours, so it seldom moves Stats.
 	let chanceOn = $state(false);
@@ -159,6 +172,9 @@
 	{/snippet}
 	{#if owner.yours}<HowYouPlay view={insights} {stats} {sharer} />{/if}
 	{#if owner.yours}<ActivityCalendar view={activity} />{/if}
+	{#if owner.yours && recap.year !== null}
+		<SeasonRecapLink {code} year={recap.year} thisYear={years[0]} query={pick.query} />
+	{/if}
 	{#if owner.yours}
 		<!-- Your own page only, not its preview: community stats are not about the player shown. -->
 		<CommunityLink query={pick.query} />

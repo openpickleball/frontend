@@ -30,7 +30,7 @@ Merge hold: backend release. `get_my_season_recap` is on the backend's `main` (b
 - **Address:** `/players/[code]/insights/recap?year=2026`, `ROUTES.playerInsightsRecap`. Yours only, built as `chance/+page.svelte` is: `pageOwner`, `PlayerProfile` with `detail`, trail Home > Insights > Season recap, the page name "Season recap". Another player's page and your own preview replace the address with that player's Insights, keeping `?format=`, and ask the backend nothing about a recap.
 - **No format picker.** The backend counts singles and doubles together. `?format=` is only carried back to Insights in the trail.
 - **Year switcher:** a `Segmented` ("Year", label hidden) with this year and last year, by the device's calendar, this year first. `?year=` holds the pick, replaced in the address with no new history entry. Anything but those two years shows this year. OPEN is too new for older years, and the API does not say which years have matches.
-- **The way in** is a "Season recap" section on your own Insights, after When you play and before Community. It shows only when this year's recap is `ready`, or else last year's, and links to that year. Not offered otherwise, as the backend's Insights plan says. While the read is out, or after it fails, nothing shows. At most two reads.
+- **The way in** is a "Season recap" section on your own Insights, after When you play and before Community. It shows only when this year's recap is `ready`, or else last year's, and links to that year. It says "Your 2026 so far, from the matches that count." (or "Your 2025, ..."), and its link is "See your recap". Not offered otherwise, as the backend's Insights plan says. While the read is out, or after it fails, nothing shows. At most two reads.
 - **Every state is on the page**, because the address can be opened with any amount of play.
 - **Choosing cards:** each card has its own Share button, which opens the one share dialog. Nothing is selected or shared by default. That is the opt-in for each card, and it adds no second dialog.
 - **Under 18, or a birth not known:** the page shows, with no Share button (`canShareCard`). The backend's comment on the issue says only the share cards wait for 18.
@@ -44,7 +44,7 @@ Merge hold: backend release. `get_my_season_recap` is on the backend's `main` (b
   | Close games | 5 of 8 | close games won | no close game | from 5 close games |
   | Partner | 12 of 20 | doubles matches with your most frequent partner | `partner` is null | always |
 
-  A count of 1 takes the singular. The two minimums are those of the same cards on Insights, so one card has one rule. The recap sends no state for close games, so the app compares a count (`CLOSE_GAMES_CARD_MINIMUM = 5`, the backend's own minimum on the summary).
+  A count of 1 takes the singular, by the total in "1 of 1". With one doubles match in the year, the partner card's text is "I played my 1 doubles match on OPEN in {Year} with my most frequent partner." The two minimums are those of the same cards on Insights, so one card has one rule. The recap sends no state for close games, so the app compares a count (`CLOSE_GAMES_CARD_MINIMUM = 5`, the backend's own minimum on the summary).
 - **Card words.** `{Year}` is "2026 so far" for this year and "2025" for last year. Nothing on a card, in its text or in its file name names another player.
 
   | Card | Button and dialog | Kicker | Figure and caption | Share text | File |
@@ -56,7 +56,7 @@ Merge hold: backend release. `get_my_season_recap` is on the backend's `main` (b
   | Partner | Share your partner matches | {Year} | 12 of 20, doubles matches with your most frequent partner | I played 12 of my 20 doubles matches on OPEN in {Year} with my most frequent partner. | open-2026-partner-matches.png |
 
 - **Long captions wrap** to a second line on the picture. Today's captions stay on one line in the same place, so today's pictures do not change.
-- **Rating tile and card**, one per format sent, Doubles first: the two ratings side by side, each with its own label, two decimals and its own reliability ring and level. Labels: "Before 2026" (or "First in 2026" when `first_rated`) and "Latest in 2026". With `before` null there is only "Latest in 2026". No difference, arrow, sign, color or word such as "up" anywhere. The card has the "Demonstration rating" pill. Title "Share your Doubles rating in 2026", file `open-2026-doubles-rating.png`, text "My Doubles rating on OPEN in {Year}. It is a demonstration rating."
+- **Rating tile and card**, one per format sent, Doubles first: the two ratings side by side, each with its own label, two decimals and its own reliability ring and level. Labels: "Before 2026" (or "First in 2026" when `first_rated`) and "Latest in 2026". With `before` null there is only "Latest in 2026". No difference, arrow, sign, color or word such as "up" anywhere. The card has the format as its kicker, both numbers in one size, and the "Demonstration rating" pill. Title "Share your Doubles rating in 2026", file `open-2026-doubles-rating.png`, text "My Doubles rating on OPEN in {Year}. It is a demonstration rating."
 - **Sections when ready:** "Your 2026 so far" (or "Your 2025"), with the figures and one note: "Pending, disputed, voided and on hold matches are left out. Singles and doubles are counted together. A close game is one won by 1 or 2 points." Then "Your ratings in 2026" with one `DemonstrationBadge`. That section is left out, with no text about why, when no rating was sent.
 - **Empty and sparse** (`ChartUnlock`), using `minimum` and `needed` as sent:
   - This year, empty: "You have no matches that count in 2026 yet." "Your recap shows here after 5 matches." with Record a match.
@@ -91,14 +91,15 @@ Merge hold: backend release. `get_my_season_recap` is on the backend's `main` (b
 - New `app/src/routes/players/[code]/insights/recap/+page.svelte` and `+page.ts`. `insights/+page.svelte`: the way in.
 - `app/src/lib/ui/app-shell/nav.ts`: Home is current on your own recap page.
 - New `app/src/lib/mocks/handlers/season-recap.ts`, sharing the counting helpers in `insights-summary.ts`, registered in `handlers/index.ts`.
-- New `app/e2e/season-recap.spec.ts`. `breadcrumbs.spec.ts`, `large-text.spec.ts` and `a11y.test.ts`: the new page.
+- New `app/src/lib/features/players/season-recap-testing.ts`, made-up recaps for the tests. `share-card-dialog.svelte.test.ts`, `app-shell.test.ts` and `routes.test.ts`: the new cards and page.
+- New `app/e2e/season-recap.spec.ts`. `insights.spec.ts`: the order of the last sections. `breadcrumbs.spec.ts`, `large-text.spec.ts` and `a11y.test.ts`: the new page.
 - `app/AGENTS.md`: a Season recap bullet, and the Large text, Two ways to narrow, Demonstration, Share card, Breadcrumbs and Insights bullets. The Large text bullet also gets "Check your chance" back after "Insights": its test checks that page, and a merge lost it from the list.
 - This plan.
 
 ## Order of work
 
 1. Schema and generated types from the backend's `openapi/openapi.json` on `main`.
-2. Mock handler and service, each test first. The mock places a rating history row by `recorded_at`, because its fixtures have no `last_played`. A newest row of kind `removed` leaves the format out.
+2. Mock handler and service, each test first. The mock places a rating history row by `recorded_at`, because its fixtures have no `last_played`, and checks only a live update's own match against the matches that count, because they have no number of matches either. A newest row of kind `removed` leaves the format out.
 3. The helpers and the view.
 4. The pictures: wrapped captions, then the two-rating card. Prove that the existing cards' pictures do not change.
 5. The component state by state, the route, the way in, nav.
