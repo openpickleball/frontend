@@ -254,4 +254,28 @@ describe('RankingFeed', () => {
 		expect(await first).toBe(25);
 		expect(calls).toBe(2);
 	});
+
+	it('shows a kept list again with no read, and pages on from it', async () => {
+		const asked: number[] = [];
+		const fetch = async (_format: unknown, _area: unknown, offset: number) => {
+			asked.push(offset);
+			return rankingPage(range(offset, offset + 25), { hasMore: offset < 75 });
+		};
+		const before = new RankingFeed(fetch);
+		expect(before.kept).toBeNull();
+		await before.load('singles');
+		await before.more();
+
+		const feed = new RankingFeed(fetch);
+		// A first page still on its way is dropped.
+		const pending = feed.load('singles');
+		feed.restore(before.kept!);
+		expect(await pending).toBe(false);
+		expect(feed.status).toBe('ready');
+		expect(feed.format).toBe('singles');
+		expect(feed.demonstration).toBe(true);
+		expect(feed.entries).toEqual(before.entries);
+		expect(await feed.more()).toBe(50);
+		expect(asked).toEqual([0, 25, 0, 50]);
+	});
 });

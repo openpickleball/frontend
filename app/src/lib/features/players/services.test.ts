@@ -19,6 +19,7 @@ import {
 	fetchRatingHistory,
 	fetchRatings,
 	updateMyEmail,
+	mySettingsSaves,
 	updateMyPlace,
 	updateMySettings
 } from './services.js';
@@ -315,6 +316,21 @@ describe('updateMyEmail', () => {
 		await expect(updateMyEmail('recorded_match_emails', false, { api })).rejects.toBeInstanceOf(
 			AppError
 		);
+	});
+});
+
+describe('mySettingsSaves', () => {
+	it('counts each save of the settings or the place, and no failed one', async () => {
+		const before = mySettingsSaves();
+		// Signed out, so the save is refused.
+		await expect(
+			updateMySettings({ privacy: { stats: 'private' } }, { api })
+		).rejects.toBeInstanceOf(AppError);
+		expect(mySettingsSaves()).toBe(before);
+		await signIn(VERIFIED_EMAIL);
+		await updateMySettings({ privacy: { stats: 'private' } }, { api });
+		await updateMyPlace({ city: null, region: null }, { api });
+		expect(mySettingsSaves()).toBe(before + 2);
 	});
 });
 
