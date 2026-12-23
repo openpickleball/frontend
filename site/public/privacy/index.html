@@ -79,10 +79,10 @@
 
     <main id="main" tabindex="-1" class="wrap pt-16 pb-24 outline-none">
       <h1 class="max-w-[20ch] text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight text-balance">Privacy Policy</h1>
-      <p class="mt-4 text-sm tracking-wide text-faint">Version 27 · Effective January 2, 2027</p>
+      <p class="mt-4 text-sm tracking-wide text-faint">Version 28 · Effective January 9, 2027</p>
 
       <div class="legal">
-        <h2>The short version</h2>
+        <h2 id="short-version">The short version</h2>
         <ul>
           <li>OPEN is free. There are no ads, and we never sell your data.</li>
           <li>OPEN adds no tracking or analytics of its own.</li>
@@ -94,7 +94,31 @@
           </li>
         </ul>
 
-        <h2>Who we are</h2>
+        <nav aria-labelledby="contents">
+          <h2 id="contents">Contents</h2>
+          <ul>
+            <li><a href="#who-we-are">Who we are</a></li>
+            <li><a href="#this-website">This website, openpb.org</a></li>
+            <li><a href="#player-accounts">Player accounts</a></li>
+            <li><a href="#who-can-see-what">Who can see what</a></li>
+            <li><a href="#community-stats">Community stats</a></li>
+            <li><a href="#partner-apps">Partner apps</a></li>
+            <li><a href="#rating-engine">Improving the rating engine</a></li>
+            <li><a href="#services">Services we use</a></li>
+            <li><a href="#cookies">Cookies and browser storage</a></li>
+            <li><a href="#ages">Ages</a></li>
+            <li><a href="#never-ask">What we never ask for</a></li>
+            <li><a href="#how-long">How long we keep it</a></li>
+            <li><a href="#deleting-your-account">Deleting your account</a></li>
+            <li><a href="#data-copy">Getting a copy of your data</a></li>
+            <li><a href="#safety">Keeping your data safe</a></li>
+            <li><a href="#your-choices">Your choices</a></li>
+            <li><a href="#changes">Changes to this policy</a></li>
+            <li><a href="#contact">Contact</a></li>
+          </ul>
+        </nav>
+
+        <h2 id="who-we-are">Who we are</h2>
         <p>
           OPEN (Open Pickleball Evaluation Network) is a volunteer project. Its interim steward runs it until the governing
           board is seated. In this policy, "OPEN", "we" and "us" mean the project.
@@ -115,8 +139,9 @@
           This policy covers this website, openpb.org, and the OPEN app at app.openpb.org. Questions about your privacy go
           to <a href="mailto:info@openpb.org">info@openpb.org</a>.
         </p>
+        <p><a href="#contents">Back to contents</a></p>
 
-        <h2>This website, openpb.org</h2>
+        <h2 id="this-website">This website, openpb.org</h2>
         <ul>
           <li>
             <strong>Hosting.</strong> DigitalOcean hosts openpb.org. When you visit, DigitalOcean receives your IP address
@@ -151,8 +176,9 @@
             <a href="mailto:info@openpb.org">info@openpb.org</a>.
           </li>
         </ul>
+        <p><a href="#contents">Back to contents</a></p>
 
-        <h2>Player accounts</h2>
+        <h2 id="player-accounts">Player accounts</h2>
 
         <h3>What you give us</h3>
         <ul>
@@ -164,13 +190,13 @@
           <li>
             <strong>Birth month and year</strong>, never the day. We use them for the age on your profile, age divisions
             and the rule that players must be 13 or older. Once there are partner apps, an app you allow will also use your
-            age to check which events you can enter. Once OPEN has community stats, we will also use them there (see
+            age to check which events you can enter. We also use them for community stats (see
             <a href="#community-stats">Community stats</a> below).
           </li>
           <li>
             <strong>Gender division</strong>: men's or women's. It decides which doubles rating formats you can play in:
             men's or women's doubles, and mixed doubles. Once there are partner apps, an app you allow will also use it to
-            check which events you can enter. Once OPEN has community stats, we will also use it there (see
+            check which events you can enter. We also use it for community stats (see
             <a href="#community-stats">Community stats</a> below).
           </li>
           <li>
@@ -184,7 +210,7 @@
           </li>
           <li>
             <strong>City and region</strong>, if you add them. They help players tell apart people with the same name, and
-            find players near them. Once OPEN has community stats, we will also use your region there (see
+            find players near them. Once OPEN has a community chart by state, we will also use your region for it (see
             <a href="#community-stats">Community stats</a> below).
           </li>
           <li>
@@ -430,13 +456,17 @@
             made to answer a question. The admin who made those changes doesn't get the request in their own copy.
           </li>
           <li>
-            <strong>CSV results files.</strong> If you upload a results file for an event, it holds the names and IDs of the
-            players in it. Nobody can open the raw file through OPEN, and OPEN's logs never hold what is in it. OPEN empties
-            the raw file when processing ends, or after about three days if it never finishes. The report on each row holds
-            row numbers, results, match codes and fixed messages, never a player's name or ID. Only you see that report
-            in the app. Everyone who can manage the event's matches can also get a list of its files from OPEN: when
-            each one was uploaded and processed, whether that worked, and how many rows were recorded, were repeats or
-            failed. The list doesn't name who uploaded a file.
+            <strong>CSV results files.</strong> If you upload a results file for an event, it holds the names and IDs of
+            the players in it. You can check the file before anything is recorded. OPEN then reads the file to answer
+            you, records no match and keeps nothing from it. The names you see in the check are read from the file by
+            your own browser and are not saved there. When you upload the file to be recorded, nobody can open the raw
+            file through OPEN, and OPEN's logs never hold what is in it. OPEN empties the raw file when processing ends,
+            or after about three days if it never finishes. The report on each row holds row numbers, results, match
+            codes and fixed messages, never a player's name or ID. Only you see that report in the app. Everyone who can
+            manage the event's matches can also get a list of its files from OPEN: when each one was uploaded and
+            processed, whether that worked, and how many rows were recorded, were repeats or failed. The list doesn't
+            name who uploaded a file. Anyone who can manage the event's matches can also void all of a file's matches at
+            once. The others can then see how far that is and how many matches were voided, but not who did it or why.
           </li>
         </ul>
 
@@ -510,7 +540,7 @@
           </li>
         </ul>
 
-        <h3>Sharing a picture of your rating</h3>
+        <h3>Sharing a picture of your ratings and stats</h3>
         <p>
           From 18, you can make a picture of one of your ratings in the app, to share or save. Your own device draws the
           picture, and the app doesn't send it to OPEN. Nobody else gets it unless you share it. It shows the format,
@@ -521,6 +551,14 @@
           you are 18 or older. A picture will show one figure from your year, such as how many matches you played or how
           often you played with your most frequent partner, or your ratings in one format around that year, with how
           reliable each one is. It will never name your partner.
+        </p>
+        <p>
+          Once the app offers a player card, you will also be able to make one picture that sums you up as a player, if
+          you are 18 or older. It will show your ratings, how reliable each one is, and that they are demonstration
+          ratings. It will also show your name, your profile picture or initials, and your main stats, such as matches
+          played, won and lost, unless you turn them off. It will show your city and region only if you turn that on. It
+          will never show your OPEN Code or name another player. Your own device will draw it, and the app won't send it
+          to OPEN. Once you share a picture, OPEN can't take it back.
         </p>
 
         <h3>Emails OPEN sends</h3>
@@ -595,8 +633,9 @@
           To stop them, turn the setting off or sign out of that device. Your browser's settings can also block
           notifications from OPEN.
         </p>
+        <p><a href="#contents">Back to contents</a></p>
 
-        <h2>Who can see what</h2>
+        <h2 id="who-can-see-what">Who can see what</h2>
         <p>
           Profiles are only for signed-in players. Visitors who are not signed in can't see them. Once there are partner
           apps, there will be one exception: your rating card. If you link your OPEN account to a partner app and allow
@@ -640,9 +679,11 @@
             They must give a reason when they correct or void a match. OPEN keeps it in the record of changes, and asks
             them not to name a player in it. While OPEN has a new organizer on trial, they can still see its events'
             matches, but they can't confirm, correct or void one, settle a dispute or vouch. The same goes for a match
-            recorded during that trial, even after the trial ends. If they played in a match, they can't vouch for it or
-            settle a dispute about it as the organizer. They also can't change it once it has been disputed, unless the
-            dispute was withdrawn. If they void a match you played in, or leave you out of a correction, OPEN tells you.
+            recorded during that trial, even after the trial ends. One exception: they can void all the matches of a
+            results file at once, and that voids the ones still waiting for confirmation. If they played in a match,
+            they can't vouch for it or settle a dispute about it as the organizer. They also can't change it once it has
+            been disputed, unless the dispute was withdrawn. If they void a match you played in, or leave you out of a
+            correction, OPEN tells you.
           </li>
           <li>
             <strong>Profile picture:</strong> whoever your privacy setting allows, either other signed-in players or only
@@ -744,7 +785,7 @@
             settings allow it and your account is active. A ranking for a region or city lists the players who live
             there, without showing a city or region next to a name, and only while your city and region setting also
             allows it. An area with fewer than five players lists nobody. Leaving a ranking doesn't change your rating
-            or hide your matches. Leaving rankings will also leave you out of community charts about players (see
+            or hide your matches. Leaving rankings also leaves you out of community charts about players (see
             <a href="#community-stats">Community stats</a> below).
           </li>
           <li>
@@ -771,60 +812,64 @@
             other player's account is active. Anyone else sees it only while both players' stats settings allow it.
           </li>
         </ul>
+        <p><a href="#contents">Back to contents</a></p>
 
         <h2 id="community-stats">Community stats</h2>
         <p>
-          OPEN will show community stats: charts about OPEN as a whole, added one by one as each is ready. Every
-          signed-in player will be able to see them, whether or not they are counted. Partner apps won't get them. A
-          chart will never name a player or link to one.
+          OPEN shows community stats: charts about OPEN as a whole, added one by one as each is ready. Every signed-in
+          player can see them, whether or not they are counted. Partner apps don't get them. A chart never names a
+          player or links to one. The app can mark where your own rating is on a chart. Only you see that.
         </p>
         <ul>
           <li>
-            <strong>Charts about players:</strong> how ratings are spread, how they vary by age and by gender division,
-            and how many players each state has. You will be counted if you are 18 or older, you appear in rankings and
-            your rating has settled, unless you opt out. The chart by age uses your age on January 1, so it first counts
-            you the year after you turn 18.
+            <strong>Charts about players:</strong> how ratings are spread, how they vary by age, and how they vary by
+            gender division. The app shows each one once it is ready there. We also plan a chart of how many players
+            each state has. You are counted if you are 18 or older, you appear in rankings and your rating has settled,
+            unless you opt out. The chart by age uses your age on January 1, so it first counts you the year after you
+            turn 18.
           </li>
           <li>
-            <strong>The details we will use:</strong> a chart by age, gender division or state will count you only while
-            other signed-in players can see that detail about you. If you hide it, that chart leaves you out. To keep
-            players under 18 out, OPEN may check your age even if you hide it, and will use that check for nothing else
-            in these charts.
+            <strong>The details we use:</strong> a chart by age or gender division counts you only while other signed-in
+            players can see that detail about you. A chart by state will work the same way. If you hide the detail, that
+            chart leaves you out. To keep players under 18 out, OPEN may check your age even if you hide it, and uses
+            that check for nothing else in these charts.
           </li>
           <li>
             <strong>How to opt out:</strong> in the app, under Settings, then Profile visibility. Turn off "Appear in
-            rankings", and you will be left out of every chart about players. To be left out of one kind of chart, set
-            your age, your gender division or your city and region to "only you". Turning off "Appear in rankings for my
-            area" also leaves you out of the chart by state. There is no separate setting for community stats, so you
-            can't stay in rankings and be left out of all of them.
+            rankings", and you are left out of every chart about players. To be left out of one kind of chart, set your
+            age, your gender division or your city and region to "only you". Turning off "Appear in rankings for my
+            area" will also leave you out of the chart by state. There is no separate setting for community stats, so
+            you can't stay in rankings and be left out of all of them.
           </li>
           <li>
-            <strong>When that takes effect:</strong> at the chart's next update. The chart of how ratings are spread
-            will be updated once a week, and charts by age, gender division or state once a month. The same goes for
-            deleting your account.
+            <strong>When that takes effect:</strong> at the chart's next update. The chart of how ratings are spread is
+            updated once a week, and the charts by age and by gender division once a month. A chart by state will be
+            updated once a month too. The same goes for deleting your account.
           </li>
           <li><strong>Players under 18:</strong> never counted in a chart about players.</li>
           <li>
             <strong>Totals about matches:</strong> how many matches are played, when, and whether they are singles or
-            doubles. These will include every match that counts toward ratings, whoever played it. That includes matches
-            of players aged 13 to 17 and of players who left rankings. You can't opt out of these totals. They say
-            nothing about who played. OPEN also shows anyone, signed in or not, a few rounded totals, such as how many
-            matches count and how many players have a rating. Those include every player with a rating and an active
-            account, whatever their age or settings, and name nobody.
+            doubles. These include every confirmed match that isn't disputed or held as a possible repeat, whoever
+            played it. That includes matches of players aged 13 to 17 and of players who left rankings. You can't opt
+            out of these totals. They say nothing about who played. OPEN also shows anyone, signed in or not, a few
+            rounded totals, such as how many of these matches there are and how many players have a rating. Those
+            include every player with a rating and an active account, whatever their age or settings, and name nobody.
           </li>
           <li>
-            <strong>Small groups:</strong> we will show a group of players by age, gender division or state only if it
-            has at least 20 players, and a range of ratings only if it has at least 10. We will round the numbers. This
-            lowers the risk that a chart says something about one person, but doesn't remove it: someone who already
-            knows most of a small group could still learn a little about the rest.
+            <strong>Small groups:</strong> we show a range of ratings only if it has at least 10 players, and a group of
+            players by age or gender division only if it has at least 20. A chart by state will also need at least 20
+            players in a group. We round the numbers. This lowers the risk that a chart says something about one person,
+            but doesn't remove it: someone who already knows most of a small group could still learn a little about the
+            rest.
           </li>
           <li>
-            <strong>What we will keep:</strong> only the latest version of each chart, with rounded numbers and no names
-            of players.
+            <strong>What we keep:</strong> only the latest version of each chart, with rounded numbers and no names of
+            players, and a list of which groups were large enough. The list doesn't say how many players are in a group.
           </li>
         </ul>
+        <p><a href="#contents">Back to contents</a></p>
 
-        <h2>Partner apps</h2>
+        <h2 id="partner-apps">Partner apps</h2>
         <p>
           Approved partner apps, such as club or tournament software, will be able to show players' ratings and send in
           match results. They will send results for an organizer that has allowed them to, or on their own if OPEN's
@@ -915,8 +960,9 @@
             for them. It can tell that OPEN no longer shares that player.
           </li>
         </ul>
+        <p><a href="#contents">Back to contents</a></p>
 
-        <h2>Improving the rating engine</h2>
+        <h2 id="rating-engine">Improving the rating engine</h2>
         <p>
           OPEN will use match results to test and improve the rating engine and the rating spec, the public rules for
           how ratings work. Volunteers will do this work, from copies of match results with the names taken out. No copy
@@ -954,8 +1000,9 @@
           </li>
           <li>You can't opt out yet. We plan to add a way to.</li>
         </ul>
+        <p><a href="#contents">Back to contents</a></p>
 
-        <h2>Services we use</h2>
+        <h2 id="services">Services we use</h2>
         <p>These companies handle data for us, only to run OPEN:</p>
         <ul>
           <li>
@@ -996,6 +1043,7 @@
           <a href="https://haveibeenpwned.com/Privacy" target="_blank" rel="noopener">Pwned Passwords' privacy policy<span class="sr-only"> (opens in a new tab)</span></a>
           covers the service.
         </p>
+        <p><a href="#contents">Back to contents</a></p>
 
         <h2 id="cookies">Cookies and browser storage</h2>
         <p>
@@ -1160,8 +1208,9 @@
           then counts as a new device. Browsers file what Tally and Google save in different ways. To be sure it is gone
           too, also clear the site data for tally.so and google.com.
         </p>
+        <p><a href="#contents">Back to contents</a></p>
 
-        <h2>Ages</h2>
+        <h2 id="ages">Ages</h2>
         <ul>
           <li>You must be 13 or older to have an account.</li>
           <li>
@@ -1185,8 +1234,8 @@
             once OPEN has any, will see the same things about them as about adults (see "Partner apps" above).
           </li>
           <li>
-            Players under 18 will never be counted in a community chart about players. Totals will include them and
-            their matches (see <a href="#community-stats">Community stats</a> above).
+            Players under 18 are never counted in a community chart about players. Totals include them and their matches
+            (see <a href="#community-stats">Community stats</a> above).
           </li>
           <li>
             Nobody sees the age of a player aged 13 to 17 on their profile. They can change their age setting at any time,
@@ -1206,8 +1255,9 @@
             rating engine (see "Improving the rating engine" above).
           </li>
         </ul>
+        <p><a href="#contents">Back to contents</a></p>
 
-        <h2>What we never ask for</h2>
+        <h2 id="never-ask">What we never ask for</h2>
         <ul>
           <li>Payment details. OPEN never charges anyone.</li>
           <li>Your street address, postcode or exact location.</li>
@@ -1215,8 +1265,9 @@
           <li>Your phone number.</li>
           <li>Your gender identity. We only ask which division you play in.</li>
         </ul>
+        <p><a href="#contents">Back to contents</a></p>
 
-        <h2>How long we keep it</h2>
+        <h2 id="how-long">How long we keep it</h2>
         <ul>
           <li>We keep your account details while your account exists. We don't delete accounts for being inactive.</li>
           <li>
@@ -1276,7 +1327,7 @@
           Tally.
         </p>
 
-        <h3>Deleting your account</h3>
+        <h3 id="deleting-your-account">Deleting your account</h3>
         <ul>
           <li>
             You can delete your account in the app. Go to Settings, then Delete your account, type the word delete and
@@ -1345,6 +1396,7 @@
             copy ages out within 30 days. Deleting an account can't remove that copy sooner.
           </li>
         </ul>
+        <p><a href="#contents">Back to contents</a></p>
 
         <h2 id="data-copy">Getting a copy of your data</h2>
         <p>
@@ -1380,8 +1432,9 @@
             reason is shown.
           </li>
         </ul>
+        <p><a href="#contents">Back to contents</a></p>
 
-        <h2>Keeping your data safe</h2>
+        <h2 id="safety">Keeping your data safe</h2>
         <ul>
           <li>openpb.org and the OPEN app use HTTPS.</li>
           <li>Passwords are stored only as salted hashes.</li>
@@ -1412,8 +1465,9 @@
           No system is perfectly secure. If you find a security problem, please tell us at
           <a href="mailto:info@openpb.org">info@openpb.org</a>.
         </p>
+        <p><a href="#contents">Back to contents</a></p>
 
-        <h2>Your choices</h2>
+        <h2 id="your-choices">Your choices</h2>
         <ul>
           <li>
             Nine of your privacy settings choose who sees your details or where you appear. Five cover your stats, home
@@ -1440,7 +1494,7 @@
             Turning off the first leaves you out of both. Adults start in. Players aged 13 to 17 start out, and can't
             turn on the first before they turn 18. Players whose accounts existed before these settings did started out,
             and choose whether to join. Leaving a ranking doesn't change your rating or hide your matches. Turning off
-            the first will also leave you out of community charts about players (see
+            the first also leaves you out of community charts about players (see
             <a href="#community-stats">Community stats</a> above).
           </li>
           <li>
@@ -1474,17 +1528,20 @@
           </li>
           <li>Ask us anything about your data at <a href="mailto:info@openpb.org">info@openpb.org</a>.</li>
         </ul>
+        <p><a href="#contents">Back to contents</a></p>
 
-        <h2>Changes to this policy</h2>
+        <h2 id="changes">Changes to this policy</h2>
         <p>
           When we change this policy, we post the new version here with a new version number and date. If you have an account,
           we will email you before a change that matters to you takes effect.
         </p>
+        <p><a href="#contents">Back to contents</a></p>
 
-        <h2>Contact</h2>
+        <h2 id="contact">Contact</h2>
         <p>
           Email <a href="mailto:info@openpb.org">info@openpb.org</a>. See also our <a href="/terms/">Terms of Service</a>.
         </p>
+        <p><a href="#contents">Back to contents</a></p>
       </div>
     </main>
 
