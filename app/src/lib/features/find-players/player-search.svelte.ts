@@ -12,7 +12,7 @@
  * `'hint'` and sends nothing.
  */
 import { AGREEMENTS_REQUIRED_MESSAGE, waitText } from '#lib/api/index.js';
-import { CODE_TYPES, parsePlayerCode, type PlayerCode } from '#lib/domain/index.js';
+import { ALPHABET, CODE_TYPES, parsePlayerCode, type PlayerCode } from '#lib/domain/index.js';
 import {
 	MIN_SEARCH_LENGTH,
 	looksLikeCode,
@@ -125,10 +125,15 @@ function isCode(text: string, looksLike: (text: string) => boolean): boolean {
 /**
  * Might the text be an OPEN code, whole or part? `isCode` decides how to search text, so it takes
  * some for a name that may be a code: part of one with a space, or with O for 0. Here any digit is
- * enough, so a name with a digit counts too.
+ * enough, so a name with a digit counts too. With no digit, "P-" and a group of exactly four code
+ * characters is one ("P-ABCD EF"), where "P-J Harvey" is not. "ABCD-EFGH" and "P ABCD EFGH" can't be
+ * told from names such as "Mary-Kate" and "P Jane Dean", so they count as names.
  */
-const mayBeCode = (text: string): boolean =>
-	/\d/.test(text) || isCode(text, looksLikeCode) || parsePlayerCode(text).ok;
+function mayBeCode(text: string): boolean {
+	if (/\d/.test(text) || isCode(text, looksLikeCode) || parsePlayerCode(text).ok) return true;
+	const group = /^P-([^ -]{4})(?:[ -]|$)/.exec(text.toUpperCase())?.[1] ?? '';
+	return group !== '' && [...group].every((char) => `${ALPHABET}ILO`.includes(char));
+}
 
 /** One request: a name search, or a code lookup. */
 type Request = { kind: 'name'; text: string } | { kind: 'code'; code: PlayerCode };
@@ -177,6 +182,7 @@ export class PlayerSearch {
 	query(text: string): void {
 		const trimmed = text.trim();
 		this.#cancel();
+		const nobody = this.nameNotFound;
 		this.nameNotFound = false;
 		this.#text = trimmed;
 		if (trimmed.length < MIN_SEARCH_LENGTH) {
@@ -210,9 +216,10 @@ export class PlayerSearch {
 			if (still.length === 0) this.status = 'loading';
 		}
 		// The Players page (the one with a code search) says it is searching at once, so an old
-		// hint or message is not left up while the new text waits. The record form keeps its own
-		// behavior: its slot words the wait itself.
-		if (this.#code && this.items.length === 0) this.#settle('loading', '', []);
+		// hint or message is not left up while the new text waits. So does the record form after a
+		// name nobody has, because that answer is not about the new text. After a failure it keeps
+		// the message until the search is sent.
+		if ((this.#code || nobody) && this.items.length === 0) this.#settle('loading', '', []);
 		this.pending = true;
 		this.#timer = setTimeout(() => void this.#run(request), this.#delay);
 	}
