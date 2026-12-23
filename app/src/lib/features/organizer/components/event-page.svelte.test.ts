@@ -45,7 +45,7 @@ describe('EventPage', () => {
 		await expect.element(heading()).toHaveTextContent(EVENT.name);
 		await expect.element(page.getByText('Tournament · 10 Oct 2026 to 11 Oct 2026')).toBeVisible();
 		await expect.element(back()).toHaveAttribute('href', '/organizer');
-		await expect.element(page.getByRole('button', { name: 'Upload results' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Check the file' })).toBeVisible();
 		expect(find).toHaveBeenCalledWith('e-seed0002');
 		expect(document.title).toBe(`${EVENT.name} · OPEN Pickleball`);
 	});
@@ -64,7 +64,7 @@ describe('EventPage', () => {
 		await expect.element(back()).toBeVisible();
 		await expect.element(heading()).toHaveTextContent('Upload results');
 		await expect
-			.element(page.getByRole('button', { name: 'Upload results' }))
+			.element(page.getByRole('button', { name: 'Check the file' }))
 			.not.toBeInTheDocument();
 	});
 
@@ -99,7 +99,7 @@ describe('EventPage', () => {
 			.element(page.getByRole('link', { name: 'Set up two-factor' }))
 			.toHaveAttribute('href', '/profile/two-factor');
 		await expect
-			.element(page.getByRole('button', { name: 'Upload results' }))
+			.element(page.getByRole('button', { name: 'Check the file' }))
 			.not.toBeInTheDocument();
 	});
 

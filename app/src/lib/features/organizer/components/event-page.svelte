@@ -11,12 +11,15 @@
 
 	/**
 	 * The Event page, `/organizer/events/{code}`: the Event, its results upload form, and below it
-	 * what the route adds (`matches`, the Uploads and Matches sections). Display only: the backend decides who
-	 * may upload.
+	 * what the route adds (`matches`, the Uploads and Matches sections). While a chosen file is
+	 * reviewed the review takes the place of them all, and the sections are made again after it, so
+	 * they are fresh. Display only: the backend decides who may upload.
 	 */
 	let { code, matches }: { code: string; matches?: Snippet<[OrganizerEvent]> } = $props();
 
 	const lookup = new EventLookup(() => ({ event: code }));
+
+	let reviewing = $state(false);
 
 	const dates = (event: OrganizerEvent) =>
 		event.startDate === event.endDate
@@ -42,9 +45,9 @@
 	{#snippet children(event)}
 		{#key event.code}
 			<div class="mt-8">
-				<UploadForm {event} />
+				<UploadForm {event} bind:reviewing />
 			</div>
-			{@render matches?.(event)}
+			{#if !reviewing}{@render matches?.(event)}{/if}
 		{/key}
 	{/snippet}
 </LookupGate>

@@ -75,7 +75,7 @@ it('shows the uploads, then the matches, after the upload form', async () => {
 	await open();
 	const section = page.getByRole('region', { name: 'Matches' });
 	await expect.element(section.getByText('No matches yet')).toBeVisible();
-	const upload = page.getByRole('button', { name: 'Upload results' }).element();
+	const upload = page.getByRole('button', { name: 'Check the file' }).element();
 	const follows = upload.compareDocumentPosition(section.element());
 	expect(follows & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 	expect(requests).toContain(MATCHES);

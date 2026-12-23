@@ -9,10 +9,13 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { CSRF_COOKIE_NAME, createApi } from '#lib/api/index.js';
 import { session } from '#lib/features/auth/index.js';
+import { previewOf } from './review-testing.js';
 import { UploadForm } from './upload-form.svelte.js';
 
 /** Answers the upload with a 202 whose body fails partway through the read. */
-const droppedAfterHeaders: typeof fetch = async () => {
+const droppedAfterHeaders: typeof fetch = async (input, init) => {
+	// The check before the recording.
+	if (new Request(input, init).url.endsWith('/preview')) return Response.json(previewOf({}));
 	const body = new ReadableStream<Uint8Array>({
 		start(controller) {
 			controller.enqueue(new TextEncoder().encode('{"code": "F-'));
@@ -38,7 +41,8 @@ it('treats a 202 whose body read fails as accepted, without asking to try again'
 	});
 	const form = new UploadForm('E-SEED-0002');
 	form.file = new File(['matchType,scoreType\nS,RALLY'], 'r.csv', { type: 'text/csv' });
-	const outcome = await form.submit({ api });
+	expect(await form.check({ api })).toEqual({ kind: 'review' });
+	const outcome = await form.record({ api });
 	expect(outcome.kind).toBe('failed');
 	expect(form.formError?.message).toMatch(/no need to send it again/i);
 	expect(form.received).toBe(true);

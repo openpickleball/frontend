@@ -1,7 +1,7 @@
 /**
  * Form: an upload to an Event that ended more than 30 days ago gets the 409
  * `change_window_closed`. The form said "Reload the page to see the latest, then try again.", which
- * can never work, and still offered Upload results.
+ * can never work, and still offered the upload.
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, render } from 'vitest-browser-svelte';
@@ -15,7 +15,7 @@ import UploadFormView from './upload-form.svelte';
 
 vi.mock('../services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../services.js')>()),
-	createResultsFile: vi.fn()
+	previewResultsFile: vi.fn()
 }));
 
 beforeEach(() => {
@@ -29,7 +29,7 @@ afterEach(async () => {
 });
 
 it('says that the Event is closed, and offers no other try', async () => {
-	vi.mocked(services.createResultsFile).mockRejectedValue(
+	vi.mocked(services.previewResultsFile).mockRejectedValue(
 		new AppError({
 			kind: 'conflict',
 			code: 'change_window_closed',
@@ -42,12 +42,12 @@ it('says that the Event is closed, and offers no other try', async () => {
 	await page
 		.getByLabelText('CSV file')
 		.upload(new File(['matchType,scoreType\nS,RALLY'], 'results.csv', { type: 'text/csv' }));
-	await page.getByRole('button', { name: 'Upload results' }).click();
+	await page.getByRole('button', { name: 'Check the file' }).click();
 	const problem = page.getByRole('alert');
 	await expect.element(problem.getByText(CHANGES_CLOSED)).toBeVisible();
 	await expect.element(problem).toHaveFocus();
 	await expect.element(page.getByText(/try again/i)).not.toBeInTheDocument();
 	await expect
-		.element(page.getByRole('button', { name: 'Upload results' }))
+		.element(page.getByRole('button', { name: 'Check the file' }))
 		.not.toBeInTheDocument();
 });

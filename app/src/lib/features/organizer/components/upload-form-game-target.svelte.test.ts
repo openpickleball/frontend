@@ -14,7 +14,7 @@ import UploadFormView from './upload-form.svelte';
 
 vi.mock('../services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../services.js')>()),
-	createResultsFile: vi.fn()
+	previewResultsFile: vi.fn()
 }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}), afterNavigate: vi.fn() }));
 
@@ -26,7 +26,7 @@ beforeEach(() => {
 afterEach(() => session.reset());
 
 it('focuses the chosen target and ties the group to its error', async () => {
-	vi.mocked(services.createResultsFile).mockRejectedValue(
+	vi.mocked(services.previewResultsFile).mockRejectedValue(
 		new AppError({
 			kind: 'validation',
 			status: 422,
@@ -39,7 +39,7 @@ it('focuses the chosen target and ties the group to its error', async () => {
 	await page
 		.getByLabelText('CSV file')
 		.upload(new File(['matchType,scoreType\nS,RALLY'], 'results.csv', { type: 'text/csv' }));
-	await page.getByRole('button', { name: 'Upload results' }).click();
+	await page.getByRole('button', { name: 'Check the file' }).click();
 	const message = page.getByText('Input should be 11, 15 or 21');
 	await expect.element(message).toBeVisible();
 	await expect.element(page.getByRole('radio', { name: '11' })).toHaveFocus();

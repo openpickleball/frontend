@@ -1,9 +1,12 @@
 /**
- * The state of the results upload form. Every error is keyed like the backend's 422 fields
- * (`file`, `game_target`, `location`), so a client check and a server
+ * The state of the results upload form and of the review it opens. Every error is keyed like the
+ * backend's 422 fields (`file`, `game_target`, `location`), so a client check and a server
  * answer land on the same field. The client checks are a convenience: the backend checks again.
  *
- * The file's text is read only to count its match rows. It is never kept here or shown.
+ * An upload is two presses. `check()` reads the file's bytes once and asks the backend what they
+ * would do, which records nothing. `record()` then sends those same bytes with the same options,
+ * whatever happened to the file or the form since. The bytes and the rows read from them stay in
+ * memory only, until the review ends or the page goes.
  */
 import { MFA_REQUIRED, failureAdvice, isAppError, type ApiOption } from '#lib/api/index.js';
 import {
@@ -11,7 +14,8 @@ import {
 	RESULTS_FILE_MAX_ROWS,
 	countMatchRows,
 	type GameTarget,
-	type ResultsFile
+	type ResultsFile,
+	type ResultsPreview
 } from '#lib/domain/index.js';
 import { ReauthCancelled, session } from '#lib/features/auth/index.js';
 import {
@@ -24,26 +28,49 @@ import {
 	UPLOAD_FIELDS,
 	UPLOAD_GONE,
 	UPLOAD_NEEDS_TWO_FACTOR,
+	fileErrorCopy,
 	type UploadField
 } from './copy.js';
 import { CHANGES_CLOSED } from './event-match-copy.js';
-import { AccountChanged, UploadAccepted, createResultsFile } from './services.js';
+import { CHANGED_WHILE_CHECKING, MAYBE_RECORDED } from './review-copy.js';
+import { reviewRows, type ReviewRows } from './review-rows.js';
+import {
+	AccountChanged,
+	UploadAccepted,
+	createResultsFile,
+	previewResultsFile,
+	type ResultsUpload
+} from './services.js';
 
 export type UploadFormError = { message: string; twoFactorLink: boolean };
+type FieldErrors = Partial<Record<UploadField, string>>;
 
-export type UploadOutcome =
+/** What the backend said of a file, with the very file and options it was about. */
+export type Review = Readonly<{ sent: ResultsUpload; preview: ResultsPreview; rows: ReviewRows }>;
+
+/** What both presses can end with when nothing was opened or sent. */
+type NoOutcome =
+	/** A press is already on its way, or there is nothing to send: nothing more was sent. */
+	| { kind: 'busy' }
+	/** The two-factor prompt was cancelled: all is as it was. */
+	| { kind: 'cancelled' }
+	/** The account changed or the page went before the answer came: nothing changed. */
+	| { kind: 'dropped' }
+	| { kind: 'failed' };
+
+export type CheckOutcome =
+	| { kind: 'review' }
+	/** A client check failed: nothing was sent. */
+	| { kind: 'invalid' }
+	/** The file or an option is not what was checked any more: the answer was dropped. */
+	| { kind: 'changed' }
+	| NoOutcome;
+
+export type RecordOutcome =
 	| { kind: 'uploaded'; file: ResultsFile }
 	/** The backend took the file, but its answer could not be read: go to the report by code. */
 	| { kind: 'accepted'; code: string }
-	/** A client check failed: nothing was sent. */
-	| { kind: 'invalid' }
-	/** A send is already on its way: nothing more was sent. */
-	| { kind: 'busy' }
-	/** The two-factor prompt was cancelled: the form is as it was. */
-	| { kind: 'cancelled' }
-	/** The account changed before the answer came: nothing changed. */
-	| { kind: 'dropped' }
-	| { kind: 'failed' };
+	| NoOutcome;
 
 const isField = (name: string): name is UploadField =>
 	(UPLOAD_FIELDS as readonly string[]).includes(name);
@@ -51,18 +78,37 @@ const isField = (name: string): name is UploadField =>
 /** A 422 field without the `form.` or `file.` location ninja puts in front. */
 const fieldName = (path: string): string => path.replace(/^(form|file)\./, '');
 
+/**
+ * The file's text as `matchRecords` reads it, or null when it isn't UTF-8. `matchRecords` drops one
+ * byte order mark itself, as the backend does, so the decoder keeps them all.
+ */
+function decode(bytes: ArrayBuffer): string | null {
+	try {
+		return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+	} catch {
+		return null;
+	}
+}
+
 export class UploadForm {
 	readonly event: string;
 	file = $state<File | null>(null);
 	gameTarget = $state<GameTarget>(11);
 	location = $state('');
-	errors = $state<Partial<Record<UploadField, string>>>({});
+	errors = $state<FieldErrors>({});
+	/** A problem that belongs to no field. The review shows it too, for a refused recording. */
 	formError = $state<UploadFormError | null>(null);
-	submitting = $state(false);
+	/** The review of a checked file, in the form's place, or null while the form shows. */
+	review = $state.raw<Review | null>(null);
+	checking = $state(false);
+	recording = $state(false);
 	/** The backend took the file, but its answer could not be read: nothing more to send. */
 	received = $state(false);
 	/** The Event ended more than 30 days ago: the backend takes no more files for it. */
 	windowClosed = $state(false);
+	/** The backend took the reviewed file, so it is never sent again. */
+	private taken = false;
+	private gone = false;
 
 	constructor(event: string) {
 		this.event = event;
@@ -71,21 +117,6 @@ export class UploadForm {
 	/** The id of a field's input, for labels and focus. */
 	static fieldId(field: UploadField): string {
 		return `upload-${field}`;
-	}
-
-	/** The client checks. Reads the file only to count its rows. */
-	private async check(): Promise<Partial<Record<UploadField, string>>> {
-		const errors: Partial<Record<UploadField, string>> = {};
-		const file = this.file;
-		if (!file) errors.file = CHOOSE_FILE;
-		else if (file.size > RESULTS_FILE_MAX_BYTES) errors.file = FILE_TOO_LARGE;
-		else {
-			const rows = await file.text().then(countMatchRows, () => null);
-			// The browser can't read a file that changed or moved after it was chosen.
-			if (rows === null) errors.file = FILE_UNREADABLE;
-			else if (rows > RESULTS_FILE_MAX_ROWS) errors.file = TOO_MANY_ROWS;
-		}
-		return errors;
 	}
 
 	/** Moves focus to the first field with an error, once the page has updated. */
@@ -104,17 +135,22 @@ export class UploadForm {
 		});
 	}
 
-	/** The copy for a refusal: field messages, and a form message. */
-	private refused(error: unknown): void {
-		const form = (message: string, twoFactorLink = false) => {
-			this.formError = { message, twoFactorLink };
-		};
+	/** Shows these errors and moves focus to the first. */
+	private show(errors: FieldErrors, formError: UploadFormError | null = null): void {
+		this.errors = errors;
+		this.formError = formError;
+		this.focusFirstError();
+	}
+
+	/** The copy for a refusal of either press: field messages, and a form message. */
+	private refusal(error: unknown): { errors: FieldErrors; formError: UploadFormError | null } {
+		const form = (message: string, twoFactorLink = false) => ({
+			errors: {},
+			formError: { message, twoFactorLink }
+		});
 		if (!isAppError(error)) return form(failureAdvice(null));
 		if (error.kind === 'network') return form(NETWORK_PROBLEM);
-		if (error.status === 413) {
-			this.errors = { file: FILE_TOO_LARGE };
-			return;
-		}
+		if (error.status === 413) return { errors: { file: FILE_TOO_LARGE }, formError: null };
 		if (error.status === 404) return form(UPLOAD_GONE);
 		if (error.status === 403 && error.code === MFA_REQUIRED) {
 			return form(UPLOAD_NEEDS_TWO_FACTOR, session.mfaEnrolled !== true);
@@ -124,7 +160,7 @@ export class UploadForm {
 			return form(CHANGES_CLOSED);
 		}
 		if (error.status === 422) {
-			const errors: Partial<Record<UploadField, string>> = {};
+			const errors: FieldErrors = {};
 			const others: string[] = [];
 			for (const [path, messages] of Object.entries(error.fields)) {
 				const name = fieldName(path);
@@ -132,52 +168,135 @@ export class UploadForm {
 				if (isField(name)) errors[name] ??= messages[0];
 				else others.push(messages[0]);
 			}
-			this.errors = errors;
 			const none = Object.keys(errors).length === 0;
-			if (others[0] ?? none) form(others[0] ?? error.message);
-			return;
+			const message = others[0] ?? (none ? error.message : null);
+			return { errors, formError: message === null ? null : { message, twoFactorLink: false } };
 		}
-		form(error.message);
+		return form(error.message);
 	}
 
-	async submit(options: ApiOption = {}): Promise<UploadOutcome> {
-		if (this.submitting || this.received || this.windowClosed) return { kind: 'busy' };
-		this.submitting = true;
-		this.errors = {};
-		this.formError = null;
+	/**
+	 * The first press: asks the backend what the chosen file would do and opens the review. Nothing
+	 * is recorded. A file that would fail as a whole stays on the form with its reason.
+	 */
+	async check(options: ApiOption = {}): Promise<CheckOutcome> {
+		if (this.checking || this.review || this.received || this.windowClosed) {
+			return { kind: 'busy' };
+		}
+		const { file, gameTarget } = this;
+		const location = this.location.trim();
+		const changed = () =>
+			this.file !== file || this.gameTarget !== gameTarget || this.location.trim() !== location;
+		/** An answer about a file or option that the form doesn't have any more goes on no field. */
+		const refuse = (kind: 'invalid' | 'failed', errors: FieldErrors): CheckOutcome => {
+			if (changed()) return this.dropChanged();
+			this.show(errors);
+			return { kind };
+		};
+		this.checking = true;
+		this.show({});
 		try {
-			const errors = await this.check();
-			if (Object.keys(errors).length > 0) {
-				this.errors = errors;
-				this.focusFirstError();
-				return { kind: 'invalid' };
+			if (!file) return refuse('invalid', { file: CHOOSE_FILE });
+			if (file.size > RESULTS_FILE_MAX_BYTES) return refuse('invalid', { file: FILE_TOO_LARGE });
+			// The only read of the file. The browser can't read one that changed or moved after it was
+			// chosen, and may read one that changed as it is now, so everything after uses these bytes.
+			const bytes = await file.arrayBuffer().catch(() => null);
+			if (this.gone) return { kind: 'dropped' };
+			if (!bytes) return refuse('invalid', { file: FILE_UNREADABLE });
+			const text = decode(bytes);
+			// A file that isn't UTF-8 is sent too: the backend says so, and the app has words for it.
+			if (text !== null && countMatchRows(text) > RESULTS_FILE_MAX_ROWS) {
+				return refuse('invalid', { file: TOO_MANY_ROWS });
 			}
-			const file = await createResultsFile(
-				this.event,
-				{
-					file: this.file as File,
-					gameTarget: this.gameTarget,
-					location: this.location.trim()
-				},
-				options
-			);
-			return { kind: 'uploaded', file };
+			const sent: ResultsUpload = Object.freeze({
+				file: new File([bytes], file.name, { type: file.type }),
+				gameTarget,
+				location
+			});
+			const preview = await previewResultsFile(this.event, sent, options);
+			if (this.gone) return { kind: 'dropped' };
+			if (preview.error !== null) {
+				return refuse('failed', { file: fileErrorCopy(preview.error) });
+			}
+			if (changed()) return this.dropChanged();
+			this.review = Object.freeze({ sent, preview, rows: reviewRows(text, preview) });
+			return { kind: 'review' };
 		} catch (error) {
+			if (this.gone || error instanceof AccountChanged) return { kind: 'dropped' };
 			if (error instanceof ReauthCancelled) return { kind: 'cancelled' };
-			if (error instanceof AccountChanged) return { kind: 'dropped' };
-			// Taken, so never an invitation to send it again.
-			if (error instanceof UploadAccepted) {
-				if (error.code) return { kind: 'accepted', code: error.code };
-				this.received = true;
-				this.formError = { message: UPLOAD_ACCEPTED_UNREADABLE, twoFactorLink: false };
-				this.focusFirstError();
-				return { kind: 'failed' };
-			}
-			this.refused(error);
-			this.focusFirstError();
+			const { errors, formError } = this.refusal(error);
+			if (Object.keys(errors).length > 0 && changed()) return this.dropChanged();
+			this.show(errors, formError);
 			return { kind: 'failed' };
 		} finally {
-			this.submitting = false;
+			this.checking = false;
 		}
+	}
+
+	private dropChanged(): CheckOutcome {
+		this.show({}, { message: CHANGED_WHILE_CHECKING, twoFactorLink: false });
+		return { kind: 'changed' };
+	}
+
+	/** The second press: records the reviewed file, with the bytes and options of the review. */
+	async record(options: ApiOption = {}): Promise<RecordOutcome> {
+		const review = this.review;
+		if (!review || this.recording || this.taken || this.windowClosed) return { kind: 'busy' };
+		this.recording = true;
+		this.formError = null;
+		try {
+			const file = await createResultsFile(this.event, review.sent, options);
+			this.taken = true;
+			return this.gone ? { kind: 'dropped' } : { kind: 'uploaded', file };
+		} catch (error) {
+			if (this.gone || error instanceof AccountChanged) return { kind: 'dropped' };
+			if (error instanceof ReauthCancelled) return { kind: 'cancelled' };
+			// Taken, so never an invitation to send it again.
+			if (error instanceof UploadAccepted) {
+				this.taken = true;
+				if (error.code) return { kind: 'accepted', code: error.code };
+				this.received = true;
+				this.problem(UPLOAD_ACCEPTED_UNREADABLE);
+				return { kind: 'failed' };
+			}
+			// The file may have arrived though its answer did not.
+			if (!isAppError(error) || error.kind === 'network' || (error.status ?? 500) >= 500) {
+				this.problem(MAYBE_RECORDED);
+				return { kind: 'failed' };
+			}
+			// The review has no fields, so a field's message stands by itself.
+			const { errors, formError } = this.refusal(error);
+			const field = UPLOAD_FIELDS.find((name) => errors[name]);
+			const message = formError?.message ?? (field && errors[field]) ?? failureAdvice(null);
+			this.problem(message, formError?.twoFactorLink);
+			return { kind: 'failed' };
+		} finally {
+			this.recording = false;
+		}
+	}
+
+	private problem(message: string, twoFactorLink = false): void {
+		this.show({}, { message, twoFactorLink });
+	}
+
+	/**
+	 * Ends the review and goes back to the form, with the options as they were and no file. It sends
+	 * nothing. False while a recording is out: the app couldn't promise that nothing is recorded.
+	 */
+	cancel(): boolean {
+		if (this.recording) return false;
+		this.review = null;
+		this.file = null;
+		this.errors = {};
+		this.formError = null;
+		this.taken = false;
+		return true;
+	}
+
+	/** The page has gone: forgets the file, and an answer that is still out changes nothing. */
+	leave(): void {
+		this.gone = true;
+		this.review = null;
+		this.file = null;
 	}
 }

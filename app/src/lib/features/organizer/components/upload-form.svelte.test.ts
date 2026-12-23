@@ -14,22 +14,27 @@ import {
 	UPLOAD_GONE,
 	UPLOAD_NOTES
 } from '../copy.js';
+import { CHECK_FIRST } from '../review-copy.js';
+import { previewOf } from '../review-testing.js';
 import * as services from '../services.js';
 import { EVENT, pendingFile } from '../testing.js';
 import UploadFormView from './upload-form.svelte';
 
 vi.mock('../services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../services.js')>()),
-	createResultsFile: vi.fn()
+	createResultsFile: vi.fn(),
+	previewResultsFile: vi.fn()
 }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}), afterNavigate: vi.fn() }));
 const create = vi.mocked(services.createResultsFile);
+const preview = vi.mocked(services.previewResultsFile);
 
 const HEADER = 'matchType,scoreType,event,date';
 const csv = new File([`${HEADER}\nS,RALLY,,2026-10-10`], 'results.csv', { type: 'text/csv' });
 
 const fileInput = () => page.getByLabelText('CSV file');
-const submit = () => page.getByRole('button', { name: 'Upload results' });
+const submit = () => page.getByRole('button', { name: 'Check the file' });
+const record = () => page.getByRole('button', { name: 'Record 1 match' });
 
 async function fill() {
 	await fileInput().upload(csv);
@@ -46,6 +51,11 @@ beforeEach(() => {
 afterEach(() => session.reset());
 
 describe('UploadFormView before the upload', () => {
+	it('says that a check comes before anything is recorded', async () => {
+		await render(UploadFormView, { event: EVENT });
+		await expect.element(page.getByText(CHECK_FIRST)).toBeVisible();
+	});
+
 	it('says what a row already recorded shows as in a fixed file', async () => {
 		await render(UploadFormView, { event: EVENT });
 		const note =
@@ -100,7 +110,7 @@ describe('UploadFormView checks', () => {
 		await expect.element(page.getByText(CHOOSE_FILE)).toBeVisible();
 		await expect.element(fileInput()).toHaveFocus();
 		await expect.element(fileInput()).toHaveAttribute('aria-invalid', 'true');
-		expect(create).not.toHaveBeenCalled();
+		expect(preview).not.toHaveBeenCalled();
 	});
 
 	it('refuses a file over 1 MiB before sending', async () => {
@@ -108,59 +118,61 @@ describe('UploadFormView checks', () => {
 		await fileInput().upload(new File([new Uint8Array(1_048_577)], 'big.csv'));
 		await submit().click();
 		await expect.element(page.getByText(FILE_TOO_LARGE)).toBeVisible();
-		expect(create).not.toHaveBeenCalled();
+		expect(preview).not.toHaveBeenCalled();
 	});
 });
 
 describe('UploadFormView upload', () => {
-	it('sends the choices and goes to the report', async () => {
+	it('checks the file, then records it and goes to the report', async () => {
+		preview.mockResolvedValue(previewOf({}));
 		create.mockResolvedValue(pendingFile());
 		await render(UploadFormView, { event: EVENT });
 		await fill();
 		await page.getByRole('radio', { name: '21' }).click();
 		await page.getByLabelText('Location (optional)').fill('Made-up Courts');
 		await submit().click();
+		await record().click();
 		await vi.waitFor(() =>
 			expect(goto).toHaveBeenCalledWith('/organizer/results-files/F-MOCK-0001')
 		);
-		expect(create).toHaveBeenCalledWith(
-			EVENT.code,
-			expect.objectContaining({
-				gameTarget: 21,
-				location: 'Made-up Courts'
-			}),
-			{}
-		);
-		expect(create.mock.calls[0][1]).not.toHaveProperty('players13OrOlder');
+		for (const call of [preview, create]) {
+			expect(call).toHaveBeenCalledExactlyOnceWith(
+				EVENT.code,
+				expect.objectContaining({ gameTarget: 21, location: 'Made-up Courts' }),
+				{}
+			);
+			expect(call.mock.calls[0][1]).not.toHaveProperty('players13OrOlder');
+		}
 	});
 
-	it('is busy while sending, and a second click sends nothing', async () => {
-		let answer: (value: ReturnType<typeof pendingFile>) => void = () => undefined;
-		create.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+	it('is busy while the check is out, and a second click sends nothing', async () => {
+		let answer: (value: ReturnType<typeof previewOf>) => void = () => undefined;
+		preview.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
 		await render(UploadFormView, { event: EVENT });
 		await fill();
 		await submit().click();
 		await expect.element(submit()).toHaveAttribute('aria-disabled', 'true');
 		await submit().click({ force: true });
-		expect(create).toHaveBeenCalledOnce();
-		answer(pendingFile());
-		await vi.waitFor(() => expect(goto).toHaveBeenCalledOnce());
+		expect(preview).toHaveBeenCalledOnce();
+		answer(previewOf({}));
+		await expect.element(record()).toBeVisible();
+		expect(goto).not.toHaveBeenCalled();
 	});
 
 	it('keeps the form as it was on Cancel, with no error', async () => {
-		create.mockRejectedValue(new ReauthCancelled());
+		preview.mockRejectedValue(new ReauthCancelled());
 		await render(UploadFormView, { event: EVENT });
 		await fill();
 		await page.getByLabelText('Location (optional)').fill('Made-up Courts');
 		await submit().click();
-		await vi.waitFor(() => expect(create).toHaveBeenCalledOnce());
+		await vi.waitFor(() => expect(preview).toHaveBeenCalledOnce());
 		await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
 		await expect.element(page.getByLabelText('Location (optional)')).toHaveValue('Made-up Courts');
 		expect(goto).not.toHaveBeenCalled();
 	});
 
 	it('shows the 413 on the file', async () => {
-		create.mockRejectedValue(appError({ status: 413, code: 'too_large' }));
+		preview.mockRejectedValue(appError({ status: 413, code: 'too_large' }));
 		await render(UploadFormView, { event: EVENT });
 		await fill();
 		await submit().click();
@@ -169,7 +181,7 @@ describe('UploadFormView upload', () => {
 	});
 
 	it('shows 422 field errors on their fields', async () => {
-		create.mockRejectedValue(
+		preview.mockRejectedValue(
 			appError({
 				kind: 'validation',
 				status: 422,
@@ -187,7 +199,7 @@ describe('UploadFormView upload', () => {
 	});
 
 	it('says the Event is gone on a 404', async () => {
-		create.mockRejectedValue(appError({ kind: 'not_found', status: 404, code: 'not_found' }));
+		preview.mockRejectedValue(appError({ kind: 'not_found', status: 404, code: 'not_found' }));
 		await render(UploadFormView, { event: EVENT });
 		await fill();
 		await submit().click();
@@ -196,7 +208,7 @@ describe('UploadFormView upload', () => {
 
 	it('links two-factor setup on 403 mfa_required when it is not on', async () => {
 		session.mfaEnrolled = null;
-		create.mockRejectedValue(appError({ kind: 'forbidden', status: 403, code: 'mfa_required' }));
+		preview.mockRejectedValue(appError({ kind: 'forbidden', status: 403, code: 'mfa_required' }));
 		await render(UploadFormView, { event: EVENT });
 		await fill();
 		await submit().click();
@@ -206,7 +218,7 @@ describe('UploadFormView upload', () => {
 	});
 
 	it('asks to check the connection on a network failure, keeping the values', async () => {
-		create.mockRejectedValue(appError({ kind: 'network', status: null, code: 'network' }));
+		preview.mockRejectedValue(appError({ kind: 'network', status: null, code: 'network' }));
 		await render(UploadFormView, { event: EVENT });
 		await fill();
 		await submit().click();
@@ -215,11 +227,11 @@ describe('UploadFormView upload', () => {
 	});
 
 	it('changes nothing and goes nowhere when the account changed meanwhile', async () => {
-		create.mockRejectedValue(new services.AccountChanged());
+		preview.mockRejectedValue(new services.AccountChanged());
 		await render(UploadFormView, { event: EVENT });
 		await fill();
 		await submit().click();
-		await vi.waitFor(() => expect(create).toHaveBeenCalledOnce());
+		await vi.waitFor(() => expect(preview).toHaveBeenCalledOnce());
 		await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
 		expect(goto).not.toHaveBeenCalled();
 	});
@@ -227,7 +239,7 @@ describe('UploadFormView upload', () => {
 
 describe('UploadFormView by keyboard', () => {
 	it('reaches every control and picks a target without a pointer', async () => {
-		create.mockResolvedValue(pendingFile());
+		preview.mockResolvedValue(previewOf({}));
 		await render(UploadFormView, { event: EVENT });
 		await fileInput().upload(csv);
 		(fileInput().element() as HTMLElement).focus();
@@ -240,7 +252,7 @@ describe('UploadFormView by keyboard', () => {
 		await userEvent.tab();
 		await expect.element(submit()).toHaveFocus();
 		await userEvent.keyboard('{Enter}');
-		await vi.waitFor(() => expect(create).toHaveBeenCalledOnce());
-		expect(create.mock.calls[0][1]).toMatchObject({ gameTarget: 15 });
+		await vi.waitFor(() => expect(preview).toHaveBeenCalledOnce());
+		expect(preview.mock.calls[0][1]).toMatchObject({ gameTarget: 15 });
 	});
 });

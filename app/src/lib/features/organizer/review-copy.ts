@@ -70,7 +70,6 @@ export const BAR_LABEL = 'Record or cancel';
 export const recordMatches = (count: number) =>
 	count === 1 ? 'Record 1 match' : `Record ${count} matches`;
 export const CANCEL = 'Cancel';
-export const BACK_TO_EVENT = 'Back to the Event';
 export const leftOut = (count: number) =>
 	count === 0 ? 'No rows will be left out.' : `${rowCount(count)} will be left out.`;
 export const NOTHING_TO_RECORD = 'This file has nothing to record.';
