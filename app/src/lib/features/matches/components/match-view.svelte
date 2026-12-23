@@ -654,7 +654,8 @@
 		} finally {
 			busy = null;
 		}
-		// After a vouch's read of the holds list, whose copy of the match has no rating change.
+		// After a vouch's read of the holds list, which replaces the cached copy, with null for the
+		// change.
 		void readRatingChange(acted, sentBy);
 		// The reason and the focus are for the match the player acted on, not for another one.
 		if (code !== acted) return;
