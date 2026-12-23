@@ -69,7 +69,7 @@ The review, top to bottom: a `Section` titled "Check your matches" (focus goes t
 
 **Badges.** Ready; Check name (`name_mismatch`); Would be held (`possible_duplicate`); Already recorded; Can't record. A ready row with a warning shows the warnings' badges and not "Ready". An unknown warning code shows "Check this row". Notes are `issueText` of each issue, then "Warning" and `issueText` of each warning: the backend's own messages, as the report shows them.
 
-**Tabs.** Bits UI Tabs, each named with its count, "Ready (2)". They wrap at 320px. The first tab on is Ready when it has rows, else Can't record, else Already recorded. An empty tab says so in a sentence. "Only rows with a warning (N)" is a `Switch` over the Ready tab's table, only when there are both kinds.
+**Tabs.** Bits UI Tabs, each named with its count, "Ready (2)". They wrap at 320px. The first tab on is Ready when it has rows, else Can't record, else Already recorded. An empty tab says so in a sentence. The panel is a tab stop, and Tab or Shift+Tab onto a tall one shows its first rows (`lib/ui/tabs/show-start.ts`), because the browser alone shows its middle. A click, focus on something in the panel, and coming back to the window move nothing. "Only rows with a warning (N)" is a `Switch` over the Ready tab's table, only when there are both kinds.
 
 **The bar** is `position: sticky` at the bottom of the review, above the tab bar where there is one (none from `lg` and none in the Simple layout). It has "Record 2 matches", Cancel, and "1 row will be left out." It says how high it is through a custom property that `layout.css` adds to the root's scroll padding, read from the element, since it wraps. When it and the tab bar under it would cover more than a third of the window (large text, a phone on its side) it isn't sticky and adds no padding.
 
@@ -119,5 +119,6 @@ Built and measured:
 
 - `matchRecords` against Python 3.13 on 200,000 random texts: Python accepts 125,504, and every row, sequence and cell is the same. The committed fixture (`csv-rows-fixture.json`, made by `csv-fixture.py` in this folder) has 22 named texts and 400 of the random ones.
 - 1000 rows in Chromium with a 4x CPU slowdown: about 0.15 seconds from the answer to the table, and 0.4 seconds to change to a tab with 500 rows.
+- The last check found that Tab onto a list of 200 rows showed rows 100 and 101. Fixed with a test that failed first (`e2e/results-review-panel.spec.ts`), in Chromium and WebKit.
 - The review of the finished change found six more defects, each fixed with a test that failed first: a fixed file chosen again was ignored, a refusal hid the advice after a lost answer, a cancelled check hid the form's messages, long labels were cut too short, the mock didn't hold a match its report called held, and a recording that never left counted as unclear.
 - The live drive found two defects, each fixed with a test that failed first: the file box went back to "No file chosen" at the press while the form still held the file (`Input`'s bound value), and the review still said "Nothing is recorded yet." after a recording whose answer was lost.
