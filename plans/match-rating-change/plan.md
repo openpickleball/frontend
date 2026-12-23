@@ -85,7 +85,7 @@ Measured on the default branch (e906e28f), for "stays as today" (criteria 4 and 
 
 ## Steps
 
-- [ ] Your own matches and the match page (this PR)
+- [x] Your own matches and the match page (this PR)
 - [ ] Other players' profiles and the preview, after backend#787
 
 ## Decisions
