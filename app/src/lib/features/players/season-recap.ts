@@ -1,5 +1,6 @@
 import type { MatchFormat } from '#lib/domain/index.js';
 import type { ChartUnlockProps } from '#lib/ui/chart/index.js';
+import { RATING_KIND } from '#lib/ui/demonstration-badge/index.js';
 import type { ReliabilityLevel } from '#lib/ui/reliability-meter/index.js';
 import { FORMAT_LABELS, MAIN_FORMATS, formatRating } from './ratings.js';
 import {
@@ -195,7 +196,7 @@ export function recapRatings({ year, ratings }: SeasonRecap, thisYear: number): 
 				card: {
 					title: `Share your ${label} rating in ${year}`,
 					fileName: `open-${year}-${format}-rating.png`,
-					text: `My ${label} rating on OPEN in ${yearWords(year, thisYear)}. It is a demonstration rating.`,
+					text: `My ${label} rating on OPEN in ${yearWords(year, thisYear)}. It is a ${RATING_KIND} rating.`,
 					spec: (name) => recapRatingSpec(name, format, shown)
 				}
 			};
