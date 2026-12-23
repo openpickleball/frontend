@@ -288,6 +288,24 @@ describe('the two reads', () => {
 		expect(readRatings).toHaveBeenCalledTimes(2);
 	});
 
+	it('leaves focus where the player moved it while the ratings load again', async () => {
+		const second = Promise.withResolvers<OwnRatings>();
+		const readRatings = vi
+			.fn<Seams['readRatings']>()
+			.mockRejectedValueOnce(failure())
+			.mockReturnValueOnce(second.promise);
+		await show({ readRatings });
+		await section().getByRole('button', { name: 'Try again' }).click();
+		await expect.element(loading()).toBeVisible();
+		const numbers = section().element().querySelector('summary')!;
+		numbers.focus();
+		second.resolve(rated(3.41));
+		await expect.element(text(YOURS)).toBeVisible();
+		// Long enough for the section to take focus, if it did.
+		await new Promise((done) => setTimeout(done, 50));
+		expect(document.activeElement).toBe(numbers);
+	});
+
 	it('says the same when the code can not be read, and asks for it again', async () => {
 		const readCode = vi
 			.fn<Seams['readCode']>()
