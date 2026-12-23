@@ -138,6 +138,16 @@ describe('GET me/match-prediction', () => {
 			}
 		});
 
+		it('sends the made-up chance set for a partner, or fails for one', async () => {
+			mockStore.state.predictionsByPartner = { [code('oren')]: 48, [first.code]: 'fail' };
+			expect((await doubles()).data?.win_percent).toBe(48);
+			const me = code('tamsin');
+			const failed = await ask('doubles', [me, first.code], [code('oren'), second.code]);
+			expect(failed.response.status).toBe(500);
+			const other = await ask('doubles', [me, second.code], [code('oren'), first.code]);
+			expect(other.data?.win_percent).toBe(62);
+		});
+
 		it('sends no chance when a player has no rating, and says who', async () => {
 			const { data } = await ask('singles', [code('tamsin')], [code('oren')]);
 			expect(data).toMatchObject({ win_percent: null, unrated: [code('tamsin')] });

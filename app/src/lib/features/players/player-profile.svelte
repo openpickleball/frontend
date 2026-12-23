@@ -51,6 +51,7 @@
 		trail,
 		lead,
 		fixedPick = false,
+		fixedHint,
 		standing,
 		ratingAction,
 		children
@@ -156,8 +157,10 @@
 		 * (frontend#764). Shown only with the profile, never while the page loads or fails.
 		 */
 		lead?: Snippet;
-		/** A page with one format (Partners): the switcher shows the other one turned off. */
+		/** A page with one format (Partners, Find even teams): the switcher shows the other one turned off. */
 		fixedPick?: boolean;
+		/** Why the other one is off. The picker's own words fit Partners. */
+		fixedHint?: string;
 		/**
 		 * On the Insights page (`detail`), "Where you stand" right after the picker, for the picked
 		 * format (frontend#366). Only your own page as you see it asks for it: never another
@@ -353,6 +356,7 @@
 			ratings={view.ratings}
 			{pick}
 			{fixedPick}
+			{fixedHint}
 			standing={standing ?? false}
 			{history}
 			{stats}

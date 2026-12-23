@@ -7,8 +7,8 @@ import {
 	type MatchChance
 } from './services.js';
 
-export type ChanceDeps = {
-	fetch: (question: ChanceQuestion) => Promise<MatchChance>;
+export type ChanceDeps<Question = ChanceQuestion, Answer = MatchChance> = {
+	fetch: (question: Question) => Promise<Answer>;
 	available: ChanceAvailable;
 };
 
@@ -16,26 +16,21 @@ export type ChanceDeps = {
 export type ChanceStatus = 'opening' | 'idle' | 'checking' | 'ready' | 'failed' | 'off';
 
 /**
- * One question about a match and its answer, in memory only. An answer belongs to the players and
- * the format it was asked for: `follow` drops it, a late one too, once they are others.
+ * One question and its answer, in memory only: about a match, or about even teams. An answer
+ * belongs to the players and the format it was asked for: `follow` drops it, a late one too, once
+ * they are others.
  */
-export class ChanceCheck {
+export class EstimateCheck<Question, Answer> {
 	status = $state<ChanceStatus>('opening');
-	chance = $state.raw<MatchChance | null>(null);
+	chance = $state.raw<Answer | null>(null);
 	error = $state.raw<AppError | null>(null);
 
 	readonly #own: string;
-	readonly #deps: ChanceDeps;
+	readonly #deps: ChanceDeps<Question, Answer>;
 	#run = 0;
 	#asked = '';
 
-	constructor(
-		own: string,
-		deps: ChanceDeps = {
-			fetch: (question) => fetchMatchChance(question),
-			available: chanceAvailable
-		}
-	) {
+	constructor(own: string, deps: ChanceDeps<Question, Answer>) {
 		this.#own = own;
 		this.#deps = deps;
 	}
@@ -48,7 +43,7 @@ export class ChanceCheck {
 	}
 
 	/** Ask about these players. False when the answer was dropped. Never rejects. */
-	async ask(question: ChanceQuestion): Promise<boolean> {
+	async ask(question: Question): Promise<boolean> {
 		const run = ++this.#run;
 		this.#asked = JSON.stringify(question);
 		this.chance = null;
@@ -74,7 +69,7 @@ export class ChanceCheck {
 	}
 
 	/** Who plays now. Anything asked about others goes. */
-	follow(question: ChanceQuestion): void {
+	follow(question: Question): void {
 		if (this.status === 'opening' || this.status === 'off') return;
 		if (JSON.stringify(question) === this.#asked) return;
 		this.stop();
@@ -87,5 +82,18 @@ export class ChanceCheck {
 	/** Drop what is still to come: the page is left, or its account has gone. */
 	stop(): void {
 		this.#run++;
+	}
+}
+
+/** The check of Check your chance. */
+export class ChanceCheck extends EstimateCheck<ChanceQuestion, MatchChance> {
+	constructor(
+		own: string,
+		deps: ChanceDeps = {
+			fetch: (question) => fetchMatchChance(question),
+			available: chanceAvailable
+		}
+	) {
+		super(own, deps);
 	}
 }

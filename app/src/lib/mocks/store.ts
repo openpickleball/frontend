@@ -596,6 +596,11 @@ export type MockState = {
 	clubInviteRequests?: Record<string, number>;
 	/** The backend's `MATCH_PREDICTIONS_ENABLED` is off: `me/match-prediction` is always a 404. */
 	predictionsOff?: boolean;
+	/**
+	 * Made-up chances for a doubles `me/match-prediction`, by the partner's code. `fail` answers a 500.
+	 * A partner left out gets the fixed one.
+	 */
+	predictionsByPartner?: Record<string, number | 'fail'>;
 };
 
 const CSRF_TOKEN = 'mock-csrf-token-0123456789abcdefghijklmnopqrstuvwxyz-ABCDEFGHIJKL';

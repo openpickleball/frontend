@@ -2,12 +2,15 @@ import { http as anyHttp } from 'msw';
 import type { components } from '../../api/generated/open';
 import { normalizeCode } from '../../domain/codes';
 import { openHttp as http } from '../http';
-import { notFound, unauthorized, validationError } from '../responses';
+import { ninjaError, notFound, unauthorized, validationError } from '../responses';
 import type { MockStore } from '../store';
 
 type PredictionPlayerOut = components['schemas']['PredictionPlayerOut'];
 
-/** The made-up chance every answered question gets. The mock never works one out. */
+/**
+ * The made-up chance an answered question gets, unless `MockState.predictionsByPartner` has one for
+ * the partner. The mock never works one out.
+ */
 export const MOCK_WIN_PERCENT = 62;
 
 const TEAM_SIZE_MESSAGE =
@@ -88,13 +91,16 @@ export function createMatchPredictionHandlers(store: MockStore) {
 				});
 			}
 			const unrated = players.filter((player) => !player.rating).map((player) => player.code);
+			const percent = store.state.predictionsByPartner?.[team[1] ?? ''] ?? MOCK_WIN_PERCENT;
+			if (percent === 'fail')
+				return response.untyped(ninjaError(500, 'server_error', 'Something went wrong.'));
 			return response(200).json({
 				format,
 				scoring_type: 'side_out',
 				game_target: 11,
 				win_by: 2,
 				best_of: 1,
-				win_percent: unrated.length > 0 ? null : MOCK_WIN_PERCENT,
+				win_percent: unrated.length > 0 ? null : percent,
 				players,
 				unrated,
 				provisional: players.some((player) => player.rating?.provisional),

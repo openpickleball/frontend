@@ -20,6 +20,7 @@
 		ratings,
 		pick,
 		fixedPick,
+		fixedHint,
 		standing,
 		history,
 		stats,
@@ -31,6 +32,7 @@
 		ratings: PlayerProfileView['ratings'];
 		pick?: FormatPick;
 		fixedPick: boolean;
+		fixedHint?: string;
 		standing: boolean;
 		history?: Snippet<[PlayerProfile]>;
 		stats?: PlayerStatsView;
@@ -41,7 +43,7 @@
 </script>
 
 {#if pick}
-	<FormatPicker {pick} fixed={fixedPick} />
+	<FormatPicker {pick} fixed={fixedPick} {fixedHint} />
 {/if}
 {#if standing && pick}
 	<PlayerStanding

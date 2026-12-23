@@ -1,23 +1,18 @@
 <script lang="ts">
-	import { onDestroy, onMount, tick, untrack } from 'svelte';
+	import { onDestroy, onMount, tick, untrack, type Snippet } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import type { PlayerCode } from '#lib/domain/index.js';
 	import { session } from '#lib/features/auth/index.js';
 	import { lookupPlayer, searchPlayers, type SearchFn } from '#lib/features/find-players/index.js';
 	import { PlayerRow } from '#lib/features/players/index.js';
-	import { PlayerSlot, RecordForm, type Slot } from '#lib/features/record-match/index.js';
+	import { RecordForm } from '#lib/features/record-match/index.js';
 	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
-	import { Button } from '#lib/ui/button/index.js';
 	import { DemonstrationBadge } from '#lib/ui/demonstration-badge/index.js';
-	import { FieldLegend, FieldSet } from '#lib/ui/field/index.js';
 	import { ItemGroup } from '#lib/ui/item/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
-	import { Section, sectionClass } from '#lib/ui/section/index.js';
-	import { Spinner } from '#lib/ui/spinner/index.js';
-	import { cn } from '#lib/ui/utils.js';
+	import { Section } from '#lib/ui/section/index.js';
 	import {
 		CHECKING,
-		FORM_TITLE,
 		LABELS,
 		OFF,
 		OPENING,
@@ -27,7 +22,6 @@
 		READY_TITLE,
 		SPARSE_TITLE,
 		TEAM,
-		TWICE,
 		chanceSentence,
 		gameSentence,
 		noRating,
@@ -36,6 +30,8 @@
 		unratedSentence
 	} from './copy.js';
 	import { ChanceCheck, type ChanceDeps } from './match-chance.svelte.js';
+	import PlayerForm, { type Place, type PlaceGroup } from './player-form.svelte';
+	import { show } from './show.js';
 	import type { ChanceFormat, ChanceQuestion, MatchChance } from './services.js';
 
 	/**
@@ -48,7 +44,8 @@
 		format,
 		search = searchPlayers,
 		lookup = lookupPlayer,
-		deps
+		deps,
+		after
 	}: {
 		/** Your own OPEN code. The page mounts this again for another one. */
 		own: PlayerCode;
@@ -60,6 +57,8 @@
 		search?: SearchFn;
 		lookup?: typeof lookupPlayer;
 		deps?: ChanceDeps;
+		/** Shown last, and never while estimates are off or that isn't known yet. */
+		after?: Snippet;
 	} = $props();
 
 	// The record form's slots: typed codes, names and who is taken. Nothing is kept or sent.
@@ -75,18 +74,11 @@
 	onDestroy(stop);
 	onDestroy(session.onLeaveSignedIn(stop));
 
-	/** Set by a press with something missing. Empty boxes are no error before that. */
-	let pressed = $state(false);
 	$effect.pre(() => {
 		const picked = format;
-		untrack(() => {
-			if (form.format === picked) return;
-			form.format = picked;
-			pressed = false;
-		});
+		untrack(() => (form.format = picked));
 	});
 
-	type Place = { id: string; label: string; slot: Slot; pick: string };
 	const partner = $derived<Place[]>(
 		form.doubles
 			? [{ id: 'partner', label: LABELS.partner, slot: form.partner, pick: PICK.partner }]
@@ -99,15 +91,10 @@
 		})
 	);
 	const places = $derived([...partner, ...opponents]);
-
-	/** What is wrong with a slot. A partner kept from doubles can be picked again in singles. */
-	function errorOf(place: Place): string {
-		if (place.slot.error) return place.slot.error;
-		if (!pressed) return '';
-		if (!place.slot.code) return place.pick;
-		const before = places.slice(0, places.indexOf(place));
-		return before.some((other) => other.slot.code === place.slot.code) ? TWICE : '';
-	}
+	const groups = $derived<PlaceGroup[]>([
+		{ id: 'form-team', title: TEAM, places: partner },
+		{ id: 'form-opponents', title: OPPONENTS, places: opponents }
+	]);
 
 	/** Only the slots in use: singles leaves a partner and a second opponent out. */
 	const question = $derived<ChanceQuestion>({
@@ -123,43 +110,7 @@
 	let answerBox = $state<HTMLElement | null>(null);
 	let offBox = $state<HTMLElement | null>(null);
 
-	/**
-	 * A box that loses focus shows its error, which would move the button away before the pointer
-	 * comes up, and the press would be lost. So a press leaves focus where it is, and `onsubmit`
-	 * checks every box.
-	 */
-	function keepFocus(event: MouseEvent) {
-		event.preventDefault();
-	}
-
-	/**
-	 * Focuses an element and scrolls each of `parts` clear of the bars, which the scroll padding in
-	 * layout.css leaves room for. When they don't all fit, the last one wins. Focus alone would
-	 * leave an element behind a bar, and scrolls nothing for one that has focus already.
-	 */
-	function show(element: HTMLElement, parts: (Element | null)[]) {
-		element.focus({ preventScroll: true });
-		for (const part of parts) part?.scrollIntoView({ block: 'nearest' });
-	}
-
-	async function onsubmit(event: SubmitEvent) {
-		event.preventDefault();
-		// The button is aria-disabled while it waits, so a press can still land here.
-		if (check.status === 'checking') return;
-		for (const { slot } of places) form.commit(slot);
-		pressed = true;
-		const wrong = places.find((place) => errorOf(place));
-		if (wrong) {
-			await tick();
-			// The box or the chip's remove button, with its message, and its team's name when it fits.
-			const control = document.getElementById(wrong.id);
-			if (control)
-				show(control, [control.closest('[role="group"]'), control.closest('[data-place]')]);
-			return;
-		}
-		pressed = false;
-		// A press leaves focus in the box it came from (`keepFocus`), which is a chip from now on.
-		event.submitter?.focus({ preventScroll: true });
+	async function ask() {
 		if (!(await check.ask(question))) return;
 		await tick();
 		// The form and its button are gone once estimates are off.
@@ -185,25 +136,6 @@
 	] as const;
 </script>
 
-{#snippet slotBox(place: Place)}
-	<div data-place>
-		<PlayerSlot
-			id={place.id}
-			label={place.label}
-			code={place.slot.code}
-			name={place.slot.name}
-			notFound={place.slot.notFound}
-			exclude={form.taken}
-			{search}
-			onpick={(hit) => form.choose(place.slot, hit)}
-			bind:text={place.slot.text}
-			error={errorOf(place)}
-			oncommit={() => form.commit(place.slot)}
-			onremove={() => form.remove(place.slot)}
-		/>
-	</div>
-{/snippet}
-
 {#snippet players(chance: MatchChance)}
 	{#each sides as { side, title } (side)}
 		<h3 id="{uid}-{side}" class="mt-8 text-base font-semibold text-secondary">{title}</h3>
@@ -228,42 +160,15 @@
 		{OFF}
 	</p>
 {:else}
-	<form {onsubmit} novalidate>
-		<FieldSet class={cn(sectionClass, 'gap-8')}>
-			<FieldLegend>{FORM_TITLE}</FieldLegend>
-			<!-- Each team is a container, so its slots can tell large text from the room they have. -->
-			<div class="@container grid gap-4" role="group" aria-labelledby="{uid}-form-team">
-				<h2 id="{uid}-form-team" class="text-base font-semibold text-secondary">{TEAM}</h2>
-				<PlayerSlot
-					id="you"
-					label={LABELS.you}
-					code={own}
-					locked
-					oncommit={() => {}}
-					onremove={() => {}}
-				/>
-				{#each partner as place (place.id)}{@render slotBox(place)}{/each}
-			</div>
-			<div class="@container grid gap-4" role="group" aria-labelledby="{uid}-form-opponents">
-				<h2 id="{uid}-form-opponents" class="text-base font-semibold text-secondary">
-					{OPPONENTS}
-				</h2>
-				{#each opponents as place (place.id)}{@render slotBox(place)}{/each}
-			</div>
-			<div>
-				<!-- Wraps at large text, so it never widens the page. -->
-				<Button
-					type="submit"
-					aria-disabled={check.status === 'checking'}
-					class="whitespace-normal"
-					onmousedown={keepFocus}
-				>
-					{#if check.status === 'checking'}<Spinner />{/if}
-					{PAGE_NAME}
-				</Button>
-			</div>
-		</FieldSet>
-	</form>
+	<PlayerForm
+		{own}
+		{form}
+		{groups}
+		button={PAGE_NAME}
+		checking={check.status === 'checking'}
+		{search}
+		onask={() => void ask()}
+	/>
 
 	<!-- Always here, so a screen reader hears the answer come and go. -->
 	<div class="sr-only" role="status" aria-live="polite" data-testid="chance-status">
@@ -302,4 +207,5 @@
 			{@render players(chance)}
 		</Section>
 	{/if}
+	{@render after?.()}
 {/if}
