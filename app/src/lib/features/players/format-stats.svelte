@@ -24,6 +24,7 @@
 		name,
 		title = 'Stats',
 		format,
+		yours = false,
 		aside
 	}: {
 		/** The stats. The parent owns it and loads it. */
@@ -37,6 +38,8 @@
 		title?: string;
 		/** The one format to show, picked at the top of the page. */
 		format?: RatingFormat;
+		/** The stats are the signed-in player's own, so their label may say "your". */
+		yours?: boolean;
 		/** A link next to the title, such as the partner stats link. */
 		aside?: Snippet;
 	} = $props();
@@ -93,7 +96,7 @@
 
 {#snippet tag()}
 	{#if view.status === 'ready' && (chosen ? chosen.demonstration : sent.some((one) => one.demonstration))}
-		<DemonstrationBadge />
+		<DemonstrationBadge {yours} />
 	{/if}
 {/snippet}
 

@@ -57,7 +57,7 @@
 		rows={standingRows(format, percentile)}
 	>
 		{#snippet tag()}
-			{#if rating.demonstration}<DemonstrationBadge />{/if}
+			{#if rating.demonstration}<DemonstrationBadge yours />{/if}
 		{/snippet}
 		{#snippet aside()}
 			<SectionLink href={`${resolve(ROUTES.players)}${rankingsQuery(format)}`}>

@@ -18,7 +18,10 @@
 		myCode
 	} from '#lib/features/players/index.js';
 	import { hasKeptDraft } from '#lib/features/record-match/index.js';
-	import { DEMONSTRATION_TEXT } from '#lib/ui/demonstration-badge/index.js';
+	import {
+		DEMONSTRATION_LABEL,
+		OWN_DEMONSTRATION_TEXT
+	} from '#lib/ui/demonstration-badge/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { ReliabilityMeter } from '#lib/ui/reliability-meter/index.js';
 	import { SimpleButton, SimpleError, SimpleNotice, SimplePage } from '#lib/ui/simple/index.js';
@@ -150,7 +153,7 @@
 					<p>You don't have a rating yet. Ratings come from your matches that count.</p>
 				{:else}
 					{#if demonstration}
-						<SimpleNotice title="Demonstration"><p>{DEMONSTRATION_TEXT}</p></SimpleNotice>
+						<SimpleNotice title={DEMONSTRATION_LABEL}><p>{OWN_DEMONSTRATION_TEXT}</p></SimpleNotice>
 					{/if}
 					{@render rating('doubles')}
 					{#if singles}{@render rating('singles')}{/if}

@@ -18,7 +18,7 @@
 		type PlayerProfileDeps,
 		type pageOwner
 	} from '#lib/features/players/index.js';
-	import { DEMONSTRATION_TEXT } from '#lib/ui/demonstration-badge/index.js';
+	import { DEMONSTRATION_LABEL, DEMONSTRATION_TEXT } from '#lib/ui/demonstration-badge/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { NotFound } from '#lib/ui/not-found/index.js';
 	import { ReliabilityMeter } from '#lib/ui/reliability-meter/index.js';
@@ -149,7 +149,7 @@
 				<p>{name} doesn't have a rating yet. Ratings come from matches that count.</p>
 			{:else}
 				{#if demonstration}
-					<SimpleNotice title="Demonstration"><p>{DEMONSTRATION_TEXT}</p></SimpleNotice>
+					<SimpleNotice title={DEMONSTRATION_LABEL}><p>{DEMONSTRATION_TEXT}</p></SimpleNotice>
 				{/if}
 				{@render rating('doubles')}
 				{#if singles}{@render rating('singles')}{/if}

@@ -52,7 +52,7 @@
 
 {#snippet tag()}
 	{#if series.status === 'ready' && series.items.some((change) => change.demonstration)}
-		<DemonstrationBadge />
+		<DemonstrationBadge yours={own} />
 	{/if}
 {/snippet}
 

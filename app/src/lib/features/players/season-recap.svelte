@@ -134,7 +134,7 @@
 {#if ratings.length > 0}
 	<Section title={recapRatingsTitle(year)}>
 		{#snippet tag()}
-			{#if demonstration}<DemonstrationBadge />{/if}
+			{#if demonstration}<DemonstrationBadge yours />{/if}
 		{/snippet}
 		<div class="@container">
 			<ul class={grid} data-testid="recap-ratings">

@@ -6,7 +6,7 @@
 	import { resolve } from '$app/paths';
 	import { ROUTES, type PlayerCode } from '#lib/domain/index.js';
 	import { formatRating, hintPlayerName, myCode } from '#lib/features/players/index.js';
-	import { DEMONSTRATION_TEXT } from '#lib/ui/demonstration-badge/index.js';
+	import { DEMONSTRATION_LABEL, DEMONSTRATION_TEXT } from '#lib/ui/demonstration-badge/index.js';
 	import { ReliabilityMeter } from '#lib/ui/reliability-meter/index.js';
 	import { SimpleButton, SimpleNotice, SimplePage, SimpleTextField } from '#lib/ui/simple/index.js';
 	import { INVITE_HELP } from './invite.svelte.js';
@@ -164,7 +164,7 @@
 				</h2>
 			{/if}
 			{#if demonstration}
-				<SimpleNotice title="Demonstration"><p>{DEMONSTRATION_TEXT}</p></SimpleNotice>
+				<SimpleNotice title={DEMONSTRATION_LABEL}><p>{DEMONSTRATION_TEXT}</p></SimpleNotice>
 			{/if}
 			<ul class="grid gap-4">
 				{#each hits as hit (hit.code)}

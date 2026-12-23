@@ -17,6 +17,7 @@
 		failure = null,
 		title = 'Ratings',
 		name,
+		yours = false,
 		aside,
 		action,
 		foot,
@@ -34,6 +35,8 @@
 		 * then speak about that player, not about "your" ratings.
 		 */
 		name?: string;
+		/** The ratings are the signed-in player's own, so their label may say "your". */
+		yours?: boolean;
 		/** A link next to the title, such as the Insights link. */
 		aside?: Snippet;
 		/**
@@ -123,7 +126,7 @@
 
 <Section {title} {aside} tagBelow>
 	{#snippet tag()}
-		{#if notice}<DemonstrationBadge />{/if}
+		{#if notice}<DemonstrationBadge {yours} />{/if}
 	{/snippet}
 	{#snippet info()}
 		{#if list.length > 0}
