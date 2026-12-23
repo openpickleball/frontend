@@ -194,7 +194,7 @@ describe('spreadSummary', () => {
 				[3.5, 4, 20],
 				[4, 8, 30]
 			],
-			'The tallest bar is 4.0 to 8.0, with 30 or more OPEN players. It covers a wider range than the others.'
+			'The tallest bar in the doubles chart is 4.0 to 8.0, with 30 or more OPEN players. It covers a wider range than the others.'
 		],
 		[
 			'one, wider than the only other',
@@ -202,7 +202,7 @@ describe('spreadSummary', () => {
 				[2, 3, 20],
 				[3, 8, 30]
 			],
-			'The tallest bar is 3.0 to 8.0, with 30 or more OPEN players. It covers a wider range than the other one.'
+			'The tallest bar in the doubles chart is 3.0 to 8.0, with 30 or more OPEN players. It covers a wider range than the other one.'
 		],
 		[
 			'one, wider than no other',
@@ -212,7 +212,7 @@ describe('spreadSummary', () => {
 				[3.5, 4, 80],
 				[4, 8, 10]
 			],
-			'The tallest bar is 3.0 to 3.5, with 120 or more OPEN players.'
+			'The tallest bar in the doubles chart is 3.0 to 3.5, with 120 or more OPEN players.'
 		],
 		[
 			'one, wider than some but not all',
@@ -222,7 +222,7 @@ describe('spreadSummary', () => {
 				[4, 4.5, 50],
 				[4.5, 8, 10]
 			],
-			'The tallest bar is 3.0 to 4.0, with 90 or more OPEN players. It covers a wider range than some of the others.'
+			'The tallest bar in the doubles chart is 3.0 to 4.0, with 90 or more OPEN players. It covers a wider range than some of the others.'
 		],
 		[
 			'several, of different widths',
@@ -231,7 +231,7 @@ describe('spreadSummary', () => {
 				[3, 3.5, 90],
 				[3.5, 8, 90]
 			],
-			'The tallest bars are 3.0 to 3.5 and 3.5 to 8.0, with 90 or more OPEN players each. These ranges are not equally wide.'
+			'The tallest bars in the doubles chart are 3.0 to 3.5 and 3.5 to 8.0, with 90 or more OPEN players each. These ranges are not equally wide.'
 		],
 		[
 			'several, equally wide, wider than every other',
@@ -241,7 +241,7 @@ describe('spreadSummary', () => {
 				[4, 5, 90],
 				[5, 5.5, 10]
 			],
-			'The tallest bars are 3.0 to 4.0 and 4.0 to 5.0, with 90 or more OPEN players each. They cover wider ranges than the others.'
+			'The tallest bars in the doubles chart are 3.0 to 4.0 and 4.0 to 5.0, with 90 or more OPEN players each. They cover wider ranges than the others.'
 		],
 		[
 			'several, equally wide, wider than the only other',
@@ -250,7 +250,7 @@ describe('spreadSummary', () => {
 				[3, 4, 90],
 				[4, 5, 90]
 			],
-			'The tallest bars are 3.0 to 4.0 and 4.0 to 5.0, with 90 or more OPEN players each. They cover wider ranges than the other one.'
+			'The tallest bars in the doubles chart are 3.0 to 4.0 and 4.0 to 5.0, with 90 or more OPEN players each. They cover wider ranges than the other one.'
 		],
 		[
 			'several, equally wide, wider than some but not all',
@@ -260,7 +260,7 @@ describe('spreadSummary', () => {
 				[4, 5, 90],
 				[5, 8, 10]
 			],
-			'The tallest bars are 3.0 to 4.0 and 4.0 to 5.0, with 90 or more OPEN players each. They cover wider ranges than some of the others.'
+			'The tallest bars in the doubles chart are 3.0 to 4.0 and 4.0 to 5.0, with 90 or more OPEN players each. They cover wider ranges than some of the others.'
 		],
 		[
 			'several, equally wide, wider than no other',
@@ -270,7 +270,7 @@ describe('spreadSummary', () => {
 				[3.5, 4, 90],
 				[4, 8, 10]
 			],
-			'The tallest bars are 3.0 to 3.5 and 3.5 to 4.0, with 90 or more OPEN players each.'
+			'The tallest bars in the doubles chart are 3.0 to 3.5 and 3.5 to 4.0, with 90 or more OPEN players each.'
 		],
 		[
 			'all, equally wide',
@@ -307,6 +307,21 @@ describe('spreadSummary', () => {
 		expect(spreadSummary(same)).toBe('Each range of singles ratings has 20 or more OPEN players.');
 	});
 
+	it('names the chart of the picked format', () => {
+		const singles = only(
+			sent(
+				[
+					[2, 3, 20],
+					[3, 4, 40]
+				],
+				{ rating_format: 'singles' }
+			)
+		);
+		expect(spreadSummary(singles)).toBe(
+			'The tallest bar in the singles chart is 3.0 to 4.0, with 40 or more OPEN players.'
+		);
+	});
+
 	it('takes widths as equal when only floating point tells them apart', () => {
 		expect(3.6 - 3.3).toBeGreaterThan(3.3 - 3);
 		const one = only(
@@ -315,7 +330,9 @@ describe('spreadSummary', () => {
 				[3.3, 3.6, 90]
 			])
 		);
-		expect(spreadSummary(one)).toBe('The tallest bar is 3.3 to 3.6, with 90 or more OPEN players.');
+		expect(spreadSummary(one)).toBe(
+			'The tallest bar in the doubles chart is 3.3 to 3.6, with 90 or more OPEN players.'
+		);
 		const all = only(
 			sent([
 				[3, 3.3, 90],

@@ -153,16 +153,17 @@ The API joins a range that has too few players with its neighbor, so ranges diff
 ### Decisions
 
 - The summary says which bar is tallest, which is true of the drawing, and adds a sentence when a tallest bar is wider than another bar or the tied bars differ in width. "Tallest" is the highest count as sent.
+- The sentence names the chart ("in the doubles chart"), added after frontend#905 with Brad's approval: it gives the format again, and tells a screen reader that there is a chart before it hears about a bar.
 
 | Tallest bars | Summary |
 | --- | --- |
-| One, wider than every other | "The tallest bar is 4.0 to 8.0, with 30 or more OPEN players. It covers a wider range than the others." With one other bar: "than the other one." |
-| One, wider than no other | "The tallest bar is 3.0 to 3.5, with 120 or more OPEN players." |
-| One, wider than some but not all | "The tallest bar is 3.0 to 4.0, with 90 or more OPEN players. It covers a wider range than some of the others." |
-| Several, not all, of different widths | "The tallest bars are 3.0 to 3.5 and 3.5 to 8.0, with 90 or more OPEN players each. These ranges are not equally wide." |
-| Several, not all, equally wide, wider than every other | "The tallest bars are 3.0 to 4.0 and 4.0 to 5.0, with 90 or more OPEN players each. They cover wider ranges than the others." With one other bar: "than the other one." |
-| Several, not all, equally wide, wider than some but not all | "The tallest bars are ..., with 90 or more OPEN players each. They cover wider ranges than some of the others." |
-| Several, not all, equally wide, wider than no other | "The tallest bars are ..., with 90 or more OPEN players each." |
+| One, wider than every other | "The tallest bar in the doubles chart is 4.0 to 8.0, with 30 or more OPEN players. It covers a wider range than the others." With one other bar: "than the other one." |
+| One, wider than no other | "The tallest bar in the doubles chart is 3.0 to 3.5, with 120 or more OPEN players." |
+| One, wider than some but not all | "The tallest bar in the doubles chart is 3.0 to 4.0, with 90 or more OPEN players. It covers a wider range than some of the others." |
+| Several, not all, of different widths | "The tallest bars in the doubles chart are 3.0 to 3.5 and 3.5 to 8.0, with 90 or more OPEN players each. These ranges are not equally wide." |
+| Several, not all, equally wide, wider than every other | "The tallest bars in the doubles chart are 3.0 to 4.0 and 4.0 to 5.0, with 90 or more OPEN players each. They cover wider ranges than the others." With one other bar: "than the other one." |
+| Several, not all, equally wide, wider than some but not all | "The tallest bars in the doubles chart are ..., with 90 or more OPEN players each. They cover wider ranges than some of the others." |
+| Several, not all, equally wide, wider than no other | "The tallest bars in the doubles chart are ..., with 90 or more OPEN players each." |
 | All, equally wide | "Each range of doubles ratings has 20 or more OPEN players." (as before) |
 | All, of different widths | "Each range of doubles ratings has 20 or more OPEN players. These ranges are not equally wide." |
 
@@ -190,7 +191,7 @@ The API joins a range that has too few players with its neighbor, so ranges diff
 ### Risks
 
 - A second sentence that is false for some mix of widths. Each case has a test.
-- "Tallest bar" says little to a screen reader, which gets no drawing. The caption and the table carry the values. Raised in the pull request.
+- "Tallest bar" says little to a screen reader, which gets no drawing. The sentence names the chart, and the caption and the table carry the values.
 
 ### Proof
 
