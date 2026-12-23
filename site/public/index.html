@@ -837,6 +837,67 @@
         </div>
       </section>
 
+      <!--
+        Partner platforms. Every partner gets the same entry, in order of name. A new one is one more <li>, with no new CSS.
+        When the pilot opens, change the intro and the "Until the pilot opens" sentence.
+      -->
+      <section id="platforms" aria-labelledby="platforms-title" class="border-t border-line py-[clamp(72px,11vw,148px)]">
+        <div class="wrap">
+          <h2 id="platforms-title" class="reveal max-w-[20ch] text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight text-balance">
+            Partner platforms
+          </h2>
+          <p class="reveal mt-7 max-w-2xl text-[clamp(17px,1.5vw,20px)] leading-normal text-pretty text-muted">
+            These are platforms that organizers use to run events. Their match results will reach OPEN once our pilot opens.
+          </p>
+          <!-- role="list" keeps the list in Safari, which drops it without list markers. -->
+          <ul role="list" class="mt-12 flex flex-wrap justify-center gap-12">
+            <li class="reveal max-w-xs text-center">
+              <!-- The logo and the name are one link. The logo's alt is empty, so a screen reader reads the name once. -->
+              <a
+                href="https://www.picklemania.app"
+                target="_blank"
+                rel="noopener"
+                class="inline-block text-xl font-semibold text-secondary underline underline-offset-4 hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
+                ><img
+                  src="assets/img/partners/picklemania.webp"
+                  width="267"
+                  height="256"
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  class="mx-auto mb-4 h-32 w-auto"
+                />Picklemania<span class="sr-only"> (opens in a new tab)</span></a
+              >
+              <p class="mt-2.5 leading-normal text-pretty text-muted">
+                An app for organizers that runs a whole pickleball event offline. Players have no app to download.
+              </p>
+              <p class="mt-2.5 text-sm text-pretty text-faint">Picklemania is owned by someone who helps run OPEN.</p>
+            </li>
+          </ul>
+          <h3 class="reveal mt-12 text-xl font-semibold">Who can be listed</h3>
+          <p class="reveal mt-2.5 max-w-2xl leading-normal text-pretty text-muted">
+            Any platform whose match results reach OPEN through an organizer we've verified or an app we've approved. Until
+            the pilot opens, we also list a platform that plans to send results that way.
+          </p>
+          <p class="reveal mt-4 max-w-2xl leading-normal text-pretty text-muted">
+            Every partner gets the same entry, in order of name. Listing is free, and nobody can pay for a place or a better
+            one. If a partner is owned or run by someone who helps run OPEN, its entry says so.
+          </p>
+          <p class="reveal mt-4 max-w-2xl leading-normal text-pretty text-muted">
+            A listing isn't an endorsement, and it gives a partner no say over ratings.
+          </p>
+          <p class="reveal mt-4 max-w-2xl leading-normal text-pretty text-muted">
+            To ask for a listing, email
+            <a
+              href="mailto:info@openpb.org"
+              class="text-secondary underline underline-offset-4 hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
+              >info@openpb.org</a
+            >
+            with your platform's name, a link, one line on what it does, and a logo we may show.
+          </p>
+        </div>
+      </section>
+
       <!-- Your data is yours: a quick stop. From md, the title sits on the left and the rows on the right, so it doesn't repeat the columns around it. -->
       <section id="data" aria-labelledby="data-title" class="border-t border-line py-[clamp(72px,11vw,148px)]">
         <div class="wrap grid gap-x-12 gap-y-12 md:grid-cols-12">

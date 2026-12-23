@@ -52,3 +52,5 @@ See this repository's [contributing guide](CONTRIBUTING.md), which adds to the [
 ## License
 
 This repository is licensed under [AGPL-3.0-or-later](LICENSE). See [how OPEN is licensed](https://github.com/openpickleball/.github/blob/main/LICENSING.md). Any hosted version must show users a visible link to its source code.
+
+Partner logos in `site/public/assets/img/partners/` belong to their owners. They are shown with permission and are not covered by this license.
