@@ -20,7 +20,8 @@ import {
 	AccountChanged,
 	createResultsFile,
 	findOrganizerEvent,
-	getResultsFile
+	getResultsFile,
+	previewResultsFile
 } from './services.js';
 
 useMockApi();
@@ -231,6 +232,84 @@ describe('createResultsFile', () => {
 		otherAccountSignsIn();
 		await expect(createResultsFile(EVENT, input(), { api })).rejects.toBeInstanceOf(AccountChanged);
 		expect(calls).not.toContain('GET /api/v1/organizer/organizers');
+	});
+});
+
+describe('previewResultsFile', () => {
+	it('sends the same form as the upload to the preview, and nothing is recorded', async () => {
+		await signIn(MANAGER_EMAIL);
+		const forms: FormData[] = [];
+		server.events.on('request:start', async ({ request }) => {
+			if (request.method === 'POST') forms.push(await request.clone().formData());
+		});
+		const sent = input({ gameTarget: 21, location: 'Made-up Courts' });
+		const preview = await previewResultsFile(EVENT, sent, { api });
+		expect(preview).toMatchObject({ error: null, recorded: 0, failed: 1 });
+		expect(preview.rows[0]).toMatchObject({ row: 2, sequence: 1, result: 'failed' });
+		expect(calls).toEqual([`POST /api/v1/organizer/events/${EVENT}/results-files/preview`]);
+		expect(mockStore.state.resultsFiles ?? []).toEqual([]);
+
+		await createResultsFile(EVENT, sent, { api });
+		await vi.waitFor(() => expect(forms).toHaveLength(2));
+		server.events.removeAllListeners();
+		const [previewed, recorded] = await Promise.all(
+			forms.map(async (form) =>
+				Promise.all(
+					[...form].map(async ([name, value]) => [
+						name,
+						value instanceof File ? [value.name, await value.text()] : value
+					])
+				)
+			)
+		);
+		expect(previewed).toEqual(recorded);
+		expect(previewed.map(([name]) => name)).toEqual(['file', 'game_target', 'location']);
+	});
+
+	it('asks for a code when the two-factor step is old, then sends once more', async () => {
+		await signIn(MANAGER_EMAIL);
+		session.mfaEnrolled = true;
+		mockStore.ageSteps();
+		const preview = previewResultsFile(EVENT, input(), { api });
+		await vi.waitFor(() => expect(reauthPrompt.request?.methods).toEqual(['code']));
+		await api.allauth.POST('/_allauth/{client}/v1/auth/2fa/reauthenticate', {
+			params: allauthParams,
+			body: { code: MOCK_TOTP_CODE }
+		});
+		reauthPrompt.settle(true);
+		expect((await preview).recorded).toBe(1);
+	});
+
+	it('throws ReauthCancelled on Cancel, with no second send', async () => {
+		await signIn(MANAGER_EMAIL);
+		mockStore.ageSteps();
+		const preview = previewResultsFile(EVENT, input(), { api });
+		await vi.waitFor(() => expect(reauthPrompt.request).not.toBeNull());
+		reauthPrompt.settle(false);
+		await expect(preview).rejects.toBeInstanceOf(ReauthCancelled);
+		expect(calls.filter((c) => c.startsWith('POST'))).toHaveLength(1);
+	});
+
+	it('throws the 404 and reads the memberships again', async () => {
+		await signIn(ORGANIZER_EMAIL);
+		const error = await refusal(previewResultsFile(EVENT, input(), { api }));
+		expect(error.status).toBe(404);
+		expect(calls).toContain('GET /api/v1/organizer/organizers');
+	});
+
+	it('throws the 413 for a file over 1 MiB', async () => {
+		await signIn(MANAGER_EMAIL);
+		const big = csvFile(' '.repeat(1_048_577));
+		const error = await refusal(previewResultsFile(EVENT, input({ file: big }), { api }));
+		expect(error.status).toBe(413);
+	});
+
+	it('drops the answer when another account signed in meanwhile', async () => {
+		await signIn(MANAGER_EMAIL);
+		otherAccountSignsIn();
+		await expect(previewResultsFile(EVENT, input(), { api })).rejects.toBeInstanceOf(
+			AccountChanged
+		);
 	});
 });
 
