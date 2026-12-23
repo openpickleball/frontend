@@ -5,6 +5,7 @@ import {
 	KEEPER_EMAIL,
 	LARKSPUR,
 	MALLOWFEN,
+	MANAGER_EMAIL,
 	MOCK_PASSWORD,
 	ORGANIZER_EMAIL,
 	PLAYERS,
@@ -12,6 +13,7 @@ import {
 	WARDEN_EMAIL
 } from '../src/lib/mocks/fixtures';
 import { signIn, signInWithCode, signOut } from './helpers';
+import { DURING, LEAGUE, UPLOAD, seedUpload, uploadedMatch } from './uploads';
 
 // frontend#428 and #431. Runs against PUBLIC_API_MOCK=all, signed in as player@example.com
 // (Tamsin Vale). Every player here is a made-up fixture player.
@@ -245,6 +247,16 @@ test.describe('breadcrumbs go up the fixed parent tree', () => {
 		await page.goto(members);
 		await expectSteps(page, ['Organize', 'Members']);
 		expect(await walkUp(page)).toEqual([members, '/organizer']);
+	});
+
+	test('an upload goes to its Event, then to Organize', async ({ page }) => {
+		await signOut(page);
+		await page.clock.setFixedTime(DURING);
+		await signInWithCode(page, MANAGER_EMAIL, { open: false });
+		await seedUpload(page, { matches: [{ code: uploadedMatch(1) }] });
+		await page.goto(UPLOAD);
+		await expectSteps(page, ['Organize', 'Event', 'Upload']);
+		expect(await walkUp(page)).toEqual([UPLOAD, LEAGUE, '/organizer']);
 	});
 
 	test("a club's pages go to the club, then to Organize", async ({ page }) => {

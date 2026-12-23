@@ -43,31 +43,31 @@ const ROWS: [string, Partial<VoidDispute>, string, PanelAction[]][] = [
 	[
 		'expired',
 		{ outcome: 'expired', mine: 'withdrawn', canDisputeUntil: null },
-		"The void was disputed, but the organizer didn't settle it in time, so the match stays voided.",
+		'The void was disputed, but nobody settled the dispute in time, so the match stays voided.',
 		[]
 	],
 	[
 		'open, and mine',
 		{ ...open, mine: 'open' },
-		"You disputed this void. The event's organizer can settle it until 11 Jan 2027. The match stays voided and doesn't count meanwhile.",
+		"You disputed this void. The match stays voided and doesn't count meanwhile. For some event matches, the event's organizer can settle it until 11 Jan 2027.",
 		['withdraw-void']
 	],
 	[
 		'open, and mine withdrawn',
 		{ ...open, mine: 'withdrawn' },
-		'You withdrew your dispute, but another player still disputes this void. The organizer can settle it until 11 Jan 2027.',
+		"You withdrew your dispute, but another player still disputes this void. For some event matches, the event's organizer can settle it until 11 Jan 2027.",
 		[]
 	],
 	[
 		'open, and I can join it',
 		{ ...open, canDisputeUntil: '2027-01-10' },
-		`A player disputed this void. The organizer can settle it until 11 Jan 2027. The match stays voided meanwhile. You can dispute it too until ${UNTIL}.`,
+		`A player disputed this void. The match stays voided meanwhile. For some event matches, the event's organizer can settle it until 11 Jan 2027. You can dispute it too until ${UNTIL}.`,
 		['dispute-void']
 	],
 	[
 		'open, and my time is over',
 		open,
-		'A player disputed this void. The organizer can settle it until 11 Jan 2027. The match stays voided meanwhile.',
+		"A player disputed this void. The match stays voided meanwhile. For some event matches, the event's organizer can settle it until 11 Jan 2027.",
 		[]
 	],
 	[
@@ -149,7 +149,7 @@ describe('the dialogs of a void dispute', () => {
 		expect(disputeCopy(voidedMatch())).toEqual({
 			title: 'Dispute this void?',
 			description:
-				"This asks the event's organizer to look at the void again. The match stays voided meanwhile. You can withdraw your dispute later, but you can only dispute a void once.",
+				"This says the match shouldn't have been voided. The match stays voided meanwhile. For some event matches, the event's organizer can settle the dispute. You can withdraw your dispute later, but you can only dispute a void once.",
 			action: 'Dispute void'
 		});
 	});

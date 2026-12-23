@@ -98,7 +98,8 @@ export function replaceMatch(
 		createdAt: new Date().toISOString(),
 		decisions: corrector ? [{ player: corrector, decision: 'confirm' }] : [],
 		corrects: old.code,
-		// An organizer's correction keeps the disputed match's Event and Club.
+		// An organizer's correction keeps the disputed match's Event, its label and Club.
+		...(settled && old.eventLabel ? { eventLabel: old.eventLabel } : {}),
 		...(settled && old.event ? { event: { ...old.event } } : {}),
 		...(settled && old.club ? { club: { ...old.club } } : {}),
 		...(held ? { hold: { vouched: [], otherVouched: false } } : {})

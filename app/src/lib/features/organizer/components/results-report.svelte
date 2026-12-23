@@ -1,12 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
-	import {
-		ROUTES,
-		type ResultRowKind,
-		type ResultsFile,
-		type ResultsIssue
-	} from '#lib/domain/index.js';
+	import { ROUTES, type ResultRowKind, type ResultsFile } from '#lib/domain/index.js';
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Badge, type BadgeVariant } from '#lib/ui/badge/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -36,10 +31,10 @@
 		SUMMARY_TITLE,
 		UPLOAD_FIXED,
 		WARNING,
-		WHOLE_ROW,
 		fileErrorCopy,
 		targetPoints
 	} from '../copy.js';
+	import { SEE_UPLOAD, issueText } from '../upload-copy.js';
 
 	/**
 	 * A results file's report: the counts, a whole-file failure, and each row in file order with
@@ -57,9 +52,6 @@
 		duplicate: 'neutral',
 		failed: 'disputed'
 	};
-
-	const detail = (item: ResultsIssue) =>
-		`${item.columns.length > 0 ? item.columns.join(', ') : WHOLE_ROW}: ${item.message}`;
 
 	const counts = $derived([
 		{ id: 'recorded', label: RESULT_LABELS.recorded, value: file.recorded },
@@ -135,12 +127,12 @@
 							{#if row.issues.length + row.warnings.length > 0}
 								<ul class="grid gap-1">
 									{#each row.issues as issue, index (index)}
-										<li data-kind="issue" class="text-danger">{detail(issue)}</li>
+										<li data-kind="issue" class="text-danger">{issueText(issue)}</li>
 									{/each}
 									{#each row.warnings as warning, index (index)}
 										<li data-kind="warning" class="text-muted">
 											<span class="font-semibold">{WARNING}</span>
-											{detail(warning)}
+											{issueText(warning)}
 										</li>
 									{/each}
 								</ul>
@@ -155,5 +147,11 @@
 
 <div class="mt-12 flex flex-wrap gap-3">
 	<Button href={resolve('/organizer/events/[code]', { code: file.event })}>{UPLOAD_FIXED}</Button>
+	<Button
+		href={resolve('/organizer/events/[code]/uploads/[file]', { code: file.event, file: file.code })}
+		variant="outline"
+	>
+		{SEE_UPLOAD}
+	</Button>
 	<Button href={resolve(ROUTES.organizer)} variant="outline">{BACK_TO_ORGANIZE}</Button>
 </div>

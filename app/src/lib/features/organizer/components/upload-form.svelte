@@ -218,9 +218,11 @@
 	{/if}
 
 	<div>
-		{#if form.received}
-			<!-- The file was taken: offer the way back, not another upload of it. -->
-			<Button href={resolve(ROUTES.organizer)} variant="outline">{BACK_TO_ORGANIZE}</Button>
+		{#if form.received || form.windowClosed}
+			<!-- The file was taken, or the Event takes no more: the way back, not another upload. -->
+			<Button href={resolve(ROUTES.organizer)} variant="outline">
+				{BACK_TO_ORGANIZE}
+			</Button>
 		{:else}
 			<Button type="submit" aria-disabled={busy} aria-busy={busy}>
 				{#if busy}<Spinner />{/if}

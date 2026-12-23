@@ -18,7 +18,13 @@ import {
 	updateEvent,
 	type EventResult
 } from '../events';
-import { createResultsFile, readResultsFile, resultsFileOut } from '../results-files';
+import { readResultsFileVoid, voidResultsFile } from '../results-file-void';
+import {
+	createResultsFile,
+	listEventResultsFiles,
+	readResultsFile,
+	resultsFileOut
+} from '../results-files';
 import {
 	csrfFailed,
 	enrolledIn,
@@ -33,6 +39,7 @@ import type { MockStore } from '../store';
 import {
 	eventCorrectionIssues,
 	eventCreateIssues,
+	eventMatchesQuery,
 	eventUpdateIssues,
 	matchCreateIssues,
 	organizerReasonIssues,
@@ -50,6 +57,11 @@ const EVENT_FORBIDDEN = "You may not manage this organizer's events.";
 const EVENT_LOCKED = 'This event has matches, so its name and dates cannot change.';
 const EVENT_PROTECTED = 'This event has matches or uploads, so it cannot be deleted.';
 const FILE_TOO_LARGE = 'The file is too large.';
+const UNKNOWN_RESULTS_FILE = {
+	field: 'query.results_file',
+	code: 'invalid',
+	message: 'This Event has no results file with this OPEN Code.'
+};
 
 /**
  * The club profile, the organizer's Events and club grants, an Event's matches and CSV results
@@ -178,15 +190,15 @@ export function createEventHandlers(store: MockStore) {
 				if (typeof email !== 'string') return response.untyped(email);
 				const url = new URL(request.url);
 				const page = pageQuery(url.searchParams.get('limit'), url.searchParams.get('offset'));
-				if (!page.ok) return response.untyped(validationError(page.issues));
-				const found = listEventMatches(
-					store,
-					email,
-					params.code,
-					page.value.limit,
-					page.value.offset
-				);
+				const filters = eventMatchesQuery(url.searchParams);
+				const issues = [...(page.ok ? [] : page.issues), ...(filters.ok ? [] : filters.issues)];
+				if (!page.ok || !filters.ok) return response.untyped(validationError(issues));
+				const { limit, offset } = page.value;
+				const found = listEventMatches(store, email, params.code, limit, offset, filters.value);
 				if (!found) return response.untyped(notFound());
+				if (found === 'unknown_file') {
+					return response.untyped(validationError([UNKNOWN_RESULTS_FILE]));
+				}
 				return response(200).json({
 					items: found.items.map((match) => eventMatchOut(store, match, email)),
 					count: found.count
@@ -243,8 +255,8 @@ export function createEventHandlers(store: MockStore) {
 		),
 
 		// `create_results_file`: the form's schema (422), then a recent two-factor step (403, before
-		// the Event lookup), then who may manage the Event (404), then the size (413). 202 with the
-		// file pending.
+		// the Event lookup), then who may manage the Event (404), then the size (413), then the
+		// 30 days after the Event (409). 202 with the file pending.
 		http.post(
 			'/api/v1/organizer/events/{code}/results-files',
 			async ({ request, cookies, params, response }) => {
@@ -268,9 +280,55 @@ export function createEventHandlers(store: MockStore) {
 							return response.untyped(notFound());
 						case 'too_large':
 							return response.untyped(ninjaError(413, 'too_large', FILE_TOO_LARGE));
+						case 'change_window_closed':
+							return response.untyped(
+								organizerChangeRefusal(store, { ok: false, kind: result.kind }, email)
+							);
 					}
 				}
 				return response(202).json(resultsFileOut(result.file, 'accepted'));
+			}
+		),
+
+		// `list_event_results_files`: any member who may manage the Event. No recent step is needed.
+		http.get(
+			'/api/v1/organizer/events/{code}/results-files',
+			({ request, cookies, params, response }) => {
+				const email = guard(request, cookies);
+				if (typeof email !== 'string') return response.untyped(email);
+				const url = new URL(request.url);
+				const page = pageQuery(url.searchParams.get('limit'), url.searchParams.get('offset'));
+				if (!page.ok) return response.untyped(validationError(page.issues));
+				const { limit, offset } = page.value;
+				const found = listEventResultsFiles(store, email, params.code, limit, offset);
+				if (!found) return response.untyped(notFound());
+				return response(200).json(found);
+			}
+		),
+
+		// `void_results_file`: the reason (422), a recent two-factor step before any lookup (403), who
+		// may manage the Event (404), the change window, then a void that still runs (409).
+		http.post(
+			'/api/v1/organizer/results-files/{code}/void',
+			async ({ request, cookies, params, response }) => {
+				const email = guard(request, cookies);
+				if (typeof email !== 'string') return response.untyped(email);
+				const shape = organizerReasonIssues(await readJson(request));
+				if (shape.length > 0) return response.untyped(validationError(shape));
+				const result = voidResultsFile(store, email, params.code);
+				if (!result.ok) return response.untyped(organizerChangeRefusal(store, result, email));
+				return response(202).json(result.run);
+			}
+		),
+
+		http.get(
+			'/api/v1/organizer/results-files/{code}/void',
+			({ request, cookies, params, response }) => {
+				const email = guard(request, cookies);
+				if (typeof email !== 'string') return response.untyped(email);
+				const run = readResultsFileVoid(store, email, params.code);
+				if (!run) return response.untyped(notFound());
+				return response(200).json(run);
 			}
 		),
 

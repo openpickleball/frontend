@@ -104,12 +104,16 @@ export class EventLookup {
 		if (mine === this.#run) this.#shown = { for: key, view: next };
 	};
 
-	/** Shows the match as a change's answer gives it, with the results file it came from. */
+	/** Shows the match as a change's answer gives it, with the results file and label it has. */
 	showMatch(match: Match): void {
 		const { view } = this;
 		if (view.kind !== 'found') return;
 		const resultsFile = view.match?.resultsFile ?? null;
-		this.#shown = { ...this.#shown, view: { ...view, match: { ...match, resultsFile } } };
+		const eventLabel = view.match?.eventLabel ?? '';
+		this.#shown = {
+			...this.#shown,
+			view: { ...view, match: { ...match, resultsFile, eventLabel } }
+		};
 	}
 
 	/** Reads the match again behind what is on screen, which stays when that fails. */

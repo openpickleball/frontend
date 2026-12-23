@@ -22,9 +22,10 @@ session.onLeaveSignedIn(forgetAnswers);
 /**
  * Keeps the match an add or a correction gave back, for its page, which the app is about to open.
  * No results file recorded it: the backend gives a correction none, whatever recorded the original.
+ * The answer doesn't say its label, and its page shows none.
  */
 export function keepMatch(match: Match): void {
-	matches.set(match.code, { ...match, resultsFile: null });
+	matches.set(match.code, { ...match, resultsFile: null, eventLabel: '' });
 }
 
 /** The kept match, once: after that, its page reads it from the API. */

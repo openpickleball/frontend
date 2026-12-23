@@ -89,6 +89,7 @@ export function eventMatch(overrides: Partial<EventMatch> = {}): EventMatch {
 		voidDispute: null,
 		viewerState: null,
 		resultsFile: null,
+		eventLabel: '',
 		...overrides
 	};
 }

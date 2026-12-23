@@ -27,6 +27,14 @@ describe('ResultsReport summary', () => {
 	});
 });
 
+it("links to the upload's page, where its matches are", async () => {
+	const file = sampleResultsFile();
+	await render(ResultsReport, { file });
+	await expect
+		.element(page.getByRole('link', { name: "See this upload's matches" }))
+		.toHaveAttribute('href', `/organizer/events/${file.event}/uploads/${file.code}`);
+});
+
 describe('ResultsReport rows', () => {
 	it('lists the rows in file order with their number, result, match and details', async () => {
 		await render(ResultsReport, { file: sampleResultsFile() });
@@ -128,7 +136,12 @@ describe('ResultsReport whole-file failure', () => {
 		await render(ResultsReport, {
 			file: sampleResultsFile({ status: 'failed', error: 'voided' })
 		});
-		await expect.element(page.getByRole('alert')).toBeVisible();
+		// The organizer's member or an OPEN moderator can have voided it, so it names neither.
+		await expect
+			.element(page.getByRole('alert'))
+			.toHaveTextContent(
+				"This upload's matches were voided while the file was still being checked, so the rest of it wasn't recorded."
+			);
 		expect(bodyRows()).toHaveLength(3);
 	});
 });

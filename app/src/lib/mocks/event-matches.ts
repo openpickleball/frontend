@@ -2,7 +2,7 @@ import type { components } from '../api/generated/open';
 import { buildCode } from '../domain/codes';
 import { earliestPlayedOn } from '../domain/scores';
 import { counterCode } from './codes';
-import { eventPlace, managedEvent, type MockEvent } from './events';
+import { changeWindowClosed, eventPlace, managedEvent, type MockEvent } from './events';
 import {
 	checkMatch,
 	earliestCorrection,
@@ -16,6 +16,7 @@ import {
 	voidStored
 } from './match-rules';
 import { confirmRepeated } from './match-workflow';
+import { fileMatches, findResultsFile } from './results-files';
 import type { FieldIssue, MockMatch, MockStore } from './store';
 
 type Schemas = components['schemas'];
@@ -42,23 +43,38 @@ export type OrganizerChangeResult =
 	| { ok: false; kind: 'validation'; issues: FieldIssue[] }
 	| { ok: false; kind: 'duplicate'; existing: string | null };
 
-/** How many days after an Event ends its organizer may change its matches. */
-const ORGANIZER_CHANGE_WINDOW_DAYS = 30;
+/** What `list_event_matches` may be narrowed by. No status lists every one. */
+export type EventMatchFilters = {
+	statuses: readonly MockMatch['status'][];
+	resultsFile: string | null;
+};
 
-/** `list_event_matches`: every match of the Event, newest first. Undefined for a 404. */
+/**
+ * `list_event_matches`: the Event's matches, newest first, or one results file's in the order of the
+ * file. Undefined for a 404, and `unknown_file` for a file that isn't one of the Event's.
+ */
 export function listEventMatches(
 	store: MockStore,
 	email: string,
 	code: string,
 	limit: number,
-	offset: number
-): { items: MockMatch[]; count: number } | undefined {
+	offset: number,
+	{ statuses, resultsFile }: EventMatchFilters = { statuses: [], resultsFile: null }
+): { items: MockMatch[]; count: number } | 'unknown_file' | undefined {
 	const event = managedEvent(store, email, code);
 	if (!event) return undefined;
-	const all = store.state.matches.filter((m) => m.event?.code === event.code).sort(newestFirst);
+	let all: MockMatch[];
+	if (resultsFile === null) {
+		all = store.state.matches.filter((m) => m.event?.code === event.code).sort(newestFirst);
+	} else {
+		const file = findResultsFile(store, resultsFile);
+		if (file?.event !== event.code) return 'unknown_file';
+		all = fileMatches(store, file);
+	}
+	if (statuses.length > 0) all = all.filter((m) => statuses.includes(m.status));
 	return { items: all.slice(offset, offset + limit), count: all.length };
 }
-/** A match as `list_event_matches` sends it: `matchOut` plus the file that recorded it. */
+/** A match as `list_event_matches` sends it: `matchOut`, the file that recorded it and its label. */
 export function eventMatchOut(
 	store: MockStore,
 	match: MockMatch,
@@ -67,8 +83,7 @@ export function eventMatchOut(
 	return {
 		...store.matchOut(match, viewerEmail),
 		results_file: match.resultsFile ?? null,
-		// No match here has a label, and no screen shows one.
-		event_label: ''
+		event_label: match.eventLabel ?? ''
 	};
 }
 /**
@@ -96,10 +111,7 @@ export function organizerRefusal(
 		.accountByEmail(email)
 		?.organizers?.find((m) => m.organizer === event.organizer);
 	if (match?.trial || membership?.in_trial) return 'organizer_trial';
-	const lastDay = new Date(`${event.endDate}T00:00:00Z`);
-	lastDay.setUTCDate(lastDay.getUTCDate() + ORGANIZER_CHANGE_WINDOW_DAYS);
-	const today = new Date().toISOString().slice(0, 10);
-	return today > lastDay.toISOString().slice(0, 10) ? 'change_window_closed' : null;
+	return changeWindowClosed(event) ? 'change_window_closed' : null;
 }
 
 /** `create_event_match`, after the body passed schema validation. */
@@ -190,6 +202,7 @@ export function correctEventMatch(
 		createdAt: new Date().toISOString(),
 		decisions: [],
 		corrects: old.code,
+		...(old.eventLabel ? { eventLabel: old.eventLabel } : {}),
 		...(old.event ? { event: { ...old.event } } : {}),
 		...(old.club ? { club: { ...old.club } } : {})
 	};
@@ -198,6 +211,11 @@ export function correctEventMatch(
 	const leftOut = before.filter((c) => !sent.includes(c));
 	store.notifyPlayers(leftOut, 'match_voided', old.code);
 	return { ok: true, match, created: true };
+}
+/** An organizer's void. One that settles the players' dispute is final: it can't be disputed. */
+export function voidAsOrganizer(match: MockMatch): void {
+	if (match.status !== 'disputed') match.organizerVoidedAt = new Date().toISOString();
+	voidStored(match);
 }
 /** `void_event_match`, after the reason passed schema validation. */
 export function voidEventMatch(
@@ -211,9 +229,7 @@ export function voidEventMatch(
 	const refused = organizerRefusal(store, email, event, match);
 	if (!match || refused) return { ok: false, kind: refused ?? 'not_found' };
 	if (match.status === 'voided') return { ok: false, kind: 'conflict' };
-	// A void that settles the players' dispute is final: it can't be disputed.
-	if (match.status !== 'disputed') match.organizerVoidedAt = new Date().toISOString();
-	voidStored(match);
+	voidAsOrganizer(match);
 	store.notifyPlayers([...match.teamA, ...match.teamB], 'match_voided', match.code);
 	return { ok: true, match, created: false };
 }

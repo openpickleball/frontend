@@ -100,7 +100,7 @@ export type VoidDisputeResult = (typeof VOID_DISPUTE_RESULTS)[number];
  * them.
  */
 export type VoidDispute = {
-	/** Whether a dispute waits for the organizer. */
+	/** Whether a dispute is open. For a match recorded in the organizer's trial, nobody can settle it. */
 	open: boolean;
 	/** The day an open dispute ends by itself, and the void then stands. Null when none is open. */
 	endsOn: string | null;
@@ -188,9 +188,10 @@ export type Match = {
 
 /**
  * A match of an organizer's Event, as its organizer sees it. `resultsFile` is the code of the CSV
- * results file that recorded it, or null.
+ * results file that recorded it, or null. `eventLabel` is its label, such as a round, from the
+ * file's event column or from the app that sent it, and empty when it has none.
  */
-export type EventMatch = Match & { resultsFile: string | null };
+export type EventMatch = Match & { resultsFile: string | null; eventLabel: string };
 
 /**
  * A held match the signed-in account may vouch for (`HoldOut`). A possible duplicate hold keeps

@@ -57,6 +57,7 @@ const MEMBER: OrganizerMembership = {
 	trial: null
 };
 const MATCHES = 'GET /api/v1/organizer/events/E-SEED-0002/matches';
+const UPLOADS = 'GET /api/v1/organizer/events/E-SEED-0002/results-files';
 const open = () =>
 	render(EventRoute as Component<{ params: { code: string } }>, {
 		params: { code: 'E-SEED-0002' }
@@ -70,7 +71,7 @@ beforeEach(() => {
 });
 afterEach(() => session.reset());
 
-it('shows the matches after the upload form', async () => {
+it('shows the uploads, then the matches, after the upload form', async () => {
 	await open();
 	const section = page.getByRole('region', { name: 'Matches' });
 	await expect.element(section.getByText('No matches yet')).toBeVisible();
@@ -78,6 +79,15 @@ it('shows the matches after the upload form', async () => {
 	const follows = upload.compareDocumentPosition(section.element());
 	expect(follows & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 	expect(requests).toContain(MATCHES);
+	const uploads = page.getByRole('region', { name: 'Uploads' });
+	await expect.element(uploads.getByText('No uploads yet')).toBeVisible();
+	for (const [before, after] of [
+		[upload, uploads.element()],
+		[uploads.element(), section.element()]
+	]) {
+		const order = before.compareDocumentPosition(after);
+		expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+	}
 });
 
 it('asks for no matches without two-factor', async () => {
@@ -86,4 +96,5 @@ it('asks for no matches without two-factor', async () => {
 	await expect.element(page.getByRole('link', { name: 'Set up two-factor' })).toBeVisible();
 	await expect.element(page.getByRole('region', { name: 'Matches' })).not.toBeInTheDocument();
 	expect(requests).not.toContain(MATCHES);
+	expect(requests).not.toContain(UPLOADS);
 });

@@ -3,25 +3,27 @@ import { buildCode } from '../domain/codes';
 import type { GameTarget } from '../domain/models';
 import { RESULTS_FILE_MAX_BYTES } from '../domain/results-file';
 import { counterCode, looseCode } from './codes';
-import { eventPlace, managedEvent, type MockEvent } from './events';
+import { changeWindowClosed, eventPlace, managedEvent, type MockEvent } from './events';
 import { checkMatch, nextSeq, repeats } from './match-rules';
 import { processResultsCsv, type CsvMatch, type CsvRecorded } from './results-csv';
-import type { MockStore } from './store';
+import type { MockMatch, MockStore } from './store';
 
 type Schemas = components['schemas'];
 type ResultsFileOut = Schemas['ResultsFileOut'];
 type ResultsRowOut = Schemas['ResultsRowOut'];
 
 /**
- * The CSV results files of the mock (`create_results_file`, `get_results_file` in
- * `apps/matches/api.py`): their shape, the upload and how the API shows them. The upload
+ * The CSV results files of the mock (`create_results_file`, `get_results_file` and
+ * `list_event_results_files` in `apps/matches/api.py`): their shape, the upload and how the API
+ * shows them. The void of a whole file is in `results-file-void.ts`. The upload
  * records matches with the match rules in `match-rules.ts`. They take the shared store, as
  * `events.ts` does. The handlers are in `handlers/events.ts`.
  */
 
 /**
  * A CSV results file and its report, worked out at upload (`results-csv.ts`). `reads` counts the
- * uploader's reads: the first shows it pending, part way through, and later ones show it done.
+ * uploader's reads and those of the Event's list of uploads: the first shows it pending, part way
+ * through, and later ones show it done.
  * `recorded` keys each recorded row's match, so a later upload of the same match is a duplicate.
  */
 export type MockResultsFile = {
@@ -37,13 +39,32 @@ export type MockResultsFile = {
 	error: string | null;
 	rows: ResultsRowOut[];
 	/** `body` is the row as `create_match` takes a match. Older snapshots have none. */
-	recorded: (CsvRecorded & { body?: CsvMatch })[];
+	recorded: (CsvRecorded & { body?: CsvMatch; label?: string })[];
+	/** The latest void of the whole file by an organizer's member (`results-file-void.ts`). */
+	voidRun?: MockFileVoid;
 };
 
-/** A results upload's refusal after the form checks: the step-up (403), 404 and 413. */
+/**
+ * The void of a whole results file (`BulkVoidRun` with the scope `organizer`). `codes` are the
+ * matches it goes through, in the file's order, and `done` how many of them it has handled. Each
+ * read of its state handles the next part.
+ */
+export type MockFileVoid = {
+	by: string;
+	createdAt: string;
+	finishedAt: string | null;
+	codes: string[];
+	done: number;
+	voided: string[];
+	alreadyVoided: number;
+	refused: number;
+};
+
+/** A results upload's refusal after the form checks: the step-up (403), 404, 413 and the
+ * 409 once the Event's 30 days are over. */
 export type ResultsUploadResult =
 	| { ok: true; file: MockResultsFile }
-	| { ok: false; kind: 'reauthenticate' | 'not_found' | 'too_large' };
+	| { ok: false; kind: 'reauthenticate' | 'not_found' | 'too_large' | 'change_window_closed' };
 
 /**
  * The file as the API sends it: `accepted` is the 202, pending with no row processed yet;
@@ -86,15 +107,80 @@ export function readResultsFile(
 	email: string,
 	code: string
 ): ResultsFileOut | null {
-	const file = store.state.resultsFiles?.find((f) => looseCode(f.code) === looseCode(code));
+	const file = findResultsFile(store, code);
 	if (!file || file.uploader !== email) return null;
 	file.reads += 1;
-	return resultsFileOut(file, file.reads === 1 ? 'pending' : 'done');
+	return resultsFileOut(file, isPending(file) ? 'pending' : 'done');
+}
+
+export const findResultsFile = (store: MockStore, code: string): MockResultsFile | undefined =>
+	store.state.resultsFiles?.find((f) => looseCode(f.code) === looseCode(code));
+
+/** Whether the file still shows as being checked: until its second read. */
+export const isPending = (file: MockResultsFile): boolean => file.reads <= 1;
+
+/** The codes of the matches the file has recorded so far. */
+const recordedSoFar = (file: MockResultsFile): Set<string> =>
+	new Set(
+		resultsFileOut(file, isPending(file) ? 'pending' : 'done').rows.flatMap((row) =>
+			row.result === 'recorded' && row.match ? [row.match] : []
+		)
+	);
+
+/** The matches the file recorded so far, in the order of the file. */
+export function fileMatches(store: MockStore, file: MockResultsFile): MockMatch[] {
+	return [...recordedSoFar(file)].flatMap((code) => store.matchByCode(code) ?? []);
+}
+
+/** `fail_for_void`: a file still being checked fails as `voided`, and records no later row. */
+export function failForVoid(store: MockStore, file: MockResultsFile): void {
+	if (!isPending(file)) return;
+	const kept = recordedSoFar(file);
+	file.rows = resultsFileOut(file, 'pending').rows;
+	const dropped = new Set(file.recorded.map((r) => r.match).filter((code) => !kept.has(code)));
+	file.recorded = file.recorded.filter((r) => kept.has(r.match));
+	store.state.matches = store.state.matches.filter((m) => !dropped.has(m.code));
+	Object.assign(file, { status: 'failed', error: 'voided', reads: 2 });
+}
+
+/**
+ * `list_event_results_files`: the Event's files, newest first, for any member. Undefined for a 404.
+ * As with the uploader's own read, a new file is pending the first time and done from the next.
+ */
+export function listEventResultsFiles(
+	store: MockStore,
+	email: string,
+	code: string,
+	limit: number,
+	offset: number
+): Schemas['PagedResultsFileSummaryOut'] | undefined {
+	const event = managedEvent(store, email, code);
+	if (!event) return undefined;
+	const all = (store.state.resultsFiles ?? [])
+		.filter((file) => file.event === event.code)
+		.reverse()
+		.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+	const items = all.slice(offset, offset + limit).map((file) => {
+		file.reads += 1;
+		const out = resultsFileOut(file, isPending(file) ? 'pending' : 'done');
+		return {
+			code: out.code,
+			status: out.status,
+			error: out.error,
+			created_at: out.created_at,
+			processed_at: out.processed_at,
+			recorded: out.recorded,
+			duplicates: out.duplicates,
+			failed: out.failed,
+			can_read_report: file.uploader === email
+		};
+	});
+	return { items, count: all.length };
 }
 
 /**
  * After the form checks: the step-up, then the Event (404 for anyone who may not manage it),
- * then the size. The report is worked out now and shown from the second read on.
+ * then the size, then the 30 days after the Event. The report is worked out now and shown from the second read on.
  */
 export function createResultsFile(
 	store: MockStore,
@@ -106,6 +192,8 @@ export function createResultsFile(
 	const event = managedEvent(store, email, eventCode);
 	if (!event) return { ok: false, kind: 'not_found' };
 	if (input.bytes.length > RESULTS_FILE_MAX_BYTES) return { ok: false, kind: 'too_large' };
+	// In the organizer's trial too.
+	if (changeWindowClosed(event)) return { ok: false, kind: 'change_window_closed' };
 	const files = (store.state.resultsFiles ??= []);
 	const next = () => (store.state.resultsCounter = (store.state.resultsCounter ?? 0) + 1);
 	const outcome = processResultsCsv(input.bytes, {
@@ -154,7 +242,7 @@ export function recordFileMatches(store: MockStore, file: MockResultsFile, event
 	const trial = store
 		.accountByEmail(file.uploader)
 		?.organizers?.some((m) => m.organizer === event.organizer && m.in_trial);
-	for (const { match: code, body, number } of file.recorded) {
+	for (const { match: code, body, number, label } of file.recorded) {
 		if (!body) continue;
 		// The report already judged the row's age, by the day of the upload.
 		const checked = checkMatch({ ...body, game_target: file.gameTarget as GameTarget }, undefined);
@@ -174,6 +262,7 @@ export function recordFileMatches(store: MockStore, file: MockResultsFile, event
 			createdAt: file.createdAt,
 			decisions: [],
 			resultsFile: file.code,
+			...(label ? { eventLabel: label } : {}),
 			...(trial ? { trial } : {})
 		});
 	}

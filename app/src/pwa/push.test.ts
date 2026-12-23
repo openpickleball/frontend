@@ -38,7 +38,7 @@ const WORDS: Record<string, { title: string; text: string }> = {
 	},
 	match_void_disputed: {
 		title: 'The void of a match was disputed',
-		text: "The event's organizer can settle it. The match stays voided meanwhile."
+		text: "The match stays voided while the dispute is open. For some event matches, the event's organizer can settle the dispute."
 	},
 	data_export_ready: {
 		title: 'Your data export is ready',

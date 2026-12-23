@@ -115,7 +115,7 @@ export const VOID_DISPUTE_USED =
 // Matches' section of the player's matches whose void is disputed.
 export const MY_DISPUTED_VOIDS_TITLE = 'Disputed voids';
 export const MY_DISPUTED_VOIDS_TEXT =
-	"These matches stay voided while the event's organizer settles the dispute.";
+	"These matches stay voided while the dispute is open. For some event matches, the event's organizer can settle it.";
 
 /**
  * Who disputes a disputed match, as the player reads it. `you` only with an open dispute of theirs,
@@ -266,8 +266,7 @@ export function disputeCopy(match: Match): DisputeCopy {
 	if (match.status === 'voided') {
 		return {
 			title: 'Dispute this void?',
-			description:
-				"This asks the event's organizer to look at the void again. The match stays voided meanwhile. You can withdraw your dispute later, but you can only dispute a void once.",
+			description: `This says the match shouldn't have been voided. The match stays voided meanwhile. ${ORGANIZER_MAY_SETTLE} You can withdraw your dispute later, but you can only dispute a void once.`,
 			action: 'Dispute void'
 		};
 	}
@@ -309,7 +308,7 @@ const VOID_OUTCOME: Record<NonNullable<VoidDispute['outcome']>, string> = {
 	corrected:
 		"The void was disputed, and the event's organizer recorded the right result as a new match, with a new code. If you're in it, it's in your matches.",
 	expired:
-		"The void was disputed, but the organizer didn't settle it in time, so the match stays voided."
+		'The void was disputed, but nobody settled the dispute in time, so the match stays voided.'
 };
 
 /**
@@ -320,20 +319,21 @@ function voidedCopy({ voidDispute: dispute }: Match): Omit<MatchStatusCopy, 'tit
 	const until = dispute?.canDisputeUntil ? formatDate(dispute.canDisputeUntil) : null;
 	if (dispute?.outcome) return { text: VOID_OUTCOME[dispute.outcome], actions: [] };
 	if (dispute?.open) {
-		const settle = `can settle it until ${formatDate(dispute.endsOn ?? '')}.`;
+		// Nobody can settle it for a match recorded in the organizer's trial, so this doesn't promise it.
+		const ends = `For some event matches, the event's organizer can settle it until ${formatDate(dispute.endsOn ?? '')}.`;
 		if (dispute.mine === 'open') {
 			return {
-				text: `You disputed this void. The event's organizer ${settle} The match stays voided and doesn't count meanwhile.`,
+				text: `You disputed this void. The match stays voided and doesn't count meanwhile. ${ends}`,
 				actions: ['withdraw-void']
 			};
 		}
 		if (dispute.mine === 'withdrawn') {
 			return {
-				text: `You withdrew your dispute, but another player still disputes this void. The organizer ${settle}`,
+				text: `You withdrew your dispute, but another player still disputes this void. ${ends}`,
 				actions: []
 			};
 		}
-		const text = `A player disputed this void. The organizer ${settle} The match stays voided meanwhile.`;
+		const text = `A player disputed this void. The match stays voided meanwhile. ${ends}`;
 		return until
 			? { text: `${text} You can dispute it too until ${until}.`, actions: ['dispute-void'] }
 			: { text, actions: [] };

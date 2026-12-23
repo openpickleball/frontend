@@ -11,9 +11,11 @@ import {
 	EVENT_KINDS,
 	GAME_TARGETS,
 	MATCH_FORMATS,
+	MATCH_STATUSES,
 	SCORING_TYPES,
 	WIN_BY_VALUES,
-	type MatchFormat
+	type MatchFormat,
+	type MatchStatus
 } from '../domain/models';
 import { MAX_SEPARATE_FROM } from '../domain/repeat-match';
 import { RESULTS_LOCATION_MAX } from '../domain/results-file';
@@ -289,6 +291,23 @@ export function formatQuery(
 	return (MATCH_FORMATS as readonly string[]).includes(raw)
 		? { ok: true, value: raw as MatchFormat }
 		: { ok: false, issues: [enumIssue('query.filters.format', MATCH_FORMATS)] };
+}
+
+/** `list_event_matches`'s filters: any of several statuses, and a results file's code. */
+export function eventMatchesQuery(
+	params: URLSearchParams
+):
+	| { ok: true; value: { statuses: MatchStatus[]; resultsFile: string | null } }
+	| { ok: false; issues: FieldIssue[] } {
+	const raw = params.getAll('status');
+	const issues = raw.flatMap((value, index) =>
+		(MATCH_STATUSES as readonly string[]).includes(value)
+			? []
+			: [enumIssue(`query.status.${index}`, MATCH_STATUSES)]
+	);
+	if (issues.length > 0) return { ok: false, issues };
+	const value = { statuses: raw as MatchStatus[], resultsFile: params.get('results_file') };
+	return { ok: true, value };
 }
 
 /** The limits of `EventPagination.Input`, the same as the match history's. */

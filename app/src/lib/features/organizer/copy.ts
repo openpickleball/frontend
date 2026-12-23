@@ -139,7 +139,7 @@ export const UPLOAD_NOTES = [
 	'Only rows without problems are recorded.',
 	'A row is a duplicate when OPEN already has its match, from an upload or a confirmed player report. A new matchNumber still makes it a duplicate, unless the file also lists the match OPEN has.',
 	`So you can upload a fixed file again: the rows already recorded show as duplicates, or as too old after ${MATCH_MAX_AGE_DAYS} days.`,
-	"If you corrected or voided a row's match here, take that row out first, or it will be recorded again."
+	"A row whose match you corrected or voided here is recorded again. If you don't want that, take the row out first."
 ] as const;
 /** Two matches of the same teams on one day (frontend#783, backend ADR 0148), under its own title. */
 export const SAME_DAY_TITLE = 'Two matches of the same teams on one day';
@@ -229,7 +229,8 @@ export const FILE_ERRORS: Record<string, string> = {
 	too_many_rows:
 		'The file has more than 1000 match rows. No row was recorded. Split it into smaller files.',
 	expired: "The file couldn't be checked in time. Upload it again.",
-	voided: "An OPEN Moderator voided this upload's matches."
+	voided:
+		"This upload's matches were voided while the file was still being checked, so the rest of it wasn't recorded."
 };
 export const FILE_ERROR_OTHER = "The file couldn't be checked.";
 export const fileErrorCopy = (code: string | null): string =>

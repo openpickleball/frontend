@@ -283,6 +283,7 @@ function settleVoidWith(
 		createdAt: new Date().toISOString(),
 		decisions: [],
 		corrects: old.code,
+		...(old.eventLabel ? { eventLabel: old.eventLabel } : {}),
 		...(old.event ? { event: { ...old.event } } : {}),
 		...(old.club ? { club: { ...old.club } } : {})
 	};

@@ -16,8 +16,8 @@
 	}: {
 		match: Match;
 		/**
-		 * The results file that recorded the match, for its Event's organizer. Text, not a link:
-		 * only the member who uploaded the file can open its report.
+		 * The results file that recorded the match, for its Event's organizer. Text, because this
+		 * part doesn't know the organizer's pages. The Event's Uploads section links to the file.
 		 */
 		resultsFile?: string | null;
 	} = $props();

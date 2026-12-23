@@ -434,6 +434,8 @@ export type MockMatch = {
 	corrects?: string;
 	/** The code of the results file that recorded the match. */
 	resultsFile?: string;
+	/** Its label, from the file's event column. `eventMatchOut` sends an empty one when unset. */
+	eventLabel?: string;
 	/** Recorded during the organizer's trial, so its organizer can't change it, even later. */
 	trial?: true;
 	/** A dispute on this match was settled, by an organizer or by a correction. */

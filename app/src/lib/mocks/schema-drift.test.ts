@@ -11,7 +11,12 @@ import {
 	VOID_DISPUTE_RESULTS
 } from '../domain/models';
 import { MAX_SEPARATE_FROM } from '../domain/repeat-match';
-import { RESULT_ROWS, RESULTS_FILE_STATUSES, RESULTS_LOCATION_MAX } from '../domain/results-file';
+import {
+	RESULT_ROWS,
+	RESULTS_FILE_STATUSES,
+	RESULTS_LOCATION_MAX,
+	UPLOAD_VOID_STATUSES
+} from '../domain/results-file';
 import {
 	EVENTS_MAX_PAGE_SIZE,
 	EVENTS_PAGE_SIZE,
@@ -65,6 +70,7 @@ describe('schema/open.json against the domain and the mock', () => {
 		['DisputeOutcome', DISPUTE_OUTCOMES],
 		['ResultsFileStatus', RESULTS_FILE_STATUSES],
 		['ResultRow', RESULT_ROWS],
+		['ResultsFileVoidStatus', UPLOAD_VOID_STATUSES],
 		['MyMatchState', MY_MATCH_STATES],
 		['MyVoidDispute', MY_VOID_DISPUTES],
 		['VoidDisputeResult', VOID_DISPUTE_RESULTS],

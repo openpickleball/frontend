@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AppError, type AppErrorFields } from '#lib/api/index.js';
 import { REAUTH_FAILED_CODE, session } from '#lib/features/auth/index.js';
-import { changeProblem } from './event-match-problem.js';
+import { changeProblem, uploadVoidProblem } from './event-match-problem.js';
 import { signInMember } from './event-match-testing.js';
 
 const error = (fields: Partial<AppErrorFields>) =>
@@ -17,6 +17,23 @@ const error = (fields: Partial<AppErrorFields>) =>
 
 beforeEach(() => signInMember());
 afterEach(() => session.reset());
+
+describe('uploadVoidProblem', () => {
+	it('says it cannot tell after a lost answer, and lets the member try again', () => {
+		for (const kind of ['network', 'server'] as const) {
+			expect(uploadVoidProblem(error({ kind }))).toMatchObject({
+				kind: 'retry',
+				text: "We can't tell if the void started. Reload this page before you try again."
+			});
+		}
+		expect(uploadVoidProblem(new Error('x')).kind).toBe('retry');
+	});
+
+	it('reads the state again when another void runs', () => {
+		const cause = error({ kind: 'conflict', status: 409, code: 'conflict' });
+		expect(uploadVoidProblem(cause).kind).toBe('stale');
+	});
+});
 
 describe('changeProblem', () => {
 	it('claims no more than the app knows for a 404', () => {
@@ -50,7 +67,7 @@ describe('changeProblem', () => {
 		});
 		expect(changeProblem(cause, 'add')).toMatchObject({
 			kind: 'final',
-			text: "You can't add or change matches while your organizer is in its trial."
+			text: "You can't add or change matches one by one while your organizer is in its trial."
 		});
 	});
 

@@ -78,9 +78,12 @@ export type CsvMatch = Pick<
 /** The match a row recorded. `number` is its `matchNumber`, when it has one. */
 export type CsvRecorded = { key: string; match: string; number?: number };
 
+/** What a recorded row holds besides: the match, and its event column as the label. */
+type CsvRecordedRow = CsvRecorded & { body: CsvMatch; label: string };
+
 export type CsvOutcome =
 	| { ok: false; error: 'not_utf8' | 'bad_header' | 'no_rows' | 'too_many_rows' }
-	| { ok: true; rows: ResultsRowOut[]; recorded: (CsvRecorded & { body: CsvMatch })[] };
+	| { ok: true; rows: ResultsRowOut[]; recorded: CsvRecordedRow[] };
 
 export type CsvLookup = {
 	/** The display name of the active player with this stored code, or undefined. */
@@ -168,7 +171,7 @@ export function processResultsCsv(bytes: Uint8Array, lookup: CsvLookup): CsvOutc
 	// The file is processed as it is uploaded, so today is the day of the upload.
 	const earliest = earliestPlayedOn();
 	const rows: ResultsRowOut[] = [];
-	const recorded: (CsvRecorded & { body: CsvMatch })[] = [];
+	const recorded: CsvRecordedRow[] = [];
 	const earlier = lookup.recordedMatches();
 	const parsed = matchRows.map(({ record, row }, index) => {
 		const cell = (at: number) => (record[at] ?? '').trim();
@@ -219,7 +222,7 @@ export function processResultsCsv(bytes: Uint8Array, lookup: CsvLookup): CsvOutc
 		const scoring_type: CsvMatch['scoring_type'] =
 			cell(1).toUpperCase() === 'RALLY' ? 'rally' : 'side_out';
 		return {
-			...{ base, issues, warnings, teams, date, games, key, scoring_type },
+			...{ base, issues, warnings, teams, date, games, key, scoring_type, label: cell(2) },
 			...(number ? { number: Number(number[1]) } : {})
 		};
 	});
@@ -259,6 +262,7 @@ export function processResultsCsv(bytes: Uint8Array, lookup: CsvLookup): CsvOutc
 			key,
 			match,
 			...(number ? { number } : {}),
+			label: row.label,
 			body: {
 				format: teams.a.length > 1 ? 'doubles' : 'singles',
 				played_on: date,

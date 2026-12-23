@@ -11,6 +11,9 @@
  * - `pageFromSearch`: `?page=` from the address, as on the Matches page.
  * - `EventPage`: the `/organizer/events/{code}` page body, the Event and its results upload form.
  * - `EventMatches`: the Event page's Matches section, which its route passes to `EventPage`.
+ * - `EventUploads`: the Event page's Uploads section, before Matches. `UploadPage`: the
+ *   `/organizer/events/{code}/uploads/{file}` page body, one upload with its matches as they stand
+ *   now. `upload-copy.ts` has the strings of both.
  * - `EventMatchPage`: the `/organizer/events/{code}/matches/{match}` page body, one match for the
  *   Event's organizer. `change-window.ts` says when its matches can change.
  * - `EventMatchCorrectPage` (`…/matches/{match}/correct`) and `EventMatchAddPage` (`…/matches/new`):
@@ -40,6 +43,8 @@
 export { default as OrganizerEvents } from './components/organizer-events.svelte';
 export { default as EventPage } from './components/event-page.svelte';
 export { default as EventMatches } from './components/event-matches.svelte';
+export { default as EventUploads } from './components/event-uploads.svelte';
+export { default as UploadPage } from './components/upload-page.svelte';
 export { default as EventMatchPage } from './components/event-match-page.svelte';
 export { default as EventMatchCorrectPage } from './components/event-match-correct-page.svelte';
 export { default as EventMatchAddPage } from './components/event-match-add-page.svelte';

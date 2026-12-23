@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { todayLocal } from '#lib/domain/index.js';
 import { session } from '#lib/features/auth/index.js';
 import { RecordForm, blankOrganizerDraft } from '#lib/features/record-match/index.js';
-import { addBlocked, changesBlocked, lastChangeDay } from './change-window.js';
+import { addBlocked, changesBlocked, lastChangeDay, windowClosed } from './change-window.js';
 import { ADD_NOT_STARTED, CHANGES_CLOSED, CHANGES_IN_TRIAL } from './event-match-copy.js';
 import { formDates, startingDate } from './event-match-form.js';
 import {
@@ -32,6 +32,16 @@ describe('lastChangeDay', () => {
 	it('is 30 days after the end date, over a month and a year', () => {
 		expect(lastChangeDay(LEAGUE)).toBe('2027-01-13');
 		expect(lastChangeDay({ ...LEAGUE, endDate: '2028-01-31' })).toBe('2028-03-01');
+	});
+});
+
+describe('windowClosed', () => {
+	it('is false until the last minute of day 30, and in the trial too', () => {
+		signInMember(IN_TRIAL);
+		vi.setSystemTime(LAST_MINUTE);
+		expect(windowClosed(LEAGUE)).toBe(false);
+		vi.setSystemTime(DAY_AFTER);
+		expect(windowClosed(LEAGUE)).toBe(true);
 	});
 });
 

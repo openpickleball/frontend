@@ -59,7 +59,11 @@ describe('Disputed voids on Matches', () => {
 		await open();
 		await expect.element(rows.first()).toHaveAttribute('href', `/matches/${match.code}`);
 		await expect
-			.element(section.getByText(/^These matches stay voided while the event's organizer settles/))
+			.element(
+				section.getByText(
+					/^These matches stay voided while the dispute is open\. For some event matches, the event's organizer can settle it\.$/
+				)
+			)
 			.toBeVisible();
 		// Under an empty list of disputed matches too.
 		await expect.element(page.getByText('No disputed matches')).toBeVisible();

@@ -21,11 +21,21 @@ export function lastChangeDay(event: Pick<OrganizerEvent, 'endDate'>): string {
 	return day.toISOString().slice(0, 10);
 }
 
-/** Why none of the Event's matches can change now, or null. The trial first, as the backend checks. */
+/** Whether the Event ended too long ago for any change of its matches. */
+export const windowClosed = (event: Pick<OrganizerEvent, 'endDate'>): boolean =>
+	new Date().toISOString().slice(0, 10) > lastChangeDay(event);
+
+/** Whether the Event's organizer is in its trial, as far as the member's memberships say. */
+export const inTrial = (event: Pick<OrganizerEvent, 'organizer'>): boolean =>
+	session.organizers?.find((one) => one.organizer === event.organizer)?.in_trial ?? false;
+
+/**
+ * Why none of the Event's matches can be added or changed one by one now, or null. The trial first,
+ * as the backend checks. In the trial uploads still work, and so does the void of a whole one.
+ */
 export function changesBlocked(event: OrganizerEvent): string | null {
-	const membership = session.organizers?.find((one) => one.organizer === event.organizer);
-	if (membership?.in_trial) return CHANGES_IN_TRIAL;
-	if (new Date().toISOString().slice(0, 10) > lastChangeDay(event)) return CHANGES_CLOSED;
+	if (inTrial(event)) return CHANGES_IN_TRIAL;
+	if (windowClosed(event)) return CHANGES_CLOSED;
 	return null;
 }
 
