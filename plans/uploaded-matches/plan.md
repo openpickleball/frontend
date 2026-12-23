@@ -94,7 +94,7 @@ What the page shows, where "result" is the box of the void it holds. "Left" mean
 
 A final refusal, a closed window, or nothing this member may void puts its sentence in the button's place, and "couldn't check" stands above it. After the window has closed, no result says "upload the right file". While Try again reads, "Checking whether this upload is being voided…" stands in for the message.
 
-After an unclear send the dialog stays open for another try, and a second try that never went out still says that the app can't tell. When the read finds a running void, or a finished one with nothing left, the dialog has nothing more to send, so it closes and focus goes to the result. On Cancel focus goes to the button, or to the section while the state isn't known.
+After an unclear send the dialog stays open for another try, and a second try that never went out still says that the app can't tell. The dialog closes, with focus on the result, once it has nothing more to send: when the read finds a running void, or when the state is known and the fresh matches leave nothing that this member may void (none left, the trial, a dispute of a match they played in, or a closed window). Until those matches have landed it stays open. On Cancel focus goes to the button, or to the section while the state isn't known.
 
 The limit: the backend stores the run in a transaction that ends before it answers the POST (`void_results_file` in `apps/matches/api.py` at `4103979c`), so one good read after any answer is enough. A request that is still on its way when the network fails can start a void after that read. The page then shows the old state until it is read again, and a second send gets the 409.
 
@@ -200,3 +200,4 @@ A live drive at 320px and 1280px, in both themes, with no axe violation, no side
 - 2026-12-22: a refused upload to a closed Event shows `CHANGES_CLOSED`, the words the Matches section uses, and Back to Organize instead of Upload results. Before, it said to reload the page and try again, which can't work.
 - 2026-12-22: the notification of a disputed void goes to the players who didn't dispute it and to the members who may settle it. So it says "For some event matches, the event's organizer can settle the dispute.", which is true for both. The match page shows a member who may settle it how.
 - On 2026-12-22 Brad chose one more round to fix both defects, then a pull request on hold for the backend release (his answer is recorded on issue #838). He has not reviewed this plan or the wording.
+- On 2026-12-22 Brad approved fixing the dialog for "up to 0 matches" after a lost answer, and one last review (his answer went to the coordinating session, after the question on issue #838). He has not reviewed this plan or the wording.

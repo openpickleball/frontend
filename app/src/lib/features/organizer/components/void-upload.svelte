@@ -176,7 +176,7 @@
 	{upload}
 	{matches}
 	mayRun={unclear && !poller.sure}
-	moot={running || (poller.sure && !left)}
+	moot={running || (poller.sure && (!left || blocked !== null))}
 	onstarted={(run) => poller.follow(run)}
 	{onrefused}
 	{onunclear}
