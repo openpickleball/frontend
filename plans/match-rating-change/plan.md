@@ -28,7 +28,7 @@ A player sees on each of their own matches how it changed their rating, also whe
 4. Another player's profile, and the player's own preview, stay as they are today: no rating line and no Demonstration label. No schema, API type or mock changes for `GET players/{code}/matches`.
 5. An organizer's lists stay as they are: an Event's matches, and any match the viewer did not play in (`viewerSide` null), have no rating line. So does the match page for such a viewer.
 6. The Demonstration label rules don't change: a section shows it only when a row shown, or the match, carries a change the backend marks as a demonstration.
-7. After Confirm, Vouch, Withdraw or Dispute on the match page, whose answers (`MatchOut`) carry no change, a confirmed match gets its line without a reload.
+7. After Confirm, Vouch, Withdraw or Dispute on the match page, whose answers (`MatchOut`) carry no change, a confirmed match gets its line without a reload. The backend rates a match in the background after the confirm, so the line can say "Rating change not available" until the match is read again.
 8. A screen reader hears the rating line of a row on Matches too (the row's name is `rowLabel`).
 9. At 320px with 200% text, Home, Matches and a match page don't scroll sideways, and the longer texts wrap instead of being cut or squeezing the Event's name.
 10. `app/AGENTS.md` says the above, and names what waits for backend#787 without claiming it exists.
@@ -93,3 +93,4 @@ Measured on the default branch (e906e28f), for "stays as today" (criteria 4 and 
 
 - 2026-12-23, maintainer (#921): every match shows its change, with the texts above.
 - The line follows the backend's `rating_change` and the match's status only. A held match is confirmed or pending, so its text follows from that.
+- 2026-12-23: a null from the read after an action reads "Rating change not available", as the issue's table asks, because null can mean "not rated yet". The page doesn't ask again by itself.

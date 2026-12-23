@@ -98,6 +98,18 @@ describe('MatchView rating line after an action', () => {
 		await expect.poll(() => document.activeElement?.id).toBe('match-title');
 	});
 
+	it('says the change is not available while the backend has not rated the match yet', async () => {
+		await open(pending);
+		mocked.confirmMatch.mockResolvedValue(answer);
+		mocked.getMatch.mockResolvedValue({ ...answer, ratingChange: null });
+		await press('Confirm score');
+		await expect.element(line).toHaveTextContent('Rating change not available');
+		await expect.element(section.getByRole('button')).not.toBeInTheDocument();
+		// It asks once and never again by itself.
+		await settle();
+		expect(reads()).toBe(2);
+	});
+
 	it('shows it after a withdrawn dispute', async () => {
 		await open(disputed);
 		mocked.withdrawDispute.mockResolvedValue(answer);
