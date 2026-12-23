@@ -103,7 +103,7 @@ All under `app/` unless named.
 - `AGENTS.md`: the Community and How community stats work bullets, and the sentence on which pages have the switcher.
 - `plans/community-rating-spread/plan.md` (this file, repository root).
 
-`src/lib/features/players/index.ts` should need no change, and stays out of the way of the open pull request 887 if it can. Everything the section needs is exported except `fetchRatings`: use `MyRatings`' default read, or export it if there is no cleaner way.
+`src/lib/features/players/index.ts` gains one line, the export of `FormatPicker`, which no other feature used before. Everything else the section needs is exported already. The open pull request 887 changes that file too.
 
 ## Order of work
 

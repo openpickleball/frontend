@@ -10,7 +10,7 @@ describe('CommunityLink', () => {
 		await expect
 			.element(
 				section.getByText(
-					"See how many matches are played in OPEN, and how OPEN's predictions turned out in a published test.",
+					"See how ratings are spread among OPEN players, how many matches are played, and how OPEN's predictions turned out in a published test.",
 					{
 						exact: true
 					}

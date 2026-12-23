@@ -8,7 +8,7 @@ import { cleanup, render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import { buildCode, type PlayerCode } from '#lib/domain/index.js';
 import { session } from '#lib/features/auth/index.js';
-import { myCode } from '#lib/features/players/index.js';
+import { FormatPick, myCode } from '#lib/features/players/index.js';
 import CommunityPage from './community-page.svelte';
 
 const CODE = buildCode('player', '4RWN8TQ') as PlayerCode;
@@ -51,7 +51,12 @@ it.each([
 ])('keeps the way to Insights, with the format pick, after %s', async (_, answer) => {
 	const fetch = vi.fn(answer);
 	vi.stubGlobal('fetch', fetch);
-	await render(CommunityPage, { format: 'singles', fetchPredictions: never, fetchCharts: never });
+	await render(CommunityPage, {
+		pick: new FormatPick({ format: 'singles' }),
+		fetchSpreads: never,
+		fetchPredictions: never,
+		fetchCharts: never
+	});
 	await expect.element(trail()).toBeVisible();
 	await expect.poll(steps).toEqual([
 		['Home', '/'],
