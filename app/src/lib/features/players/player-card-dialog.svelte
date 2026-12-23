@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
 	import type { MatchFormat } from '#lib/domain/index.js';
+	import { watchSameAccount } from '#lib/features/auth/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { Label } from '#lib/ui/label/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
@@ -16,6 +17,8 @@
 	import { nameOrNull } from './share-card.js';
 	import { PlayerStatsView, type StatsFetcher } from './stats.svelte.js';
 	import type { InsightsSummary, Rating } from './types.js';
+
+	const { stillSameAccount } = watchSameAccount();
 
 	/**
 	 * The dialog that shares your player card (frontend#922): the share dialog with a switch for
@@ -33,7 +36,8 @@
 		open = $bindable(false),
 		onCloseAutoFocus,
 		fetchStats = fetchPlayerStats,
-		fetchInsights = fetchMyInsights
+		fetchInsights = fetchMyInsights,
+		sameAccount = stillSameAccount
 	}: {
 		/** Your Doubles and Singles ratings, in the order to draw them: one or two. */
 		ratings: readonly Rating[];
@@ -50,6 +54,7 @@
 		/** Tests pass their own. */
 		fetchStats?: StatsFetcher;
 		fetchInsights?: (format: MatchFormat) => Promise<InsightsSummary>;
+		sameAccount?: () => Promise<boolean>;
 	} = $props();
 
 	let showPicture = $state(true);
@@ -68,6 +73,8 @@
 			...ratings.map(({ format }) => fetchInsights(format as MatchFormat))
 		]);
 		if (!stats) return null;
+		// The best runs answer for whoever the cookie signs in, and another tab can change that.
+		if (!(await sameAccount())) return null;
 		const bestRuns: PlayerCardStats['bestRuns'] = {};
 		for (const { format, streaks } of summaries) bestRuns[format] = streaks.bestWin;
 		return { ...stats, bestRuns };

@@ -90,7 +90,8 @@ const everything = () => ({
 	region: 'TX',
 	picture: PICTURE as string | null,
 	fetchStats: vi.fn(async (code: string): Promise<PlayerStats | null> => (void code, STATS)),
-	fetchInsights: vi.fn(async (format: MatchFormat) => summary(format, RUNS[format]!))
+	fetchInsights: vi.fn(async (format: MatchFormat) => summary(format, RUNS[format]!)),
+	sameAccount: async () => true
 });
 
 async function open(more: Partial<ReturnType<typeof everything>> = {}) {
