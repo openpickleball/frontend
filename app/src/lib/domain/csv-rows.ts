@@ -1,6 +1,7 @@
 /**
- * Just enough CSV reading for the results upload's client check: how many match rows a file
- * has, read the way the backend's `parse_results_csv` reads records (`docs/csv-format.md`).
+ * Just enough CSV reading for a results file before it is recorded: how many match rows it has,
+ * and each row's cells for the review. It reads and numbers records the way the backend's
+ * `parse_results_csv` does (`docs/csv-format.md`).
  * A quoted cell may hold commas, doubled quotes and line breaks. A quote inside a cell that does
  * not start with one is part of the cell. Line endings may be CRLF or LF, and a byte order mark
  * is dropped. The backend checks the file again: this never decides what is valid.
@@ -68,14 +69,36 @@ const BLANK_CHARS = [
 	'\u2028\u2029\u202f\u205f\u3000'
 ].join('');
 
-const blankCell = new RegExp(`^[${BLANK_CHARS}]*$`);
+const BLANK = new Set(BLANK_CHARS);
+
+/** `text` without the blank characters around it, as Python's `str.strip()` gives it. */
+export function strip(text: string): string {
+	let start = 0;
+	let end = text.length;
+	while (start < end && BLANK.has(text[start])) start++;
+	while (end > start && BLANK.has(text[end - 1])) end--;
+	return text.slice(start, end);
+}
 
 /** True when every cell holds only blank characters, as the backend's `_is_blank` decides. */
 export const isBlank = (record: readonly string[]): boolean =>
-	record.every((cell) => blankCell.test(cell));
+	record.every((cell) => strip(cell) === '');
+
+/**
+ * A match row of a results file, numbered as the backend's `CsvMatch`: `row` counts every record
+ * of the file from 1, blank ones too, and `sequence` counts the match rows from 1. The cells are
+ * stripped. A short row has fewer of them than the header.
+ */
+export type MatchRecord = { row: number; sequence: number; cells: string[] };
 
 /** The match rows of a results file: the records that are not blank, after the header. */
-export function countMatchRows(text: string): number {
-	const filled = csvRecords(text).filter((record) => !isBlank(record));
-	return Math.max(0, filled.length - 1);
+export function matchRecords(text: string): MatchRecord[] {
+	return csvRecords(text)
+		.map((record, index) => ({ row: index + 1, record }))
+		.filter(({ record }) => !isBlank(record))
+		.slice(1)
+		.map(({ row, record }, index) => ({ row, sequence: index + 1, cells: record.map(strip) }));
 }
+
+/** How many match rows a results file has. */
+export const countMatchRows = (text: string): number => matchRecords(text).length;

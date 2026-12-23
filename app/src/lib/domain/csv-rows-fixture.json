@@ -1,0 +1,2617 @@
+[
+	{
+		"name": "a quoted line break before the rows",
+		"text": "\"match\nType\",date\na,b\nc,d",
+		"rows": [
+			[2, 1, ["a", "b"]],
+			[3, 2, ["c", "d"]]
+		]
+	},
+	{
+		"name": "a quoted line break inside a row",
+		"text": "h,i\n\"a\nb\",c\nd,e",
+		"rows": [
+			[2, 1, ["a\nb", "c"]],
+			[3, 2, ["d", "e"]]
+		]
+	},
+	{
+		"name": "a quoted CRLF and a quoted CR inside rows",
+		"text": "h,i\r\n\"a\r\nb\",c\r\n\"d\re\",f",
+		"rows": [
+			[2, 1, ["a\r\nb", "c"]],
+			[3, 2, ["d\re", "f"]]
+		]
+	},
+	{
+		"name": "blank lines before the header",
+		"text": "\n\r\n,,\nh,i\na,b",
+		"rows": [[5, 1, ["a", "b"]]]
+	},
+	{
+		"name": "blank lines and blank cells between rows",
+		"text": "h,i\n\na,b\n , ,\n\t\nc,d\n\n",
+		"rows": [
+			[3, 1, ["a", "b"]],
+			[6, 2, ["c", "d"]]
+		]
+	},
+	{ "name": "a byte order mark", "text": "\ufeffh,i\na,b", "rows": [[2, 1, ["a", "b"]]] },
+	{ "name": "two byte order marks", "text": "\ufeff\ufeffh,i\na,b", "rows": [[2, 1, ["a", "b"]]] },
+	{
+		"name": "two byte order marks on a blank line",
+		"text": "\ufeff\ufeff\nh,i\na,b",
+		"rows": [
+			[2, 1, ["h", "i"]],
+			[3, 2, ["a", "b"]]
+		]
+	},
+	{
+		"name": "a byte order mark before a quote",
+		"text": "\ufeff\"h\",i\na,b",
+		"rows": [[2, 1, ["a", "b"]]]
+	},
+	{
+		"name": "CR line endings",
+		"text": "h,i\ra,b\rc,d",
+		"rows": [
+			[2, 1, ["a", "b"]],
+			[3, 2, ["c", "d"]]
+		]
+	},
+	{
+		"name": "LF line endings",
+		"text": "h,i\na,b\nc,d\n",
+		"rows": [
+			[2, 1, ["a", "b"]],
+			[3, 2, ["c", "d"]]
+		]
+	},
+	{
+		"name": "CRLF line endings",
+		"text": "h,i\r\na,b\r\nc,d\r\n",
+		"rows": [
+			[2, 1, ["a", "b"]],
+			[3, 2, ["c", "d"]]
+		]
+	},
+	{
+		"name": "mixed line endings",
+		"text": "h,i\ra,b\r\nc,d\ne,f\n\rg,h",
+		"rows": [
+			[2, 1, ["a", "b"]],
+			[3, 2, ["c", "d"]],
+			[4, 3, ["e", "f"]],
+			[6, 4, ["g", "h"]]
+		]
+	},
+	{
+		"name": "short and long rows",
+		"text": "h,i,j\na\nb,c\nd,e,f,g\n,x",
+		"rows": [
+			[2, 1, ["a"]],
+			[3, 2, ["b", "c"]],
+			[4, 3, ["d", "e", "f", "g"]],
+			[5, 4, ["", "x"]]
+		]
+	},
+	{
+		"name": "cells padded with Unicode spaces",
+		"text": "h,i\n \t\u000b\f\u001c\u001f\u0085\u00a0\u1680\u2003\u2028\u2029\u202f\u205f\u3000a \t\u000b\f\u001c\u001f\u0085\u00a0\u1680\u2003\u2028\u2029\u202f\u205f\u3000,b\n",
+		"rows": [[2, 1, ["a", "b"]]]
+	},
+	{
+		"name": "a row of Unicode spaces only",
+		"text": "h,i\n\u3000,\u00a0\u2003\na,b",
+		"rows": [[3, 1, ["a", "b"]]]
+	},
+	{
+		"name": "a byte order mark in a cell is no space",
+		"text": "h,i\n\ufeffa,b\n\ufeff,\nc,d",
+		"rows": [
+			[2, 1, ["\ufeffa", "b"]],
+			[3, 2, ["\ufeff", ""]],
+			[4, 3, ["c", "d"]]
+		]
+	},
+	{
+		"name": "a zero width space is no space",
+		"text": "h,i\n\u200b,\na,b",
+		"rows": [
+			[2, 1, ["\u200b", ""]],
+			[3, 2, ["a", "b"]]
+		]
+	},
+	{
+		"name": "line separators inside cells",
+		"text": "h,i\na\u2028b,c\u0085d\ne\u000bf,g\fh",
+		"rows": [
+			[2, 1, ["a\u2028b", "c\u0085d"]],
+			[3, 2, ["e\u000bf", "g\fh"]]
+		]
+	},
+	{
+		"name": "a quoted empty cell at the end",
+		"text": "h,i\na,b\n\"\"",
+		"rows": [[2, 1, ["a", "b"]]]
+	},
+	{
+		"name": "a quote inside a cell",
+		"text": "h,i\na\"b\"\",c\nd,e",
+		"rows": [
+			[2, 1, ["a\"b\"\"", "c"]],
+			[3, 2, ["d", "e"]]
+		]
+	},
+	{ "name": "a header only", "text": "h,i\n", "rows": [] },
+	{ "name": "nothing", "text": "", "rows": [] },
+	{
+		"name": "random 1",
+		"text": "\u0085\u001c \"\n\ufeff\"x\ny\"\"a,b\"\n\"a\",\u205f\r\n\u1680\"say \"\"hi\"\"\"\u00a0",
+		"rows": [
+			[2, 1, ["\ufeff\"x"]],
+			[3, 2, ["y\"\"a", "b\""]],
+			[4, 3, ["a", ""]],
+			[5, 4, ["\"say \"\"hi\"\"\""]]
+		]
+	},
+	{
+		"name": "random 2",
+		"text": ",,,\u00e9\nab\u00a0\"\"\ud83d\ude00\u202f\"x\ry\"\"x\r\ny\"\"a,b\"",
+		"rows": [
+			[2, 1, ["ab\u00a0\"\"\ud83d\ude00\u202f\"x"]],
+			[3, 2, ["y\"\"x"]],
+			[4, 3, ["y\"\"a", "b\""]]
+		]
+	},
+	{ "name": "random 3", "text": "b\"x\ny\"\u2003\u00a0", "rows": [[2, 1, ["y\""]]] },
+	{
+		"name": "random 4",
+		"text": "\ufeff\u202f \"x\ry\"\u2028\r\n\u1680\u2003\u202f\n\n,\ufeff\"\"",
+		"rows": [
+			[2, 1, ["y\""]],
+			[5, 2, ["", "\ufeff\"\""]]
+		]
+	},
+	{
+		"name": "random 5",
+		"text": "\ufeff\u205f\f\u2003\u00e9\u2003,\u2029\"say \"\"hi\"\"\"\"\"\u202f\u0085\"x\ny\" \"x\ny\"\"x\ry\"",
+		"rows": [
+			[2, 1, ["y\" \"x"]],
+			[3, 2, ["y\"\"x"]],
+			[4, 3, ["y\""]]
+		]
+	},
+	{
+		"name": "random 6",
+		"text": "\ufeff\n\n\u001c\"\"\t\r\u00a0\u00e9\ud83d\ude00\u001f\u2028\ud83d\ude00",
+		"rows": [[4, 1, ["\u00e9\ud83d\ude00\u001f\u2028\ud83d\ude00"]]]
+	},
+	{
+		"name": "random 7",
+		"text": "\r\n\u001c\u1680\ud83d\ude00\t\r\u202f\u205f\"a\"\u2029\u001fa\u202fa\u3000",
+		"rows": [[3, 1, ["\"a\"\u2029\u001fa\u202fa"]]]
+	},
+	{
+		"name": "random 8",
+		"text": "\ufeff\u001f\"x\ny\"\u001f\ufeff\r\u205f\u00e9\u001c\"\"\u2003\r\u2028\u1680",
+		"rows": [
+			[2, 1, ["y\"\u001f\ufeff"]],
+			[3, 2, ["\u00e9\u001c\"\""]]
+		]
+	},
+	{
+		"name": "random 9",
+		"text": "\ufeff\n\na\u00e9\"a,b\"\u001c\u2003\u0085\u000b\"x\ny\"",
+		"rows": [[4, 1, ["y\""]]]
+	},
+	{
+		"name": "random 10",
+		"text": "\u205f\ud83d\ude00\"a,b\"b \"x\ny\"\t\u001c\"say \"\"hi\"\"\"a\"a\"",
+		"rows": [[2, 1, ["y\"\t\u001c\"say \"\"hi\"\"\"a\"a\""]]]
+	},
+	{
+		"name": "random 11",
+		"text": "\ufeff\u000b\u000b\ud83d\ude00\u2029\u001c\u1680\"x\ny\"\u2003",
+		"rows": [[2, 1, ["y\""]]]
+	},
+	{
+		"name": "random 12",
+		"text": "\ufeff\u000b \u001c\n\u001c\ufeff\u205f\u3000\r\u205f\ud83d\ude00\ud83d\ude00\"say \"\"hi\"\"\"a",
+		"rows": [[3, 1, ["\ud83d\ude00\ud83d\ude00\"say \"\"hi\"\"\"a"]]]
+	},
+	{ "name": "random 13", "text": "\ufeff\u205f\f\ufeff \"x\ny\"\t", "rows": [[2, 1, ["y\""]]] },
+	{ "name": "random 14", "text": "\ufeffa\n\u000b\"a\"\r\r\r", "rows": [[2, 1, ["\"a\""]]] },
+	{
+		"name": "random 15",
+		"text": " \u202f\"a,b\"\"x\r\ny\",\r\u2029\u202f\u3000\t\u2029\u3000",
+		"rows": [[2, 1, ["y\"", ""]]]
+	},
+	{
+		"name": "random 16",
+		"text": "\ud83d\ude00 a,\u000b\u00e9\u00a0\u3000\"x\r\ny\"\"\u00a0\n\n\r\"a,b\"",
+		"rows": [
+			[2, 1, ["y\"\""]],
+			[5, 2, ["a,b"]]
+		]
+	},
+	{
+		"name": "random 17",
+		"text": "\u00a0\u0085\u001f\"a,b\"\u001f\u2029a\u2028\f \u001f\"x\r\ny\"\"x\ny\"\u3000\f\"a,b\"",
+		"rows": [
+			[2, 1, ["y\"\"x"]],
+			[3, 2, ["y\"\u3000\f\"a", "b\""]]
+		]
+	},
+	{
+		"name": "random 18",
+		"text": "\f\ufeff\"x\ry\"\"x\ny\"\ud83d\ude00",
+		"rows": [
+			[2, 1, ["y\"\"x"]],
+			[3, 2, ["y\"\ud83d\ude00"]]
+		]
+	},
+	{
+		"name": "random 19",
+		"text": "\ufeff\u2003\"\"\u2028\"x\r\ny\"\"a\"\u2028\u001f\u2028\"x\ry\"",
+		"rows": [
+			[2, 1, ["y\"\"a\"\u2028\u001f\u2028\"x"]],
+			[3, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 20",
+		"text": "\ufeff\u3000\u2029\"x\ny\"\t \"x\r\ny\"\u001c \u001f\"\"x\r\ny\"\f,\u1680",
+		"rows": [
+			[2, 1, ["y\"\t \"x"]],
+			[3, 2, ["y\"\u001c \u001f\"\"x"]],
+			[4, 3, ["y\"", ""]]
+		]
+	},
+	{ "name": "random 21", "text": "\u00a0\"\"\u2028\"\"\"x\r\ny\"", "rows": [[2, 1, ["y\""]]] },
+	{
+		"name": "random 22",
+		"text": "\ufeff\u2003\u0085\"a,b\"\"x\r\ny\"\t\ud83d\ude00\n\u001f\u2029\r\n\n\n\u00a0\u000b\u1680",
+		"rows": [[2, 1, ["y\"\t\ud83d\ude00"]]]
+	},
+	{
+		"name": "random 23",
+		"text": "\ufeff\u205f\"x\ry\"\r\n\u1680\u00a0\r\n\f\t\"\u205f\"say \"\"hi\"\"\"a",
+		"rows": [
+			[2, 1, ["y\""]],
+			[4, 2, ["\"\u205f\"say \"\"hi\"\"\"a"]]
+		]
+	},
+	{
+		"name": "random 24",
+		"text": "\ufeff\u001f\u00e9\n\n\u001c\f\"a,b\"\u00e9\u202fb\"a,b\"\u001c\u205f\f",
+		"rows": [[3, 1, ["\"a", "b\"\u00e9\u202fb\"a", "b\""]]]
+	},
+	{
+		"name": "random 25",
+		"text": "\r\ufeff\"say \"\"hi\"\"\"\ud83d\ude00a\"a\"\u001f\u202f\"x\r\ny\"\"\",,\"\",,\"x\ny\"\"x\r\ny\"",
+		"rows": [[3, 1, ["y\"\"\"", "", "", "", "x\ny\"x\r\ny"]]]
+	},
+	{
+		"name": "random 26",
+		"text": "\ufeff\r\u0085\u0085\u2028\t\n\n\u001f\f\u2028b\"x\r\ny\",,\fba",
+		"rows": [[5, 1, ["y\"", "", "ba"]]]
+	},
+	{
+		"name": "random 27",
+		"text": "\ufeff\u001c\u00a0\u00a0\u2028\"\"\"x\ny\"\r\n\"x\r\ny\"\nb\n\ufeff\"\"\u00e9",
+		"rows": [
+			[2, 1, ["y\""]],
+			[3, 2, ["x\r\ny"]],
+			[4, 3, ["b"]],
+			[5, 4, ["\ufeff\"\"\u00e9"]]
+		]
+	},
+	{ "name": "random 28", "text": "\u2029\u3000\"x\r\ny\"", "rows": [[2, 1, ["y\""]]] },
+	{
+		"name": "random 29",
+		"text": "\"x\ry\"\n\n\u00e9\u000b\u2003\u205f\u00e9\r\n\u2029\t\n\n\u001c\ud83d\ude00\u001c\u2028\u001c",
+		"rows": [
+			[3, 1, ["\u00e9\u000b\u2003\u205f\u00e9"]],
+			[6, 2, ["\ud83d\ude00"]]
+		]
+	},
+	{
+		"name": "random 30",
+		"text": "\ufeffa\u001fb\u202f\"x\r\ny\"\u000b\r",
+		"rows": [[2, 1, ["y\""]]]
+	},
+	{
+		"name": "random 31",
+		"text": "\u00e9\n\"\u2029,,\u00e9,\",\"a\"\n\n\u205f\r",
+		"rows": [[2, 1, [",,\u00e9,", "a"]]]
+	},
+	{
+		"name": "random 32",
+		"text": "\ufeff\n\n\u000bb\"\u00a0a\n\n\u2029\"x\r\ny\" a\u001c\u00e9",
+		"rows": [
+			[5, 1, ["\"x"]],
+			[6, 2, ["y\" a\u001c\u00e9"]]
+		]
+	},
+	{
+		"name": "random 33",
+		"text": "\u001f\"\u0085\"x\r\ny\"\n\u001f\r\t\"x\r\ny\"\u00a0a\u202f\u2028\u2003a",
+		"rows": [
+			[2, 1, ["y\""]],
+			[4, 2, ["\"x"]],
+			[5, 3, ["y\"\u00a0a\u202f\u2028\u2003a"]]
+		]
+	},
+	{
+		"name": "random 34",
+		"text": "\ufeff\u202fb\u001f\"say \"\"hi\"\"\"\n\nb",
+		"rows": [[3, 1, ["b"]]]
+	},
+	{
+		"name": "random 35",
+		"text": "\u001c\n\n,b\ufeff\r\n\u000b\u2029\n\n\u2029\u3000a",
+		"rows": [[6, 1, ["a"]]]
+	},
+	{ "name": "random 36", "text": "\n\na\"x\ry\"", "rows": [[4, 1, ["y\""]]] },
+	{
+		"name": "random 37",
+		"text": "\r\u3000\"x\r\ny\"\r\n\u000b\u2029,,\u205f\r\"x\ny\"\"say \"\"hi\"\"\"\n\n,\u00a0",
+		"rows": [
+			[3, 1, ["y\""]],
+			[5, 2, ["x\ny\"say \"hi\""]]
+		]
+	},
+	{
+		"name": "random 38",
+		"text": "\n\n\u001fb\"say \"\"hi\"\"\"\r\n\u1680\ufeff\u205f\ufeff\r\r",
+		"rows": [[4, 1, ["\ufeff\u205f\ufeff"]]]
+	},
+	{
+		"name": "random 39",
+		"text": "\u205f\"x\r\ny\"b,,\u2029\u000b\u00a0b\"x\ny\"\u001c\u2028\"a\"",
+		"rows": [
+			[2, 1, ["y\"b", "", "b\"x"]],
+			[3, 2, ["y\"\u001c\u2028\"a\""]]
+		]
+	},
+	{
+		"name": "random 40",
+		"text": "\u1680\ud83d\ude00\u2028b\u001c\u2003\u001f\"x\r\ny\"\n\n\u000b\u00a0\n\u205f\"x\ry\"",
+		"rows": [
+			[2, 1, ["y\""]],
+			[5, 2, ["\"x"]],
+			[6, 3, ["y\""]]
+		]
+	},
+	{ "name": "random 41", "text": "a\"x\ry\"\"a\"\u2029", "rows": [[2, 1, ["y\"\"a\""]]] },
+	{
+		"name": "random 42",
+		"text": ",,b\u000b\n\ud83d\ude00\u1680\u000b\t\u1680\"x\ny\"\"\f\u00e9",
+		"rows": [
+			[2, 1, ["\ud83d\ude00\u1680\u000b\t\u1680\"x"]],
+			[3, 2, ["y\"\"\f\u00e9"]]
+		]
+	},
+	{
+		"name": "random 43",
+		"text": "\u1680\n\u001f\",,\ud83d\ude00\ud83d\ude00\n\n\u202f\u202f\"\"",
+		"rows": [[4, 1, ["\"\""]]]
+	},
+	{
+		"name": "random 44",
+		"text": "\ufeff\u2028\u1680\"a,b\"\"x\ny\",\u00e9\f\u001f,,\u001c\u2029\u000b\n",
+		"rows": [[2, 1, ["y\"", "\u00e9", "", ""]]]
+	},
+	{
+		"name": "random 45",
+		"text": " \"say \"\"hi\"\"\"\u0085\u001c\u0085\u00e9 \t\"x\r\ny\"\nb",
+		"rows": [
+			[2, 1, ["y\""]],
+			[3, 2, ["b"]]
+		]
+	},
+	{ "name": "random 46", "text": ",,\u00a0\"x\ry\"\r", "rows": [[2, 1, ["y\""]]] },
+	{
+		"name": "random 47",
+		"text": "\ufeff\u0085\n\n\"a\"\r\n\"x\r\ny\"\n,,",
+		"rows": [[4, 1, ["x\r\ny"]]]
+	},
+	{
+		"name": "random 48",
+		"text": "\ufeff\u2003\"a\"\"a\"\r,,\u00a0\"x\ny\"\u00a0,\u001c\u00e9",
+		"rows": [
+			[2, 1, ["", "", "\"x"]],
+			[3, 2, ["y\"", "\u00e9"]]
+		]
+	},
+	{
+		"name": "random 49",
+		"text": "\ufeff\r\n\u001f\"a\"\u001f\rb\u3000a\n\n\r\"\"\"x\ry\"",
+		"rows": [
+			[3, 1, ["b\u3000a"]],
+			[6, 2, ["\"x\ry"]]
+		]
+	},
+	{
+		"name": "random 50",
+		"text": "\u001c\t\r\n\t\ud83d\ude00\u202f\"a,b\"\u2028\ufeff\"x\ny\"\"a\"a,,\u3000 ",
+		"rows": [[3, 1, ["y\"\"a\"a", "", ""]]]
+	},
+	{
+		"name": "random 51",
+		"text": "\u00a0\f\u001f\"a,b\"\"\"x\ry\"aa\"say \"\"hi\"\"\"\"x\r\ny\"",
+		"rows": [
+			[2, 1, ["y\"aa\"say \"\"hi\"\"\"\"x"]],
+			[3, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 52",
+		"text": "\u202f\r\n\u0085,\u001c\n\u00a0\u00a0\u2003\"a,b\" \"x\r\ny\"",
+		"rows": [[4, 1, ["y\""]]]
+	},
+	{
+		"name": "random 53",
+		"text": "\t\u001c\"x\ny\"\u0085\u0085\u1680\r",
+		"rows": [[2, 1, ["y\""]]]
+	},
+	{
+		"name": "random 54",
+		"text": "\n\"say \"\"hi\"\"\"\n\n\u1680\u001c\u00e9 ",
+		"rows": [[4, 1, ["\u00e9"]]]
+	},
+	{
+		"name": "random 55",
+		"text": "\ud83d\ude00\u2003\u1680\u000b,,\"a,b\",\u001c\ufeff\"x\ry\"\u0085\r\u202f",
+		"rows": [[2, 1, ["y\""]]]
+	},
+	{
+		"name": "random 56",
+		"text": "\u00a0\n\n\"a\"\"x\ry\"\r \"x\ny\"\u3000\n\"a\",",
+		"rows": [
+			[4, 1, ["\"x"]],
+			[5, 2, ["y\""]],
+			[6, 3, ["a", ""]]
+		]
+	},
+	{
+		"name": "random 57",
+		"text": "\ufeff\u00a0 \"\u001f\"say \"\"hi\"\"\"\u001f\u205f\n\"a,b\"\r\n\u205f\"a\"\u1680\u2029\ud83d\ude00",
+		"rows": [
+			[2, 1, ["a,b"]],
+			[3, 2, ["\"a\"\u1680\u2029\ud83d\ude00"]]
+		]
+	},
+	{
+		"name": "random 58",
+		"text": "\f\f\u205f,,\ufeff\u2003\"say \"\"hi\"\"\"\r\n\"x\ny\"\n\n\u205f\u2029\ud83d\ude00\u00e9\r\n",
+		"rows": [
+			[2, 1, ["x\ny"]],
+			[4, 2, ["\ud83d\ude00\u00e9"]]
+		]
+	},
+	{
+		"name": "random 59",
+		"text": "a\u2003b\u2029\"say \"\"hi\"\"\"\"a\"\"a,b\"\r\u00e9",
+		"rows": [[2, 1, ["\u00e9"]]]
+	},
+	{
+		"name": "random 60",
+		"text": "\u1680\"x\ny\"\n\n\u000b\"\"\"x\ny\"\ud83d\ude00",
+		"rows": [
+			[2, 1, ["y\""]],
+			[4, 2, ["\"\"\"x"]],
+			[5, 3, ["y\"\ud83d\ude00"]]
+		]
+	},
+	{
+		"name": "random 61",
+		"text": "\u00a0\"x\ny\"\u2029\"x\ny\"\"\"a\"\u2029\r\n",
+		"rows": [
+			[2, 1, ["y\"\u2029\"x"]],
+			[3, 2, ["y\"\"\"a\""]]
+		]
+	},
+	{
+		"name": "random 62",
+		"text": "\ufeff,\u00e9\u000b\"x\ny\"\"say \"\"hi\"\"\"\t",
+		"rows": [[2, 1, ["y\"\"say \"\"hi\"\"\""]]]
+	},
+	{
+		"name": "random 63",
+		"text": "\ufeff\r\u0085\u0085\f\"x\ry\"\"a\"\u3000\"x\ry\"\n\n",
+		"rows": [
+			[3, 1, ["y\"\"a\"\u3000\"x"]],
+			[4, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 64",
+		"text": "\u205f\u00a0\u2028\n\u2029\f\u202f\u00e9\"x\ry\"",
+		"rows": [[3, 1, ["y\""]]]
+	},
+	{
+		"name": "random 65",
+		"text": "\ufeff\u00a0\u1680\r\n\u205f\u000b, \u2029\u00e9\u2029\"x\ny\"\"a\"\u205f\ufeff",
+		"rows": [[3, 1, ["y\"\"a\"\u205f\ufeff"]]]
+	},
+	{
+		"name": "random 66",
+		"text": "\ufeff\"x\r\ny\"\n\n\u001c\ud83d\ude00",
+		"rows": [[3, 1, ["\ud83d\ude00"]]]
+	},
+	{
+		"name": "random 67",
+		"text": "\u0085 \u00a0\"say \"\"hi\"\"\"\"a,b\"\u0085\u205f\u000b\r\n\u001c\"x\ry\"\ufeff\"x\ny\"\n",
+		"rows": [
+			[2, 1, ["\"x"]],
+			[3, 2, ["y\"\ufeff\"x"]],
+			[4, 3, ["y\""]]
+		]
+	},
+	{
+		"name": "random 68",
+		"text": ",\u1680\u001f\"\"x\ry\"\u2028\ud83d\ude00a\u001f\"say \"\"hi\"\"\"\ud83d\ude00\u205f\r\n\u000b",
+		"rows": [[2, 1, ["y\"\u2028\ud83d\ude00a\u001f\"say \"\"hi\"\"\"\ud83d\ude00"]]]
+	},
+	{
+		"name": "random 69",
+		"text": "\u3000 ,,\"x\r\ny\"\n\n\n\n\f\f\u2003\ud83d\ude00\n,\u202f",
+		"rows": [[5, 1, ["\ud83d\ude00"]]]
+	},
+	{
+		"name": "random 70",
+		"text": "\ufeff\n\n\u00a0\u2029\"x\ny\"\ufeff\t\u00a0",
+		"rows": [[4, 1, ["y\"\ufeff"]]]
+	},
+	{
+		"name": "random 71",
+		"text": "a\u000b,,\u0085\u2029a \u2028\"x\ry\"b",
+		"rows": [[2, 1, ["y\"b"]]]
+	},
+	{
+		"name": "random 72",
+		"text": "\ufeff\u1680\u2003\u2003\u001c\u001f\"a\"\"x\ny\"\ufeff\u001c\f\u205f\"\ufeff\u001c",
+		"rows": [[2, 1, ["y\"\ufeff\u001c\f\u205f\"\ufeff"]]]
+	},
+	{
+		"name": "random 73",
+		"text": "\f\u00e9\n\n\f\u205f\u2003\u205f\"x\ry\"\u001f\u3000\t\u00a0\u2028\"\"\r\n",
+		"rows": [
+			[3, 1, ["\"x"]],
+			[4, 2, ["y\"\u001f\u3000\t\u00a0\u2028\"\""]]
+		]
+	},
+	{
+		"name": "random 74",
+		"text": "\ufeff\u205f\ud83d\ude00\u00a0a\"a\"\u2029\u001f\"say \"\"hi\"\"\"\"x\ny\"\"a\"\ufeff\"",
+		"rows": [[2, 1, ["y\"\"a\"\ufeff\""]]]
+	},
+	{
+		"name": "random 75",
+		"text": "\u1680\"\n\n\r\n\u00a0\u202f\u3000\u1680\u00e9a\"x\r\ny\"\u2029\"a,b\"\"a,b\"",
+		"rows": [
+			[4, 1, ["\u00e9a\"x"]],
+			[5, 2, ["y\"\u2029\"a", "b\"\"a", "b\""]]
+		]
+	},
+	{
+		"name": "random 76",
+		"text": "\ufeff\u001f\"x\ry\"\"x\ny\"a\u2003\ud83d\ude00\"a\"\ud83d\ude00,\u2029\ud83d\ude00,\n\n",
+		"rows": [
+			[2, 1, ["y\"\"x"]],
+			[3, 2, ["y\"a\u2003\ud83d\ude00\"a\"\ud83d\ude00", "\ud83d\ude00", ""]]
+		]
+	},
+	{
+		"name": "random 77",
+		"text": "b\r\n\u001f\u1680\u001c\ufeff\"a,b\"\u2003",
+		"rows": [[2, 1, ["\ufeff\"a", "b\""]]]
+	},
+	{
+		"name": "random 78",
+		"text": "\u2003\"a\"\n\u202fa\r\n\r\n\r\n\u1680\"x\r\ny\"\u2029\"\"",
+		"rows": [
+			[2, 1, ["a"]],
+			[5, 2, ["\"x"]],
+			[6, 3, ["y\"\u2029\"\""]]
+		]
+	},
+	{
+		"name": "random 79",
+		"text": "\ufeff\u001c\u00a0\u001c\u1680\u2029\u1680\u0085\"\"\n\u2003\ud83d\ude00\n\n\n\u000b",
+		"rows": [[2, 1, ["\ud83d\ude00"]]]
+	},
+	{
+		"name": "random 80",
+		"text": ",, \r\"\",\u2003\ufeff\"x\r\ny\"\"a,b\"",
+		"rows": [[3, 1, ["y\"\"a", "b\""]]]
+	},
+	{
+		"name": "random 81",
+		"text": "\ufeff\u1680\u3000\"say \"\"hi\"\"\"\ufeff\"x\r\ny\"\f",
+		"rows": [[2, 1, ["y\""]]]
+	},
+	{
+		"name": "random 82",
+		"text": "\u001c\u00e9\u1680\u0085\ufeffa\"a\"\"x\ny\"",
+		"rows": [[2, 1, ["y\""]]]
+	},
+	{
+		"name": "random 83",
+		"text": "\u1680\u2028b\u2028\n\t\t\u202f\"x\ny\"\u205f,,\r",
+		"rows": [
+			[2, 1, ["\"x"]],
+			[3, 2, ["y\"", "", ""]]
+		]
+	},
+	{
+		"name": "random 84",
+		"text": "\f\ufeff\n\u1680\"a\"\u3000\"a\n\n",
+		"rows": [[2, 1, ["\"a\"\u3000\"a"]]]
+	},
+	{
+		"name": "random 85",
+		"text": "\ufeff\t\"\"a\"\"x\r\ny\"\u2003\u00a0a\t\u202f,,\r\u3000\u3000",
+		"rows": [[2, 1, ["y\"\u2003\u00a0a", "", ""]]]
+	},
+	{
+		"name": "random 86",
+		"text": "\u2003\u001cb\u000b\u001c\u001c\"x\ry\",,\n\n",
+		"rows": [[2, 1, ["y\"", "", ""]]]
+	},
+	{
+		"name": "random 87",
+		"text": "\ufeff\t\"say \"\"hi\"\"\"b\"x\ry\" \r\u001c\"\"x\r\ny\"",
+		"rows": [
+			[2, 1, ["y\""]],
+			[3, 2, ["\"\"x"]],
+			[4, 3, ["y\""]]
+		]
+	},
+	{
+		"name": "random 88",
+		"text": "\u001c\u001f\r\n\f\u2028\r\n\f\u2029\u001f\n\n\u205f\ud83d\ude00 \u1680\"x\ry\"",
+		"rows": [[6, 1, ["y\""]]]
+	},
+	{
+		"name": "random 89",
+		"text": "\ufeff\u00a0\u1680\u2029\u202f\"x\ry\"\u2029\"say \"\"hi\"\"\"\"\"\"a\"",
+		"rows": [[2, 1, ["y\"\u2029\"say \"\"hi\"\"\"\"\"\"a\""]]]
+	},
+	{
+		"name": "random 90",
+		"text": "\t\"x\ry\"\"a,b\"\u0085a\n\n\ud83d\ude00\u3000\"x\ny\",",
+		"rows": [
+			[2, 1, ["y\"\"a", "b\"\u0085a"]],
+			[4, 2, ["\ud83d\ude00\u3000\"x"]],
+			[5, 3, ["y\"", ""]]
+		]
+	},
+	{
+		"name": "random 91",
+		"text": "\n\u00e9\r\n ,a\u2028\u202f\u00e9b\f\"say \"\"hi\"\"\",\n\u3000\t",
+		"rows": [[3, 1, ["", "a\u2028\u202f\u00e9b\f\"say \"\"hi\"\"\"", ""]]]
+	},
+	{
+		"name": "random 92",
+		"text": "\ufeff,,\u0085\u000b\"x\ry\"\n\u000b,,\u00a0\"x\ry\"\"a\"\"say \"\"hi\"\"\"",
+		"rows": [
+			[2, 1, ["y\""]],
+			[3, 2, ["", "", "\"x"]],
+			[4, 3, ["y\"\"a\"\"say \"\"hi\"\"\""]]
+		]
+	},
+	{
+		"name": "random 93",
+		"text": "\"x\r\ny\"\n\u000b\u0085\ufeff\u00a0\"a\"",
+		"rows": [[2, 1, ["\ufeff\u00a0\"a\""]]]
+	},
+	{
+		"name": "random 94",
+		"text": "\"say \"\"hi\"\"\"\r\u2028\f\u00e9\u2028\u2028,\n",
+		"rows": [[2, 1, ["\u00e9", ""]]]
+	},
+	{
+		"name": "random 95",
+		"text": "\ufeff\u000b \r\u202f\u1680\"a,b\"\"x\ny\"\"say \"\"hi\"\"\"\n\n\u205f\"say \"\"hi\"\"\"\u2028\"x\ny\"ba\u2028",
+		"rows": [
+			[3, 1, ["y\"\"say \"\"hi\"\"\""]],
+			[5, 2, ["\"say \"\"hi\"\"\"\u2028\"x"]],
+			[6, 3, ["y\"ba"]]
+		]
+	},
+	{ "name": "random 96", "text": "\n\n\u001c\ud83d\ude00\r\n\u2028b", "rows": [[4, 1, ["b"]]] },
+	{
+		"name": "random 97",
+		"text": "\n\n\n\ufeff\u001c\u2028\u3000\u000b\u2003\u0085\ud83d\ude00\"x\ry\"",
+		"rows": [[5, 1, ["y\""]]]
+	},
+	{
+		"name": "random 98",
+		"text": "\ud83d\ude00\n\n\ufeff,\"say \"\"hi\"\"\"\"a,b\",,,\u202f\u0085",
+		"rows": [[3, 1, ["\ufeff", "say \"hi\"\"a,b", "", "", ""]]]
+	},
+	{
+		"name": "random 99",
+		"text": "\u00a0\r\n\u2029\"x\r\ny\"\u2029\u2028\u202fb\n\n\u2028\n\ud83d\ude00\u00a0\f\"x\ny\"",
+		"rows": [
+			[3, 1, ["y\"\u2029\u2028\u202fb"]],
+			[6, 2, ["\ud83d\ude00\u00a0\f\"x"]],
+			[7, 3, ["y\""]]
+		]
+	},
+	{
+		"name": "random 100",
+		"text": "\u3000\ufeffa\u00e9\"x\ry\"\n\n\u00a0 \"\t\r\u2029\r\n",
+		"rows": [
+			[2, 1, ["y\""]],
+			[4, 2, ["\""]]
+		]
+	},
+	{ "name": "random 101", "text": "\ufeff\u00e9\ufeff\"x\r\ny\"", "rows": [[2, 1, ["y\""]]] },
+	{
+		"name": "random 102",
+		"text": "\u000b\f\"x\ry\"\"\u2003\t\u001f\u205f\f\ud83d\ude00b\"\u2028\r",
+		"rows": [[2, 1, ["y\"\"\u2003\t\u001f\u205f\f\ud83d\ude00b\""]]]
+	},
+	{
+		"name": "random 103",
+		"text": "\ufeff\u2029\"a,b\"\n\n\r\u001c \u2028\u2003\"\ud83d\ude00",
+		"rows": [[4, 1, ["\"\ud83d\ude00"]]]
+	},
+	{
+		"name": "random 104",
+		"text": "\ufeff\t\"a\"\u00e9 \"x\ry\" \u202f\ufeff",
+		"rows": [[2, 1, ["y\" \u202f\ufeff"]]]
+	},
+	{
+		"name": "random 105",
+		"text": "\ud83d\ude00a\tb\u00e9\u202f\"say \"\"hi\"\"\"\u00a0\"x\r\ny\"\"x\r\ny\"\u2029",
+		"rows": [
+			[2, 1, ["y\"\"x"]],
+			[3, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 106",
+		"text": " ,,b\"x\ry\"\"x\r\ny\"\"a,b\"\u2028\u2003\u00e9\"x\ry\"\u000b\u3000b\"x\ny\"b\"\"",
+		"rows": [
+			[2, 1, ["y\"\"x"]],
+			[3, 2, ["y\"\"a", "b\"\u2028\u2003\u00e9\"x"]],
+			[4, 3, ["y\"\u000b\u3000b\"x"]],
+			[5, 4, ["y\"b\"\""]]
+		]
+	},
+	{
+		"name": "random 107",
+		"text": "\ufeff\u202f\"\"x\r\ny\",,\u2029\u00e9",
+		"rows": [[2, 1, ["y\"", "", "\u00e9"]]]
+	},
+	{ "name": "random 108", "text": "\u00e9\nb\"\",,", "rows": [[2, 1, ["b\"\"", "", ""]]] },
+	{
+		"name": "random 109",
+		"text": "\ufeff\u000b\u3000\u2029\"x\r\ny\"\u00a0\"a,b\" ,,\u3000\u202f\u2029\ud83d\ude00\n\"x\r\ny\"\"x\ry\"",
+		"rows": [
+			[2, 1, ["y\"\u00a0\"a", "b\"", "", "\ud83d\ude00"]],
+			[3, 2, ["x\r\ny\"x\ry"]]
+		]
+	},
+	{
+		"name": "random 110",
+		"text": "\ufeff\u2029\u202f\ufeff\r\na\"a\"a\"\u205f\ud83d\ude00a\"x\ny\"\r",
+		"rows": [
+			[2, 1, ["a\"a\"a\"\u205f\ud83d\ude00a\"x"]],
+			[3, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 111",
+		"text": ",,\u001c\u2028\"x\ry\"\f\u2028\t\"\"b",
+		"rows": [[2, 1, ["y\"\f\u2028\t\"\"b"]]]
+	},
+	{
+		"name": "random 112",
+		"text": "\u2003\"\"\r\n\u2003,,\"say \"\"hi\"\"\"\n,,\"x\ry\"\"a\",, \r\u001c\"say \"\"hi\"\"\"\"a\"",
+		"rows": [
+			[2, 1, ["", "", "say \"hi\""]],
+			[3, 2, ["", "", "x\ry\"a", "", ""]],
+			[4, 3, ["\"say \"\"hi\"\"\"\"a\""]]
+		]
+	},
+	{
+		"name": "random 113",
+		"text": "\ufeffb\u00e9\r\n\r\n\f\"x\ry\"\u000b\u202f\"\"\u000b\u205f\n",
+		"rows": [
+			[3, 1, ["\"x"]],
+			[4, 2, ["y\"\u000b\u202f\"\""]]
+		]
+	},
+	{
+		"name": "random 114",
+		"text": "\"say \"\"hi\"\"\"\r\n\r\n\ufeff\u001fa\u2028",
+		"rows": [[3, 1, ["\ufeff\u001fa"]]]
+	},
+	{
+		"name": "random 115",
+		"text": "\ufeff\f \t\"a\"\u3000\r\n\u00e9\r\u000b\u1680\"x\ry\"\t\f\r\r\u1680",
+		"rows": [
+			[2, 1, ["\u00e9"]],
+			[3, 2, ["\"x"]],
+			[4, 3, ["y\""]]
+		]
+	},
+	{
+		"name": "random 116",
+		"text": "\ufeff\u00e9\u000b\"a\"\"x\ry\"\u1680\n\u001f\n\ud83d\ude00",
+		"rows": [
+			[2, 1, ["y\""]],
+			[4, 2, ["\ud83d\ude00"]]
+		]
+	},
+	{
+		"name": "random 117",
+		"text": "\r\u2003\u00e9\"x\ny\"\ud83d\ude00\u2003\"b",
+		"rows": [[3, 1, ["y\"\ud83d\ude00\u2003\"b"]]]
+	},
+	{
+		"name": "random 118",
+		"text": ",,\r\t \t\u3000\r\u00a0,,,\ud83d\ude00\"x\r\ny\"\t",
+		"rows": [[4, 1, ["y\""]]]
+	},
+	{
+		"name": "random 119",
+		"text": "\u2029\"a,b\"\r\n\u000b\u2003\u2003\ud83d\ude00\"x\ny\"\"say \"\"hi\"\"\"\u0085\"x\ny\"",
+		"rows": [
+			[2, 1, ["\ud83d\ude00\"x"]],
+			[3, 2, ["y\"\"say \"\"hi\"\"\"\u0085\"x"]],
+			[4, 3, ["y\""]]
+		]
+	},
+	{
+		"name": "random 120",
+		"text": "\u001c\"a\"\ud83d\ude00b\u205f\"say \"\"hi\"\"\"\u000b\"say \"\"hi\"\"\" \"x\ny\"\u1680\r\n\u001c",
+		"rows": [[2, 1, ["y\""]]]
+	},
+	{
+		"name": "random 121",
+		"text": "\ufeff\u202f\u202f\"\u2028\n\na\"x\ny\"\u1680",
+		"rows": [
+			[3, 1, ["a\"x"]],
+			[4, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 122",
+		"text": "\ufeff\r\u2028\u1680\u000b \"x\ry\"\u001f\u2028\"\ud83d\ude00\u2003",
+		"rows": [[3, 1, ["y\"\u001f\u2028\"\ud83d\ude00"]]]
+	},
+	{
+		"name": "random 123",
+		"text": "\u001f\"x\ry\"\u001c\n\u1680\t\t\u2029\t\r\f,",
+		"rows": [[2, 1, ["y\""]]]
+	},
+	{ "name": "random 124", "text": "\u3000b\u001fb\"x\r\ny\"\u0085", "rows": [[2, 1, ["y\""]]] },
+	{ "name": "random 125", "text": "\"a\"\nb", "rows": [[2, 1, ["b"]]] },
+	{
+		"name": "random 126",
+		"text": "\r\f\ud83d\ude00\r \u205f\"a\"\u00a0\"x\ry\"\u000b\u000b\"\"\"\u0085",
+		"rows": [
+			[3, 1, ["\"a\"\u00a0\"x"]],
+			[4, 2, ["y\"\u000b\u000b\"\"\""]]
+		]
+	},
+	{ "name": "random 127", "text": "\r\n\u001fa\u3000\"x\ny\"", "rows": [[3, 1, ["y\""]]] },
+	{
+		"name": "random 128",
+		"text": "\ufeff\"\"\na\"x\ry\"\u00a0\u001c\"x\ry\"\u001f\u0085\u00a0\r",
+		"rows": [
+			[3, 1, ["y\"\u00a0\u001c\"x"]],
+			[4, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 129",
+		"text": "\ufeff\u00e9\"x\r\ny\"b\u2003\"x\ry\"\u1680\"x\r\ny\"\u3000\"x\ry\"\u000b",
+		"rows": [
+			[2, 1, ["y\"b\u2003\"x"]],
+			[3, 2, ["y\"\u1680\"x"]],
+			[4, 3, ["y\"\u3000\"x"]],
+			[5, 4, ["y\""]]
+		]
+	},
+	{
+		"name": "random 130",
+		"text": "\u00e9\u202f\u205f\t\f\u2028\"x\ry\"\"a\"\u0085\u1680\u2028\u3000\"x\r\ny\"\u3000\r",
+		"rows": [
+			[2, 1, ["y\"\"a\"\u0085\u1680\u2028\u3000\"x"]],
+			[3, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 131",
+		"text": "\ufeff\u2029a\"x\ry\",,,",
+		"rows": [[2, 1, ["y\"", "", "", ""]]]
+	},
+	{
+		"name": "random 132",
+		"text": "\u202f\"x\r\ny\"\u2028b\ufeff,\u00e9\"x\ry\"\r\n\u000b\u1680\"a\"\"x\ny\"a\"x\r\ny\"",
+		"rows": [
+			[2, 1, ["y\"\u2028b\ufeff", "\u00e9\"x"]],
+			[3, 2, ["y\""]],
+			[4, 3, ["\"a\"\"x"]],
+			[5, 4, ["y\"a\"x"]],
+			[6, 5, ["y\""]]
+		]
+	},
+	{ "name": "random 133", "text": "\ufeff\u00a0\"a,b\"\"x\r\ny\"", "rows": [[2, 1, ["y\""]]] },
+	{
+		"name": "random 134",
+		"text": "\ufeff,,\u00a0\u3000\r\n\u0085\"\"a\"x\r\ny\"\n\ud83d\ude00\ufeff",
+		"rows": [
+			[3, 1, ["y\""]],
+			[4, 2, ["\ud83d\ude00\ufeff"]]
+		]
+	},
+	{
+		"name": "random 135",
+		"text": "\f\"a\"\u1680\u2003\u2003\u3000\u000b\u2003\f\n\n\t\"\u1680",
+		"rows": [[3, 1, ["\""]]]
+	},
+	{
+		"name": "random 136",
+		"text": "\u3000,,\u0085\u00a0\"\"\u00a0\f\ufeff \"x\r\ny\"\u205f\"say \"\"hi\"\"\"b\u000b\u202f\"x\ry\"",
+		"rows": [
+			[2, 1, ["y\"\u205f\"say \"\"hi\"\"\"b\u000b\u202f\"x"]],
+			[3, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 137",
+		"text": "\t\u1680\u001c\"x\r\ny\"\"x\ny\"\"a,b\"\u2003\u2003\u3000",
+		"rows": [
+			[2, 1, ["y\"\"x"]],
+			[3, 2, ["y\"\"a", "b\""]]
+		]
+	},
+	{
+		"name": "random 138",
+		"text": "\u205f\"x\r\ny\"\u00e9\ud83d\ude00\u001f\u2003\u2003\n\n\n\u202f\ufeff\"x\r\ny\"",
+		"rows": [
+			[2, 1, ["y\"\u00e9\ud83d\ude00"]],
+			[5, 2, ["\ufeff\"x"]],
+			[6, 3, ["y\""]]
+		]
+	},
+	{
+		"name": "random 139",
+		"text": ",\u001c\"say \"\"hi\"\"\"\t,,\r\r\u000b\t\u00e9\"x\ry\"\t\ufeff\"a\"\t\u2003",
+		"rows": [
+			[3, 1, ["\u00e9\"x"]],
+			[4, 2, ["y\"\t\ufeff\"a\""]]
+		]
+	},
+	{
+		"name": "random 140",
+		"text": "\ufeffba\n\n\u2003\u3000\n\n\u0085\"\ufeff\u001f",
+		"rows": [[5, 1, ["\"\ufeff"]]]
+	},
+	{
+		"name": "random 141",
+		"text": "\u3000\t\"\u3000\u0085\"x\r\ny\"\"a,b\"\ufeff\n\u3000\"a,b\"\u202f\u2003\"\"a\"",
+		"rows": [
+			[2, 1, ["y\"\"a", "b\"\ufeff"]],
+			[3, 2, ["\"a", "b\"\u202f\u2003\"\"a\""]]
+		]
+	},
+	{
+		"name": "random 142",
+		"text": "\ufeff\u2029\u001c\u202f\"\"\u2029\"x\r\ny\"\u0085\"say \"\"hi\"\"\"\"x\ry\"",
+		"rows": [
+			[2, 1, ["y\"\u0085\"say \"\"hi\"\"\"\"x"]],
+			[3, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 143",
+		"text": "\u0085,,\u2029\u001c\"x\ny\"\u1680b\"a\"\u00e9\n\u202f\u202f\u2029\u2003\u0085\u001f",
+		"rows": [[2, 1, ["y\"\u1680b\"a\"\u00e9"]]]
+	},
+	{
+		"name": "random 144",
+		"text": "\ufeff\f\u001c\u001c,a,\na\u205f\"\"\ufeff\"a\"\"x\ry\"b",
+		"rows": [
+			[2, 1, ["a\u205f\"\"\ufeff\"a\"\"x"]],
+			[3, 2, ["y\"b"]]
+		]
+	},
+	{ "name": "random 145", "text": "\ufeff\u001c\n\u2003\"x\ny\"", "rows": [[3, 1, ["y\""]]] },
+	{
+		"name": "random 146",
+		"text": "\ufeff\u0085\ud83d\ude00\n\u0085\"a,b\"",
+		"rows": [[2, 1, ["\"a", "b\""]]]
+	},
+	{
+		"name": "random 147",
+		"text": "\u00a0\u000b\r\f\"x\ry\"\f\u001f,,\u00e9\"a,b\"\u001f\"x\ry\"\u1680\u000b",
+		"rows": [
+			[3, 1, ["y\"", "", "\u00e9\"a", "b\"\u001f\"x"]],
+			[4, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 148",
+		"text": "\t\"\u2028\"a,b\"\"say \"\"hi\"\"\"\u1680\u205fb\ud83d\ude00\u001f\u001c\n\"x\r\ny\"",
+		"rows": [[2, 1, ["x\r\ny"]]]
+	},
+	{ "name": "random 149", "text": " \u001c\ufeffb\u001c,\r\n\"\"\"a\"", "rows": [[2, 1, ["\"a"]]] },
+	{
+		"name": "random 150",
+		"text": "\r\n\u00a0\"x\ny\"\r\u3000\"\u2028\"\"\"x\ny\"\t\ud83d\ude00\u205f\u00a0\u205f\u2028",
+		"rows": [
+			[3, 1, ["y\""]],
+			[4, 2, ["\"\u2028\"\"\"x"]],
+			[5, 3, ["y\"\t\ud83d\ude00"]]
+		]
+	},
+	{
+		"name": "random 151",
+		"text": "\r\nb\"x\ry\"\"\u0085\ufeff\"x\r\ny\"\u205f\"a\"\u00a0\r\n",
+		"rows": [
+			[3, 1, ["y\"\"\u0085\ufeff\"x"]],
+			[4, 2, ["y\"\u205f\"a\""]]
+		]
+	},
+	{
+		"name": "random 152",
+		"text": "\u001f\u2029\"x\ry\"\u2003 \u00a0b \u00e9",
+		"rows": [[2, 1, ["y\"\u2003 \u00a0b \u00e9"]]]
+	},
+	{
+		"name": "random 153",
+		"text": "a\"a,b\"\u3000\u0085\"a\"\"\n\u2029\u000b\"x\ry\"\u2029\"a,b\"\u2028\ufeff",
+		"rows": [
+			[2, 1, ["\"x"]],
+			[3, 2, ["y\"\u2029\"a", "b\"\u2028\ufeff"]]
+		]
+	},
+	{
+		"name": "random 154",
+		"text": "\u000b\n\n\ufeff\"x\ry\"\u2029\u0085\"x\ry\"\u0085\n,\u1680,,",
+		"rows": [
+			[4, 1, ["y\"\u2029\u0085\"x"]],
+			[5, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 155",
+		"text": "\ufeff\u202fa\r\n\u2029\f\"x\r\ny\"\u2028",
+		"rows": [
+			[2, 1, ["\"x"]],
+			[3, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 156",
+		"text": "\r\n\t\u3000\"a\"\u1680\r\n\u00a0a\u00e9\"a\"",
+		"rows": [[3, 1, ["a\u00e9\"a\""]]]
+	},
+	{
+		"name": "random 157",
+		"text": "\"say \"\"hi\"\"\"\"\"\n\u00a0,\r\n\f\r\n\f\ud83d\ude00\"x\ny\"\"x\ry\"",
+		"rows": [
+			[4, 1, ["\ud83d\ude00\"x"]],
+			[5, 2, ["y\"\"x"]],
+			[6, 3, ["y\""]]
+		]
+	},
+	{
+		"name": "random 158",
+		"text": "\u2029\u1680a\u3000\"x\r\ny\"\u2028\"x\ry\"\r\n\u0085",
+		"rows": [
+			[2, 1, ["y\"\u2028\"x"]],
+			[3, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 159",
+		"text": "\u2003\u202f\u000b\"x\ny\",\u205f\n\n\ufeff\u0085\"x\ny\"\u000b\u2029",
+		"rows": [
+			[2, 1, ["y\"", ""]],
+			[4, 2, ["\ufeff\u0085\"x"]],
+			[5, 3, ["y\""]]
+		]
+	},
+	{
+		"name": "random 160",
+		"text": "\n\f\u001c\ufeff \u0085\u1680\"x\ny\"\n\u3000\"\"\"x\ny\"",
+		"rows": [
+			[3, 1, ["y\""]],
+			[4, 2, ["\"\"\"x"]],
+			[5, 3, ["y\""]]
+		]
+	},
+	{
+		"name": "random 161",
+		"text": "\ufeff\n\n\r\u3000\u001c\f\"\"\u00e9\"a\"\u2028\"x\ry\"",
+		"rows": [[5, 1, ["y\""]]]
+	},
+	{
+		"name": "random 162",
+		"text": ",\u0085\"x\r\ny\"\u2029\"\u000b\u2029,a\"a,b\"a\u001f ",
+		"rows": [[2, 1, ["y\"\u2029\"", "a\"a", "b\"a"]]]
+	},
+	{
+		"name": "random 163",
+		"text": "\ufeff \f\"say \"\"hi\"\"\"\u2003\u1680\u1680\u3000\n\n\u00a0\u001f\"a\"\u1680,\ufeff\"say \"\"hi\"\"\"",
+		"rows": [[3, 1, ["\"a\"", "\ufeff\"say \"\"hi\"\"\""]]]
+	},
+	{
+		"name": "random 164",
+		"text": "\f\"\"\"x\ry\"\u2003\u0085a\"x\ry\"b\n\fb\u000b\n\n",
+		"rows": [
+			[2, 1, ["y\"\u2003\u0085a\"x"]],
+			[3, 2, ["y\"b"]],
+			[4, 3, ["b"]]
+		]
+	},
+	{
+		"name": "random 165",
+		"text": "\u000b\"say \"\"hi\"\"\"\t\"x\r\ny\" \r\na\u00e9\t\"x\ry\"\ufeff",
+		"rows": [
+			[2, 1, ["y\""]],
+			[3, 2, ["a\u00e9\t\"x"]],
+			[4, 3, ["y\"\ufeff"]]
+		]
+	},
+	{
+		"name": "random 166",
+		"text": "\u2029\ud83d\ude00\"\"\u2028,,\u1680\n\ud83d\ude00\u2028",
+		"rows": [[2, 1, ["\ud83d\ude00"]]]
+	},
+	{ "name": "random 167", "text": "\u205f\"say \"\"hi\"\"\" \"x\ny\"", "rows": [[2, 1, ["y\""]]] },
+	{
+		"name": "random 168",
+		"text": "\ufeff\n\nb \u1680\t\u000b b\u1680\"\"\"x\r\ny\"",
+		"rows": [[4, 1, ["y\""]]]
+	},
+	{
+		"name": "random 169",
+		"text": "\ufeff\ud83d\ude00\u2029\u3000\ud83d\ude00\"say \"\"hi\"\"\"\u00e9\u00e9\u000ba\u205f\u2003\"x\ry\"\"\"\"a,b\"\"",
+		"rows": [[2, 1, ["y\"\"\"\"a", "b\"\""]]]
+	},
+	{
+		"name": "random 170",
+		"text": "\ufeff\u00e9\"x\ny\"\"x\r\ny\"\t",
+		"rows": [
+			[2, 1, ["y\"\"x"]],
+			[3, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 171",
+		"text": "\ufeff\u0085\u000b\u001c\ufeff\ufeff\n\n\u2003\n\f\r \r\n\u1680\t\u2029b",
+		"rows": [[6, 1, ["b"]]]
+	},
+	{
+		"name": "random 172",
+		"text": ",,\u205f\u1680,,a\"x\r\ny\"\"say \"\"hi\"\"\"",
+		"rows": [[2, 1, ["y\"\"say \"\"hi\"\"\""]]]
+	},
+	{
+		"name": "random 173",
+		"text": "\ufeff,\u205f\"a\"\u202f\n\"x\ry\"\"x\ry\"\n",
+		"rows": [[2, 1, ["x\ry\"x\ry"]]]
+	},
+	{
+		"name": "random 174",
+		"text": "\ufeff\u00a0\"x\ny\",\u2028\u205f\u001f\"x\ry\"\u2003",
+		"rows": [
+			[2, 1, ["y\"", "\"x"]],
+			[3, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 175",
+		"text": "\u2003\u00a0\"say \"\"hi\"\"\"\"\"\"\"\u001f\u0085\u205f\ud83d\ude00\u2028\"a,b\"\u00e9\"say \"\"hi\"\"\"\"x\ry\"\"\"",
+		"rows": [[2, 1, ["y\"\"\""]]]
+	},
+	{
+		"name": "random 176",
+		"text": "a\"x\ny\"a\"a\"\u202f\u205f\u00a0\u205fa\"\"\f",
+		"rows": [[2, 1, ["y\"a\"a\"\u202f\u205f\u00a0\u205fa\"\""]]]
+	},
+	{
+		"name": "random 177",
+		"text": "\ufeff\rb\u001f\u00a0\"\"\u3000\u00e9\u2003\"x\r\ny\",\u3000\t",
+		"rows": [[3, 1, ["y\"", ""]]]
+	},
+	{
+		"name": "random 178",
+		"text": "\n\r\u2029,,\f\u3000\u0085\"x\ry\"\"say \"\"hi\"\"\"\"\"",
+		"rows": [[4, 1, ["y\"\"say \"\"hi\"\"\"\"\""]]]
+	},
+	{
+		"name": "random 179",
+		"text": "\ufeff\u00e9\u001c\"a\"\"x\r\ny\"\"\u000b\"a,b\"",
+		"rows": [[2, 1, ["y\"\"\u000b\"a", "b\""]]]
+	},
+	{ "name": "random 180", "text": "\u2003\u1680\"x\r\ny\"", "rows": [[2, 1, ["y\""]]] },
+	{
+		"name": "random 181",
+		"text": "\ufeff\"x\r\ny\"\r\nb\u001f,,\r\n\u0085\ufeff\"a,b\"\u2028\"a\"b\"x\ry\"\r ",
+		"rows": [
+			[2, 1, ["b", "", ""]],
+			[3, 2, ["\ufeff\"a", "b\"\u2028\"a\"b\"x"]],
+			[4, 3, ["y\""]]
+		]
+	},
+	{
+		"name": "random 182",
+		"text": "\u001c\n\n\"say \"\"hi\"\"\"\"x\ny\"\n\na\u1680\t",
+		"rows": [[5, 1, ["a"]]]
+	},
+	{
+		"name": "random 183",
+		"text": "\r\u001c\"a,b\"\t,\n\n\"a,b\"\"x\ry\"\n",
+		"rows": [[4, 1, ["a,b\"x\ry"]]]
+	},
+	{
+		"name": "random 184",
+		"text": "\n\n\u2028\"x\r\ny\"\t\"a,b\"\u00e9",
+		"rows": [[4, 1, ["y\"\t\"a", "b\"\u00e9"]]]
+	},
+	{
+		"name": "random 185",
+		"text": "\u0085\"x\ry\"\u2029\ud83d\ude00\u001f\u3000\u2003\u00e9b",
+		"rows": [[2, 1, ["y\"\u2029\ud83d\ude00\u001f\u3000\u2003\u00e9b"]]]
+	},
+	{
+		"name": "random 186",
+		"text": "\ufeff,,\u00a0\t\u00e9\ufeff\n\f\u0085\u2029\u1680\"\"\"say \"\"hi\"\"\"",
+		"rows": [[2, 1, ["\"\"\"say \"\"hi\"\"\""]]]
+	},
+	{
+		"name": "random 187",
+		"text": "\u001f\u202f\"\"\"x\r\ny\"\"\n\n\u001c",
+		"rows": [[2, 1, ["y\"\""]]]
+	},
+	{
+		"name": "random 188",
+		"text": "\u0085\u001f\"a,b\"\f\u2028\u2029\u001c\"x\r\ny\"\u205f\"\"\ud83d\ude00",
+		"rows": [[2, 1, ["y\"\u205f\"\"\ud83d\ude00"]]]
+	},
+	{
+		"name": "random 189",
+		"text": "\r\n\ufeff\n\n \u2028\ud83d\ude00\"\"\u205f\u2028\u0085\"say \"\"hi\"\"\"\u2003\u000b\n\n",
+		"rows": [[4, 1, ["\ud83d\ude00\"\"\u205f\u2028\u0085\"say \"\"hi\"\"\""]]]
+	},
+	{
+		"name": "random 190",
+		"text": "\u205f\u000b\ufeff\"x\ny\"\f\u205f\"a\"\r\n\n\u000b\u1680",
+		"rows": [[2, 1, ["y\"\f\u205f\"a\""]]]
+	},
+	{
+		"name": "random 191",
+		"text": "\u2003\t\u3000\u3000\n\na\u2003\"x\r\ny\"\u00a0b,\ud83d\ude00\"\"",
+		"rows": [[4, 1, ["y\"\u00a0b", "\ud83d\ude00\"\""]]]
+	},
+	{
+		"name": "random 192",
+		"text": ",\"a\",\t\u202f\n\u2028\"\"\u205f\r\n\"a\"",
+		"rows": [
+			[2, 1, ["\"\""]],
+			[3, 2, ["a"]]
+		]
+	},
+	{ "name": "random 193", "text": "\u001c\"\"\"x\ry\"\u2028\u000b", "rows": [[2, 1, ["y\""]]] },
+	{
+		"name": "random 194",
+		"text": "\u3000 \u1680\"\"\"\ud83d\ude00\"x\r\ny\"",
+		"rows": [[2, 1, ["y\""]]]
+	},
+	{
+		"name": "random 195",
+		"text": "\ufeff\u2003\"\u3000\f\"x\ry\"\u2003\"say \"\"hi\"\"\" \ud83d\ude00\f\u2003\"\u001c\n\n",
+		"rows": [[2, 1, ["y\"\u2003\"say \"\"hi\"\"\" \ud83d\ude00\f\u2003\""]]]
+	},
+	{
+		"name": "random 196",
+		"text": "\ufeff\n\n\ufeffb\u2029\r\n\ud83d\ude00\u2003\"x\ry\"b\n\"x\r\ny\"",
+		"rows": [
+			[4, 1, ["\ud83d\ude00\u2003\"x"]],
+			[5, 2, ["y\"b"]],
+			[6, 3, ["x\r\ny"]]
+		]
+	},
+	{
+		"name": "random 197",
+		"text": "\ufeff\u2003\u2029\"a,b\"\r\u202f\ud83d\ude00\t\ufeff\u202f\u00a0\t,\t\"x\ry\"\u2028\n\n",
+		"rows": [
+			[2, 1, ["\ud83d\ude00\t\ufeff", "\"x"]],
+			[3, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 198",
+		"text": "\"x\ry\",,\"x\r\ny\",, \"say \"\"hi\"\"\"\r\na",
+		"rows": [[2, 1, ["a"]]]
+	},
+	{
+		"name": "random 199",
+		"text": " \u00a0\"x\ny\"\u000b\u0085\u2029\n\n\u3000\u000b\u000b\u001f,",
+		"rows": [[2, 1, ["y\""]]]
+	},
+	{
+		"name": "random 200",
+		"text": "\ufeffb\u3000\"a\"\"a,b\"\"x\r\ny\"\"x\ny\"\u00e9\u2029\u00a0\u2028\u1680\u0085\u00e9\"x\ry\"\u00a0\ud83d\ude00",
+		"rows": [
+			[2, 1, ["y\"\"x"]],
+			[3, 2, ["y\"\u00e9\u2029\u00a0\u2028\u1680\u0085\u00e9\"x"]],
+			[4, 3, ["y\"\u00a0\ud83d\ude00"]]
+		]
+	},
+	{
+		"name": "random 201",
+		"text": "\u0085\ufeff\f\u2029 \"a\"\ufeff\u202f\r\n\u001c\u2028\u001f\"x\ny\"\"say \"\"hi\"\"\"\"x\r\ny\"\"a,b\"",
+		"rows": [
+			[2, 1, ["\"x"]],
+			[3, 2, ["y\"\"say \"\"hi\"\"\"\"x"]],
+			[4, 3, ["y\"\"a", "b\""]]
+		]
+	},
+	{
+		"name": "random 202",
+		"text": "\f\u0085\r\r\u2029\"a\"\u00e9\u205f\u2003\r,\u205f,,\"x\ny\"\"say \"\"hi\"\"\"\"x\ry\"",
+		"rows": [[4, 1, ["", "", "", "x\ny\"say \"hi\"\"x\ry"]]]
+	},
+	{
+		"name": "random 203",
+		"text": "\ufeff\u2029\u001f\"\"\u00a0\u0085\f\"x\r\ny\" \n\n\u001c\u2029\u00a0\f",
+		"rows": [[2, 1, ["y\""]]]
+	},
+	{
+		"name": "random 204",
+		"text": "\"x\ry\"\n\na\n\na\u1680\u2028\ufeff,,\r\n\u00e9\r\u205f",
+		"rows": [
+			[3, 1, ["a"]],
+			[5, 2, ["a\u1680\u2028\ufeff", "", ""]],
+			[6, 3, ["\u00e9"]]
+		]
+	},
+	{
+		"name": "random 205",
+		"text": "\u202f\"a,b\",\t\u202f\n\r\n\f\u00a0\ufeff\ud83d\ude00\"\"\t",
+		"rows": [[3, 1, ["\ufeff\ud83d\ude00\"\""]]]
+	},
+	{
+		"name": "random 206",
+		"text": "\ufeff\u00e9\u001f\u000b\u205f\ud83d\ude00\n\n\u00e9\ufeff\f\"\"",
+		"rows": [[3, 1, ["\u00e9\ufeff\f\"\""]]]
+	},
+	{
+		"name": "random 207",
+		"text": "\ufeff\ufeff\u00e9\u3000\"x\ny\"\u001f\u2028\"\"x\ry\"\ufeff\"x\r\ny\"",
+		"rows": [
+			[2, 1, ["y\"\u001f\u2028\"\"x"]],
+			[3, 2, ["y\"\ufeff\"x"]],
+			[4, 3, ["y\""]]
+		]
+	},
+	{
+		"name": "random 208",
+		"text": "\ufeff\u00e9\u2029\u00a0\t, \"x\r\ny\"\u2029\t\u00e9\"x\ry\"\r\u2029\r\n",
+		"rows": [
+			[2, 1, ["y\"\u2029\t\u00e9\"x"]],
+			[3, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 209",
+		"text": "\r\ud83d\ude00a\ud83d\ude00\r\u1680\u205f\u00e9\u00a0\"\u2003\f \u3000\u001c\"\"",
+		"rows": [[3, 1, ["\u00e9\u00a0\"\u2003\f \u3000\u001c\"\""]]]
+	},
+	{ "name": "random 210", "text": "\f\r\n\ufeffa\"x\r\ny\"\t\n\u00a0", "rows": [[3, 1, ["y\""]]] },
+	{
+		"name": "random 211",
+		"text": "\ufeff\u2029\u1680,\r\n\u2003a\r\n\u2028\"x\r\ny\"\r\n",
+		"rows": [
+			[3, 1, ["\"x"]],
+			[4, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 212",
+		"text": "\r\u2003\t\"a,b\"\"x\ry\"\u2003\u001c\u2028\"x\ry\"\"say \"\"hi\"\"\"\u2028",
+		"rows": [
+			[3, 1, ["y\"\u2003\u001c\u2028\"x"]],
+			[4, 2, ["y\"\"say \"\"hi\"\"\""]]
+		]
+	},
+	{
+		"name": "random 213",
+		"text": "\u1680\"x\ry\"\t\"\"say \"\"hi\"\"\"\"x\ny\"b",
+		"rows": [
+			[2, 1, ["y\"\t\"\"say \"\"hi\"\"\"\"x"]],
+			[3, 2, ["y\"b"]]
+		]
+	},
+	{
+		"name": "random 214",
+		"text": "\ufeff\f\"x\ny\"\u000b\f\u0085b\"say \"\"hi\"\"\"\u2003\"\ufeff\ufeff\u2029\u001c",
+		"rows": [[2, 1, ["y\"\u000b\f\u0085b\"say \"\"hi\"\"\"\u2003\"\ufeff\ufeff"]]]
+	},
+	{
+		"name": "random 215",
+		"text": "\ud83d\ude00\u2003\u2028\u2029\u001cb\u000b,,\r\n\u0085\"a,b\"\"x\r\ny\"\n\n ",
+		"rows": [
+			[2, 1, ["\"a", "b\"\"x"]],
+			[3, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 216",
+		"text": "\f\"x\ry\"\r\n,,\ufeff\"\"\"\"\tb",
+		"rows": [
+			[2, 1, ["y\""]],
+			[3, 2, ["", "", "\ufeff\"\"\"\"\tb"]]
+		]
+	},
+	{
+		"name": "random 217",
+		"text": "\ufeff\u000b\"x\r\ny\"\u1680\"x\ry\"\u00e9\u0085\u001f",
+		"rows": [
+			[2, 1, ["y\"\u1680\"x"]],
+			[3, 2, ["y\"\u00e9"]]
+		]
+	},
+	{
+		"name": "random 218",
+		"text": " \u001c  b\"a\"\u2003\r\n\"say \"\"hi\"\"\"\r\n\r\n\u202f\u001c\"x\ry\"\n\n",
+		"rows": [
+			[2, 1, ["say \"hi\""]],
+			[4, 2, ["\"x"]],
+			[5, 3, ["y\""]]
+		]
+	},
+	{
+		"name": "random 219",
+		"text": "\u00a0\u00e9a\u3000\n\u001c\u202f\u2003\ufeff\u001f",
+		"rows": [[2, 1, ["\ufeff"]]]
+	},
+	{
+		"name": "random 220",
+		"text": "\u2003,,\u2003\"x\ry\",,\u00e9\u2003b\u202f\f\ud83d\ude00\nb\"a\"\"x\r\ny\"\f",
+		"rows": [
+			[2, 1, ["y\"", "", "\u00e9\u2003b\u202f\f\ud83d\ude00"]],
+			[3, 2, ["b\"a\"\"x"]],
+			[4, 3, ["y\""]]
+		]
+	},
+	{
+		"name": "random 221",
+		"text": "\u00e9\u001c\n\r\n\u0085\u001f\"\"\u3000",
+		"rows": [[3, 1, ["\"\""]]]
+	},
+	{
+		"name": "random 222",
+		"text": "\ufeff\ud83d\ude00\u205f\"x\ry\"\u00e9\r\u3000\u2003,\f\"x\r\ny\"\u001f",
+		"rows": [
+			[2, 1, ["y\"\u00e9"]],
+			[3, 2, ["", "\"x"]],
+			[4, 3, ["y\""]]
+		]
+	},
+	{
+		"name": "random 223",
+		"text": ",\u3000\r\u0085\ud83d\ude00a\u001f\n\n\u2028\u2028\"\" ,\u00e9",
+		"rows": [[4, 1, ["\"\"", "\u00e9"]]]
+	},
+	{
+		"name": "random 224",
+		"text": "\"a,b\"\"a,b\"\n\n\f\u202f\u1680\u0085\"a,b\"\r\na",
+		"rows": [
+			[3, 1, ["\"a", "b\""]],
+			[4, 2, ["a"]]
+		]
+	},
+	{
+		"name": "random 225",
+		"text": "\"a,b\"\n\n\"x\r\ny\"\n\n,\u205f\u001cb\"a,b\"b\f",
+		"rows": [
+			[3, 1, ["x\r\ny"]],
+			[5, 2, ["", "b\"a", "b\"b"]]
+		]
+	},
+	{
+		"name": "random 226",
+		"text": "\r\n\n\u2003a\u001c\"x\ny\"\ufeff\"x\ny\"\"a,b\"\"a\"\"x\r\ny\"\u0085\u2028\u205f\u001f",
+		"rows": [
+			[4, 1, ["y\"\ufeff\"x"]],
+			[5, 2, ["y\"\"a", "b\"\"a\"\"x"]],
+			[6, 3, ["y\""]]
+		]
+	},
+	{
+		"name": "random 227",
+		"text": ",\u2028\u000b\n\n\r\u2003\u0085\u001f\"say \"\"hi\"\"\"\u2028\"x\ry\"\"say \"\"hi\"\"\"a\ufeff",
+		"rows": [[5, 1, ["y\"\"say \"\"hi\"\"\"a\ufeff"]]]
+	},
+	{
+		"name": "random 228",
+		"text": " \ud83d\ude00\"x\ry\"\u2029\ufeff\u3000\u205f\t\u202f\u3000\u202f\u3000\"\"\n\r\r",
+		"rows": [[2, 1, ["y\"\u2029\ufeff\u3000\u205f\t\u202f\u3000\u202f\u3000\"\""]]]
+	},
+	{
+		"name": "random 229",
+		"text": "\ufeff\n\n\n\u00e9\ufeff\u1680 \"\u00e9\u000b\"x\ny\"\"\"a\"",
+		"rows": [[5, 1, ["y\"\"\"a\""]]]
+	},
+	{
+		"name": "random 230",
+		"text": "\f\f\"x\ny\"\u000b\"a\"\"say \"\"hi\"\"\"\"x\ny\"\u001f\r\na\n\n",
+		"rows": [
+			[2, 1, ["y\"\u000b\"a\"\"say \"\"hi\"\"\"\"x"]],
+			[3, 2, ["y\""]],
+			[4, 3, ["a"]]
+		]
+	},
+	{
+		"name": "random 231",
+		"text": "\u0085\u000b\u3000\u3000\u1680\"x\r\ny\"\"a,b\"\u001c\ud83d\ude00\u0085\"x\r\ny\"\u000b",
+		"rows": [
+			[2, 1, ["y\"\"a", "b\"\u001c\ud83d\ude00\u0085\"x"]],
+			[3, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 232",
+		"text": "\ufeff\u205f\u205f\"\"\u2028\"\"\"x\ry\"\u2029\ufeff\"x\ny\"\"\"x\r\ny\"\u2029,,\"x\ny\"",
+		"rows": [
+			[2, 1, ["y\"\u2029\ufeff\"x"]],
+			[3, 2, ["y\"\"\"x"]],
+			[4, 3, ["y\"", "", "x\ny"]]
+		]
+	},
+	{
+		"name": "random 233",
+		"text": "\n\n\t\"x\ry\"\ud83d\ude00\ud83d\ude00\"\"\u202f\ud83d\ude00ab\u1680\u0085",
+		"rows": [[4, 1, ["y\"\ud83d\ude00\ud83d\ude00\"\"\u202f\ud83d\ude00ab"]]]
+	},
+	{
+		"name": "random 234",
+		"text": "\u3000\u202f\u2028\u00e9,,,,\u205f,a\u00e9\u00a0\"x\ry\"",
+		"rows": [[2, 1, ["y\""]]]
+	},
+	{
+		"name": "random 235",
+		"text": "\r\n\u000b,,\u001c\"a,b\"\"x\r\ny\"\"\"\t",
+		"rows": [[3, 1, ["y\"\"\""]]]
+	},
+	{
+		"name": "random 236",
+		"text": "\u3000\t\u0085\t \u000b\u00e9\"x\ry\"\"a,b\"\n\u3000b\"x\ny\"\u0085\u00a0\u202f",
+		"rows": [
+			[2, 1, ["y\"\"a", "b\""]],
+			[3, 2, ["b\"x"]],
+			[4, 3, ["y\""]]
+		]
+	},
+	{
+		"name": "random 237",
+		"text": "\u205f\u00e9\" \u2003\"\"\"x\ny\"\f\u1680\u2028\u202f\ufeff\n\n\"x\r\ny\",,",
+		"rows": [
+			[2, 1, ["y\"\f\u1680\u2028\u202f\ufeff"]],
+			[4, 2, ["x\r\ny", "", ""]]
+		]
+	},
+	{
+		"name": "random 238",
+		"text": "\ufeff\u001f\"a\"\"a,b\"\u00e9\u000b\u2003\u2003\"x\ny\"",
+		"rows": [[2, 1, ["y\""]]]
+	},
+	{
+		"name": "random 239",
+		"text": ",\u2028\n\u2003\u001fb\u00a0\u202f\"x\ry\"",
+		"rows": [[3, 1, ["y\""]]]
+	},
+	{
+		"name": "random 240",
+		"text": "\t\t\u205f\u00e9\"a\"\u000bb\r\n\"x\ny\"\n",
+		"rows": [[2, 1, ["x\ny"]]]
+	},
+	{
+		"name": "random 241",
+		"text": "\u205f\f\u2003\"x\ry\"\u1680 \t\"x\ny\"",
+		"rows": [
+			[2, 1, ["y\"\u1680 \t\"x"]],
+			[3, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 242",
+		"text": "\u202f\"x\ry\"\u001f\r\u3000,\u3000\u3000\n\n",
+		"rows": [[2, 1, ["y\""]]]
+	},
+	{
+		"name": "random 243",
+		"text": "\u2003\u205f\u001fb\t\"x\ry\" \u001c\n\ufeff\u3000",
+		"rows": [
+			[2, 1, ["y\""]],
+			[3, 2, ["\ufeff"]]
+		]
+	},
+	{
+		"name": "random 244",
+		"text": "\ufeff\ufeff\"say \"\"hi\"\"\"\n\n\ufeff\t\u000b\"\"\u202f\"x\r\ny\"\r\u1680\u3000\"x\ny\"\u2029",
+		"rows": [
+			[3, 1, ["\ufeff\t\u000b\"\"\u202f\"x"]],
+			[4, 2, ["y\""]],
+			[5, 3, ["\"x"]],
+			[6, 4, ["y\""]]
+		]
+	},
+	{
+		"name": "random 245",
+		"text": "\u001f\ufeff\r\n\ufeff\"x\r\ny\" ,,\r\n\"say \"\"hi\"\"\"\"a\"\"a\"\n\n",
+		"rows": [
+			[2, 1, ["\ufeff\"x"]],
+			[3, 2, ["y\"", "", ""]],
+			[4, 3, ["say \"hi\"\"a\"a"]]
+		]
+	},
+	{
+		"name": "random 246",
+		"text": "\ufeff\"\"\n\n\u2003\u2003\"x\ry\"\"x\ry\"\f\u00a0\"a\"\u00e9\u00a0\u00e9\"x\r\ny\"\u1680",
+		"rows": [
+			[4, 1, ["y\"\"x"]],
+			[5, 2, ["y\"\f\u00a0\"a\"\u00e9\u00a0\u00e9\"x"]],
+			[6, 3, ["y\""]]
+		]
+	},
+	{
+		"name": "random 247",
+		"text": "\u2029\u0085\u000b\"say \"\"hi\"\"\"\u00e9\"\"\"\"\"x\ny\"\u00e9\u3000\r\u0085\u2003\u205f\"x\r\ny\"",
+		"rows": [
+			[2, 1, ["y\"\u00e9"]],
+			[3, 2, ["\"x"]],
+			[4, 3, ["y\""]]
+		]
+	},
+	{
+		"name": "random 248",
+		"text": "\u00e9\u2003\r\u2029 \"\u001f\u0085\n\n\rb\u2003\ud83d\ude00\f\u205f",
+		"rows": [
+			[2, 1, ["\""]],
+			[5, 2, ["b\u2003\ud83d\ude00"]]
+		]
+	},
+	{
+		"name": "random 249",
+		"text": "\ufeff\r\n\u2003\ud83d\ude00\u00a0\u202f\n\n\f\u2003\r\u1680\u000b\"a,b\"",
+		"rows": [[5, 1, ["\"a", "b\""]]]
+	},
+	{
+		"name": "random 250",
+		"text": "\ufeff\u2029b\"a\"b\"a\"\u001f\u2029\u001f\t\n\n\u1680\u000b\"say \"\"hi\"\"\"\u00e9\u00e9",
+		"rows": [[3, 1, ["\"say \"\"hi\"\"\"\u00e9\u00e9"]]]
+	},
+	{
+		"name": "random 251",
+		"text": "\u001f\u001c\u3000\u000b\n\u202f,\f\t\t\t\u2029\"x\ry\"",
+		"rows": [[3, 1, ["y\""]]]
+	},
+	{ "name": "random 252", "text": "\r\u000b\u0085\"x\ny\"\u2029", "rows": [[3, 1, ["y\""]]] },
+	{
+		"name": "random 253",
+		"text": "\ufeff\r\n\u001f\"x\ny\"\"x\r\ny\"\u2029\u205f\n\n\"a,b\"\n",
+		"rows": [
+			[3, 1, ["y\"\"x"]],
+			[4, 2, ["y\""]],
+			[6, 3, ["a,b"]]
+		]
+	},
+	{
+		"name": "random 254",
+		"text": "\u1680\"say \"\"hi\"\"\"\u00e9\"x\ry\"\ufeff\u2003\u001f\"\"x\ry\"\t\n\n\u001f\ufeff\u0085\u2003",
+		"rows": [
+			[2, 1, ["y\"\ufeff\u2003\u001f\"\"x"]],
+			[3, 2, ["y\""]],
+			[5, 3, ["\ufeff"]]
+		]
+	},
+	{ "name": "random 255", "text": "\n\n\u001c\"a\"\"x\ny\"", "rows": [[4, 1, ["y\""]]] },
+	{ "name": "random 256", "text": "\t\"\r\ud83d\ude00", "rows": [[2, 1, ["\ud83d\ude00"]]] },
+	{
+		"name": "random 257",
+		"text": "\"a,b\"\r\u202f\"x\r\ny\"\u2029\u001c",
+		"rows": [
+			[2, 1, ["\"x"]],
+			[3, 2, ["y\""]]
+		]
+	},
+	{ "name": "random 258", "text": "\ufeffa\f\"x\r\ny\"\u2029\t\u205f", "rows": [[2, 1, ["y\""]]] },
+	{
+		"name": "random 259",
+		"text": "b\"x\ny\",\r\nb\r\u2029",
+		"rows": [
+			[2, 1, ["y\"", ""]],
+			[3, 2, ["b"]]
+		]
+	},
+	{ "name": "random 260", "text": "\ufeffb\"\t\"x\r\ny\"bb\r\n", "rows": [[2, 1, ["y\"bb"]]] },
+	{
+		"name": "random 261",
+		"text": "\n\n\u001f\"x\ry\"b \u205f\u00e9\u3000",
+		"rows": [[4, 1, ["y\"b \u205f\u00e9"]]]
+	},
+	{ "name": "random 262", "text": "\t\f\"x\ry\"", "rows": [[2, 1, ["y\""]]] },
+	{
+		"name": "random 263",
+		"text": "\ud83d\ude00\u3000\n\ud83d\ude00,\ufeff\u0085,\f\ufeff\u2028\u3000\n\u1680",
+		"rows": [[2, 1, ["\ud83d\ude00", "\ufeff", "\ufeff"]]]
+	},
+	{
+		"name": "random 264",
+		"text": "\ufeff\u2003\ufeff\u001ca\"x\r\ny\"\"a,b\"",
+		"rows": [[2, 1, ["y\"\"a", "b\""]]]
+	},
+	{
+		"name": "random 265",
+		"text": "a\u1680\r\n \n\u2003\u001c\ufeff,\u0085,,\u0085\u2003\"x\r\ny\"",
+		"rows": [
+			[3, 1, ["\ufeff", "", "", "\"x"]],
+			[4, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 266",
+		"text": "\fb\r\n\u000b\ufeff\"a\" \u1680",
+		"rows": [[2, 1, ["\ufeff\"a\""]]]
+	},
+	{
+		"name": "random 267",
+		"text": "\ud83d\ude00\t\u000b,,\ufeffa\tb\u001c\n\u000b\n\n\t\ufeff\n\u3000",
+		"rows": [[4, 1, ["\ufeff"]]]
+	},
+	{
+		"name": "random 268",
+		"text": " \"x\ny\",\u00e9\"\"\u00a0",
+		"rows": [[2, 1, ["y\"", "\u00e9\"\""]]]
+	},
+	{ "name": "random 269", "text": ",b\n\r\n\u00e9\u3000", "rows": [[3, 1, ["\u00e9"]]] },
+	{
+		"name": "random 270",
+		"text": "\u202f\"x\ry\"\u205f\rb,,\u1680b\t\"\r",
+		"rows": [
+			[2, 1, ["y\""]],
+			[3, 2, ["b", "", "b\t\""]]
+		]
+	},
+	{
+		"name": "random 271",
+		"text": "b \"\u3000\n\n\u0085\u2028 \"say \"\"hi\"\"\"\u1680\u3000\t\t\"a\"\u202f\u2003",
+		"rows": [[3, 1, ["\"say \"\"hi\"\"\"\u1680\u3000\t\t\"a\""]]]
+	},
+	{
+		"name": "random 272",
+		"text": " \u2029\"a,b\"\u00a0\u205fa\"x\ny\"\u2028\ud83d\ude00\"a,b\"\u0085\n\u205f",
+		"rows": [[2, 1, ["y\"\u2028\ud83d\ude00\"a", "b\""]]]
+	},
+	{
+		"name": "random 273",
+		"text": "b\u001f\u000b\u2029\u001f\"a,b\"\n\r\n,,\u001f\"x\ny\"",
+		"rows": [
+			[3, 1, ["", "", "\"x"]],
+			[4, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 274",
+		"text": "\u001c\"x\ry\",\ud83d\ude00  \ufeff\t\u3000\"\u3000",
+		"rows": [[2, 1, ["y\"", "\ud83d\ude00  \ufeff\t\u3000\""]]]
+	},
+	{
+		"name": "random 275",
+		"text": "\ufeffa\ud83d\ude00\fa\"say \"\"hi\"\"\",,\u2003\"x\r\ny\"\u1680\u00e9 a\u3000\r\n",
+		"rows": [[2, 1, ["y\"\u1680\u00e9 a"]]]
+	},
+	{
+		"name": "random 276",
+		"text": "\ufeff\u2028,,\u2029\t\u2028\"x\ny\"\u202f\u0085\u1680\"\",, \"say \"\"hi\"\"\"\n\n\ufeff",
+		"rows": [
+			[2, 1, ["y\"\u202f\u0085\u1680\"\"", "", "\"say \"\"hi\"\"\""]],
+			[4, 2, ["\ufeff"]]
+		]
+	},
+	{
+		"name": "random 277",
+		"text": "\r\na\u001f\"x\ry\"\u001c\"a,b\"\u3000\u00e9\"\"\"\u3000b\n\n\ud83d\ude00\u2029",
+		"rows": [
+			[3, 1, ["y\"\u001c\"a", "b\"\u3000\u00e9\"\"\"\u3000b"]],
+			[5, 2, ["\ud83d\ude00"]]
+		]
+	},
+	{
+		"name": "random 278",
+		"text": "\ufeff\"\"\"x\r\ny\"\"a\"\"a,b\",\n\u2028\u00a0\u2028\u205f\n\"say \"\"hi\"\"\"",
+		"rows": [[3, 1, ["say \"hi\""]]]
+	},
+	{
+		"name": "random 279",
+		"text": "\ufeff\u202f\u001f\u001f\u000b\t\u001c\u00e9\"x\ry\"\u000b ,\"\"",
+		"rows": [[2, 1, ["y\"", ""]]]
+	},
+	{
+		"name": "random 280",
+		"text": "\ufeffa\u00e9\t\n\n\ufeffb\u205f\f\t\u000b\u001c \"x\ny\"\"\"\u000b",
+		"rows": [
+			[3, 1, ["\ufeffb\u205f\f\t\u000b\u001c \"x"]],
+			[4, 2, ["y\"\"\""]]
+		]
+	},
+	{
+		"name": "random 281",
+		"text": "\u2003\r\u001c\n\n\u00e9\"say \"\"hi\"\"\"\"x\ny\"\"a\"x\ry\"",
+		"rows": [
+			[5, 1, ["y\"\"a\"x"]],
+			[6, 2, ["y\""]]
+		]
+	},
+	{ "name": "random 282", "text": "a\"x\r\ny\"\r\n", "rows": [[2, 1, ["y\""]]] },
+	{
+		"name": "random 283",
+		"text": "\ufeff,,\u205f\t\"say \"\"hi\"\"\"\n\n\n\"x\ny\"\"a\"\r\"x\ny\"",
+		"rows": [
+			[4, 1, ["x\ny\"a"]],
+			[5, 2, ["x\ny"]]
+		]
+	},
+	{
+		"name": "random 284",
+		"text": "\u3000\r\u00a0\u1680\"x\r\ny\"\"say \"\"hi\"\"\"\u000b\r\n\ud83d\ude00\u3000",
+		"rows": [
+			[3, 1, ["y\"\"say \"\"hi\"\"\""]],
+			[4, 2, ["\ud83d\ude00"]]
+		]
+	},
+	{
+		"name": "random 285",
+		"text": "\u0085\"x\ry\"\u202f\"a\"\"x\ry\"\"x\r\ny\"",
+		"rows": [
+			[2, 1, ["y\"\u202f\"a\"\"x"]],
+			[3, 2, ["y\"\"x"]],
+			[4, 3, ["y\""]]
+		]
+	},
+	{
+		"name": "random 286",
+		"text": "\u2029\"\"\u202f\ufeff\"x\ry\"\u00e9\u1680\u00e9\u1680\u1680\u00a0",
+		"rows": [[2, 1, ["y\"\u00e9\u1680\u00e9"]]]
+	},
+	{
+		"name": "random 287",
+		"text": "\ufeff\u2029\"a\"\u00e9,\u205f\t\u000b\u2003\u202f\u2003\ud83d\ude00\u00e9\u001f\u3000\"x\r\ny\"",
+		"rows": [[2, 1, ["y\""]]]
+	},
+	{
+		"name": "random 288",
+		"text": "\ud83d\ude00\"x\r\ny\"\"x\ry\",\u00a0\"say \"\"hi\"\"\"",
+		"rows": [
+			[2, 1, ["y\"\"x"]],
+			[3, 2, ["y\"", "\"say \"\"hi\"\"\""]]
+		]
+	},
+	{
+		"name": "random 289",
+		"text": "b\r\u202f\u1680\u2028\u2003\u001c\ud83d\ude00\u2029\r",
+		"rows": [[2, 1, ["\ud83d\ude00"]]]
+	},
+	{
+		"name": "random 290",
+		"text": "\ufeff ,,\u2029,,\u001f\"\"\u202f\"x\ny\"",
+		"rows": [[2, 1, ["y\""]]]
+	},
+	{
+		"name": "random 291",
+		"text": "\n\u205f\"x\ry\"\ud83d\ude00\t\"\u00e9",
+		"rows": [[3, 1, ["y\"\ud83d\ude00\t\"\u00e9"]]]
+	},
+	{
+		"name": "random 292",
+		"text": "\u2003 \u2028\r\u2029,,\u2029\u1680\"x\r\ny\"\u205f\r\n",
+		"rows": [[3, 1, ["y\""]]]
+	},
+	{
+		"name": "random 293",
+		"text": ",,\r\n\u1680\f\u001c\"x\ny\"\r\f\"\"",
+		"rows": [
+			[3, 1, ["y\""]],
+			[4, 2, ["\"\""]]
+		]
+	},
+	{
+		"name": "random 294",
+		"text": "\"say \"\"hi\"\"\",,\u205fb\u1680\t\u00e9\r\ud83d\ude00\ufeff",
+		"rows": [[2, 1, ["\ud83d\ude00\ufeff"]]]
+	},
+	{
+		"name": "random 295",
+		"text": "\u1680\"a,b\"\r\n\"a\"\"say \"\"hi\"\"\"",
+		"rows": [[2, 1, ["a\"say \"hi\""]]]
+	},
+	{
+		"name": "random 296",
+		"text": " \u00e9\u001c\"say \"\"hi\"\"\"\"x\ny\"\u2028\u00e9\u202f\r\n",
+		"rows": [[2, 1, ["y\"\u2028\u00e9"]]]
+	},
+	{
+		"name": "random 297",
+		"text": "\u3000\ufeff\",,\t\ufeff\u205f\"x\ny\"\u000ba\u2028\u1680\u205f\"x\r\ny\"\u001f\u205f",
+		"rows": [
+			[2, 1, ["y\"\u000ba\u2028\u1680\u205f\"x"]],
+			[3, 2, ["y\""]]
+		]
+	},
+	{ "name": "random 298", "text": "\u00a0,,b\u00a0\"x\ry\"", "rows": [[2, 1, ["y\""]]] },
+	{
+		"name": "random 299",
+		"text": "\u2003b\r\u3000,\u001c\"a,b\"\u000b\u205f\u000b,\ud83d\ude00\"\r\n\u2028\n\n",
+		"rows": [[2, 1, ["", "\"a", "b\"", "\ud83d\ude00\""]]]
+	},
+	{
+		"name": "random 300",
+		"text": " ,,\ud83d\ude00\"x\ny\",,\u2028 ",
+		"rows": [[2, 1, ["y\"", "", ""]]]
+	},
+	{
+		"name": "random 301",
+		"text": "b\r\n\u001c\u3000\f\"x\ry\"\r\n\u2028\r\u00e9\u001c\u3000\u2028",
+		"rows": [
+			[2, 1, ["\"x"]],
+			[3, 2, ["y\""]],
+			[5, 3, ["\u00e9"]]
+		]
+	},
+	{
+		"name": "random 302",
+		"text": "\ufeff\u205f\"a,b\"\n\u202f\"\"\"\"\u2029\"a,b\"\u00e9\"\"x\ny\"\"x\ry\"\n\ud83d\ude00",
+		"rows": [
+			[2, 1, ["\"\"\"\"\u2029\"a", "b\"\u00e9\"\"x"]],
+			[3, 2, ["y\"\"x"]],
+			[4, 3, ["y\""]],
+			[5, 4, ["\ud83d\ude00"]]
+		]
+	},
+	{
+		"name": "random 303",
+		"text": ",\"say \"\"hi\"\"\"\r\"say \"\"hi\"\"\"",
+		"rows": [[2, 1, ["say \"hi\""]]]
+	},
+	{
+		"name": "random 304",
+		"text": "\u2029\u2028\t\"say \"\"hi\"\"\"\"x\r\ny\"\ufeff\"\"x\r\ny\"\"say \"\"hi\"\"\",,\u001c\u202fb\"x\ny\"\"\"\"a\"",
+		"rows": [
+			[2, 1, ["y\"\ufeff\"\"x"]],
+			[3, 2, ["y\"\"say \"\"hi\"\"\"", "", "b\"x"]],
+			[4, 3, ["y\"\"\"\"a\""]]
+		]
+	},
+	{
+		"name": "random 305",
+		"text": "\u00e9\u1680\"x\r\ny\"\n\n\u1680\"say \"\"hi\"\"\"\"a,b\"\t",
+		"rows": [
+			[2, 1, ["y\""]],
+			[4, 2, ["\"say \"\"hi\"\"\"\"a", "b\""]]
+		]
+	},
+	{
+		"name": "random 306",
+		"text": "\ufeff\"a,b\"\na\f\"say \"\"hi\"\"\"\"say \"\"hi\"\"\"aa\"\"",
+		"rows": [[2, 1, ["a\f\"say \"\"hi\"\"\"\"say \"\"hi\"\"\"aa\"\""]]]
+	},
+	{
+		"name": "random 307",
+		"text": "\u2003,\u2003\"x\ny\"\"\"x\ry\"\"\"\u001f\f\"a\"\"\"\f\r",
+		"rows": [
+			[2, 1, ["y\"\"\"x"]],
+			[3, 2, ["y\"\"\"\u001f\f\"a\"\"\""]]
+		]
+	},
+	{
+		"name": "random 308",
+		"text": "\ufeff\u000b\u3000\"x\ny\"\u001f\u202f\u2003b\u1680",
+		"rows": [[2, 1, ["y\"\u001f\u202f\u2003b"]]]
+	},
+	{ "name": "random 309", "text": "\ufeff\u1680\u001fa\"x\ry\"", "rows": [[2, 1, ["y\""]]] },
+	{
+		"name": "random 310",
+		"text": "\ufeff\"\"\r\u000b\"say \"\"hi\"\"\"\u00e9\rb\u3000\t\u001c\ufeff\ud83d\ude00\u000b",
+		"rows": [[3, 1, ["b\u3000\t\u001c\ufeff\ud83d\ude00"]]]
+	},
+	{
+		"name": "random 311",
+		"text": "\u000b\ufeff\u205f\u202f\u202f\"x\ry\"\u00a0\"x\r\ny\"\"x\ry\"\n\u3000\u202f\u001f",
+		"rows": [
+			[2, 1, ["y\"\u00a0\"x"]],
+			[3, 2, ["y\"\"x"]],
+			[4, 3, ["y\""]]
+		]
+	},
+	{
+		"name": "random 312",
+		"text": "\u1680\u2003\u00a0 \u0085\u1680\u2028\"x\ry\"",
+		"rows": [[2, 1, ["y\""]]]
+	},
+	{
+		"name": "random 313",
+		"text": "\"a\"\r\na\u00a0b\"a\"\u2003\u2029\u2029\u202f\u000b\u1680\u2028\u00e9",
+		"rows": [[2, 1, ["a\u00a0b\"a\"\u2003\u2029\u2029\u202f\u000b\u1680\u2028\u00e9"]]]
+	},
+	{
+		"name": "random 314",
+		"text": "\t\u205f\u2029\"x\ny\"\u2003\"\u0085\n\u001c\u001c\u205f\n\n\ufeff\"x\ry\"\"x\ny\"\ud83d\ude00",
+		"rows": [
+			[2, 1, ["y\"\u2003\""]],
+			[5, 2, ["\ufeff\"x"]],
+			[6, 3, ["y\"\"x"]],
+			[7, 4, ["y\"\ud83d\ude00"]]
+		]
+	},
+	{
+		"name": "random 315",
+		"text": "\r\n\t\u0085\"x\r\ny\"\u202f\t \u2029, \"x\r\ny\"\r\n",
+		"rows": [
+			[3, 1, ["y\"", "\"x"]],
+			[4, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 316",
+		"text": "\"x\ny\"\r\"x\ry\",,\f\r\r\n\ufeff\u001c\"",
+		"rows": [
+			[2, 1, ["x\ry", "", ""]],
+			[4, 2, ["\ufeff\u001c\""]]
+		]
+	},
+	{
+		"name": "random 317",
+		"text": "\u2029\u2029\ufeff\u1680\"say \"\"hi\"\"\"\f\r\u00e9\ud83d\ude00",
+		"rows": [[2, 1, ["\u00e9\ud83d\ude00"]]]
+	},
+	{
+		"name": "random 318",
+		"text": "\ud83d\ude00\"x\ny\"\u202f\t\"x\ny\"\"x\r\ny\"\"\u00a0\u2003\u2028",
+		"rows": [
+			[2, 1, ["y\"\u202f\t\"x"]],
+			[3, 2, ["y\"\"x"]],
+			[4, 3, ["y\"\""]]
+		]
+	},
+	{
+		"name": "random 319",
+		"text": "\ufeff\t\u1680\"x\r\ny\"\"say \"\"hi\"\"\"\"say \"\"hi\"\"\"\u00a0\"\"\u001c\"\u2028\ud83d\ude00\u0085\n\n",
+		"rows": [
+			[2, 1, ["y\"\"say \"\"hi\"\"\"\"say \"\"hi\"\"\"\u00a0\"\"\u001c\"\u2028\ud83d\ude00"]]
+		]
+	},
+	{
+		"name": "random 320",
+		"text": "b\u001c\u2029b\u205f\"x\ry\"\u2028\t\u001c\n\n\u00a0a\u2029\u001c\t\r\n",
+		"rows": [
+			[2, 1, ["y\""]],
+			[4, 2, ["a"]]
+		]
+	},
+	{
+		"name": "random 321",
+		"text": "\ufeffa\u000b \"x\ry\"\u2028\n\n\"a\",,\r\"a,b\"",
+		"rows": [
+			[2, 1, ["y\""]],
+			[4, 2, ["a", "", ""]],
+			[5, 3, ["a,b"]]
+		]
+	},
+	{
+		"name": "random 322",
+		"text": " \u00a0\"say \"\"hi\"\"\",,\"x\ny\"\"x\ry\",,\n\n\u1680\ufeff\u00e9",
+		"rows": [[3, 1, ["\ufeff\u00e9"]]]
+	},
+	{
+		"name": "random 323",
+		"text": "\ufeff\u3000\u00a0\u00a0\"x\ry\"\u00e9\"say \"\"hi\"\"\"\u0085\ud83d\ude00a\f\u000b\u00a0\"\"\"x\ny\"",
+		"rows": [
+			[2, 1, ["y\"\u00e9\"say \"\"hi\"\"\"\u0085\ud83d\ude00a\f\u000b\u00a0\"\"\"x"]],
+			[3, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 324",
+		"text": "\"x\ry\",\u00a0\"a\"\"x\ry\"\f\u2029\u0085\u1680\r\"x\r\ny\"\n,,\u2029\u2028\u001f",
+		"rows": [
+			[2, 1, ["y\""]],
+			[3, 2, ["x\r\ny"]]
+		]
+	},
+	{ "name": "random 325", "text": "\"a,b\"\n\n\u2003\u001cb", "rows": [[3, 1, ["b"]]] },
+	{
+		"name": "random 326",
+		"text": "\f\n\u001f\u00e9\"\"\"x\ry\"\"x\r\ny\"\u1680\u001f\"x\r\ny\"\u001f \f\t",
+		"rows": [
+			[3, 1, ["y\"\"x"]],
+			[4, 2, ["y\"\u1680\u001f\"x"]],
+			[5, 3, ["y\""]]
+		]
+	},
+	{
+		"name": "random 327",
+		"text": "\ufeff\u202f\u00a0\"\",\u001f\n\n\u00e9\u00a0\"x\r\ny\"\u2028a\"a,b\"\u1680\u202f",
+		"rows": [
+			[3, 1, ["\u00e9\u00a0\"x"]],
+			[4, 2, ["y\"\u2028a\"a", "b\""]]
+		]
+	},
+	{
+		"name": "random 328",
+		"text": "ba\n\n\u001c\"x\r\ny\"a\u001c\"x\ny\"\u2003\u1680\r\n\r\nb\u3000\r\n",
+		"rows": [
+			[3, 1, ["\"x"]],
+			[4, 2, ["y\"a\u001c\"x"]],
+			[5, 3, ["y\""]],
+			[7, 4, ["b"]]
+		]
+	},
+	{
+		"name": "random 329",
+		"text": "\ufeff\t\"x\ry\"\r\u00a0\u001fa \u00a0\"x\r\ny\"\u001fa\"x\ry\"",
+		"rows": [
+			[2, 1, ["y\""]],
+			[3, 2, ["a \u00a0\"x"]],
+			[4, 3, ["y\"\u001fa\"x"]],
+			[5, 4, ["y\""]]
+		]
+	},
+	{
+		"name": "random 330",
+		"text": "\u00a0\u00e9\"x\r\ny\"\u001c\ud83d\ude00,,\u1680\u205f",
+		"rows": [[2, 1, ["y\"\u001c\ud83d\ude00", "", ""]]]
+	},
+	{
+		"name": "random 331",
+		"text": "\u2003\u202f\u000b\u001c\"x\ny\"\ufeff",
+		"rows": [[2, 1, ["y\"\ufeff"]]]
+	},
+	{
+		"name": "random 332",
+		"text": "\ufeffb\u3000\"x\ry\"\r\n\u2029\"x\ny\"a",
+		"rows": [
+			[2, 1, ["y\""]],
+			[3, 2, ["\"x"]],
+			[4, 3, ["y\"a"]]
+		]
+	},
+	{
+		"name": "random 333",
+		"text": "\ufeff\u001f\u2029\u001f\u2029\t\u3000\ud83d\ude00\u205f \u001f,\r\u3000\"say \"\"hi\"\"\"\"x\r\ny\"",
+		"rows": [
+			[2, 1, ["\"say \"\"hi\"\"\"\"x"]],
+			[3, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 334",
+		"text": "\ufeff\u001c\n\n,\u3000\"\"\"x\r\ny\"",
+		"rows": [[4, 1, ["y\""]]]
+	},
+	{
+		"name": "random 335",
+		"text": "\r\u2003\u1680\r\nb\"\u2029\"x\r\ny\"\u0085\u00a0\r\n\u000b",
+		"rows": [[4, 1, ["y\""]]]
+	},
+	{
+		"name": "random 336",
+		"text": "\"x\ny\",,\fb\u1680\"\"x\ry\"\u001c\u00e9\u3000\"\"\"\"\"\u2029",
+		"rows": [[2, 1, ["y\"\u001c\u00e9\u3000\"\"\"\"\""]]]
+	},
+	{ "name": "random 337", "text": "\ufeff\u3000\"\"\"x\ny\"", "rows": [[2, 1, ["y\""]]] },
+	{
+		"name": "random 338",
+		"text": "\u00a0\u00e9\n \u000b\"x\ry\"\n",
+		"rows": [
+			[2, 1, ["\"x"]],
+			[3, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 339",
+		"text": "\u2029\"x\r\ny\"\u2003\u202f\u001f\u001c",
+		"rows": [[2, 1, ["y\""]]]
+	},
+	{
+		"name": "random 340",
+		"text": "\u0085\f\u0085\u202f\"x\ry\"\u00a0\u2029\u205f\"say \"\"hi\"\"\"",
+		"rows": [[2, 1, ["y\"\u00a0\u2029\u205f\"say \"\"hi\"\"\""]]]
+	},
+	{
+		"name": "random 341",
+		"text": "\ufeffb\"a,b\",\u2029\"x\ny\"\u001c\n\"x\ny\"\r\u2003",
+		"rows": [
+			[2, 1, ["y\""]],
+			[3, 2, ["x\ny"]]
+		]
+	},
+	{
+		"name": "random 342",
+		"text": "\u001f\"say \"\"hi\"\"\"\u00e9\"a,b\"\u2028\u2003\"x\r\ny\"\u00a0\ud83d\ude00\t\u000b\u2003\"\"\"a,b\"\u205f\f",
+		"rows": [[2, 1, ["y\"\u00a0\ud83d\ude00\t\u000b\u2003\"\"\"a", "b\""]]]
+	},
+	{
+		"name": "random 343",
+		"text": "\ufeff\u2028\u2003\ufeff\"x\r\ny\"\u2003\"a\"\ud83d\ude00b",
+		"rows": [[2, 1, ["y\"\u2003\"a\"\ud83d\ude00b"]]]
+	},
+	{
+		"name": "random 344",
+		"text": "a\u205f\f\u3000\"a\"\"say \"\"hi\"\"\"\u0085\f\"x\r\ny\"\u001c",
+		"rows": [[2, 1, ["y\""]]]
+	},
+	{
+		"name": "random 345",
+		"text": "a\f\"x\r\ny\"\u001f\u001c\u00e9\r\"x\ry\"",
+		"rows": [
+			[2, 1, ["y\"\u001f\u001c\u00e9"]],
+			[3, 2, ["x\ry"]]
+		]
+	},
+	{
+		"name": "random 346",
+		"text": "\ufeff\u3000\u0085\u202f\"x\ry\"\u00e9\u00a0\ud83d\ude00\u2029,,\t",
+		"rows": [[2, 1, ["y\"\u00e9\u00a0\ud83d\ude00", "", ""]]]
+	},
+	{
+		"name": "random 347",
+		"text": "\ufeff\u2003\u2028\u00e9\"x\ry\"\u2029\u00a0\u2029\ud83d\ude00\u001c\u001f\"\"x\r\ny\"\u001f\"a\"\u2028",
+		"rows": [
+			[2, 1, ["y\"\u2029\u00a0\u2029\ud83d\ude00\u001c\u001f\"\"x"]],
+			[3, 2, ["y\"\u001f\"a\""]]
+		]
+	},
+	{
+		"name": "random 348",
+		"text": "\ufeff\u2028\u2003\f\r\nb\"a,b\"\u001f\f\"\r\u00a0\r\n\ufeff\"a,b\"",
+		"rows": [[4, 1, ["\ufeff\"a", "b\""]]]
+	},
+	{
+		"name": "random 349",
+		"text": ",\u001f\ud83d\ude00\u001c\ufeff\"a,b\" b\u001c\"x\ny\"",
+		"rows": [[2, 1, ["y\""]]]
+	},
+	{ "name": "random 350", "text": "b\n \u000b\u001f,,b ", "rows": [[2, 1, ["", "", "b"]]] },
+	{
+		"name": "random 351",
+		"text": "\ufeff\n\n,\r\n\u001c\"x\ry\"\u2003\u001f\"x\ny\"\u2029\ud83d\ude00\u2003",
+		"rows": [
+			[5, 1, ["y\"\u2003\u001f\"x"]],
+			[6, 2, ["y\"\u2029\ud83d\ude00"]]
+		]
+	},
+	{
+		"name": "random 352",
+		"text": "\ufeff\u0085\r\n\u00e9\u205f\"x\ry\" \r\n\n\n\u00e9\u000b\r",
+		"rows": [
+			[3, 1, ["y\""]],
+			[6, 2, ["\u00e9"]]
+		]
+	},
+	{
+		"name": "random 353",
+		"text": "\u2003,,\u1680\t\n\ud83d\ude00\u00e9\"a\"\n\ufeff\"x\r\ny\"\u2003\ud83d\ude00",
+		"rows": [
+			[3, 1, ["\ufeff\"x"]],
+			[4, 2, ["y\"\u2003\ud83d\ude00"]]
+		]
+	},
+	{
+		"name": "random 354",
+		"text": "\ufeff\u001f\"a,b\"\u2028\ud83d\ude00\"x\ry\"\u2003\"\"\ufeff\r\n,,\u2003\"",
+		"rows": [
+			[2, 1, ["y\"\u2003\"\"\ufeff"]],
+			[3, 2, ["", "", "\""]]
+		]
+	},
+	{
+		"name": "random 355",
+		"text": " \u00e9\u3000\u0085\n\ud83d\ude00\ufeff\"x\ry\"",
+		"rows": [
+			[2, 1, ["\ud83d\ude00\ufeff\"x"]],
+			[3, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 356",
+		"text": "\ufeff \"x\ny\"a\"say \"\"hi\"\"\"",
+		"rows": [[2, 1, ["y\"a\"say \"\"hi\"\"\""]]]
+	},
+	{
+		"name": "random 357",
+		"text": "\ufeff\u000b\u00e9\u2029\"x\r\ny\"\r\ud83d\ude00\f,,\n\ufeff\ud83d\ude00",
+		"rows": [
+			[2, 1, ["y\""]],
+			[3, 2, ["\ud83d\ude00", "", ""]],
+			[4, 3, ["\ufeff\ud83d\ude00"]]
+		]
+	},
+	{
+		"name": "random 358",
+		"text": "\r\u3000\u00a0\r\t\u2028\u202f\u3000\ud83d\ude00\u3000a\u00a0\u2028\ud83d\ude00\"x\ny\"\ud83d\ude00",
+		"rows": [[4, 1, ["y\"\ud83d\ude00"]]]
+	},
+	{
+		"name": "random 359",
+		"text": "\u000b\u1680\u205f\t\ufeff\"x\r\ny\"\u0085\n\u2003\u2003\ud83d\ude00\t\f\"say \"\"hi\"\"\"",
+		"rows": [
+			[2, 1, ["y\""]],
+			[3, 2, ["\ud83d\ude00\t\f\"say \"\"hi\"\"\""]]
+		]
+	},
+	{
+		"name": "random 360",
+		"text": "\ufeff\u1680\"a\"\u205f\r\n\f\u0085\ufeff\"",
+		"rows": [[2, 1, ["\ufeff\""]]]
+	},
+	{
+		"name": "random 361",
+		"text": "\n\"a\",b\u0085\ufeff,,\"x\ry\"\r\n\u001f\fa\f\u202f\u00a0,,",
+		"rows": [[3, 1, ["a", "", ""]]]
+	},
+	{
+		"name": "random 362",
+		"text": "\u1680\ta \"x\ny\"a\r\t\r,,\"say \"\"hi\"\"\"\n",
+		"rows": [
+			[2, 1, ["y\"a"]],
+			[4, 2, ["", "", "say \"hi\""]]
+		]
+	},
+	{ "name": "random 363", "text": "\t\r\n\r\ufeff\"x\r\ny\"", "rows": [[4, 1, ["y\""]]] },
+	{
+		"name": "random 364",
+		"text": "b\t\u3000a,,b\"a,b\"\"x\ry\"\"a,b\"\"say \"\"hi\"\"\"\u202f",
+		"rows": [[2, 1, ["y\"\"a", "b\"\"say \"\"hi\"\"\""]]]
+	},
+	{
+		"name": "random 365",
+		"text": "\u001fa\u0085\u3000\t,\"\"\"say \"\"hi\"\"\",\r\"a,b\"",
+		"rows": [[2, 1, ["a,b"]]]
+	},
+	{
+		"name": "random 366",
+		"text": "\u2003\u202f,,a\u001f\u00a0\t\"x\ry\"\"say \"\"hi\"\"\"\u205f,\u2029\u205f\n\n\n",
+		"rows": [[2, 1, ["y\"\"say \"\"hi\"\"\"", ""]]]
+	},
+	{
+		"name": "random 367",
+		"text": "\ufeff\u202f\u00e9\ud83d\ude00\n\nb\u00a0\u0085\u202f\"a,b\"\"x\ny\"a,,\r\n\ufeff",
+		"rows": [
+			[3, 1, ["b\u00a0\u0085\u202f\"a", "b\"\"x"]],
+			[4, 2, ["y\"a", "", ""]],
+			[5, 3, ["\ufeff"]]
+		]
+	},
+	{
+		"name": "random 368",
+		"text": "\ufeff\n\n\"a\"\n\nb\u00e9\"say \"\"hi\"\"\"\u001f",
+		"rows": [[5, 1, ["b\u00e9\"say \"\"hi\"\"\""]]]
+	},
+	{
+		"name": "random 369",
+		"text": "\u2028\u2003\u000b\u001f\"x\ry\"ba\"\"\ufeff\u000b\t\u2028\n\n\u00e9\u001c\ufeff",
+		"rows": [
+			[2, 1, ["y\"ba\"\"\ufeff"]],
+			[4, 2, ["\u00e9\u001c\ufeff"]]
+		]
+	},
+	{
+		"name": "random 370",
+		"text": "\u1680\u2029\"a,b\"\u001ca\"x\ry\"\u00a0\u2029\u001c\f\u205f\u1680",
+		"rows": [[2, 1, ["y\""]]]
+	},
+	{
+		"name": "random 371",
+		"text": "\u2029\u0085\ud83d\ude00\ud83d\ude00\"x\r\ny\"\u001c \"say \"\"hi\"\"\"b\n\r\n\r\u202f",
+		"rows": [[2, 1, ["y\"\u001c \"say \"\"hi\"\"\"b"]]]
+	},
+	{
+		"name": "random 372",
+		"text": "\f\"x\ny\"\n\ufeff",
+		"rows": [
+			[2, 1, ["y\""]],
+			[3, 2, ["\ufeff"]]
+		]
+	},
+	{ "name": "random 373", "text": "\u2028\"x\r\ny\"\r\n\u205f", "rows": [[2, 1, ["y\""]]] },
+	{
+		"name": "random 374",
+		"text": "\u1680\"a,b\"\n\n\u2029\u000b\r\n\"\"\"a,b\"\r\f\"x\ny\"\"\"say \"\"hi\"\"\"\"a\"",
+		"rows": [
+			[4, 1, ["\"a,b"]],
+			[5, 2, ["\"x"]],
+			[6, 3, ["y\"\"\"say \"\"hi\"\"\"\"a\""]]
+		]
+	},
+	{ "name": "random 375", "text": "\ufeff\n\n\"x\ry\"\r\"x\ny\"", "rows": [[4, 1, ["x\ny"]]] },
+	{
+		"name": "random 376",
+		"text": "\ufeff\u202f\"x\r\ny\"\u000b\t\f\"a\"\u205fa\n\n\u2028\u0085\"x\r\ny\"\"",
+		"rows": [
+			[2, 1, ["y\"\u000b\t\f\"a\"\u205fa"]],
+			[4, 2, ["\"x"]],
+			[5, 3, ["y\"\""]]
+		]
+	},
+	{
+		"name": "random 377",
+		"text": "\u00a0\"x\r\ny\"\u205f\"say \"\"hi\"\"\"\ud83d\ude00\u205f\ud83d\ude00,,,\u000b\u00a0\t\"x\ny\"\u000b\u001c\u2003",
+		"rows": [
+			[2, 1, ["y\"\u205f\"say \"\"hi\"\"\"\ud83d\ude00\u205f\ud83d\ude00", "", "", "\"x"]],
+			[3, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 378",
+		"text": "\t\u001c\t\"x\ry\"\u00e9ab\"\"\u1680\n\u2003 \u000b\r\n",
+		"rows": [[2, 1, ["y\"\u00e9ab\"\""]]]
+	},
+	{
+		"name": "random 379",
+		"text": "\ufeff\u1680\u000b\ud83d\ude00\"x\r\ny\"\"x\ny\"\ufeff\"say \"\"hi\"\"\"\u205f",
+		"rows": [
+			[2, 1, ["y\"\"x"]],
+			[3, 2, ["y\"\ufeff\"say \"\"hi\"\"\""]]
+		]
+	},
+	{
+		"name": "random 380",
+		"text": ",\u2003\ud83d\ude00\u000b\u001f\f\u205f\u001c\" \"x\ny\"\f\u000b",
+		"rows": [[2, 1, ["y\""]]]
+	},
+	{ "name": "random 381", "text": "b\"x\ry\"\"a\",,", "rows": [[2, 1, ["y\"\"a\"", "", ""]]] },
+	{
+		"name": "random 382",
+		"text": "\u2029\"x\ny\" \u3000\u001c\"",
+		"rows": [[2, 1, ["y\" \u3000\u001c\""]]]
+	},
+	{
+		"name": "random 383",
+		"text": "\u205f\"x\ry\"\"x\ny\",,\u3000,,\t\u0085",
+		"rows": [
+			[2, 1, ["y\"\"x"]],
+			[3, 2, ["y\"", "", "", "", ""]]
+		]
+	},
+	{
+		"name": "random 384",
+		"text": "\f\ud83d\ude00\n\n\u202f\"a\"\n\n\n\n\u1680\u202f,,",
+		"rows": [[3, 1, ["\"a\""]]]
+	},
+	{
+		"name": "random 385",
+		"text": "\ud83d\ude00\u1680\"x\r\ny\",,\u2028\ud83d\ude00\u3000\"x\ny\"\t\u1680\r\n",
+		"rows": [
+			[2, 1, ["y\"", "", "\ud83d\ude00\u3000\"x"]],
+			[3, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 386",
+		"text": "\ufeff\u2003\u2003\"x\ry\"\u202f\n\n\u00e9\u3000",
+		"rows": [
+			[2, 1, ["y\""]],
+			[4, 2, ["\u00e9"]]
+		]
+	},
+	{
+		"name": "random 387",
+		"text": "\u1680\n\n\u1680\u2003\n\n\u3000\t,\ufeff\"x\r\ny\"\r\n\t\"x\r\ny\"a\"x\r\ny\"\"a,b\"",
+		"rows": [
+			[6, 1, ["y\""]],
+			[7, 2, ["\"x"]],
+			[8, 3, ["y\"a\"x"]],
+			[9, 4, ["y\"\"a", "b\""]]
+		]
+	},
+	{
+		"name": "random 388",
+		"text": "\u0085\u00e9\fab\u001c\u0085\"x\r\ny\"",
+		"rows": [[2, 1, ["y\""]]]
+	},
+	{ "name": "random 389", "text": "\ufeff\u001c\f\u001f\"x\ry\"", "rows": [[2, 1, ["y\""]]] },
+	{
+		"name": "random 390",
+		"text": "\ufeffb\u205f\u000b\u00e9\ufeff\u205f\"a\"\"a,b\"\"x\r\ny\"\"x\ny\"",
+		"rows": [
+			[2, 1, ["y\"\"x"]],
+			[3, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 391",
+		"text": "\u3000\ta,, \u001f\"a\"\"say \"\"hi\"\"\"\"say \"\"hi\"\"\"\u2003\"say \"\"hi\"\"\"\"x\ny\" \ufeff\"x\ry\"\u00a0",
+		"rows": [
+			[2, 1, ["y\" \ufeff\"x"]],
+			[3, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 392",
+		"text": "\u000bb\"x\ry\"\"say \"\"hi\"\"\"\"x\r\ny\"\u0085,\u0085\u00e9",
+		"rows": [
+			[2, 1, ["y\"\"say \"\"hi\"\"\"\"x"]],
+			[3, 2, ["y\"", "\u00e9"]]
+		]
+	},
+	{
+		"name": "random 393",
+		"text": "\ufeff\u001f\u0085\ud83d\ude00a\u2028\r\n\ufeff\t\r\n\u00a0\"a,b\"\n\n\u00a0\"x\ry\"\u205f\"x\ry\"",
+		"rows": [
+			[2, 1, ["\ufeff"]],
+			[3, 2, ["\"a", "b\""]],
+			[5, 3, ["\"x"]],
+			[6, 4, ["y\"\u205f\"x"]],
+			[7, 5, ["y\""]]
+		]
+	},
+	{
+		"name": "random 394",
+		"text": "\ufeff\ufeffb\"a\"\"x\r\ny\"\"\"a,b\"\u205f\u00a0,\u2003\u001f\r\"x\ny\"\"x\ny\"",
+		"rows": [
+			[2, 1, ["y\"\"\"a", "b\"", ""]],
+			[3, 2, ["x\ny\"x\ny"]]
+		]
+	},
+	{
+		"name": "random 395",
+		"text": "\ufeff\u001f \n\"say \"\"hi\"\"\"\n\n\f\r \f\u00e9",
+		"rows": [[5, 1, ["\u00e9"]]]
+	},
+	{
+		"name": "random 396",
+		"text": "\u1680\"\"\u205f\nb\r\u0085\u2028\u00a0\"say \"\"hi\"\"\"\u1680\"\"\"a,b\"\"a,b\"\r",
+		"rows": [
+			[2, 1, ["b"]],
+			[3, 2, ["\"say \"\"hi\"\"\"\u1680\"\"\"a", "b\"\"a", "b\""]]
+		]
+	},
+	{
+		"name": "random 397",
+		"text": "\r\n\u2003 \u205f\"x\ry\"\u2029\"say \"\"hi\"\"\"\ufeff",
+		"rows": [[3, 1, ["y\"\u2029\"say \"\"hi\"\"\"\ufeff"]]]
+	},
+	{
+		"name": "random 398",
+		"text": "\r\u00e9\"x\r\ny\"\t\t\u202f\f\"\"\"x\r\ny\"\u205f\u202f\u2028\u1680\u001f",
+		"rows": [
+			[3, 1, ["y\"\t\t\u202f\f\"\"\"x"]],
+			[4, 2, ["y\""]]
+		]
+	},
+	{
+		"name": "random 399",
+		"text": "\ufeff\ud83d\ude00\t\ud83d\ude00\r\n\u0085\u001f\u000b\"a,b\"\"x\ny\"\"x\ry\"a\u00a0b\n\n\u2028",
+		"rows": [
+			[2, 1, ["\"a", "b\"\"x"]],
+			[3, 2, ["y\"\"x"]],
+			[4, 3, ["y\"a\u00a0b"]]
+		]
+	},
+	{
+		"name": "random 400",
+		"text": "\ufeff,\u00a0\"\"\u000b\"a\"\n\r\n\u2028\"a\"\u205f\n\n\t\"say \"\"hi\"\"\"\r\ufeff\"x\ny\"",
+		"rows": [
+			[3, 1, ["\"a\""]],
+			[5, 2, ["\"say \"\"hi\"\"\""]],
+			[6, 3, ["\ufeff\"x"]],
+			[7, 4, ["y\""]]
+		]
+	}
+]
