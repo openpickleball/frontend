@@ -97,7 +97,7 @@ All under `app/` unless named.
 
 - `src/lib/api/schema/open.json`, `src/lib/api/generated/open.d.ts` (generated).
 - `src/lib/mocks/community.ts` and `community.test.ts`: `rating_format` and the band ends on every chart, a published doubles spread with merged ends (Tamsin's 3.41 falls inside), and a sparse singles spread. Other mocks only where the new types need it.
-- New in `src/lib/features/community/`: `rating-spread.ts` (pure: mapping, the band of a rating, words, rows, states), `rating-spread.svelte` (the section), `spread-chart.svelte` (the drawing), with `rating-spread.test.ts` and `rating-spread.svelte.test.ts`.
+- New in `src/lib/features/community/`: `rating-spread.ts` (pure: mapping, the band of a rating, words, rows, states), `rating-spread.svelte` (the section), `spread-chart.svelte` (the drawing), with `rating-spread.test.ts` and `rating-spread.svelte.test.ts`. From the review: `community-page-account-switch.svelte.test.ts`, `rating-spread-leaving.svelte.test.ts` and `rating-spread-left.svelte.test.ts`.
 - `match-charts.ts` (export `toRoundedCount`, `countLabel`, `list` and the date format for reuse, and narrow the chart names), `types.ts`, `services.ts` (`fetchRatingSpreads`), `index.ts` (the how-to-add note).
 - `community-page.svelte` (`pick`, the switcher, the line, and the seams `fetchSpreads`, `fetchOwnCode` and `fetchOwnRatings`), `community-link.svelte`, with their tests, and `src/routes/insights/community/+page.svelte` (`addressPick`).
 - `src/lib/features/players/community-stats.svelte`, `privacy-settings.svelte`, `settings.ts`, with their tests.
@@ -112,7 +112,7 @@ All under `app/` unless named.
 1. The API snapshot (`BACKEND_DIR=<scratch>/backend pnpm api:pull`, then `pnpm api:gen`), the mock types, and the mock spreads, test first.
 2. `rating-spread.ts` and `fetchRatingSpreads`, test first.
 3. The drawing and the section with every state, test first.
-4. The page: the switcher, the shared code read, the line. Then the texts. Test first.
+4. The page: the switcher, the line. Then the texts. Test first.
 5. e2e, `AGENTS.md`, the full gate, the live drive.
 
 ## Risks
