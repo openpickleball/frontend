@@ -4,7 +4,7 @@ import type { GameTarget } from '../domain/models';
 import { RESULTS_FILE_MAX_BYTES } from '../domain/results-file';
 import { counterCode, looseCode } from './codes';
 import { changeWindowClosed, eventPlace, managedEvent, type MockEvent } from './events';
-import { checkMatch, nextSeq, repeats } from './match-rules';
+import { checkMatch, nextSeq, repeats, sameDayMatches } from './match-rules';
 import {
 	matchKey,
 	processResultsCsv,
@@ -348,6 +348,20 @@ export function recordFileMatches(store: MockStore, file: MockResultsFile, event
 			(m) => m.status !== 'voided' && repeats(m, checked.fields) && !(number && m.resultsFile)
 		);
 		if (isThere) continue;
+		const warned = file.rows
+			.find((row) => row.result === 'recorded' && row.match === code)
+			?.warnings.some((warning) => warning.code === 'possible_duplicate');
+		// As the report says of the row, with the earlier matches of these teams that day that the
+		// file doesn't list.
+		const held = warned
+			? sameDayMatches(store, checked.fields).filter(
+					(m) =>
+						m.resultsFile !== file.code &&
+						!repeats(m, checked.fields) &&
+						!file.rows.some((row) => row.match === m.code)
+				)
+			: [];
+		for (const other of held) other.hold ??= { vouched: [], otherVouched: false };
 		store.state.matches.push({
 			...checked.fields,
 			...eventPlace(store, event),
@@ -358,6 +372,7 @@ export function recordFileMatches(store: MockStore, file: MockResultsFile, event
 			createdAt: file.createdAt,
 			decisions: [],
 			resultsFile: file.code,
+			...(warned ? { hold: { vouched: [], otherVouched: false } } : {}),
 			...(label ? { eventLabel: label } : {}),
 			...(trial ? { trial } : {})
 		});
