@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { parsePlayerCode, type PlayerCode } from '#lib/domain/index.js';
 import { PLAYERS } from '#lib/mocks/fixtures.js';
+import { INVITE_HELP } from './invite.svelte.js';
 import type { SearchFn, SearchOptions, SearchResult } from './search.js';
 import PlayersSearch from './players-search.svelte';
 
@@ -139,7 +140,9 @@ describe('PlayersSearch', () => {
 		await box.fill('zzz');
 		const message = 'No players found. Check the spelling, or search by OPEN Code.';
 		await expect.element(screen.getByText(message, { exact: true })).toBeVisible();
-		await expect.element(screen.getByRole('status')).toHaveTextContent(message);
+		await expect
+			.element(screen.getByRole('status'))
+			.toHaveTextContent(`${message} ${INVITE_HELP.search}`);
 	});
 
 	it('shows that it is searching while the answer loads', async () => {

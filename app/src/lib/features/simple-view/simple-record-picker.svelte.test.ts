@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { session } from '#lib/features/auth/index.js';
+import { INVITE_HELP } from '#lib/features/find-players/index.js';
 import { fakePage } from './simple-record-history.svelte.js';
 import { button, code, finds, group, h1, nameOf, openRecord } from './simple-record-testing.js';
 
@@ -55,7 +56,9 @@ describe('Someone else', () => {
 		await userEvent.fill(field(), 'Nobody here');
 		await expect
 			.element(page.getByRole('status'))
-			.toHaveTextContent('No players found. Check the spelling or enter their OPEN Code.');
+			.toHaveTextContent(
+				`No players found. Check the spelling or enter their OPEN Code. ${INVITE_HELP.record}`
+			);
 	});
 
 	it('takes a whole code even when it can not be looked up', async () => {

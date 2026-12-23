@@ -41,7 +41,12 @@
 	} from '../form.svelte.js';
 	import type { LookupFn } from '../code-names.js';
 	import { session } from '#lib/features/auth/index.js';
-	import { lookupPlayer, searchPlayers, type SearchFn } from '#lib/features/find-players/index.js';
+	import {
+		INVITE_HELP,
+		lookupPlayer,
+		searchPlayers,
+		type SearchFn
+	} from '#lib/features/find-players/index.js';
 	import {
 		correctDisputedMatch,
 		correctDisputedVoid,
@@ -140,6 +145,12 @@
 	const target = settles ?? correcting;
 	// svelte-ignore state_referenced_locally
 	const organizes = organizer;
+	// Only a player's own new match keeps a draft to come back to, as the invite says.
+	// A return to a fix starts from the refused copy again, so a fix gets its own sentence.
+	const invite = $derived.by(() => {
+		if (organizer || correcting || settling) return '';
+		return fixing ? INVITE_HELP.fixing : INVITE_HELP.record;
+	});
 	/** Saving replaces a match, so the form says "correction". */
 	const corrects = target !== undefined || organizes?.asksReason === true;
 	const asksReason = settles !== undefined || organizes?.asksReason === true;
@@ -645,6 +656,7 @@
 					name={form.partner.name}
 					notFound={form.partner.notFound}
 					exclude={form.taken}
+					{invite}
 					{search}
 					onpick={(hit) => form.choose(form.partner, hit)}
 					bind:text={form.partner.text}
@@ -670,6 +682,7 @@
 					name={slot.name}
 					notFound={slot.notFound}
 					exclude={form.taken}
+					{invite}
 					{search}
 					onpick={(hit) => form.choose(slot, hit)}
 					bind:text={slot.text}

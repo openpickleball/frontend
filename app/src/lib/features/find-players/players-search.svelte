@@ -6,6 +6,8 @@
 	import { Field, FieldLabel } from '#lib/ui/field/index.js';
 	import { Input } from '#lib/ui/input/index.js';
 	import { ItemGroup } from '#lib/ui/item/index.js';
+	import InviteFriend from './invite-friend.svelte';
+	import { INVITE_HELP } from './invite.svelte.js';
 	import { lookupPlayer } from './lookup.js';
 	import { PlayerSearch } from './player-search.svelte.js';
 	import {
@@ -95,8 +97,15 @@
 		/>
 	</Field>
 	<!-- Always in the page, so a screen reader hears each change of it. -->
-	<p role="status" aria-live="polite" class="mt-2 text-muted">{note}</p>
+	<div role="status" aria-live="polite" class="mt-2 grid gap-2 text-muted">
+		<p>{note}</p>
+		{#if finder.nameNotFound}<p>{INVITE_HELP.search}</p>{/if}
+	</div>
 </form>
+
+{#if finder.nameNotFound}
+	<div class="mt-4"><InviteFriend /></div>
+{/if}
 
 {#if finder.items.length > 0}
 	{#if finder.items.some((hit) => hit.ratings?.some((rating) => rating.demonstration))}

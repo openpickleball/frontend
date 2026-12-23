@@ -6,6 +6,7 @@
 	import { parsePlayerCode, type PlayerCode } from '#lib/domain/index.js';
 	import {
 		PlayerSearch,
+		SimpleInvite,
 		looksLikeCode,
 		type PlayerHit,
 		type SearchFn,
@@ -17,6 +18,7 @@
 	let {
 		title,
 		exclude,
+		invite,
 		search,
 		lookup,
 		onpick,
@@ -27,6 +29,8 @@
 		title: string;
 		/** Codes already in the match, left out of the results. */
 		exclude: readonly string[];
+		/** What to say with the invite for a friend when nobody has the name (`INVITE_HELP`). */
+		invite: string;
 		search: SearchFn;
 		lookup: (code: PlayerCode) => Promise<SearchResult>;
 		/** A player was picked. Returns what is wrong, or null once the slot has them. */
@@ -93,7 +97,13 @@
 		}
 		error={error ?? undefined}
 	/>
-	<p role="status" class="text-muted empty:hidden">{status}</p>
+	<!-- Always in the page, so a screen reader hears it. Out of the flow while there is nothing to
+		say, so it adds no gap. -->
+	<div role="status" class={['grid gap-2 text-muted', !status && 'absolute']}>
+		{#if status}<p>{status}</p>{/if}
+		{#if finder.nameNotFound}<p>{invite}</p>{/if}
+	</div>
+	{#if finder.nameNotFound}<SimpleInvite />{/if}
 	{#if hits.length > 0}
 		<div class="grid gap-4">
 			{#each hits as hit (hit.code)}

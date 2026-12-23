@@ -356,6 +356,7 @@ export { default as RatingHistory } from './rating-history.svelte';
 export { default as RatingHistoryChart } from './rating-history-chart.svelte';
 export { default as CodeStrip } from './code-strip.svelte';
 export { default as ShareProfile } from './share-profile.svelte';
+export { profileLink } from './share-profile.js';
 export { default as OwnCodeGate } from './own-code-gate.svelte';
 export { gateErrorText } from './gate-error.js';
 export { default as SettingsPage } from './settings-page.svelte';

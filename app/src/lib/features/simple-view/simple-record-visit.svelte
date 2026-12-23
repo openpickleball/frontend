@@ -23,6 +23,7 @@
 	} from '#lib/domain/index.js';
 	import { session } from '#lib/features/auth/index.js';
 	import {
+		INVITE_HELP,
 		lookupPlayer,
 		searchPlayers,
 		type PlayerHit,
@@ -705,6 +706,7 @@
 	<SimplePlayerPicker
 		title={words(key).title}
 		exclude={form.taken}
+		invite={fix ? INVITE_HELP.fixing : INVITE_HELP.record}
 		{search}
 		{lookup}
 		onpick={(hit: PlayerHit) => fill(key, (slot) => form.choose(slot, hit))}

@@ -9,6 +9,7 @@
 	import { DEMONSTRATION_TEXT } from '#lib/ui/demonstration-badge/index.js';
 	import { ReliabilityMeter } from '#lib/ui/reliability-meter/index.js';
 	import { SimpleButton, SimpleNotice, SimplePage, SimpleTextField } from '#lib/ui/simple/index.js';
+	import { INVITE_HELP } from './invite.svelte.js';
 	import { lookupPlayer } from './lookup.js';
 	import { PlayerSearch } from './player-search.svelte.js';
 	import {
@@ -27,6 +28,7 @@
 		foundText,
 		placeText
 	} from './simple-find-player.js';
+	import SimpleInvite from './simple-invite.svelte';
 
 	let {
 		query,
@@ -84,6 +86,8 @@
 		!busy && ['empty', 'throttled', 'error', 'hint'].includes(finder.status) ? finder.message : ''
 	);
 	const error = $derived(shortError || failure);
+	// Typing searches nothing here, so the invite is only for the text that was searched.
+	const invites = $derived(finder.nameNotFound && text.trim() === query.trim());
 	const hits = $derived(finder.items);
 	const doubles = (hit: PlayerHit) => hit.ratings?.find((one) => one.format === 'doubles') ?? null;
 	// One notice, and only over a Doubles rating that is shown.
@@ -138,8 +142,12 @@
 		/>
 		<SimpleButton type="submit" variant="filled" icon={SearchIcon}>Search</SimpleButton>
 		<!-- Always in the page, so a screen reader hears each change of it. -->
-		<p role="status" aria-live="polite" class="text-muted">{busy ? 'Searching…' : ''}</p>
+		<p role="status" aria-live="polite" class="text-muted">
+			{busy ? 'Searching…' : invites ? INVITE_HELP.search : ''}
+		</p>
 	</form>
+
+	{#if invites}<SimpleInvite />{/if}
 
 	{#if hits.length > 0}
 		<!-- While a search runs, the old results that still fit the text may stay, but they are not
