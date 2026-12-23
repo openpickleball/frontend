@@ -8,7 +8,7 @@ Domain skills: superpowers:test-driven-development (invoke), chrome-devtools-mcp
 
 This run was autonomous. Brad has not reviewed this plan or the wording.
 
-It is stacked on part 2 (`plans/uploaded-matches/plan.md`, frontend#902, branch `issue-838-uploaded-matches`), whose matches table it uses.
+It builds on part 2 (`plans/uploaded-matches/plan.md`, frontend#902, merged), whose matches table it uses.
 
 ## Goal
 
@@ -73,7 +73,7 @@ The review, top to bottom: a `Section` titled "Check your matches" (focus goes t
 
 **The bar** is `position: sticky` at the bottom of the review, above the tab bar where there is one (none from `lg` and none in the Simple layout). It has "Record 2 matches", Cancel, and "1 row will be left out." It says how high it is through a custom property that `layout.css` adds to the root's scroll padding, read from the element, since it wraps. When it and the tab bar under it would cover more than a third of the window (large text, a phone on its side) it isn't sticky and adds no padding.
 
-**After a press of Record.** Taken: the app goes to the report, as before, and the report is what counts. Refused: the review stays, with the reason in the alert, which gets focus. After a network or server error the app can't tell whether the file arrived, so it says "We can't tell if your matches were recorded. Cancel, then look under Uploads before you try again." When a later press is clearly refused, the alert says the refusal and keeps that advice. Once the Event is closed and Cancel is gone, the advice is "Open this Event again from Organize, then look under Uploads." A recording that the backend refused before the two-factor prompt could open (`two_factor_unread`) was not sent, so it only gives its reason. A closed window (409) or a file that was taken without a readable answer takes both buttons away, and "Back to Organize" is in their place. `AccountChanged` changes nothing. When the report's page doesn't open after a recording, the form comes back with no file, and Uploads has the report.
+**After a press of Record.** Taken: the app goes to the report, as before, and the report is what counts. Refused: the review stays, with the reason in the alert, which gets focus. After a network or server error the app can't tell whether the file arrived, so it says "We can't tell if your matches were recorded. Cancel, then look under Uploads before you try again." When a later press is clearly refused, the alert says the refusal and keeps that advice. Once the Event is closed and Cancel is gone, the advice is "Open this Event again from Organize, then look under Uploads." A recording that the backend refused before the two-factor prompt could open (`two_factor_unread`) was not sent, so it only gives its reason. A closed window (409) or a file that was taken without a readable answer takes both buttons away, and "Back to Organize" is in their place, with nothing said of rows left out. `AccountChanged` changes nothing. When the report's page doesn't open after a recording, the form comes back with no file, and Uploads has the report.
 
 **Mocks.** The preview answers from the same `processResultsCsv` as the upload, in the same order of checks, and writes nothing to the store. `match` is null where the schema says so. The mock also gains the `possible_duplicate` warning (same teams and date as a stored match with other scores that the file doesn't list) and the score checks the app's own rules can already do (`checkMatch`), so a bad score fails there as in the backend.
 
@@ -94,7 +94,7 @@ Each step: a failing test, then the code. Commit each step.
 - **Recording something else than was reviewed.** One snapshot of bytes and options is used for both requests, with a test that changes the form's file and the original file in between.
 - **A cell leaking.** No storage, no log, no address. A test searches the storage, the console and every request but the two uploads for a name of the file.
 - **Every spec that uploads changes**, because an upload is two presses now.
-- **Release order.** Not before frontend#902, and not before a backend with `preview_results_file` is live.
+- **Release order.** Part 2 is merged. The app's release still waits for a live backend with `preview_results_file` and part 2's operations.
 
 ## Not in this change
 
