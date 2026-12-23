@@ -9,6 +9,7 @@ import {
 	cardRating,
 	cardStats
 } from './player-card-testing.js';
+import { fit } from './share-card.js';
 import { formatStats } from './stats-testing.js';
 
 // The player card's words (frontend#922). Every name, place and number is made up.
@@ -157,5 +158,18 @@ describe('playerCard', () => {
 		expect(playerCard(cardInput()).spec(null).description).toBe(
 			playerCardSpec(cardInput()).description
 		);
+	});
+});
+
+describe('a text too long for its line', () => {
+	it('is cut between letters, never inside one', () => {
+		// Every unit of a string is 10 wide here, so a letter of two units can end at the edge.
+		const ctx = {
+			measureText: (text: string) => ({ width: text.length * 10 })
+		} as CanvasRenderingContext2D;
+		const wide = '\u{20BB7}'.repeat(4);
+		expect(fit(ctx, wide, 60)).toBe(`${'\u{20BB7}'.repeat(2)}…`);
+		expect(fit(ctx, wide, 80)).toBe(wide);
+		expect(fit(ctx, 'Riley Marsh', 70)).toBe('Riley…');
 	});
 });

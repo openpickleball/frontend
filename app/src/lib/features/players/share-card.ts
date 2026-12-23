@@ -581,9 +581,10 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, max: number): string[
 /** `text`, cut with an ellipsis until it fits `max` pixels. */
 export function fit(ctx: CanvasRenderingContext2D, text: string, max: number): string {
 	if (ctx.measureText(text).width <= max) return text;
-	let cut = text;
-	while (cut.length > 1 && ctx.measureText(`${cut}…`).width > max) cut = cut.slice(0, -1);
-	return `${cut.trimEnd()}…`;
+	// By code point, so a letter of two units is never cut in half.
+	const letters = [...text];
+	while (letters.length > 1 && ctx.measureText(`${letters.join('')}…`).width > max) letters.pop();
+	return `${letters.join('').trimEnd()}…`;
 }
 
 function roundRect(

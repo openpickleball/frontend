@@ -361,8 +361,8 @@ function inTwo(ctx: CanvasRenderingContext2D, text: string): string[] {
 type Sizes = { most: number; split: number; two: number };
 
 /**
- * `text` centered on one line or two, never under the smallest size. Only a word too
- * wide for a line at that size is cut. `one` is the baseline of a single line, and `first` that of
+ * `text` centered on one line or two, never under the smallest size. A text too long for its lines
+ * at that size is cut, which takes about 100 letters, or one word too wide for a line. `one` is the baseline of a single line, and `first` that of
  * the first of two. Gives how many lines it took.
  */
 function writeLines(
