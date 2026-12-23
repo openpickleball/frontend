@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
+import PlayerDetail from './player-detail.svelte';
 import PlayerProfile from './player-profile.svelte';
 import type { PlayerProfileDeps } from './player-profile.svelte.js';
 import { HEAD_TO_HEAD, PROFILE_CODE, VIEWER_CODE } from './partner-stats-testing.js';
@@ -31,7 +32,7 @@ describe('PlayerProfile with your record and no partner list', () => {
 	it('shows the record it loaded, with no partner group', async () => {
 		const fetch = vi.fn<HeadToHeadFetcher>(async () => HEAD_TO_HEAD);
 		const headToHead = new HeadToHeadView({ viewer: async () => VIEWER_CODE, fetch });
-		await render(PlayerProfile, { code: PROFILE_CODE, deps, headToHead, detail: true });
+		await render(PlayerProfile, { code: PROFILE_CODE, deps, headToHead, detail: PlayerDetail });
 		const section = page.getByRole('region', { name: 'Your record' });
 		await expect.element(section).toBeVisible();
 		expect(fetch).toHaveBeenCalledTimes(1);

@@ -12,13 +12,13 @@
 	import type { PlayerCode } from '#lib/domain/index.js';
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
+	import { Late, LateProblem } from '#lib/ui/late/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import { cn } from '#lib/ui/utils.js';
 	import { gateErrorText } from './gate-error.js';
 	import { myCode } from './my-code.svelte.js';
-	import PlayerDetailsForm from './player-details-form.svelte';
 	import type { DetailValues } from './settings.js';
 	import type { SignupDetails } from './types.js';
 
@@ -106,12 +106,24 @@
 		};
 	}
 
+	// Most players never see the form, so its code loads only for one who may (frontend#863).
+	const form = new Late(() => import('./player-details-form.svelte'));
+	$effect(() => {
+		if (myCode.status === 'needs-details' || myCode.status === 'confirm-details') {
+			untrack(() => void form.load());
+		}
+	});
+
 	let detailsArea = $state<HTMLElement | null>(null);
 
-	/** Move focus to the details form's first field, once it shows in place of the buttons. */
+	/**
+	 * Move focus to the details form's first field, once it shows in place of the buttons. When the
+	 * form can't load, focus goes to Try again.
+	 */
 	async function focusForm() {
+		await form.load();
 		await tick();
-		detailsArea?.querySelector<HTMLElement>('select, input')?.focus();
+		detailsArea?.querySelector<HTMLElement>('select, input, button')?.focus();
 	}
 
 	async function confirmDetails() {
@@ -220,13 +232,19 @@
 					profile.
 				{/if}
 			</p>
-			<PlayerDetailsForm
-				initial={formValues(myCode.signupDetails)}
-				sending={myCode.sending}
-				errors={myCode.detailErrors}
-				problem={myCode.detailProblem}
-				onsubmit={(body) => myCode.submitDetails(body)}
-			/>
+			{#if form.current}
+				<form.current
+					initial={formValues(myCode.signupDetails)}
+					sending={myCode.sending}
+					errors={myCode.detailErrors}
+					problem={myCode.detailProblem}
+					onsubmit={(body) => myCode.submitDetails(body)}
+				/>
+			{:else if form.failed}
+				<LateProblem late={form} title="The form didn't load." />
+			{:else}
+				<LoadingState label="Loading the form…" />
+			{/if}
 		</div>
 	</Section>
 {:else if myCode.status === 'refused'}

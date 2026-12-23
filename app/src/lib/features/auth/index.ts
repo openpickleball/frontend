@@ -219,9 +219,10 @@ export { default as VerifyEmail } from './components/verify-email.svelte';
 export { default as ResetRequestForm } from './components/reset-request-form.svelte';
 export { default as ResetForm } from './components/reset-form.svelte';
 export { default as SessionCheck } from './components/session-check.svelte';
-export { default as ReauthPrompt } from './components/reauth-prompt.svelte';
+export { default as ReauthPrompt } from './components/reauth-prompt-late.svelte';
 export { default as TwoFactorSettings } from './components/two-factor-settings.svelte';
-export { default as PasskeyOffer } from './components/passkey-offer.svelte';
+/** The passkey step after a sign in, loaded only for a player who gets it (frontend#863). */
+export const loadPasskeyOffer = () => import('./components/passkey-offer.svelte');
 export { default as OrganizerMfaPrompt } from './components/organizer-mfa-prompt.svelte';
 export { default as SignedInSessions } from './components/signed-in-sessions.svelte';
 export { default as ConnectedAccounts } from './components/connected-accounts.svelte';

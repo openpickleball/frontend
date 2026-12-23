@@ -84,7 +84,55 @@ function appVersion(): Plugin {
  */
 const browserPages = Math.min(4, Math.max(availableParallelism() - 1, 1));
 
+const NPM = String.raw`node_modules/(\.pnpm/[^/]+/node_modules/)?`;
+
+/**
+ * Code that every page needs, in a few files instead of dozens (frontend#863). Without this, the
+ * bundler makes a file for each set of pages that share a module, and many tiny files compress
+ * badly: about 20 KB more for a first visit. A group also takes what its modules import, so add only
+ * code that the root layout already needs. `pnpm check:size` fails when a group pulls in too much.
+ */
+const sharedCode = [
+	{
+		// SvelteKit's first file sets the payload before anything reads it (`$app/paths` does as it
+		// loads), so that file may import only these two and never a file with other code in it.
+		name: 'start',
+		priority: 1,
+		test: /@sveltejs\/kit\/src\/runtime\/client\/payload\.js|vite\/preload-helper/
+	},
+	{
+		name: 'core',
+		test: new RegExp(
+			`${NPM}(svelte|devalue|tailwind-merge|tailwind-variants|clsx|svelte-sonner|openapi-fetch)/` +
+				'|src/lib/(api/|domain/(?!schemas|zod|csv-rows|index))'
+		)
+	},
+	{
+		name: 'kit',
+		test: /@sveltejs\/kit\/src\/(?!runtime\/client\/(client-)?entry)/
+	},
+	{
+		name: 'overlay',
+		test: new RegExp(
+			`${NPM}(@floating-ui/[a-z]+|tabbable|runed|svelte-toolbelt|style-to-object|inline-style-parser)/` +
+				'|bits-ui/dist/(internal|bits/(utilities|dialog|alert-dialog|menu|dropdown-menu|avatar))/'
+		)
+	},
+	{
+		name: 'ui',
+		test: new RegExp(
+			'src/lib/ui/(alert|alert-dialog|avatar|button|card|dialog|dropdown-menu|empty|field|label|late|not-found|sheet|sidebar|sonner|spinner|theme-toggle|app-shell)/' +
+				'|@lucide/svelte/dist/(Icon|default|context)'
+		)
+	}
+];
+
 export default defineConfig(({ command, mode }) => ({
+	environments: {
+		client: {
+			build: { rolldownOptions: { output: { codeSplitting: { groups: sharedCode } } } }
+		}
+	},
 	plugins: [
 		appVersion(),
 		apiMocks(command, mode),

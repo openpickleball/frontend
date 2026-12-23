@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { AppError, type AppErrorKind } from '#lib/api/index.js';
+import PlayerDetail from './player-detail.svelte';
 import PlayerProfile from './player-profile.svelte';
 
 const failure = (kind: AppErrorKind) =>
@@ -37,7 +38,7 @@ describe('PlayerProfile on your own page', () => {
 		const screen = await render(PlayerProfile, {
 			...props('server'),
 			owner: OWNER,
-			detail: true,
+			detail: PlayerDetail,
 			pageName
 		});
 		await expect.element(screen.getByText(text)).toBeVisible();
@@ -59,7 +60,7 @@ describe('PlayerProfile on your own page', () => {
 		const screen = await render(PlayerProfile, {
 			...props('server'),
 			owner: { ...OWNER, yours: false },
-			detail: true,
+			detail: PlayerDetail,
 			pageName: 'Insights'
 		});
 		await expect.element(screen.getByText("This player didn't load.")).toBeVisible();
@@ -71,7 +72,7 @@ describe('PlayerProfile on your own page', () => {
 			...props('server'),
 			deps: { ...props('server').deps, fetchProfile: () => new Promise<never>(() => {}) },
 			owner: OWNER,
-			detail: true,
+			detail: PlayerDetail,
 			pageName: 'Matches'
 		});
 		await expect.element(screen.getByRole('status')).toHaveTextContent('Loading your matches…');

@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import { AppError } from '#lib/api/index.js';
 import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
+import PlayerDetail from './player-detail.svelte';
 import PlayerProfile from './player-profile.svelte';
 import type { PlayerProfileDeps } from './player-profile.svelte.js';
 import { STATS, formatStats, statsFailure } from './stats-testing.js';
@@ -68,10 +69,15 @@ function deps(more: Partial<PlayerProfileDeps> = {}): PlayerProfileDeps {
 async function profileWith(
 	fetch: StatsFetcher,
 	more: Partial<PlayerProfileDeps> = {},
-	detail = true
+	detail: typeof PlayerDetail | null = PlayerDetail
 ) {
 	const stats = new PlayerStatsView(fetch);
-	const screen = await render(PlayerProfile, { code: CODE, deps: deps(more), stats, detail });
+	const screen = await render(PlayerProfile, {
+		code: CODE,
+		deps: deps(more),
+		stats,
+		detail: detail ?? undefined
+	});
 	return { screen, stats };
 }
 
@@ -89,7 +95,7 @@ describe('PlayerProfile stats', () => {
 			deps: deps(),
 			stats,
 			children,
-			detail: true
+			detail: PlayerDetail
 		});
 		await expect.element(statsSection()).toBeVisible();
 		const headings = screen
@@ -148,7 +154,7 @@ describe('PlayerProfile stats', () => {
 					ratings: [rating('mixed_doubles', 3.42)]
 				})
 			},
-			false
+			null
 		);
 		await expect.element(page.getByText('No Singles rating yet')).not.toBeInTheDocument();
 		await expect.element(page.getByText('No Doubles rating yet')).toBeVisible();
@@ -192,9 +198,14 @@ describe('PlayerProfile stats', () => {
 		const stats = new PlayerStatsView(
 			(code) => new Promise((resolve) => (answers[code] = resolve))
 		);
-		const screen = await render(PlayerProfile, { code: CODE, deps: deps(), stats, detail: true });
+		const screen = await render(PlayerProfile, {
+			code: CODE,
+			deps: deps(),
+			stats,
+			detail: PlayerDetail
+		});
 		await expect.poll(() => answers[CODE]).toBeTypeOf('function');
-		await screen.rerender({ code: OTHER, deps: deps(), stats, detail: true });
+		await screen.rerender({ code: OTHER, deps: deps(), stats, detail: PlayerDetail });
 		await expect.poll(() => answers[OTHER]).toBeTypeOf('function');
 		answers[OTHER]({ demonstration: true, formats: [] });
 		await expect.element(statsSection().getByText('No counted matches yet.')).toBeVisible();

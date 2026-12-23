@@ -5,7 +5,12 @@
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { AccountError, HistoryView } from '#lib/features/matches/index.js';
-	import { PlayerProfile, pageOwner, playerTrail } from '#lib/features/players/index.js';
+	import {
+		PlayerDetail,
+		PlayerProfile,
+		pageOwner,
+		playerTrail
+	} from '#lib/features/players/index.js';
 	import type { PageProps } from './$types';
 
 	let { params, data }: PageProps = $props();
@@ -33,7 +38,7 @@
 </svelte:head>
 
 {#if owner.yours}
-	<PlayerProfile {code} detail pageName="Matches" loadingDelay={250} {owner}>
+	<PlayerProfile {code} detail={PlayerDetail} pageName="Matches" loadingDelay={250} {owner}>
 		{#snippet trail(profile)}
 			<Trail
 				items={playerTrail({

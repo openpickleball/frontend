@@ -6,6 +6,7 @@
 	import { AccountError } from '#lib/features/matches/index.js';
 	import {
 		FormatPick,
+		PlayerDetail,
 		PlayerProfile,
 		RECAP_PAGE_NAME,
 		SeasonRecap,
@@ -81,7 +82,7 @@
 </svelte:head>
 
 {#if own}
-	<PlayerProfile {code} detail pageName={RECAP_PAGE_NAME} loadingDelay={250} {owner}>
+	<PlayerProfile {code} detail={PlayerDetail} pageName={RECAP_PAGE_NAME} loadingDelay={250} {owner}>
 		{#snippet trail(profile)}
 			<Trail
 				items={playerTrail({

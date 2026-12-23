@@ -1,5 +1,6 @@
 <script lang="ts" module>
-	import { type VariantProps, tv } from 'tailwind-variants';
+	import type { VariantProps } from 'tailwind-variants/lite';
+	import { cn, tv, type WithElementRef } from '#lib/ui/utils.js';
 
 	export const badgeVariants = tv({
 		// Outline pill with a dot. Status always names itself in text, so color is never the only signal.
@@ -28,7 +29,6 @@
 </script>
 
 <script lang="ts">
-	import { cn, type WithElementRef } from '#lib/ui/utils.js';
 	import type { HTMLAnchorAttributes } from 'svelte/elements';
 
 	let {

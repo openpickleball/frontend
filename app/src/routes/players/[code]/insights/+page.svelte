@@ -11,6 +11,7 @@
 		ActivityCalendar,
 		ActivityView,
 		PartnerStatsView,
+		PlayerDetail,
 		PlayerProfile,
 		PlayerRatingHistory,
 		PlayerStatsView,
@@ -121,7 +122,7 @@
 	{pick}
 	{stats}
 	{partners}
-	detail
+	detail={PlayerDetail}
 	standing={owner.yours}
 	pageName="Insights"
 	loadingDelay={250}

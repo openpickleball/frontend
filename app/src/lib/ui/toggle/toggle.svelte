@@ -1,5 +1,6 @@
 <script lang="ts" module>
-	import { type VariantProps, tv } from 'tailwind-variants';
+	import type { VariantProps } from 'tailwind-variants/lite';
+	import { cn, tv } from '#lib/ui/utils.js';
 
 	/**
 	 * A toggle chip: a pill that is on or off, with `aria-pressed`. Off it is outlined, on it is
@@ -25,7 +26,6 @@
 
 <script lang="ts">
 	import { Toggle as TogglePrimitive } from 'bits-ui';
-	import { cn } from '#lib/ui/utils.js';
 
 	let {
 		ref = $bindable(null),

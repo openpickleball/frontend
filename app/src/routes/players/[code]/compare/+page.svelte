@@ -7,6 +7,7 @@
 	import {
 		HeadToHeadView,
 		PartnerStatsView,
+		PlayerDetail,
 		PlayerProfile,
 		myCode,
 		playerTrail,
@@ -53,7 +54,15 @@
 	});
 </script>
 
-<PlayerProfile {code} {pick} {partners} {headToHead} detail pageName="Compare" loadingDelay={250}>
+<PlayerProfile
+	{code}
+	{pick}
+	{partners}
+	{headToHead}
+	detail={PlayerDetail}
+	pageName="Compare"
+	loadingDelay={250}
+>
 	{#snippet trail(profile)}
 		<Trail
 			items={playerTrail({

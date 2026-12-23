@@ -17,8 +17,9 @@ The full frontend, built with SvelteKit and Tailwind. It is live at app.openpb.o
 - `pnpm e2e:pwa` runs `e2e-pwa/` against a build with `PUBLIC_API_MOCK=off` (port 4184, or `E2E_PWA_PORT`): manifest, service worker and the offline shell. It builds into `build/` too, so don't run it at the same time as `pnpm e2e`. `pnpm icons` re-renders `static/icons/` from the favicon.
 - `pnpm build` produces a production build.
 - `pnpm check:build` checks that the build in `build/` ships no API mocks (no msw code, no mock fixtures and no `mockServiceWorker.js`) and that `index.html` carries one content security policy that the browser applies before any script, hashes every inline script, and allows no broad or unsafe script source (see `scripts/check-csp.mjs`). Run it after a `PUBLIC_API_MOCK=off` build. A mock build fails it on purpose.
+- `pnpm check:size` fails when the scripts Sign in or Home download before they show grow past their budget (see [First download](#first-download)). Run it after a `PUBLIC_API_MOCK=off` build. `pnpm check:size --all` lists every page, largest first.
 
-CI runs a check that the generated API types match the schema snapshots (`pnpm api:gen`, then no diff in `src/lib/api/generated`), `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test:coverage`, `pnpm build` and `pnpm check:build` (job `app-checks`) and `pnpm e2e` and `pnpm e2e:pwa` (job `e2e`) on every PR, and on pushes to `main` that change `app/`. The `e2e` job splits `pnpm e2e` into parts that run at the same time, and its first part also runs `pnpm e2e:pwa`. The required check `app-e2e` passes only when every part passed. `app-checks` and `e2e` install Chromium, from a cached Playwright browser directory.
+CI runs a check that the generated API types match the schema snapshots (`pnpm api:gen`, then no diff in `src/lib/api/generated`), `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test:coverage`, `pnpm build`, `pnpm check:build` and `pnpm check:size` (job `app-checks`) and `pnpm e2e` and `pnpm e2e:pwa` (job `e2e`) on every PR, and on pushes to `main` that change `app/`. The `e2e` job splits `pnpm e2e` into parts that run at the same time, and its first part also runs `pnpm e2e:pwa`. The required check `app-e2e` passes only when every part passed. `app-checks` and `e2e` install Chromium, from a cached Playwright browser directory.
 
 ## Tests on a busy machine
 
@@ -40,6 +41,17 @@ The app's policy is `src/csp.ts`. SvelteKit writes it into `build/index.html` as
 - `src/app.html` keeps no inline script and no `style` attribute. Put script in a file under `static/`, and use a class for style.
 - Every e2e test fails on a policy violation (`e2e/fixtures.ts`). Every spec imports `test` and `expect` from there, not from `@playwright/test`.
 - Add an allowance only for a violation the platform or a dependency causes, and record the violation text under Decisions in `plans/app-csp-and-hosting/plan.md`.
+
+## First download
+
+A page downloads the entry files, the root layout and its own code before it shows. The budget for Sign in and Home is in `scripts/check-size.mjs`, and CI fails past it (frontend#863). That file says what to do when a page goes over, and when a limit may change.
+
+- Importing a module does nothing by itself, unless it is listed under `sideEffects` in `package.json`. So a page that imports a feature's `index.ts` gets only what it uses. `src/side-effects.test.ts` names each module that does something when it loads, and fails on a new one.
+- Load something few players open with `Late` (`src/lib/ui/late/`). A feature keeps the `import()` inside itself, or exports it from its `index.ts` as a function (`loadPasskeyOffer`), so the import rules stay the same.
+- A load can fail, with no connection or after a deploy. Always show or say something then: `LateProblem` in the page, or a toast for something the player pressed. Only an extra that shows once it is here, such as Share on a rating tile, may stay away. A call that waits for the late part must end (`ReauthPrompt` settles as cancelled). Focus must still go where it went before.
+- The updated terms notice and the sign out warning stay in the root layout's own code, so they can never fail to load. The layout still loads the sign-out page's code once a player is signed in.
+- `sharedCode` in `vite.config.ts` puts the code every page needs in a few files. SvelteKit's first file must not import any of them, and `pnpm check:size` checks that too.
+- Import `tv` from `src/lib/ui/utils.ts`, never from `tailwind-variants`. ESLint enforces it.
 
 ## Pre-commit hook
 

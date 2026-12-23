@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SHARE_URL, ageOn, canShareCard, cardFileName, cardSpec, shareText } from './share-card.js';
+import { ageOn, canShareCard } from './share-age.js';
+import { SHARE_URL, cardFileName, cardSpec, shareText } from './share-card.js';
 import { STREAK_CARD_MINIMUM, bestRunCard, closeGamesCard, ratingCard } from './share-card.js';
 import type { Rating, Streaks, WonAndLost } from './types.js';
 

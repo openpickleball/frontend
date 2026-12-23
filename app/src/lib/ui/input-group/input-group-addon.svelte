@@ -1,5 +1,6 @@
 <script lang="ts" module>
-	import { tv, type VariantProps } from 'tailwind-variants';
+	import type { VariantProps } from 'tailwind-variants/lite';
+	import { cn, tv, type WithElementRef } from '#lib/ui/utils.js';
 
 	export const inputGroupAddonVariants = tv({
 		base: 'flex items-center justify-center gap-2 text-sm select-none',
@@ -18,7 +19,6 @@
 </script>
 
 <script lang="ts">
-	import { cn, type WithElementRef } from '#lib/ui/utils.js';
 	import type { HTMLAttributes } from 'svelte/elements';
 
 	let {

@@ -1,5 +1,6 @@
 <script lang="ts" module>
-	import { type VariantProps, tv } from 'tailwind-variants';
+	import type { VariantProps } from 'tailwind-variants/lite';
+	import { cn, tv, type WithElementRef } from '#lib/ui/utils.js';
 
 	// A notice with a colored rule on the left. The icon is the first child and takes the color.
 	export const alertVariants = tv({
@@ -21,7 +22,6 @@
 </script>
 
 <script lang="ts">
-	import { cn, type WithElementRef } from '#lib/ui/utils.js';
 	import type { HTMLAttributes } from 'svelte/elements';
 
 	let {

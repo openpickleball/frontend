@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import { MADE_UP_PICTURE } from '#lib/mocks/test-pictures.js';
+import PlayerDetail from './player-detail.svelte';
 import PlayerProfile from './player-profile.svelte';
 import type { PlayerProfileDeps } from './player-profile.svelte.js';
 import * as services from './services.js';
@@ -70,7 +71,7 @@ describe('PlayerProfile, Report picture', () => {
 	});
 
 	it('is not there on the Insights pages', async () => {
-		await render(PlayerProfile, { code: CODE, deps: deps(), viewer: VIEWER, detail: true });
+		await render(PlayerProfile, { code: CODE, deps: deps(), viewer: VIEWER, detail: PlayerDetail });
 		await expect.element(title()).toBeVisible();
 		await expect.element(reportButton()).not.toBeInTheDocument();
 	});

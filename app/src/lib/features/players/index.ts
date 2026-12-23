@@ -363,6 +363,7 @@ export { default as EmailSettings } from './email-settings.svelte';
 export { default as ProfileDetails } from './profile-details.svelte';
 export { default as RatingsCard } from './ratings-card.svelte';
 export { default as FormatStats } from './format-stats.svelte';
+export { default as PlayerDetail } from './player-detail.svelte';
 export { default as YourData } from './your-data.svelte';
 export { default as DataExportDownload } from './data-export-download.svelte';
 export { SettingsStore, type SettingsDeps } from './settings-store.svelte.js';
@@ -390,5 +391,6 @@ export { playerTrail } from './profile-trail.js';
 export { pageOwner } from './page-owner.svelte.js';
 export { isPreview } from './preview.js';
 
-export { default as ShareRatingDialog } from './share-rating-dialog.svelte';
-export { canShareCard } from './share-card.js';
+/** Share on a rating tile, whose code loads after Home shows (frontend#863). */
+export const loadShareRatingDialog = () => import('./share-rating-dialog.svelte');
+export { canShareCard } from './share-age.js';

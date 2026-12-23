@@ -9,6 +9,9 @@ import ts from 'typescript-eslint';
 const ZOD_MESSAGE =
 	"Import z from src/lib/domain/zod.ts, which turns off Zod's eval probe that the CSP blocks.";
 
+const TV_MESSAGE =
+	'Import tv from src/lib/ui/utils.ts. The full tailwind-variants brings a second copy of the class merger.';
+
 export default ts.config(
 	{
 		ignores: [
@@ -55,7 +58,10 @@ export default ts.config(
 			'no-restricted-imports': [
 				'error',
 				{
-					paths: [{ name: 'zod', allowTypeImports: true, message: ZOD_MESSAGE }],
+					paths: [
+						{ name: 'zod', allowTypeImports: true, message: ZOD_MESSAGE },
+						{ name: 'tailwind-variants', allowTypeImports: true, message: TV_MESSAGE }
+					],
 					patterns: [{ group: ['zod/*'], allowTypeImports: true, message: ZOD_MESSAGE }]
 				}
 			],
