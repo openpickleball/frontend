@@ -32,6 +32,7 @@
  *   Matches, record and profile all use it, so loading, error and retry behavior lives in one
  *   place.
  * - `CodeStrip` is the player's code on one line with Copy code, as `codeRow`, at the top of Home.
+ * - `ShareProfile` is the "Share profile" button beside it, on Home only (frontend#898).
  * - `SettingsPage` is a page under Settings: a back link to Settings, then the title.
  * - `myCode.status === 'signed-out'` means nobody is signed in. The route guard owns that.
  * - Ratings: `fetchRatings(code)` reads `GET players/{code}/ratings` (backend#53) and returns
@@ -354,6 +355,7 @@ export { default as PlayerRatingHistory } from './player-rating-history.svelte';
 export { default as RatingHistory } from './rating-history.svelte';
 export { default as RatingHistoryChart } from './rating-history-chart.svelte';
 export { default as CodeStrip } from './code-strip.svelte';
+export { default as ShareProfile } from './share-profile.svelte';
 export { default as OwnCodeGate } from './own-code-gate.svelte';
 export { gateErrorText } from './gate-error.js';
 export { default as SettingsPage } from './settings-page.svelte';

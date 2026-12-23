@@ -14,6 +14,7 @@
 		OwnCodeGate,
 		PlayerProfile,
 		PlayerStatsView,
+		ShareProfile,
 		canShareCard,
 		combineSections,
 		loadShareRatingDialog,
@@ -105,7 +106,13 @@
 					{/if}
 				{/snippet}
 				{#snippet codeRow()}
-					<CodeStrip code={mine} />
+					<!-- A container, so Share profile keeps its shape when large text wraps its label. -->
+					<div class="@container mt-4">
+						<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+							<CodeStrip code={mine} class="" />
+							<ShareProfile code={mine} />
+						</div>
+					</div>
 				{/snippet}
 				{#snippet children(profile)}
 					<div

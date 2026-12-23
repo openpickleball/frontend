@@ -6,9 +6,22 @@
 	 * content security policy allows neither). Dark modules on a white square with a quiet zone,
 	 * in both themes, so any camera can read it.
 	 */
-	let { value, label }: { value: string; label: string } = $props();
+	let {
+		value,
+		label,
+		class: className = 'w-48',
+		boostEcc = false
+	}: {
+		value: string;
+		/** What a screen reader says it is. */
+		label: string;
+		/** The width. It never grows past its box. */
+		class?: string;
+		/** Use the strongest error correction that fits without more modules. */
+		boostEcc?: boolean;
+	} = $props();
 
-	const qr = $derived(encode(value, { border: 4 }));
+	const qr = $derived(encode(value, { border: 4, boostEcc }));
 	const path = $derived.by(() => {
 		let d = '';
 		qr.data.forEach((row, y) => {
@@ -25,7 +38,7 @@
 	aria-label={label}
 	viewBox="0 0 {qr.size} {qr.size}"
 	shape-rendering="crispEdges"
-	class="h-auto w-48 max-w-full"
+	class={['h-auto max-w-full', className]}
 >
 	<rect width={qr.size} height={qr.size} class="fill-white" />
 	<path d={path} class="fill-black" />
