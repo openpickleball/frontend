@@ -9,7 +9,7 @@ import { session } from '#lib/features/auth/index.js';
 import { MANAGER_EMAIL, MOCK_PASSWORD, MOCK_TOTP_CODE } from '#lib/mocks/fixtures.js';
 import { useMockApi } from '#lib/mocks/node.js';
 import { mockStore } from '#lib/mocks/store.js';
-import { createResultsFile, getResultsFile } from './services.js';
+import { createResultsFile, getResultsFile, previewResultsFile } from './services.js';
 
 useMockApi();
 
@@ -43,20 +43,21 @@ afterEach(() => {
 	vi.useRealTimers();
 });
 
-const upload = (api: Api) =>
-	createResultsFile(
-		'E-SEED-0002',
-		{
-			file: new File(['matchType,scoreType\nS,RALLY'], 'r.csv', { type: 'text/csv' }),
-			gameTarget: 11,
-			location: ''
-		},
-		{ api }
-	);
+const input = {
+	file: new File(['matchType,scoreType\nS,RALLY'], 'r.csv', { type: 'text/csv' }),
+	gameTarget: 11,
+	location: ''
+} as const;
+const upload = (api: Api) => createResultsFile('E-SEED-0002', input, { api });
 
 it('waits longer for the upload than the client waits for other calls', async () => {
 	const file = await upload(slowApi());
 	expect(file.status).toBe('pending');
+});
+
+it('waits as long for the preview, which sends the same file', async () => {
+	const preview = await previewResultsFile('E-SEED-0002', input, { api: slowApi() });
+	expect(preview.error).toBe('bad_header');
 });
 
 it('keeps the short timeout for every other call', async () => {

@@ -37,6 +37,8 @@ import {
 	type ResultRowKind,
 	type ResultsFile,
 	type ResultsFileStatus,
+	type ResultsPreview,
+	type ResultsRow,
 	type ResultsIssue,
 	type UploadSummary,
 	type UploadVoid,
@@ -60,6 +62,7 @@ export type PagedHoldDto = Schemas['PagedHoldOut'];
 export type EventDto = Schemas['EventOut'];
 export type PagedEventDto = Schemas['PagedEventOut'];
 export type ResultsFileDto = Schemas['ResultsFileOut'];
+export type ResultsPreviewDto = Schemas['ResultsPreviewOut'];
 export type UploadSummaryDto = Schemas['ResultsFileSummaryOut'];
 export type PagedUploadSummaryDto = Schemas['PagedResultsFileSummaryOut'];
 export type UploadVoidDto = Schemas['ResultsFileVoidOut'];
@@ -230,6 +233,30 @@ const toIssue = ({ columns, code, message }: Schemas['ResultsIssueOut']): Result
 	message
 });
 
+function toResultsRow(row: Schemas['ResultsRowOut']): ResultsRow {
+	if (!isResultRow(row.result)) {
+		throw new MappingError('The API sent a results row with an unknown result.');
+	}
+	return {
+		row: row.row,
+		sequence: row.sequence,
+		result: row.result,
+		match: row.match ?? null,
+		issues: row.issues.map(toIssue),
+		warnings: row.warnings.map(toIssue)
+	};
+}
+
+export function toResultsPreview(dto: ResultsPreviewDto): ResultsPreview {
+	return {
+		error: dto.error ?? null,
+		recorded: dto.recorded,
+		duplicates: dto.duplicates,
+		failed: dto.failed,
+		rows: dto.rows.map(toResultsRow)
+	};
+}
+
 export function toResultsFile(dto: ResultsFileDto): ResultsFile {
 	if (!isResultsFileStatus(dto.status)) {
 		throw new MappingError('The API sent a results file with an unknown status.');
@@ -246,19 +273,7 @@ export function toResultsFile(dto: ResultsFileDto): ResultsFile {
 		location: dto.location,
 		createdAt: dto.created_at,
 		processedAt: dto.processed_at ?? null,
-		rows: dto.rows.map((row) => {
-			if (!isResultRow(row.result)) {
-				throw new MappingError('The API sent a results row with an unknown result.');
-			}
-			return {
-				row: row.row,
-				sequence: row.sequence,
-				result: row.result,
-				match: row.match ?? null,
-				issues: row.issues.map(toIssue),
-				warnings: row.warnings.map(toIssue)
-			};
-		})
+		rows: dto.rows.map(toResultsRow)
 	};
 }
 

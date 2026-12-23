@@ -9,7 +9,8 @@
  * - `PAGE_TITLE`: the page's title, "Organize". `EVENTS_TITLE` names its Events section.
  * - `ListUnread`: in place of the memberships or the clubs when they could not be read.
  * - `pageFromSearch`: `?page=` from the address, as on the Matches page.
- * - `EventPage`: the `/organizer/events/{code}` page body, the Event and its results upload form.
+ * - `EventPage`: the `/organizer/events/{code}` page body, the Event, its results upload form
+ *   and the review of a chosen file.
  * - `EventMatches`: the Event page's Matches section, which its route passes to `EventPage`.
  * - `EventUploads`: the Event page's Uploads section, before Matches. `UploadPage`: the
  *   `/organizer/events/{code}/uploads/{file}` page body, one upload with its matches as they stand

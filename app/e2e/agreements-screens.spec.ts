@@ -112,7 +112,8 @@ test('a results file report stopped by the hold checks again after the accept', 
 	await page
 		.getByLabel('CSV file')
 		.setInputFiles({ name: 'results.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
-	await page.getByRole('button', { name: 'Upload results' }).click();
+	await page.getByRole('button', { name: 'Check the file' }).click();
+	await page.getByRole('button', { name: 'Record 1 match' }).click();
 	await expect(page).toHaveURL(/\/organizer\/results-files\/F-MOCK-\d+$/);
 	const recorded = page.getByRole('region', { name: 'Summary' }).getByTestId('count-recorded');
 	await expect(recorded).toHaveText('1');

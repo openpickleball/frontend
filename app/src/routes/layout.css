@@ -97,6 +97,16 @@
 		color-scheme: light dark;
 		--header-height: 64px; /* matches the site's h-16 */
 		--tabbar-height: 64px;
+		/* What a bar at the bottom of the page sits on, and the inset it fills itself. The tab bar
+		   already fills the phone's own. */
+		--bottom-bar: 0px;
+		--bottom-inset: env(safe-area-inset-bottom);
+	}
+	@variant max-lg {
+		:root:has([data-tab-bar]) {
+			--bottom-bar: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
+			--bottom-inset: 0px;
+		}
 	}
 	:root[data-theme='light'] {
 		color-scheme: light;
@@ -146,8 +156,17 @@
 			scroll-padding-top: calc(var(--header-height) + 8px);
 		}
 		:root:has([data-tab-bar]) {
-			scroll-padding-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 8px);
+			scroll-padding-bottom: calc(var(--bottom-bar) + 8px);
 		}
+	}
+	/* The bar of the review of a results file (review-bar.svelte), above the tab bar where there is
+	   one. It says how high it is, because it wraps. It has the attribute only while it sticks, and
+	   its own controls are always on screen then, so focusing one doesn't scroll the page. */
+	:root:has([data-review-bar]) {
+		scroll-padding-bottom: calc(var(--bottom-bar) + var(--review-bar-height, 0px) + 8px);
+	}
+	[data-review-bar] * {
+		scroll-margin-bottom: calc(-1 * (var(--bottom-bar) + var(--review-bar-height, 0px) + 8px));
 	}
 }
 

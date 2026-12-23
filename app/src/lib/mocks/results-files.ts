@@ -4,8 +4,14 @@ import type { GameTarget } from '../domain/models';
 import { RESULTS_FILE_MAX_BYTES } from '../domain/results-file';
 import { counterCode, looseCode } from './codes';
 import { changeWindowClosed, eventPlace, managedEvent, type MockEvent } from './events';
-import { checkMatch, nextSeq, repeats } from './match-rules';
-import { processResultsCsv, type CsvMatch, type CsvRecorded } from './results-csv';
+import { checkMatch, nextSeq, repeats, sameDayMatches } from './match-rules';
+import {
+	matchKey,
+	processResultsCsv,
+	type CsvMatch,
+	type CsvOutcome,
+	type CsvRecorded
+} from './results-csv';
 import type { MockMatch, MockStore } from './store';
 
 type Schemas = components['schemas'];
@@ -62,9 +68,14 @@ export type MockFileVoid = {
 
 /** A results upload's refusal after the form checks: the step-up (403), 404, 413 and the
  * 409 once the Event's 30 days are over. */
-export type ResultsUploadResult =
-	| { ok: true; file: MockResultsFile }
-	| { ok: false; kind: 'reauthenticate' | 'not_found' | 'too_large' | 'change_window_closed' };
+export type ResultsRefusal = {
+	ok: false;
+	kind: 'reauthenticate' | 'not_found' | 'too_large' | 'change_window_closed';
+};
+export type ResultsUploadResult = { ok: true; file: MockResultsFile } | ResultsRefusal;
+
+/** The file and options of an upload, and of its preview. */
+export type ResultsInput = { bytes: Uint8Array; gameTarget: number; location: string };
 
 /**
  * The file as the API sends it: `accepted` is the 202, pending with no row processed yet;
@@ -179,38 +190,124 @@ export function listEventResultsFiles(
 }
 
 /**
- * After the form checks: the step-up, then the Event (404 for anyone who may not manage it),
- * then the size, then the 30 days after the Event. The report is worked out now and shown from the second read on.
+ * What the upload and its preview refuse after the form checks: the step-up, then the Event (404
+ * for anyone who may not manage it), then the size, then the 30 days after the Event.
  */
-export function createResultsFile(
+function checkedEvent(
 	store: MockStore,
 	email: string,
 	eventCode: string,
-	input: { bytes: Uint8Array; gameTarget: number; location: string }
-): ResultsUploadResult {
+	input: ResultsInput
+): { ok: true; event: MockEvent } | ResultsRefusal {
 	if (!store.steppedUp()) return { ok: false, kind: 'reauthenticate' };
 	const event = managedEvent(store, email, eventCode);
 	if (!event) return { ok: false, kind: 'not_found' };
 	if (input.bytes.length > RESULTS_FILE_MAX_BYTES) return { ok: false, kind: 'too_large' };
 	// In the organizer's trial too.
 	if (changeWindowClosed(event)) return { ok: false, kind: 'change_window_closed' };
+	return { ok: true, event };
+}
+
+/** What the file's rows would do now. It changes nothing in the store. */
+function processFile(
+	store: MockStore,
+	event: MockEvent,
+	input: ResultsInput,
+	nextMatchCode: () => string
+): CsvOutcome {
+	return processResultsCsv(
+		input.bytes,
+		{
+			playerName: (code) => {
+				const player = store.playerByCode(code);
+				const account = player?.accountEmail
+					? store.accountByEmail(player.accountEmail)
+					: undefined;
+				return player && account?.active !== false ? player.displayName : undefined;
+			},
+			// As the backend's duplicate check, it skips a match that was voided or corrected since.
+			recordedMatches: () =>
+				(store.state.resultsFiles ?? []).flatMap((f) =>
+					f.recorded
+						.filter((r) => store.matchByCode(r.match)?.status !== 'voided')
+						.map((r) => ({ ...r, own: f.event === event.code }))
+				),
+			storedKeys: () =>
+				store.state.matches
+					.filter((m) => m.status !== 'voided')
+					.map((m) =>
+						matchKey(
+							m.teamA,
+							m.teamB,
+							m.playedOn,
+							m.games.flatMap((g) => [String(g.a), String(g.b)])
+						)
+					),
+			nextMatchCode
+		},
+		input.gameTarget as GameTarget
+	);
+}
+
+/**
+ * `preview_results_file`: the report an upload of this file would give now, with nothing stored. A
+ * match that doesn't exist yet has no code, on its own row and on a duplicate of it.
+ */
+export function previewResultsFile(
+	store: MockStore,
+	email: string,
+	eventCode: string,
+	input: ResultsInput
+): { ok: true; preview: Schemas['ResultsPreviewOut'] } | ResultsRefusal {
+	const checked = checkedEvent(store, email, eventCode, input);
+	if (!checked.ok) return checked;
+	const made = new Set<string>();
+	const outcome = processFile(store, checked.event, input, () => {
+		const code = `new match ${made.size + 1}`;
+		made.add(code);
+		return code;
+	});
+	const rows = (outcome.ok ? outcome.rows : []).map((row) =>
+		row.match === null || !made.has(row.match)
+			? row
+			: {
+					...row,
+					match: null,
+					issues: row.issues.map((issue) => ({
+						...issue,
+						message: issue.message.replace(` as ${row.match}`, '')
+					}))
+				}
+	);
+	const count = (result: ResultsRowOut['result']) =>
+		rows.filter((row) => row.result === result).length;
+	return {
+		ok: true,
+		preview: {
+			error: outcome.ok ? null : outcome.error,
+			recorded: count('recorded'),
+			duplicates: count('duplicate'),
+			failed: count('failed'),
+			rows
+		}
+	};
+}
+
+/** The upload. The report is worked out now and shown from the second read on. */
+export function createResultsFile(
+	store: MockStore,
+	email: string,
+	eventCode: string,
+	input: ResultsInput
+): ResultsUploadResult {
+	const checked = checkedEvent(store, email, eventCode, input);
+	if (!checked.ok) return checked;
+	const { event } = checked;
 	const files = (store.state.resultsFiles ??= []);
 	const next = () => (store.state.resultsCounter = (store.state.resultsCounter ?? 0) + 1);
-	const outcome = processResultsCsv(input.bytes, {
-		playerName: (code) => {
-			const player = store.playerByCode(code);
-			const account = player?.accountEmail ? store.accountByEmail(player.accountEmail) : undefined;
-			return player && account?.active !== false ? player.displayName : undefined;
-		},
-		// As the backend's duplicate check, it skips a match that was voided or corrected since.
-		recordedMatches: () =>
-			files.flatMap((f) =>
-				f.recorded
-					.filter((r) => store.matchByCode(r.match)?.status !== 'voided')
-					.map((r) => ({ ...r, own: f.event === event.code }))
-			),
-		nextMatchCode: () => buildCode('match', counterCode(next(), 11, 'RF'))
-	});
+	const outcome = processFile(store, event, input, () =>
+		buildCode('match', counterCode(next(), 11, 'RF'))
+	);
 	const at = new Date().toISOString();
 	const file: MockResultsFile = {
 		code: `F-MOCK-${String(next()).padStart(4, '0')}`,
@@ -235,8 +332,7 @@ export function createResultsFile(
 }
 /**
  * The matches a file recorded, under its Event: pending trial matches during the organizer's
- * trial, else confirmed. The report doesn't check scores, so a row that breaks a score rule
- * has no match here.
+ * trial, else confirmed.
  */
 export function recordFileMatches(store: MockStore, file: MockResultsFile, event: MockEvent): void {
 	const trial = store
@@ -252,6 +348,20 @@ export function recordFileMatches(store: MockStore, file: MockResultsFile, event
 			(m) => m.status !== 'voided' && repeats(m, checked.fields) && !(number && m.resultsFile)
 		);
 		if (isThere) continue;
+		const warned = file.rows
+			.find((row) => row.result === 'recorded' && row.match === code)
+			?.warnings.some((warning) => warning.code === 'possible_duplicate');
+		// As the report says of the row, with the earlier matches of these teams that day that the
+		// file doesn't list.
+		const held = warned
+			? sameDayMatches(store, checked.fields).filter(
+					(m) =>
+						m.resultsFile !== file.code &&
+						!repeats(m, checked.fields) &&
+						!file.rows.some((row) => row.match === m.code)
+				)
+			: [];
+		for (const other of held) other.hold ??= { vouched: [], otherVouched: false };
 		store.state.matches.push({
 			...checked.fields,
 			...eventPlace(store, event),
@@ -262,6 +372,7 @@ export function recordFileMatches(store: MockStore, file: MockResultsFile, event
 			createdAt: file.createdAt,
 			decisions: [],
 			resultsFile: file.code,
+			...(warned ? { hold: { vouched: [], otherVouched: false } } : {}),
 			...(label ? { eventLabel: label } : {}),
 			...(trial ? { trial } : {})
 		});

@@ -12,7 +12,8 @@ import {
 	expectNoSidewaysScroll,
 	openFromNav,
 	signIn,
-	signInWithCode
+	signInWithCode,
+	tabTo
 } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all, on a phone. The CSV holds made-up names and the mock's
@@ -56,6 +57,15 @@ async function ageSteps(page: Page) {
 
 async function fillUpload(page: Page) {
 	await page.getByLabel('CSV file').setInputFiles(CSV);
+}
+
+const check = (page: Page) => page.getByRole('button', { name: 'Check the file' });
+const record = (page: Page) => page.getByRole('button', { name: /^Record \d+ match/ });
+const tab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true });
+/** An upload is two presses: the check, then the recording from the review. */
+async function upload(page: Page) {
+	await check(page).click();
+	await record(page).click();
 }
 
 const summary = (page: Page) => page.getByRole('region', { name: 'Summary' });
@@ -105,9 +115,13 @@ test('a match manager uploads a file, reads the report, and uploads it again', a
 	);
 	await expectNoSidewaysScroll(page, { against: 'viewport' });
 
-	// A fresh sign-in is a recent two-factor step: the upload goes straight through.
+	// A fresh sign-in is a recent two-factor step: the check and the recording go straight through.
 	await fillUpload(page);
-	await page.getByRole('button', { name: 'Upload results' }).click();
+	await check(page).click();
+	await expect(page.getByText('Nothing is recorded yet.')).toBeVisible();
+	await expect(page.getByText('Pat Example')).toBeVisible();
+	await expectNoSidewaysScroll(page, { against: 'viewport' });
+	await page.getByRole('button', { name: 'Record 2 matches' }).click();
 	await expect(page).toHaveURL(/\/organizer\/results-files\/F-MOCK-\d+$/);
 	await expect(page.getByText('Checking your file…')).toBeVisible();
 	await expect(summary(page).getByTestId('count-recorded')).toHaveText('2');
@@ -125,14 +139,16 @@ test('a match manager uploads a file, reads the report, and uploads it again', a
 	await expect(rows(page)).toHaveCount(2);
 	await expect(rows(page).nth(1)).toContainText('Failed');
 
-	// The same file again: the recorded rows are duplicates now.
+	// The same file again: the review says so, and there is nothing to record.
 	await page.getByRole('link', { name: 'Upload a fixed file' }).click();
 	await expect(page).toHaveURL(new RegExp(`${EVENT_PATH}$`));
 	await fillUpload(page);
-	await page.getByRole('button', { name: 'Upload results' }).click();
-	await expect(summary(page).getByTestId('count-duplicates')).toHaveText('2');
-	await expect(summary(page).getByTestId('count-recorded')).toHaveText('0');
-	await expect(rows(page).nth(1)).toContainText('Duplicate');
+	await check(page).click();
+	await expect(tab(page, 'Ready (0)')).toBeVisible();
+	await tab(page, 'Duplicates (2)').click();
+	await expect(rows(page).nth(2)).toContainText('Duplicate');
+	await expect(page.getByText('This file has nothing to record.')).toBeVisible();
+	await expect(record(page)).toHaveCount(0);
 });
 
 test('two matches of the same teams with the same scores need a matchNumber', async ({ page }) => {
@@ -148,7 +164,7 @@ test('two matches of the same teams with the same scores need a matchNumber', as
 	const send = async (header: string, rowsOfFile: string[]) => {
 		const buffer = Buffer.from([header, ...rowsOfFile].join('\n'));
 		await page.getByLabel('CSV file').setInputFiles({ ...CSV, buffer });
-		await page.getByRole('button', { name: 'Upload results' }).click();
+		await upload(page);
 	};
 	await send(HEADER, [ROWS[0], ROWS[0]]);
 	await expect(summary(page).getByTestId('count-duplicates')).toHaveText('1');
@@ -162,7 +178,7 @@ test('two matches of the same teams with the same scores need a matchNumber', as
 	await expectNoSidewaysScroll(page, { against: 'viewport' });
 });
 
-test('an old two-factor step asks for a code: Cancel keeps the form, Confirm uploads', async ({
+test('an old two-factor step asks for a code: Cancel keeps the form, Confirm checks the file', async ({
 	page
 }) => {
 	// Days after the Event, so its results are still in time.
@@ -175,7 +191,7 @@ test('an old two-factor step asks for a code: Cancel keeps the form, Confirm upl
 	await ageSteps(page);
 	await fillUpload(page);
 	await page.getByLabel('Location (optional)').fill('Made-up Courts');
-	await page.getByRole('button', { name: 'Upload results' }).click();
+	await check(page).click();
 
 	const prompt = page.getByRole('dialog', { name: "Confirm it's you" });
 	await expect(prompt.getByLabel('Code from your app')).toBeVisible();
@@ -186,9 +202,10 @@ test('an old two-factor step asks for a code: Cancel keeps the form, Confirm upl
 	await expect(page.getByRole('alert')).toHaveCount(0);
 	await expect(page.getByLabel('Location (optional)')).toHaveValue('Made-up Courts');
 
-	await page.getByRole('button', { name: 'Upload results' }).click();
+	await check(page).click();
 	await prompt.getByLabel('Code from your app').fill(MOCK_TOTP_CODE);
 	await prompt.getByRole('button', { name: 'Confirm' }).click();
+	await record(page).click();
 	await expect(page).toHaveURL(/\/organizer\/results-files\/F-MOCK-\d+$/);
 	await expect(summary(page).getByText('Made-up Courts')).toBeVisible();
 });
@@ -199,7 +216,7 @@ test('the upload form works by keyboard alone', async ({ page }) => {
 	await page.setViewportSize({ width: 360, height: 800 });
 	await signInWithCode(page, MANAGER_EMAIL);
 	await page.goto(EVENT_PATH);
-	const button = page.getByRole('button', { name: 'Upload results' });
+	const button = check(page);
 	await button.focus();
 	await page.keyboard.press('Enter');
 	// Focus goes to the first error.
@@ -207,7 +224,8 @@ test('the upload form works by keyboard alone', async ({ page }) => {
 	await expect(page.getByText('Choose a CSV file.')).toBeVisible();
 	await expect(file).toBeFocused();
 	// A file is chosen through the system dialog, which a test can't drive by keys.
-	await file.setInputFiles(CSV);
+	const toFifteen = [HEADER, ...ROWS].join('\n').replace(',,,11,', ',,,15,');
+	await file.setInputFiles({ ...CSV, buffer: Buffer.from(toFifteen) });
 	await file.focus();
 	await page.keyboard.press('Tab');
 	await expect(page.getByRole('radio', { name: '11' })).toBeFocused();
@@ -217,6 +235,10 @@ test('the upload form works by keyboard alone', async ({ page }) => {
 	await expect(page.getByLabel('Location (optional)')).toBeFocused();
 	await page.keyboard.press('Tab');
 	await expect(button).toBeFocused();
+	await page.keyboard.press('Enter');
+	// The review has focus, then its tabs, the switch, the table and the bar.
+	await expect(page.getByRole('region', { name: 'Check your matches' })).toBeFocused();
+	await tabTo(page, record(page));
 	await page.keyboard.press('Enter');
 	await expect(page).toHaveURL(/\/organizer\/results-files\/F-MOCK-\d+$/);
 	await expect(summary(page).getByText('15 points')).toBeVisible();
@@ -228,7 +250,7 @@ test('leaving the report to sign out stops the reads', async ({ page }) => {
 	await signInWithCode(page, MANAGER_EMAIL);
 	await page.goto(EVENT_PATH);
 	await fillUpload(page);
-	await page.getByRole('button', { name: 'Upload results' }).click();
+	await upload(page);
 	await expect(page.getByText('Checking your file…')).toBeVisible();
 	const reads: string[] = [];
 	page.on('request', (request) => {

@@ -26,6 +26,7 @@ import {
 	toOrganizerEvent,
 	toOrganizerEventPage,
 	toResultsFile,
+	toResultsPreview,
 	toUploadPage,
 	toUploadVoid,
 	type EventCreateBody,
@@ -38,6 +39,7 @@ import {
 	type OrganizerEvent,
 	type OrganizerEventPage,
 	type ResultsFile,
+	type ResultsPreview,
 	type UploadPage,
 	type UploadSummary,
 	type UploadVoid
@@ -1003,12 +1005,12 @@ function acceptedFile(text: string): ResultsFile {
 	}
 }
 
-/** What the upload form sends. `location` empty means none. */
-type ResultsUpload = {
+/** What the upload form sends, to the preview and to the upload. `location` empty means none. */
+export type ResultsUpload = Readonly<{
 	file: File;
 	gameTarget: GameTarget;
 	location: string;
-};
+}>;
 
 type UploadPath = OpenPaths['/api/v1/organizer/events/{code}/results-files']['post'];
 type UploadFields = UploadPath['requestBody']['content']['multipart/form-data'];
@@ -1020,6 +1022,42 @@ function toFormData(fields: UploadFields, file: File): FormData {
 	if (fields.game_target !== undefined) form.set('game_target', String(fields.game_target));
 	if (fields.location) form.set('location', fields.location);
 	return form;
+}
+
+/** The form of both calls, so the preview and the upload can't send different fields. */
+const uploadFields = (upload: ResultsUpload): UploadFields => ({
+	// Replaced by the file itself in `toFormData`.
+	file: upload.file.name,
+	game_target: upload.gameTarget,
+	location: upload.location
+});
+
+/** The recent step both calls need: a code, or the password for an account with no two-factor. */
+const uploadStep = (): ReauthMethod[] => (session.mfaEnrolled === false ? ['password'] : ['code']);
+
+/**
+ * What an upload of this file would do now. Nothing is recorded and the backend keeps nothing. The
+ * file goes with the upload client, since it takes as long as the upload itself. Asks for the same
+ * recent two-factor step and throws as `createResultsFile` does, except `UploadAccepted`.
+ */
+export async function previewResultsFile(
+	event: string,
+	upload: ResultsUpload,
+	options: ApiOption = {}
+): Promise<ResultsPreview> {
+	const { api = appApi } = options;
+	const only = uploadStep();
+	const send = () =>
+		unwrap(
+			api.upload.POST('/api/v1/organizer/events/{code}/results-files/preview', {
+				params: { path: { code: event } },
+				body: uploadFields(upload),
+				bodySerializer: (body) => toFormData(body, upload.file)
+			})
+		);
+	return forThisAccount((changed) =>
+		readOrRefresh(async () => toResultsPreview(await withReauth(send, { only })), changed, options)
+	);
 }
 
 /**
@@ -1035,14 +1073,8 @@ export async function createResultsFile(
 	options: ApiOption = {}
 ): Promise<ResultsFile> {
 	const { api = appApi } = options;
-	const only: ReauthMethod[] = session.mfaEnrolled === false ? ['password'] : ['code'];
+	const only = uploadStep();
 	const send = async () => {
-		const fields: UploadFields = {
-			// Replaced by the file itself in `toFormData`.
-			file: upload.file.name,
-			game_target: upload.gameTarget,
-			location: upload.location
-		};
 		// The upload client: a large file on a slow uplink takes longer than the usual timeout. The
 		// answer is read as text, so a 202 the app can't parse is still seen as taken. The status is
 		// noted before the body is read: a 2xx whose body then fails to arrive is taken too.
@@ -1057,7 +1089,7 @@ export async function createResultsFile(
 			return await unwrap(
 				api.upload.POST('/api/v1/organizer/events/{code}/results-files', {
 					params: { path: { code: event } },
-					body: fields,
+					body: uploadFields(upload),
 					bodySerializer: (body) => toFormData(body, upload.file),
 					parseAs: 'text',
 					fetch: noteStatus

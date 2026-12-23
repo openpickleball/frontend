@@ -10,6 +10,7 @@ import { session } from '#lib/features/auth/index.js';
 import { MANAGER_EMAIL, MOCK_PASSWORD, MOCK_TOTP_CODE } from '#lib/mocks/fixtures.js';
 import { cookieJarApi, server, useMockApi } from '#lib/mocks/node.js';
 import { mockStore } from '#lib/mocks/store.js';
+import { previewOf } from './review-testing.js';
 import { UploadForm } from './upload-form.svelte.js';
 
 useMockApi();
@@ -37,6 +38,9 @@ const csv = () => new File([`${HEADER}\nS,RALLY,,2026-10-10`], 'r.csv', { type: 
 
 const answer202 = (body: object) =>
 	server.use(
+		http.post('*/api/v1/organizer/events/:code/results-files/preview', () =>
+			HttpResponse.json(previewOf({}))
+		),
 		http.post('*/api/v1/organizer/events/:code/results-files', () =>
 			HttpResponse.json(body, { status: 202 })
 		)
@@ -51,11 +55,11 @@ afterEach(() => session.reset());
 describe('UploadForm when the file or the answer cannot be read', () => {
 	it('says the file could not be read, on the file field, and sends nothing', async () => {
 		const file = csv();
-		Object.defineProperty(file, 'text', {
+		Object.defineProperty(file, 'arrayBuffer', {
 			value: () => Promise.reject(new DOMException('The file changed.', 'NotReadableError'))
 		});
 		const form = filled(file);
-		const outcome = await form.submit({ api: cookieJarApi() });
+		const outcome = await form.check({ api: cookieJarApi() });
 		expect(outcome.kind).toBe('invalid');
 		expect(form.errors.file).toMatch(/couldn't read/i);
 		expect(form.errors.file).toMatch(/choose it again/i);
@@ -66,7 +70,9 @@ describe('UploadForm when the file or the answer cannot be read', () => {
 	it('goes to the report by its code when the 202 body is not readable', async () => {
 		answer202({ code: 'F-RAW-0001', status: 'queued' });
 		const form = filled(csv());
-		const outcome = await form.submit({ api: cookieJarApi() });
+		const api = cookieJarApi();
+		expect(await form.check({ api })).toEqual({ kind: 'review' });
+		const outcome = await form.record({ api });
 		expect(outcome).toEqual({ kind: 'accepted', code: 'F-RAW-0001' });
 		expect(form.formError).toBeNull();
 	});
@@ -74,7 +80,9 @@ describe('UploadForm when the file or the answer cannot be read', () => {
 	it('does not ask for another upload when the 202 body has no code', async () => {
 		answer202({ status: 'queued' });
 		const form = filled(csv());
-		const outcome = await form.submit({ api: cookieJarApi() });
+		const api = cookieJarApi();
+		expect(await form.check({ api })).toEqual({ kind: 'review' });
+		const outcome = await form.record({ api });
 		expect(outcome.kind).toBe('failed');
 		expect(form.formError?.message).toBeTruthy();
 		expect(form.formError?.message).not.toMatch(/connection|try again|upload it again/i);

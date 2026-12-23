@@ -151,7 +151,7 @@ export const SAME_DAY_NOTES = [
 	"If a score is wrong, correct the match on OPEN. Don't give it a new number, or it's recorded as another match."
 ] as const;
 /** What the report's messages about `matchNumber` ask for. */
-export const SAME_DAY_REPORT_INTRO = 'What the report may tell you:';
+export const SAME_DAY_REPORT_INTRO = 'What the review and the report may tell you:';
 export const SAME_DAY_REPORT_NOTES = [
 	"The number isn't a whole number from 1 to 999999: fix that cell, or leave it empty.",
 	'The number belongs to another match: you already used it for these teams that day, with other scores. Correct that match on OPEN, or give this one a new number.',

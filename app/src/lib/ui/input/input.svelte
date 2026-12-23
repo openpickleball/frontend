@@ -21,6 +21,8 @@
 </script>
 
 {#if type === 'file'}
+	<!-- No bound value: a page may only empty a file box, and the binding did, when another attribute
+	     changed. -->
 	<input
 		bind:this={ref}
 		data-slot={dataSlot}
@@ -30,7 +32,6 @@
 		)}
 		type="file"
 		bind:files
-		bind:value
 		{...restProps}
 	/>
 {:else}

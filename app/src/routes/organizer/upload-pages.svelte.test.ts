@@ -117,7 +117,7 @@ describe('the upload page route on a failed memberships read', () => {
 		await page
 			.getByLabelText('CSV file')
 			.upload(new File(['matchType,scoreType\nS,RALLY'], 'results.csv', { type: 'text/csv' }));
-		await page.getByRole('button', { name: 'Upload results' }).click();
+		await page.getByRole('button', { name: 'Check the file' }).click();
 		await vi.waitFor(() => expect(uploads).toHaveLength(1));
 
 		failRead();

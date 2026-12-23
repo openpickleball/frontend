@@ -9,6 +9,7 @@ import { session } from '#lib/features/auth/index.js';
 import { MANAGER_EMAIL, MOCK_PASSWORD, MOCK_TOTP_CODE } from '#lib/mocks/fixtures.js';
 import { cookieJarApi, server, useMockApi } from '#lib/mocks/node.js';
 import { mockStore } from '#lib/mocks/store.js';
+import { previewOf } from './review-testing.js';
 import { UploadForm } from './upload-form.svelte.js';
 
 useMockApi();
@@ -33,13 +34,18 @@ describe('UploadForm with a 202 that is not JSON', () => {
 		['a cut-off JSON body', '{"code": "F-RAW-0', 'application/json']
 	])('treats %s as accepted, without asking to try again', async (_name, body, type) => {
 		server.use(
+			http.post('*/api/v1/organizer/events/:code/results-files/preview', () =>
+				HttpResponse.json(previewOf({}))
+			),
 			http.post(
 				'*/api/v1/organizer/events/:code/results-files',
 				() => new HttpResponse(body, { status: 202, headers: { 'Content-Type': type } })
 			)
 		);
 		const form = filled();
-		const outcome = await form.submit({ api: cookieJarApi() });
+		const api = cookieJarApi();
+		expect(await form.check({ api })).toEqual({ kind: 'review' });
+		const outcome = await form.record({ api });
 		expect(outcome.kind).toBe('failed');
 		expect(form.formError?.message).toBeTruthy();
 		expect(form.formError?.message).not.toMatch(/connection|try again|upload it again/i);
