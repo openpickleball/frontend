@@ -30,7 +30,9 @@ A player who searches for a friend and finds nobody can invite them in two taps,
 - **In the record form the offer is in the page, not in the floating note.** The note goes when the box loses focus, which a tap on a button, a Tab or the share menu itself does. The offer stays until the text changes. While it shows, leaving the box doesn't add "Pick a player from the list": the message already says what to do, and the error would show up under a player's thumb. Submitting still shows it.
 - **An answer that comes after the player left the box doesn't open the offer,** so nothing moves under a tap on another field. It shows when they return to the box.
 - **Only a player's own new match has it.** An organizer's form keeps no draft, a correction's players are fixed, and Check your chance and Find even teams aren't about recording.
-- **No plain "not found" for a code gets it.** A friend with an OPEN Code has an account.
+- **No plain "not found" for a code gets it.** A friend with an OPEN Code has an account. The record form's search reads a code typed with O for 0 as a name, so `nameNotFound` checks the text for a code too (`isCode`, the rule the Players page already had), and leaving the box still checks a code.
+- **A new search can still be out when the player leaves the box for the button.** If its answer closes the offer, the box is checked then, as it would have been on leaving. If the button had focus, focus goes back to the box, where the list opens.
+- **The offer scrolls clear of the tab bar as it opens in the record form,** as the results list does. The live drive showed the button behind the bar at 390px. With large text both may not fit, so the box being typed in stays on the screen.
 - **The typed name isn't kept in the draft,** as before. The players already picked, the settings and the scores are.
 
 ## Files that change
@@ -60,7 +62,7 @@ Docs: `app/AGENTS.md` (a bullet after Share profile, and the large text list), `
 
 The copied text is the message, a line break, then the link. The share menu gets `{ text, url }`.
 
-Each place's own live region also says the text under the message, so a screen reader hears that there is something to do. The button's results have their own status region, there from when the button shows. A message is scrolled into view, as in Share profile, and focus stays on the button.
+Each place's own live region also says the text under the message, so a screen reader hears that there is something to do. The button's results have their own live region, there from when the button shows. It is polite and atomic as a status is, with no role, because the page has a status of its own beside it. A message is scrolled into view, as in Share profile, and focus stays on the button.
 
 ## Order of work
 
@@ -83,7 +85,7 @@ Each place's own live region also says the text under the message, so a screen r
 | Criterion | Test |
 | --- | --- |
 | 1, 4 | `player-search.svelte.test.ts` for `nameNotFound` in each status, component tests on the four surfaces for empty, throttled, offline, error, code not found, and all in the match |
-| 2 | `invite-friend.svelte.test.ts` and `simple-invite.svelte.test.ts`: share, cancel, failure then copy, no share menu, copy failure, one menu at a time |
+| 2 | `invite-friend.svelte.test.ts` and `simple-invite.svelte.test.ts`, on the same cases (`testing/invite-cases.ts`): share, cancel, failure then copy, no share menu, copy failure, one menu at a time |
 | 3 | `e2e/invite-friend.spec.ts`: scores and a partner entered, nobody found, invite, then both are still there, also after a reload. The same in Simple view |
 | 5 | The exact message and link in the unit and e2e tests, with a typed name that must not be in them, and no request while sharing |
 | 6 | `e2e/invite-friend.spec.ts`: axe in both themes, keyboard only, and no sideways scroll at 320px with 200% text on the four surfaces |
