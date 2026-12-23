@@ -1,9 +1,12 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRawSnippet } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import { AppError, type Api } from '#lib/api/index.js';
+import { session } from '#lib/features/auth/index.js';
 import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
+import { forgetPlayerName, hintPlayerName, playerNameHint } from './name-hint.js';
+import PlayerDetail from './player-detail.svelte';
 import PlayerProfile from './player-profile.svelte';
 import type { PlayerProfileDeps } from './player-profile.svelte.js';
 import { RATING_TERMS } from './ratings.js';
@@ -63,6 +66,9 @@ function deps(more: Partial<PlayerProfileDeps> = {}): PlayerProfileDeps {
 }
 
 const never = <T>() => new Promise<T>(() => {});
+
+// A loaded profile keeps its name for its code, so each test starts without one.
+afterEach(() => forgetPlayerName(CODE));
 
 describe('PlayerProfile', () => {
 	it('shows the name as the title, the initials, the code and where they play', async () => {
@@ -380,5 +386,128 @@ describe('PlayerProfile', () => {
 		expect(ratings.compareDocumentPosition(below) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 		await screen.unmount();
 		expect(section.cancel).toHaveBeenCalled();
+	});
+});
+
+// The title is what SvelteKit announces as a page opens (frontend#869).
+describe('PlayerProfile announcing the name', () => {
+	afterEach(() => {
+		forgetPlayerName('P-4RWN-8TQ3');
+		document.getElementById('svelte-announcer')?.remove();
+		session.reset();
+	});
+
+	const announced = () =>
+		document.querySelector('[data-testid="name-announcer"]')?.textContent?.trim();
+	const loading = { fetchProfile: () => never<Profile>(), fetchRatings: () => never<null>() };
+	/** SvelteKit's announcer as it stands after a navigation that opened the page. */
+	function heard(text: string) {
+		const region = document.createElement('div');
+		region.id = 'svelte-announcer';
+		region.textContent = text;
+		document.body.append(region);
+	}
+
+	it('uses the name a list had as the title while the profile loads, and only the title', async () => {
+		hintPlayerName(CODE, 'Oren Quill');
+		const screen = await render(PlayerProfile, { code: CODE, deps: deps(loading) });
+		await expect.poll(() => document.title).toBe('Oren Quill · OPEN Pickleball');
+		await expect.element(screen.getByRole('heading', { level: 1, name: 'Player' })).toBeVisible();
+		expect(announced()).toBe('');
+	});
+
+	it('puts that name in a detail page title too', async () => {
+		hintPlayerName(CODE, 'Oren Quill');
+		await render(PlayerProfile, {
+			code: CODE,
+			detail: PlayerDetail,
+			pageName: 'Compare',
+			deps: deps(loading)
+		});
+		await expect.poll(() => document.title).toBe('Compare · Oren Quill · OPEN Pickleball');
+	});
+
+	it("never uses another player's name", async () => {
+		hintPlayerName('P-4RWN-8TQ3', 'Tamsin Vale');
+		await render(PlayerProfile, { code: CODE, deps: deps(loading) });
+		await expect.poll(() => document.title).toBe('Player · OPEN Pickleball');
+	});
+
+	it('drops the name after a sign out and for another account', async () => {
+		session.apply({ status: 'signed_in', email: 'player@example.com' });
+		hintPlayerName(CODE, 'Oren Quill');
+		session.apply({ status: 'signed_in', email: 'other@example.com' });
+		expect(playerNameHint(CODE)).toBeNull();
+
+		hintPlayerName(CODE, 'Oren Quill');
+		session.beginSignOut();
+		session.endSignOut();
+		expect(playerNameHint(CODE)).toBeNull();
+	});
+
+	it('says the title once the name is in, when nothing said it', async () => {
+		heard('Player · OPEN Pickleball');
+		await render(PlayerProfile, { code: CODE, deps: deps() });
+		await expect.poll(announced).toBe('Oren Quill · OPEN Pickleball');
+		const region = document.querySelector('[data-testid="name-announcer"]');
+		expect(region?.getAttribute('aria-live')).toBe('polite');
+	});
+
+	it('says nothing when the page opened with that title', async () => {
+		hintPlayerName(CODE, 'Oren Quill');
+		heard('Oren Quill · OPEN Pickleball');
+		const screen = await render(PlayerProfile, { code: CODE, deps: deps() });
+		await expect.element(screen.getByText(CODE)).toBeVisible();
+		expect(announced()).toBe('');
+	});
+
+	it("says the backend's name when the list had an old one", async () => {
+		hintPlayerName(CODE, 'Oren Q.');
+		heard('Oren Q. · OPEN Pickleball');
+		await render(PlayerProfile, { code: CODE, deps: deps() });
+		await expect.poll(announced).toBe('Oren Quill · OPEN Pickleball');
+		expect(document.title).toBe('Oren Quill · OPEN Pickleball');
+		expect(playerNameHint(CODE)).toBe('Oren Quill');
+	});
+
+	it('drops the name on a 404', async () => {
+		hintPlayerName(CODE, 'Oren Quill');
+		await render(PlayerProfile, {
+			code: CODE,
+			deps: deps({ fetchProfile: async () => null, fetchRatings: async () => null })
+		});
+		await expect.poll(() => document.title).toBe("We couldn't find this page · OPEN Pickleball");
+		expect(playerNameHint(CODE)).toBeNull();
+		expect(announced()).toBe('');
+	});
+
+	it('goes back to the plain title when the profile fails', async () => {
+		hintPlayerName(CODE, 'Oren Quill');
+		const screen = await render(PlayerProfile, {
+			code: CODE,
+			deps: deps({ fetchProfile: () => Promise.reject(failure()) })
+		});
+		await expect.element(screen.getByText("This player didn't load.")).toBeVisible();
+		expect(document.title).toBe('Player · OPEN Pickleball');
+		expect(announced()).toBe('');
+	});
+
+	it('leaves the name to the focused title after Try again', async () => {
+		const fetchProfile = vi
+			.fn<PlayerProfileDeps['fetchProfile']>()
+			.mockRejectedValueOnce(failure())
+			.mockResolvedValue(profile());
+		const screen = await render(PlayerProfile, { code: CODE, deps: deps({ fetchProfile }) });
+		await screen.getByRole('button', { name: 'Try again' }).click();
+		await expect
+			.element(screen.getByRole('heading', { level: 1, name: 'Oren Quill' }))
+			.toHaveFocus();
+		expect(announced()).toBe('');
+	});
+
+	it('says nothing on your own page', async () => {
+		const screen = await render(PlayerProfile, { code: CODE, own: true, deps: deps() });
+		await expect.element(screen.getByText(CODE)).toBeVisible();
+		expect(announced()).toBe('');
 	});
 });

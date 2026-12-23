@@ -5,7 +5,7 @@
 	import { onDestroy, tick, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { ROUTES, type PlayerCode } from '#lib/domain/index.js';
-	import { formatRating, myCode } from '#lib/features/players/index.js';
+	import { formatRating, hintPlayerName, myCode } from '#lib/features/players/index.js';
 	import { DEMONSTRATION_TEXT } from '#lib/ui/demonstration-badge/index.js';
 	import { ReliabilityMeter } from '#lib/ui/reliability-meter/index.js';
 	import { SimpleButton, SimpleNotice, SimplePage, SimpleTextField } from '#lib/ui/simple/index.js';
@@ -163,7 +163,11 @@
 					{@const rating = doubles(hit)}
 					{@const place = placeText(hit)}
 					<li>
-						<SimpleButton icon={UserIcon} href={resolve(ROUTES.player, { code: hit.code })}>
+						<SimpleButton
+							icon={UserIcon}
+							href={resolve(ROUTES.player, { code: hit.code })}
+							onclick={() => hintPlayerName(hit.code, hit.name)}
+						>
 							<!-- A name or place can be one long word: it may break anywhere, so it never widens
 								the page. Like the button's label, the text is at least its widest line (the
 								rating and its level), and the chevron moves under it before that breaks. -->

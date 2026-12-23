@@ -12,7 +12,9 @@
 		PlayerProfileView,
 		fetchPlayerProfile,
 		fetchRatings,
+		forgetPlayerName,
 		formatRating,
+		playerNameHint,
 		type PlayerProfileDeps,
 		type pageOwner
 	} from '#lib/features/players/index.js';
@@ -72,6 +74,15 @@
 	}
 
 	const name = $derived(view.profile?.displayName ?? '');
+	// The name a list had for this code, for the title while the page loads (frontend#869). Once
+	// loaded, focus on the h1 says the name, so nothing else announces it.
+	const hinted = $derived(playerNameHint(code));
+	const title = $derived(
+		status === 'ready' && name ? name : status === 'loading' && hinted ? hinted : 'Player'
+	);
+	$effect(() => {
+		if (status === 'not-found') forgetPlayerName(code);
+	});
 	// Only what the backend sent: a hidden city or region leaves no gap and no placeholder.
 	const place = $derived(
 		[view.profile?.city, view.profile?.region].filter((part) => !!part).join(', ')
@@ -98,7 +109,7 @@
 
 <svelte:head>
 	{#if status !== 'not-found'}
-		<title>{status === 'ready' && name ? name : 'Player'} · OPEN Pickleball</title>
+		<title>{title} · OPEN Pickleball</title>
 	{/if}
 </svelte:head>
 

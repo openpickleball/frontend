@@ -4,7 +4,8 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
-import { BOTH, openPlayer, owner, rating } from './testing/simple-player.js';
+import { forgetPlayerName, hintPlayerName, playerNameHint } from '#lib/features/players/index.js';
+import { BOTH, CODE, openPlayer, owner, rating } from './testing/simple-player.js';
 
 vi.mock('./flag.js', () => ({ SIMPLE_VIEW_RELEASED: false, simpleViewOffered: true }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}) }));
@@ -99,5 +100,22 @@ describe('your own player page in Simple view', () => {
 		await expect.element(page.getByRole('status')).toHaveTextContent('Loading this player…');
 		expect(fetchProfile).not.toHaveBeenCalled();
 		expect(fetchRatings).not.toHaveBeenCalled();
+	});
+});
+
+describe('the title of a player page in Simple view', () => {
+	afterEach(() => forgetPlayerName(CODE));
+
+	it('has the name a list had while the page loads (frontend#869)', async () => {
+		hintPlayerName(CODE, 'Tamsin Vale');
+		openPlayer({}, owner('loading'));
+		await expect.poll(() => document.title).toBe('Tamsin Vale · OPEN Pickleball');
+	});
+
+	it('drops that name on a 404', async () => {
+		hintPlayerName(CODE, 'Tamsin Vale');
+		openPlayer({ profile: null, ratings: null });
+		await expect.poll(() => document.title).toBe("We couldn't find this page · OPEN Pickleball");
+		expect(playerNameHint(CODE)).toBeNull();
 	});
 });
