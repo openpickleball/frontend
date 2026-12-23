@@ -1,6 +1,6 @@
 # Plan: Privacy Policy version 28 (issue #778)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. Static text and one list of links, but it makes promises to players, and `site/` has no automated tests. The steward signs off on the wording before merging. This is an autonomous run: Brad approved plans in advance and has not reviewed this one or the text.
 
