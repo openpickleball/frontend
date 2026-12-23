@@ -123,4 +123,17 @@ describe('import boundaries', () => {
 		const rules = result.messages.map((m) => m.ruleId);
 		expect(rules).toEqual(['boundaries/dependencies']);
 	});
+
+	it('lets every layer that shows words read the pilot setting', async () => {
+		const code = "import { PILOT_OPEN } from '#lib/pilot.js'; export const x = PILOT_OPEN;";
+		for (const file of [
+			'lib/ui/a.ts',
+			'lib/domain/a.ts',
+			'lib/features/matches/a.ts',
+			'routes/a.ts'
+		]) {
+			const [result] = await real.lintText(code, { filePath: `${appRoot}/src/${file}` });
+			expect(result.messages, file).toEqual([]);
+		}
+	});
 });

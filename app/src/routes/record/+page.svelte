@@ -4,7 +4,12 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { ROUTES, type MatchCode } from '#lib/domain/index.js';
-	import { RecordMatchForm, type SubmitResult } from '#lib/features/record-match/index.js';
+	import {
+		MATCH_THANKS,
+		RecordMatchForm,
+		withThanks,
+		type SubmitResult
+	} from '#lib/features/record-match/index.js';
 	import { rememberMatch } from '#lib/features/matches/index.js';
 	import { offlineQueue, oldCopyNotDeletedText } from '#lib/features/offline/index.js';
 	import { OwnCodeGate } from '#lib/features/players/index.js';
@@ -24,7 +29,7 @@
 
 	async function recorded(result: SubmitResult) {
 		doneFixing();
-		toast('Match recorded');
+		toast(MATCH_THANKS ? withThanks('Match submitted') : 'Match recorded');
 		// Hand the match to its page so it opens from the cache. The backend recorded the player's
 		// team confirmation with the match, so it waits on the other team only.
 		rememberMatch(result.match);

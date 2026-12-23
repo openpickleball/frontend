@@ -5,11 +5,12 @@
 	import { page } from '$app/state';
 	import { ROUTES, type Match, type MatchCode, type PlayerCode } from '#lib/domain/index.js';
 	import type { SearchFn, SearchResult } from '#lib/features/find-players/index.js';
-	import type {
-		DraftStore,
-		QueueFn,
-		SubmitFn,
-		SubmitResult
+	import {
+		MATCH_THANKS,
+		type DraftStore,
+		type QueueFn,
+		type SubmitFn,
+		type SubmitResult
 	} from '#lib/features/record-match/index.js';
 	import { SimpleButton, SimpleDone } from '#lib/ui/simple/index.js';
 	import type { SimpleRecordStep } from './simple-record.js';
@@ -94,7 +95,7 @@
 	shows or sends that match again.
 -->
 {#if ending?.step === 'sent'}
-	<SimpleDone title="Match sent">
+	<SimpleDone title="Match sent" thanks={MATCH_THANKS}>
 		<p>
 			{ending.doubles ? 'The other team' : 'The other player'} will be asked to check the score.
 		</p>

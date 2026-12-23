@@ -38,7 +38,7 @@
 		type SentMatch
 	} from '#lib/features/offline/index.js';
 	import { forgetRankings } from '#lib/features/rankings/index.js';
-	import { clearAllDrafts } from '#lib/features/record-match/index.js';
+	import { clearAllDrafts, withThanks } from '#lib/features/record-match/index.js';
 	import { toast } from 'svelte-sonner';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { forgetOwnPlayerRead, initials, isPreview, myCode } from '#lib/features/players/index.js';
@@ -177,7 +177,7 @@
 		const [only] = sent;
 		if (sent.length === 1 && only.code) {
 			const code = only.code;
-			toast('Your match was sent', {
+			toast(withThanks('Your match was sent'), {
 				action: {
 					label: 'View',
 					onClick: () => open(resolve('/matches/[code]', { code }))
@@ -185,7 +185,8 @@
 			});
 			return;
 		}
-		toast(sent.length === 1 ? 'Your match was sent' : `${sent.length} matches were sent`, {
+		const text = sent.length === 1 ? 'Your match was sent' : `${sent.length} matches were sent`;
+		toast(withThanks(text), {
 			action: { label: 'View', onClick: () => open(resolve(ROUTES.matches)) }
 		});
 	}
