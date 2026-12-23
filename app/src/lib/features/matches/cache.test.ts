@@ -161,4 +161,16 @@ describe('ownerKey', () => {
 		cache.remember(sampleMatch({ code: fresh }));
 		expect(cache.replacementOf(old.code)).toBeUndefined();
 	});
+
+	it('drops the rating change of a match a correction replaced, which is voided now', () => {
+		const { cache } = cacheFor(TAMSIN);
+		const old = sampleMatch({
+			status: 'confirmed',
+			ratingChange: { delta: 0.04, provisional: false, demonstration: true }
+		});
+		const fresh = buildCode('match', 'FXD00000002') as MatchCode;
+		cache.remember(old);
+		cache.markCorrected(fresh, old.code);
+		expect(cache.get(old.code)).toEqual({ ...old, status: 'voided', ratingChange: null });
+	});
 });
