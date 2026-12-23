@@ -667,3 +667,69 @@ for (const scheme of ['light', 'dark'] as const) {
 		});
 	}
 }
+
+/**
+ * What is wrong with the scoreboard's points: two in a row that touch, one past the board's right
+ * edge, or one that is not under its game's header. The boxes are the digits', not the cells'.
+ */
+const scoreboardFaults = (board: Element) => {
+	const box = (element: Element) => {
+		const range = document.createRange();
+		range.selectNodeContents(element);
+		return range.getBoundingClientRect();
+	};
+	const edge = board.getBoundingClientRect().right;
+	const headers = [...board.querySelectorAll('[role="columnheader"]')].slice(1);
+	const faults: string[] = [];
+	for (const [team, row] of [
+		...board.querySelectorAll('[data-testid="scoreboard-team"]')
+	].entries()) {
+		const points = [...row.querySelectorAll('[role="cell"]')].map(box);
+		for (const [game, one] of points.entries()) {
+			const at = `team ${team + 1}, game ${game + 1}`;
+			const before = points[game - 1];
+			if (before && one.left - before.right < 4) faults.push(`${at} touches the one before`);
+			if (one.right > edge + 0.5) faults.push(`${at} is past the right edge`);
+			const header = headers[game].getBoundingClientRect();
+			if (Math.abs(header.right - one.right) > 2) faults.push(`${at} is not under its header`);
+		}
+	}
+	return faults;
+};
+
+for (const width of [320, 390]) {
+	for (const count of [1, 3, 5] as const) {
+		test(`the scoreboard's points stay apart at 200% text: ${count} games, ${width}px`, async ({
+			page
+		}) => {
+			await page.setViewportSize({ width, height: 800 });
+			await page.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'));
+			await largeText(page);
+			await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+			const code = buildCode('match', '3FTB8ZRMK6P');
+			await page.goto(`/matches/${code}`);
+			const board = page.getByRole('table', { name: 'Score by game' });
+			await expect(board).toBeVisible();
+			await page.evaluate(
+				({ code, count }) =>
+					window.__openMock!.edit((state) => {
+						const match = state.matches.find((m) => m.code === code)!;
+						const games = [
+							{ a: 11, b: 9 },
+							{ a: 11, b: 13 },
+							{ a: 15, b: 13 },
+							{ a: 12, b: 14 },
+							{ a: 11, b: 8 }
+						];
+						match.games = games.slice(0, count).map((game) => ({ ...match.games[0], ...game }));
+						match.bestOf = count;
+					}),
+				{ code, count }
+			);
+			await page.reload();
+			await expect(board.getByRole('cell')).toHaveCount(count * 2);
+			expect(await board.evaluate(scoreboardFaults)).toEqual([]);
+			expect(await sideways(page)).toBe(0);
+		});
+	}
+}

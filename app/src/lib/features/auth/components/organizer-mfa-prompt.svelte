@@ -22,11 +22,7 @@
 	<div class={['@container', className]}>
 		<Alert>
 			<ShieldAlertIcon aria-hidden="true" />
-			<AlertTitle
-				class="@max-3xs:group-has-[>svg]/alert:col-span-full @max-3xs:group-has-[>svg]/alert:col-start-1"
-			>
-				Organizer actions need two-factor authentication.
-			</AlertTitle>
+			<AlertTitle>Organizer actions need two-factor authentication.</AlertTitle>
 		</Alert>
 	</div>
 {/if}

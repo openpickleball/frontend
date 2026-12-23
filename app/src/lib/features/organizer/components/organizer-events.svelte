@@ -56,10 +56,6 @@
 	 * Display only: the backend decides who may do what, and its answers are shown as they come.
 	 * `page` is 1 for the newest Events, from `?page=` in the address.
 	 */
-	/** A notice's words go under its icon when large text leaves no room beside it. */
-	const UNDER_ICON =
-		'@max-3xs:group-has-[>svg]/alert:col-span-full @max-3xs:group-has-[>svg]/alert:col-start-1';
-
 	let { page = 1 }: { page?: number } = $props();
 
 	let status = $state<'loading' | 'ready' | 'error'>('loading');
@@ -168,14 +164,14 @@
 				{#each waiting as membership (membership.organizer)}
 					<Alert>
 						<ClockIcon aria-hidden="true" />
-						<AlertTitle class={UNDER_ICON}>
+						<AlertTitle>
 							{membership.verification_requested
 								? waitingForVerification(membership.name)
 								: notVerifiedYet(membership.name)}
 						</AlertTitle>
 						<!-- Display only: the backend decides who may apply, and refuses anyone but an admin. -->
 						{#if membership.role === 'admin'}
-							<AlertDescription class={UNDER_ICON}>
+							<AlertDescription>
 								<Button
 									variant="outline"
 									size="sm"
@@ -194,8 +190,8 @@
 					{@const trial = membership.trial!}
 					<Alert>
 						<ClockIcon aria-hidden="true" />
-						<AlertTitle class={UNDER_ICON}>{trialTitle(membership.name)}</AlertTitle>
-						<AlertDescription class={['grid gap-2', UNDER_ICON].join(' ')}>
+						<AlertTitle>{trialTitle(membership.name)}</AlertTitle>
+						<AlertDescription class="grid gap-2">
 							<p>{TRIAL_TEXT}</p>
 							<p class="text-secondary">
 								<strong>{trial.confirmed_matches} of {trial.matches_required}</strong> matches confirmed.
