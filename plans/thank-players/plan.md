@@ -60,7 +60,7 @@ Not changed: `RecordForm`, the offline queue, the mocks, the e2e specs, openpb.o
 - **It is not on in mock builds.** Simple view was, because it was a new part of the app to try. This one changes words that dev and e2e check today, so they must keep testing what players get. Tests of the pilot's words mock `#lib/pilot.js`.
 - **A match that waited offline gets the thanks once it is sent.** The player did the same helpful thing, "Match saved on this device" didn't thank them because nothing was sent then, and this toast is the only word they get when it is. The queue announces only what the backend recorded: a refused match, a question and "it is the same match" announce nothing. Several matches sent together get one toast, so one thanks.
 - **In Simple view the thanks describes the h1**, and is not a live region. The page moves focus to the h1, and a live region would talk over it.
-- **The e2e specs keep "Match recorded" as text**, not through the setting, so they prove that the setting off changes nothing. The change that turns it on updates those lines.
+- **The e2e specs keep "Match recorded" as text**, not through the setting, so they prove that the setting off changes nothing. The change that turns it on updates those lines. A full e2e run with the setting on failed only at the two "Match recorded" lines in `e2e/record.spec.ts`. The offline specs look for "Your match was sent", which the new text still holds.
 
 ## Proof
 
@@ -68,7 +68,7 @@ Tests with the setting on are in files of their own, with `vi.mock('#lib/pilot.j
 
 - `pilot.test.ts`, `boundaries.test.ts`: 1, 2.
 - `routes/record/page-thanks.svelte.test.ts` (on) and `page-thanks-off.svelte.test.ts` (off): the real page with the form replaced by a stand-in that hands over its callbacks, as `page-simple-fix.svelte.test.ts` does. Sent gives the one toast and opens the match, queued gives only the saved toast, same gives no toast. 3, 4, 7.
-- `features/simple-view/simple-record-thanks.svelte.test.ts` (on): sent, sent after Yes, saved offline, duplicate, 422, same match, singles and doubles lines, focus and description of the h1. An assertion for the off state goes into a new test, not into an old one. 3, 5, 7, 10.
+- `features/simple-view/simple-record-thanks.svelte.test.ts` (on): sent, sent after Yes, saved offline, duplicate, 422, same match, singles and doubles lines, focus and description of the h1. The off state is in `simple-record-thanks-off.svelte.test.ts`. 3, 5, 7, 10.
 - `features/simple-view/simple-record-thanks-narrow.svelte.test.ts` (on): 320px, 200% text. 11.
 - `routes/root-layout-sent-thanks.svelte.test.ts` (on) and `root-layout-sent.svelte.test.ts` (off): drive `offlineQueue` with a stand-in send, for one match, two matches, and one that is refused. 3, 6, 7.
 - `routes/toaster-thanks.svelte.test.ts`: the toasts are in an `aria-live="polite"` region, and fit at 320 x 568 with 200% text, with and without View. 10, 11.
