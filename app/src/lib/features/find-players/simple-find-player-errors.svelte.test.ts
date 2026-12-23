@@ -26,7 +26,7 @@ const failed = (kind: Extract<SearchResult, { ok: false }>['kind']): SearchResul
 });
 
 async function expectAtField(message: string) {
-	const box = page.getByRole('searchbox', { name: 'Name or OPEN code' });
+	const box = page.getByRole('searchbox', { name: 'Name or OPEN Code' });
 	await expect.element(page.getByText(message, { exact: true })).toBeVisible();
 	await expect.element(box).toHaveAttribute('aria-invalid', 'true');
 	expect(description(box)).toContain(message);
@@ -38,14 +38,14 @@ describe('Find a player in Simple view, when nothing is found', () => {
 		const { box, press } = await openSearch({ ok: true, items: [] });
 		await box.fill('zzyzx');
 		await press();
-		await expectAtField('No players found. Check the spelling, or search by OPEN code.');
+		await expectAtField('No players found. Check the spelling, or search by OPEN Code.');
 	});
 
 	it('says no player has the code, and what to try next', async () => {
 		const { box, press, lookup, search } = await openSearch();
 		await box.fill(KIT);
 		await press();
-		await expectAtField('No player has that OPEN code. Check the code, or search by name.');
+		await expectAtField('No player has that OPEN Code. Check the code, or search by name.');
 		expect(lookup).toHaveBeenCalledTimes(1);
 		expect(lookup.mock.calls[0][0]).toBe(KIT);
 		expect(search).not.toHaveBeenCalled();
@@ -55,7 +55,7 @@ describe('Find a player in Simple view, when nothing is found', () => {
 		const { box, press, lookup, search } = await openSearch();
 		await box.fill('P-KQ3M');
 		await press();
-		await expectAtField('Enter the whole OPEN code, like P-XXXX-XXXX.');
+		await expectAtField('Enter the whole OPEN Code, like P-XXXX-XXXX.');
 		expect(lookup).not.toHaveBeenCalled();
 		expect(search).not.toHaveBeenCalled();
 	});

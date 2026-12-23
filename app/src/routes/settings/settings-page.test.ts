@@ -131,7 +131,7 @@ describe('the settings page', () => {
 		expect(textOf(body)).not.toContain('Tamsin V.');
 	});
 
-	it('has no OPEN code strip: the code is on Home', () => {
+	it('has no OPEN Code strip: the code is on Home', () => {
 		readyCode('Tamsin V.');
 		const body = renderSignedIn();
 		expect(body).not.toContain('data-testid="my-code"');

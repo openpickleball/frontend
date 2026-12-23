@@ -23,7 +23,7 @@
 		<Badge
 			variant={variantOf(tag)}
 			data-tone={tag.tone}
-			class="h-auto min-h-6 max-w-full shrink whitespace-normal wrap-anywhere"
+			class="h-auto min-h-6 max-w-full shrink whitespace-normal wrap-anywhere @max-3xs:gap-1 @max-3xs:rounded-2xl @max-3xs:px-1.5 @max-3xs:before:shrink-0"
 		>
 			{tag.label}
 		</Badge>

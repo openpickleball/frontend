@@ -16,7 +16,7 @@
 		>
 			{rangeLabel(list.offset, list.items.length, list.count)}
 		</span>
-		<div class="flex gap-2">
+		<div class="flex flex-wrap gap-2">
 			<Button variant="outline" size="sm" disabled={list.offset === 0} onclick={list.newer}>
 				Newer
 			</Button>

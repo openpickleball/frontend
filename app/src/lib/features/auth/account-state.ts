@@ -9,8 +9,13 @@ import {
 	type Api,
 	type ApiOption
 } from '#lib/api/index.js';
-import { session, type ClubProfile, type OrganizerMembership } from './session.svelte.js';
-import { settle } from './allauth-call.js';
+import {
+	session,
+	type AccountMark,
+	type ClubProfile,
+	type OrganizerMembership
+} from './session.svelte.js';
+import { settle, type Settled } from './allauth-call.js';
 
 /**
  * Read what the signed-in account's screens need besides the session: its organizer memberships
@@ -31,15 +36,80 @@ export function loadAccountState(options: ApiOption = {}): Promise<void> {
 /** The signed-in account's two-factor methods: an authenticator app, and how many passkeys. */
 export type Methods = { totp: boolean; passkeys: number };
 
+/** `GET account/authenticators`. A lost connection is a `network` AppError. */
+export function readAuthenticators(api: Api): Promise<Settled> {
+	return settle(
+		api.allauth.GET('/_allauth/{client}/v1/account/authenticators', { params: allauthParams })
+	);
+}
+
+/** The account state's own read of the authenticators, for the page that opens with it. */
+type AuthenticatorsRead = {
+	api: Api;
+	/** Who was signed in when it was sent, and how many sign outs had begun or ended. */
+	account: AccountMark;
+	signOuts: number;
+	/** `session.mfaRevision` when it was sent, and then as its own answer left it. */
+	revision: number;
+	answer: Promise<Settled>;
+};
+let authenticatorsRead: AuthenticatorsRead | null = null;
+/** The first page has mounted, so it took the answer or doesn't need it. */
+let opened = false;
+
+/** Send the account state's read of the authenticators, and offer it to the page that opens. */
+function offerAuthenticators(api: Api): AuthenticatorsRead {
+	const read: AuthenticatorsRead = {
+		api,
+		account: session.mark(),
+		signOuts: session.signOutRevision,
+		revision: session.mfaRevision,
+		answer: readAuthenticators(api)
+	};
+	authenticatorsRead = read;
+	const drop = () => {
+		if (authenticatorsRead === read) authenticatorsRead = null;
+	};
+	// An answer can come before the first page has mounted, so it waits for that page. After that,
+	// and after a failure, only a read that is still out can be joined.
+	read.answer.then((result) => {
+		if (opened || !result.response.ok) drop();
+	}, drop);
+	return read;
+}
+
+/**
+ * The account state's read of the authenticators, for a page that opens and needs the same answer
+ * (frontend#864). One page takes it, once. Null when there is none, when it was sent for another
+ * account or before a sign out, or when two-factor changed here since.
+ */
+export function takeAuthenticatorsRead(api: Api): Promise<Settled> | null {
+	const read = authenticatorsRead;
+	authenticatorsRead = null;
+	if (!read || read.api !== api || !session.isCurrent(read.account)) return null;
+	if (read.signOuts !== session.signOutRevision) return null;
+	return read.revision === session.mfaRevision ? read.answer : null;
+}
+
+/** The first page has mounted. The root layout calls it once: no later page gets an old answer. */
+export function appOpened(): void {
+	opened = true;
+	const read = authenticatorsRead;
+	if (!read) return;
+	// Out still: a page that mounts before it answers may join it. Settled: this drops it.
+	const drop = () => {
+		if (authenticatorsRead === read) authenticatorsRead = null;
+	};
+	read.answer.then(drop, drop);
+}
+
 /**
  * The signed-in account's two-factor methods, from `GET account/authenticators`, which allauth
  * answers even to a session the OPEN API refuses with `mfa_required`. Null when unknown.
  */
-async function readMethods(api: Api): Promise<Methods | null> {
+async function readMethods(answer: Promise<Settled>): Promise<Methods | null> {
 	try {
-		const result = await settle(
-			api.allauth.GET('/_allauth/{client}/v1/account/authenticators', { params: allauthParams })
-		);
+		const result = await answer;
 		if (!result.response.ok) return null;
 		const list = (result.data as { data?: { type?: unknown }[] } | undefined)?.data;
 		if (!Array.isArray(list)) return null;
@@ -189,7 +259,8 @@ async function readAccountState({ api = appApi }: ApiOption = {}): Promise<void>
 	const organizers = readList<OrganizerMembership>(() =>
 		api.open.GET('/api/v1/organizer/organizers')
 	);
-	const enrolled = readMethods(api);
+	const authenticators = offerAuthenticators(api);
+	const enrolled = readMethods(authenticators.answer);
 	const [memberships, mfa] = await Promise.all([organizers, enrolled]);
 	if (!current()) return;
 	// Only the newest read writes the list: an older one may have been refused before the session
@@ -206,6 +277,7 @@ async function readAccountState({ api = appApi }: ApiOption = {}): Promise<void>
 	if (session.mfaRevision !== revision) return;
 	if (mfa) setMfaMethods(mfa);
 	else session.mfaEnrolled = null;
+	authenticators.revision = session.mfaRevision;
 }
 
 /** Only the newest read writes the clubs. One the agreements hold refused keeps them too. */
@@ -233,7 +305,7 @@ export async function checkMfaEnrolled({ api = appApi }: ApiOption = {}): Promis
 	if (!session.isSignedIn) return null;
 	const email = session.email;
 	const revision = session.mfaRevision;
-	const fresh = await readMethods(api);
+	const fresh = await readMethods(readAuthenticators(api));
 	if (!session.isSignedIn || session.email !== email) return null;
 	// A value set while this read waited (turning TOTP on, say) is newer: keep it.
 	if (session.mfaRevision !== revision) return session.mfaEnrolled;

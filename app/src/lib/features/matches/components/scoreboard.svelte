@@ -27,21 +27,29 @@
 		})
 	);
 	const columns = $derived(`1fr repeat(${match.games.length}, 40px)`);
+	// In a narrow board, as with large text on a phone, each team's points go under its names, in
+	// columns that grow with the text and share the width (frontend#862).
+	const narrowColumns = $derived(`minmax(0, 1fr) repeat(${match.games.length}, minmax(0, 2.5rem))`);
 </script>
 
 <Section title="Score">
 	<!-- One board, read once. It is a table by role, so a screen reader hears each team's names (the
 	     links to their profiles), the "Won" tag and the points by game. The page title says only
 	     the format and date, and the winner's row says who won. -->
-	<div role="table" aria-label="Score by game">
+	<div role="table" aria-label="Score by game" class="@container">
 		<div
 			role="row"
-			class="grid items-center gap-x-1.5 pb-2 text-right text-sm text-muted"
-			style:grid-template-columns={columns}
+			class="grid grid-cols-(--columns) items-center gap-x-1.5 pb-2 text-right text-sm text-muted @max-3xs:grid-cols-(--narrow-columns) @max-3xs:gap-x-1"
+			style:--columns={columns}
+			style:--narrow-columns={narrowColumns}
 		>
-			<span role="columnheader" class="text-left">Team</span>
-			{#each match.games as game (game.number)}
-				<span role="columnheader" aria-label="Game {game.number}">
+			<span role="columnheader" class="text-left @max-3xs:col-span-full">Team</span>
+			{#each match.games as game, index (game.number)}
+				<span
+					role="columnheader"
+					aria-label="Game {game.number}"
+					class={[index === 0 && '@max-3xs:col-start-2']}
+				>
 					<span aria-hidden="true">G{game.number}</span>
 				</span>
 			{/each}
@@ -49,11 +57,12 @@
 		{#each teams as row (row.side)}
 			<div
 				role="row"
-				class="grid items-start gap-x-1.5 border-t border-line py-5"
-				style:grid-template-columns={columns}
+				class="grid grid-cols-(--columns) items-start gap-x-1.5 border-t border-line py-5 @max-3xs:grid-cols-(--narrow-columns) @max-3xs:gap-x-1 @max-3xs:gap-y-2"
+				style:--columns={columns}
+				style:--narrow-columns={narrowColumns}
 				data-testid="scoreboard-team"
 			>
-				<div role="rowheader" class="grid min-w-0 gap-1.5">
+				<div role="rowheader" class="grid min-w-0 gap-1.5 @max-3xs:col-span-full">
 					{#each row.team.players as player, index (index)}
 						<!-- Names only: player codes don't help on a match you played. A hidden player
 						     has no code, so no link. -->
@@ -79,11 +88,15 @@
 					{/if}
 				</div>
 				{#each row.scores as score, index (index)}
+					<!-- Four or five games leave a narrow board too little for the larger digits. -->
 					<span
 						role="cell"
-						class="text-right text-2xl tabular-nums {score.won
-							? 'font-semibold text-secondary'
-							: 'text-muted'}"
+						class={[
+							'text-right text-2xl tabular-nums',
+							score.won ? 'font-semibold text-secondary' : 'text-muted',
+							index === 0 && '@max-3xs:col-start-2',
+							match.games.length > 3 && '@max-3xs:text-lg'
+						]}
 					>
 						{score.points}
 					</span>

@@ -150,7 +150,6 @@
 	<Button
 		href={resolve('/organizer/events/[code]/uploads/[file]', { code: file.event, file: file.code })}
 		variant="outline"
-		class="max-w-full whitespace-normal"
 	>
 		{SEE_UPLOAD}
 	</Button>

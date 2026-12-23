@@ -192,7 +192,7 @@ describe('submitMatch', () => {
 							{
 								field: 'body.team_b.0',
 								code: 'unknown_player',
-								message: 'No player has this OPEN code.'
+								message: 'No player has this OPEN Code.'
 							},
 							{ field: 'body.games.1', code: 'not_won_by_two', message: 'Game 2 is not won by 2.' }
 						]
@@ -204,7 +204,7 @@ describe('submitMatch', () => {
 		const error = await failure(submitMatch(singles, tamsin, { api }));
 		expect(error.kind).toBe('validation');
 		expect(error.status).toBe(422);
-		expect(error.fields['team_b.0']).toEqual(['No player has this OPEN code.']);
+		expect(error.fields['team_b.0']).toEqual(['No player has this OPEN Code.']);
 		expect(error.fields['games.1']).toEqual(['Game 2 is not won by 2.']);
 	});
 

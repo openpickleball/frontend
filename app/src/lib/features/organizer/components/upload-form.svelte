@@ -220,20 +220,11 @@
 	<div>
 		{#if form.received || form.windowClosed}
 			<!-- The file was taken, or the Event takes no more: the way back, not another upload. -->
-			<Button
-				href={resolve(ROUTES.organizer)}
-				variant="outline"
-				class="max-w-full whitespace-normal"
-			>
+			<Button href={resolve(ROUTES.organizer)} variant="outline">
 				{BACK_TO_ORGANIZE}
 			</Button>
 		{:else}
-			<Button
-				type="submit"
-				class="max-w-full whitespace-normal"
-				aria-disabled={busy}
-				aria-busy={busy}
-			>
+			<Button type="submit" aria-disabled={busy} aria-busy={busy}>
 				{#if busy}<Spinner />{/if}
 				{UPLOAD_RESULTS}
 			</Button>

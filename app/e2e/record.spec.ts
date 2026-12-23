@@ -27,9 +27,9 @@ async function addPlayer(page: Page, label: string, code: string) {
 }
 
 async function fillDoublesMatch(page: Page) {
-	await addPlayer(page, 'Your partner: name or OPEN code', codeOf('oren'));
-	await addPlayer(page, 'First opponent: name or OPEN code', codeOf('kit'));
-	await addPlayer(page, 'Second opponent: name or OPEN code', codeOf('bea'));
+	await addPlayer(page, 'Your partner: name or OPEN Code', codeOf('oren'));
+	await addPlayer(page, 'First opponent: name or OPEN Code', codeOf('kit'));
+	await addPlayer(page, 'Second opponent: name or OPEN Code', codeOf('bea'));
 	await page.getByLabel("Game 1, your team's points").fill('11');
 	await page.getByLabel("Game 1, opponents' points").fill('6');
 	await page.getByRole('button', { name: 'Add a game' }).click();
@@ -107,7 +107,7 @@ test('keeps the draft through a reload and drops it once the match is recorded',
 
 test('accepts a code in any spelling and shows the canonical one', async ({ page }) => {
 	await openRecord(page);
-	const field = page.getByLabel('Your partner: name or OPEN code');
+	const field = page.getByLabel('Your partner: name or OPEN Code');
 	await field.fill(codeOf('oren').toLowerCase().replaceAll('-', ' '));
 	await field.press('Enter');
 	await expect(page.getByRole('button', { name: 'Remove Oren Quill' })).toBeFocused();
@@ -117,9 +117,9 @@ test('accepts a code in any spelling and shows the canonical one', async ({ page
 test('singles hides the partner and the second opponent', async ({ page }) => {
 	await openRecord(page);
 	await page.getByRole('radio', { name: 'Singles' }).click();
-	await expect(page.getByLabel('Your partner: name or OPEN code')).toHaveCount(0);
-	await expect(page.getByLabel('Second opponent: name or OPEN code')).toHaveCount(0);
-	await addPlayer(page, 'Your opponent: name or OPEN code', codeOf('kit'));
+	await expect(page.getByLabel('Your partner: name or OPEN Code')).toHaveCount(0);
+	await expect(page.getByLabel('Second opponent: name or OPEN Code')).toHaveCount(0);
+	await addPlayer(page, 'Your opponent: name or OPEN Code', codeOf('kit'));
 	await page.getByLabel("Game 1, your team's points").fill('11');
 	await page.getByLabel("Game 1, opponents' points").fill('4');
 	await page.getByRole('button', { name: 'Record and confirm score' }).click();
@@ -260,7 +260,7 @@ test('has no WCAG 2.1 AA violations, blank or with errors', async ({ page }) => 
 
 test('records a doubles match by finding the players by name', async ({ page }) => {
 	await openRecord(page);
-	const partner = page.getByRole('combobox', { name: 'Your partner: name or OPEN code' });
+	const partner = page.getByRole('combobox', { name: 'Your partner: name or OPEN Code' });
 
 	// Under 3 characters nothing is offered.
 	await partner.fill('or');
@@ -282,11 +282,11 @@ test('records a doubles match by finding the players by name', async ({ page }) 
 	await expect(page).toHaveURL(/\/record$/);
 	await page.keyboard.press('Tab');
 	await expect(
-		page.getByRole('combobox', { name: 'First opponent: name or OPEN code' })
+		page.getByRole('combobox', { name: 'First opponent: name or OPEN Code' })
 	).toBeFocused();
 
 	// The pointer path, matching a later word of the name, in any case.
-	await page.getByRole('combobox', { name: 'First opponent: name or OPEN code' }).fill('ASHD');
+	await page.getByRole('combobox', { name: 'First opponent: name or OPEN Code' }).fill('ASHD');
 	const kit = page.getByRole('option', { name: /Kit Ashdown/ });
 	await expect(kit).toBeVisible();
 	expect((await kit.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -294,7 +294,7 @@ test('records a doubles match by finding the players by name', async ({ page }) 
 	await expect(page.getByRole('button', { name: 'Remove Kit Ashdown' })).toBeFocused();
 
 	// A code still works in the last slot.
-	await addPlayer(page, 'Second opponent: name or OPEN code', codeOf('bea'));
+	await addPlayer(page, 'Second opponent: name or OPEN Code', codeOf('bea'));
 
 	await page.getByLabel("Game 1, your team's points").fill('11');
 	await page.getByLabel("Game 1, opponents' points").fill('6');
@@ -305,10 +305,10 @@ test('records a doubles match by finding the players by name', async ({ page }) 
 
 test('says so when no player has that name, and Escape closes the list', async ({ page }) => {
 	await openRecord(page);
-	const box = page.getByRole('combobox', { name: 'Your partner: name or OPEN code' });
+	const box = page.getByRole('combobox', { name: 'Your partner: name or OPEN Code' });
 	await box.fill('zzzz');
 	await expect(
-		page.getByText('No players found. Check the spelling or enter their OPEN code.').first()
+		page.getByText('No players found. Check the spelling or enter their OPEN Code.').first()
 	).toBeVisible();
 
 	await box.fill('rosa');
@@ -320,8 +320,8 @@ test('says so when no player has that name, and Escape closes the list', async (
 
 test('does not offer a player already in the match', async ({ page }) => {
 	await openRecord(page);
-	await addPlayer(page, 'Your partner: name or OPEN code', codeOf('oren'));
-	const box = page.getByRole('combobox', { name: 'First opponent: name or OPEN code' });
+	await addPlayer(page, 'Your partner: name or OPEN Code', codeOf('oren'));
+	const box = page.getByRole('combobox', { name: 'First opponent: name or OPEN Code' });
 	await box.fill('oren');
 	await expect(page.getByTestId('search-note')).toHaveText('That player is already in this match.');
 	await expect(page.getByRole('option')).toHaveCount(0);
@@ -332,7 +332,7 @@ test('does not offer a player already in the match', async ({ page }) => {
 
 test('Enter picks the only result without the arrow keys', async ({ page }) => {
 	await openRecord(page);
-	const box = page.getByRole('combobox', { name: 'First opponent: name or OPEN code' });
+	const box = page.getByRole('combobox', { name: 'First opponent: name or OPEN Code' });
 	await box.fill('oren quill');
 	await expect(page.getByRole('option', { name: /Oren Quill/ })).toBeVisible();
 	await box.press('Enter');
@@ -352,7 +352,7 @@ test('a long picked name wraps and keeps the code on one line', async ({ page })
 		{ code: codeOf('oren'), name: long }
 	);
 	await page.reload();
-	const box = page.getByRole('combobox', { name: 'First opponent: name or OPEN code' });
+	const box = page.getByRole('combobox', { name: 'First opponent: name or OPEN Code' });
 	await box.fill('bartholomew');
 	await page.getByRole('option', { name: new RegExp(long) }).click();
 	const code = page.getByTestId('chip').nth(1);
@@ -372,8 +372,8 @@ test('the search list has no WCAG 2.1 AA violations in either theme', async ({ p
 	await openRecord(page);
 	for (const scheme of ['dark', 'light'] as const) {
 		await page.emulateMedia({ colorScheme: scheme });
-		await page.getByRole('combobox', { name: 'Your partner: name or OPEN code' }).fill('');
-		await page.getByRole('combobox', { name: 'Your partner: name or OPEN code' }).fill('mar');
+		await page.getByRole('combobox', { name: 'Your partner: name or OPEN Code' }).fill('');
+		await page.getByRole('combobox', { name: 'Your partner: name or OPEN Code' }).fill('mar');
 		await expect(page.getByRole('option', { name: /Bea Marlowe/ })).toBeVisible();
 		const results = await new AxeBuilder({ page })
 			.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])

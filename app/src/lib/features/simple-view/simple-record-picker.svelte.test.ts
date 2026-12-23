@@ -18,7 +18,7 @@ vi.mock('./step-back.js', async () => ({
 
 afterEach(() => session.reset());
 
-const field = () => page.getByRole('textbox', { name: 'Name or OPEN code' });
+const field = () => page.getByRole('textbox', { name: 'Name or OPEN Code' });
 const bea = { code: code('bea'), name: nameOf('bea'), city: 'Zorvale', region: 'Quenmarch' };
 
 async function openPicker(slot: string, options: Parameters<typeof openRecord>[0] = {}) {
@@ -55,7 +55,7 @@ describe('Someone else', () => {
 		await userEvent.fill(field(), 'Nobody here');
 		await expect
 			.element(page.getByRole('status'))
-			.toHaveTextContent('No players found. Check the spelling or enter their OPEN code.');
+			.toHaveTextContent('No players found. Check the spelling or enter their OPEN Code.');
 	});
 
 	it('takes a whole code even when it can not be looked up', async () => {

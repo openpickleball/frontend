@@ -182,7 +182,7 @@ describe('OfflineQueue: each answer', () => {
 		const problem = {
 			kind: 'invalid' as const,
 			message: "Some details weren't accepted.",
-			fields: { 'team_b.0': ['No player has this OPEN code.'] }
+			fields: { 'team_b.0': ['No player has this OPEN Code.'] }
 		};
 		const { queue, store, send } = await queued({ kind: 'refused', problem });
 		expect(queue.waiting).toEqual([]);

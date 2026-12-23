@@ -52,9 +52,11 @@
 	role="status"
 	aria-busy="true"
 	class={cn(
-		'grid gap-4',
-		variant === 'page' &&
-			'min-h-[calc(100svh-18rem)] place-content-center justify-items-center lg:min-h-[calc(100svh-14rem)]',
+		// A skeleton's fixed width never widens the page with large text (frontend#862).
+		'grid min-w-0 gap-4',
+		variant === 'page'
+			? 'min-h-[calc(100svh-18rem)] place-content-center justify-items-center lg:min-h-[calc(100svh-14rem)]'
+			: 'grid-cols-1',
 		className
 	)}
 	data-slot="loading-state"
@@ -73,9 +75,9 @@
 	{#if waiting}
 		<!-- Nothing to see yet. -->
 	{:else if variant === 'list'}
-		<div class="grid border-b border-line" aria-hidden="true">
+		<div class="grid grid-cols-1 border-b border-line" aria-hidden="true">
 			{#each placeholders as index (index)}
-				<div class="grid gap-3 border-t border-line py-4">
+				<div class="grid grid-cols-1 gap-3 border-t border-line py-4">
 					<div class="flex items-center justify-between gap-3">
 						<Skeleton class="h-4 w-40 max-w-3/5" />
 						<Skeleton class="h-5 w-20 rounded-full" />
@@ -88,7 +90,7 @@
 			{/each}
 		</div>
 	{:else if variant === 'detail'}
-		<div class="grid gap-4" aria-hidden="true">
+		<div class="grid grid-cols-1 gap-4" aria-hidden="true">
 			<Skeleton class="h-4 w-48 max-w-7/10" />
 			<Skeleton class="h-10 w-3/4" />
 			<Skeleton class="h-6 w-32" />

@@ -160,6 +160,7 @@ export {
 	checkMfaEnrolled,
 	dropClubsRead,
 	dropMembershipsRead,
+	appOpened,
 	loadAccountState,
 	loadClubs,
 	refreshSession,

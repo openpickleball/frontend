@@ -50,8 +50,11 @@ export type MyCodeStatus =
 	| 'error';
 
 export type MyCodeDeps = {
-	/** `'none'` for no player yet. Throws an `AppError` otherwise. */
-	fetchMyPlayer: () => Promise<MyPlayer | 'none'>;
+	/**
+	 * `'none'` for no player yet. Throws an `AppError` otherwise. It may join a read that is out,
+	 * unless `fresh`.
+	 */
+	fetchMyPlayer: (options?: { fresh?: boolean }) => Promise<MyPlayer | 'none'>;
 	/** `'none'` when no details wait from sign-up. Throws an `AppError` otherwise. */
 	fetchMySignupDetails: () => Promise<SignupDetails | 'none'>;
 	/** `POST me/player`. Throws an `AppError` for a 401, 403, 404, 405, 5xx or no answer. */
@@ -182,6 +185,9 @@ export class MyCode {
 	/** Read `GET me/player`, then the details waiting, and show what they say. */
 	async #read(): Promise<void> {
 		const run = ++this.#run;
+		// The first read joins one that is out, such as the nav's. Any other asks again: what it was
+		// started for, such as Try again or an accept, is newer than that one.
+		const fresh = this.status !== 'idle';
 		// A code from this visit stays on screen while it is asked for again, so the record form
 		// stays usable on a weak connection.
 		if (this.code === null) this.status = 'loading';
@@ -189,7 +195,7 @@ export class MyCode {
 		this.detailProblem = null;
 
 		try {
-			const found = await this.#deps.fetchMyPlayer();
+			const found = await this.#deps.fetchMyPlayer({ fresh });
 			if (run !== this.#run) return;
 			if (found === 'none') {
 				const waiting = await this.#deps.fetchMySignupDetails();
@@ -502,7 +508,7 @@ function failureStatus(error: unknown): MyCodeStatus {
 
 export function createMyCode(deps: Partial<MyCodeDeps> = {}): MyCode {
 	return new MyCode({
-		fetchMyPlayer: deps.fetchMyPlayer ?? (() => fetchMyPlayer()),
+		fetchMyPlayer: deps.fetchMyPlayer ?? ((options) => fetchMyPlayer(options)),
 		fetchMySignupDetails: deps.fetchMySignupDetails ?? (() => fetchMySignupDetails()),
 		createMyPlayer: deps.createMyPlayer ?? ((body) => createMyPlayer(body))
 	});

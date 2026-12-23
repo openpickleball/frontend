@@ -33,6 +33,7 @@ import type { AppError } from '#lib/api/index.js';
 
 export { refreshSession } from './session-read.js';
 export {
+	appOpened,
 	loadAccountState,
 	loadClubs,
 	setMfaMethods,
@@ -42,7 +43,9 @@ export {
 	takeMembership,
 	dropClubsRead,
 	dropMembershipsRead,
-	checkMfaEnrolled
+	checkMfaEnrolled,
+	readAuthenticators,
+	takeAuthenticatorsRead
 } from './account-state.js';
 export { bootstrap, resetBootstrap } from './bootstrap.js';
 export {

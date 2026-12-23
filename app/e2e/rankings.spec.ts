@@ -55,7 +55,7 @@ test.describe('signed in', () => {
 		await expect(page).toHaveTitle('Players · OPEN Pickleball');
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Players');
 		await expect(page.getByRole('radio', { name: 'Search' })).toHaveCount(0);
-		await expect(page.getByRole('searchbox', { name: 'Name or OPEN code' })).toBeVisible();
+		await expect(page.getByRole('searchbox', { name: 'Name or OPEN Code' })).toBeVisible();
 		await openFilter(page);
 		await expect(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
 		await expect(title(page, 'Doubles')).toBeVisible();
@@ -83,7 +83,7 @@ test.describe('signed in', () => {
 		await page.goto('/players');
 		await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
 		await expect(page.getByRole('radio', { name: 'Search' })).toHaveCount(0);
-		await expect(page.getByRole('searchbox', { name: 'Name or OPEN code' })).toBeVisible();
+		await expect(page.getByRole('searchbox', { name: 'Name or OPEN Code' })).toBeVisible();
 		await expect(title(page, 'Doubles')).toBeVisible();
 	});
 
@@ -96,7 +96,7 @@ test.describe('signed in', () => {
 		await expect(page).toHaveURL(/\/players\?format=singles$/);
 		await expect(title(page, 'Singles')).toBeVisible();
 
-		const box = page.getByRole('searchbox', { name: 'Name or OPEN code' });
+		const box = page.getByRole('searchbox', { name: 'Name or OPEN Code' });
 		// Two characters is not a search: the rankings stay.
 		await box.fill('as');
 		await expect(title(page, 'Singles')).toBeVisible();
@@ -116,7 +116,7 @@ test.describe('signed in', () => {
 	test('typing replaces the history entry, and a reload keeps the search', async ({ page }) => {
 		await page.goto('/players?format=singles');
 		const before = await page.evaluate(() => history.length);
-		const box = page.getByRole('searchbox', { name: 'Name or OPEN code' });
+		const box = page.getByRole('searchbox', { name: 'Name or OPEN Code' });
 		await box.pressSequentially('ashdown');
 		await expect(page).toHaveURL(/\/players\?format=singles&q=ashdown$/);
 		expect(await page.evaluate(() => history.length)).toBe(before);
@@ -127,12 +127,12 @@ test.describe('signed in', () => {
 
 	test('Back from a profile opens the same search', async ({ page }) => {
 		await page.goto('/players');
-		await page.getByRole('searchbox', { name: 'Name or OPEN code' }).fill('ashd');
+		await page.getByRole('searchbox', { name: 'Name or OPEN Code' }).fill('ashd');
 		await page.getByRole('main').getByRole('link', { name: kit.displayName }).click();
 		await expect(page).toHaveURL(/\/players\/P-/);
 		await page.goBack();
 		await expect(page).toHaveURL(/\/players\?q=ashd$/);
-		await expect(page.getByRole('searchbox', { name: 'Name or OPEN code' })).toHaveValue('ashd');
+		await expect(page.getByRole('searchbox', { name: 'Name or OPEN Code' })).toHaveValue('ashd');
 		await expect(page.getByRole('main').getByRole('link', { name: kit.displayName })).toBeVisible();
 	});
 
@@ -146,7 +146,7 @@ test.describe('signed in', () => {
 		await page.goto('/players?view=rankings&format=singles');
 		await expect(page).toHaveURL(/\/players\?format=singles$/);
 		await expect(title(page, 'Singles')).toBeVisible();
-		await expect(page.getByRole('searchbox', { name: 'Name or OPEN code' })).toBeVisible();
+		await expect(page.getByRole('searchbox', { name: 'Name or OPEN Code' })).toBeVisible();
 	});
 
 	test('switches to Singles and back, keeping the format in the address', async ({ page }) => {

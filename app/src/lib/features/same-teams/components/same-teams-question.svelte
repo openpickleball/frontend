@@ -53,11 +53,8 @@
 <Alert bind:ref tabindex={-1} data-testid="same-teams">
 	<CircleQuestionMarkIcon aria-hidden="true" />
 	<AlertTitle id="{id}-title">{QUESTION}</AlertTitle>
-	<!-- Under the icon when large text leaves no room for a word beside it. It takes effect only
-	     inside a container, which the record form gives it (frontend#844). -->
-	<AlertDescription
-		class="grid gap-2 @max-3xs:group-has-[>svg]/alert:col-span-full @max-3xs:group-has-[>svg]/alert:col-start-1"
-	>
+	<!-- The record form's container puts it under the icon when large text leaves no room. -->
+	<AlertDescription class="grid gap-2">
 		<div id="{id}-about" class="grid gap-2">
 			{@render children?.()}
 			{#if known}<p class="text-secondary">{whoPlayed(known, own)}</p>{/if}

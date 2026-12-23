@@ -28,7 +28,7 @@ test.beforeEach(({ page }) => signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD));
 
 test('from Players, the breadcrumb starts at Players and goes to /players', async ({ page }) => {
 	await page.goto('/players');
-	const box = page.getByRole('searchbox', { name: 'Name or OPEN code' });
+	const box = page.getByRole('searchbox', { name: 'Name or OPEN Code' });
 	await box.fill('ashd');
 	await page.getByRole('main').getByRole('link', { name: kit.displayName }).click();
 	await expect(page).toHaveURL(`/players/${kit.code}`);

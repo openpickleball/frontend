@@ -15,17 +15,17 @@ const CODE = 'P-TEST-0001' as PlayerCode;
 describe('the Simple search words', () => {
 	it('asks for the shortest search the backend takes', () => {
 		expect(MIN_SEARCH_LENGTH).toBe(3);
-		expect(SHORT_SEARCH).toBe('Type at least 3 letters of a name, or the whole OPEN code.');
+		expect(SHORT_SEARCH).toBe('Type at least 3 letters of a name, or the whole OPEN Code.');
 	});
 
 	it('says what to try next when no player has the code', () => {
 		expect(SIMPLE_CODE_NOT_FOUND).toBe(
-			'No player has that OPEN code. Check the code, or search by name.'
+			'No player has that OPEN Code. Check the code, or search by name.'
 		);
 	});
 
 	it('keeps the standard page hint for part of a code', () => {
-		expect(CODE_PARTIAL).toBe('Enter the whole OPEN code, like P-XXXX-XXXX.');
+		expect(CODE_PARTIAL).toBe('Enter the whole OPEN Code, like P-XXXX-XXXX.');
 	});
 
 	it('counts the players found', () => {

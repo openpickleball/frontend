@@ -12,7 +12,7 @@ const bea = byKey('bea');
 const kit = byKey('kit');
 const rosa = byKey('rosa');
 
-const field = (page: Page) => page.getByRole('searchbox', { name: 'Name or OPEN code' });
+const field = (page: Page) => page.getByRole('searchbox', { name: 'Name or OPEN Code' });
 const searchButton = (page: Page) => page.getByRole('button', { name: 'Search', exact: true });
 const result = (page: Page, name: string) =>
 	page.getByRole('main').getByRole('link', { name: new RegExp(`^${name}`) });
@@ -71,7 +71,7 @@ test('finds a player by name from Simple Home, reads their ratings, and Back kee
 	await expect(page).toHaveURL('/players');
 });
 
-test('finds a player by their whole OPEN code from Simple Home, and one with Singles only', async ({
+test('finds a player by their whole OPEN Code from Simple Home, and one with Singles only', async ({
 	page
 }) => {
 	await page.goto('/');
@@ -79,7 +79,7 @@ test('finds a player by their whole OPEN code from Simple Home, and one with Sin
 	await expect(page).toHaveURL('/players');
 	await expect(page.getByRole('heading', { level: 1, name: 'Find a player' })).toBeFocused();
 	await search(page, bea.code.slice(0, 6));
-	await expect(page.getByText('Enter the whole OPEN code, like P-XXXX-XXXX.')).toBeVisible();
+	await expect(page.getByText('Enter the whole OPEN Code, like P-XXXX-XXXX.')).toBeVisible();
 	await expect(field(page)).toBeFocused();
 
 	await search(page, bea.code.toLowerCase());
@@ -95,14 +95,14 @@ test('says what to do when the text is short or nobody matches', async ({ page }
 	await page.goto('/players');
 	await searchButton(page).click();
 	await expect(
-		page.getByText('Type at least 3 letters of a name, or the whole OPEN code.')
+		page.getByText('Type at least 3 letters of a name, or the whole OPEN Code.')
 	).toBeVisible();
 	await expect(field(page)).toBeFocused();
 	await expect(page).toHaveURL('/players');
 
 	await search(page, 'zzqx');
 	await expect(
-		page.getByText('No players found. Check the spelling, or search by OPEN code.')
+		page.getByText('No players found. Check the spelling, or search by OPEN Code.')
 	).toBeVisible();
 	await expect(field(page)).toBeFocused();
 });

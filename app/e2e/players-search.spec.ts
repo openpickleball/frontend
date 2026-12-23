@@ -23,7 +23,7 @@ test('finds a player by name, opens the profile, and Back keeps the search', asy
 	await expect(page.getByRole('heading', { level: 1, name: 'Players' })).toBeVisible();
 	await expectNavCurrent(page, 'Players');
 
-	const box = page.getByRole('searchbox', { name: 'Name or OPEN code' });
+	const box = page.getByRole('searchbox', { name: 'Name or OPEN Code' });
 	await box.fill('ashd');
 	const result = page.getByRole('main').getByRole('link', { name: kit.displayName });
 	await expect(result).toHaveAttribute('href', `/players/${kit.code}`);
@@ -42,11 +42,11 @@ test('finds a player by name, opens the profile, and Back keeps the search', asy
 	await expect(result).toBeVisible();
 });
 
-test('finds a player by their whole OPEN code, and hints at part of one', async ({ page }) => {
+test('finds a player by their whole OPEN Code, and hints at part of one', async ({ page }) => {
 	await page.goto('/players');
-	const box = page.getByRole('searchbox', { name: 'Name or OPEN code' });
+	const box = page.getByRole('searchbox', { name: 'Name or OPEN Code' });
 	await box.fill(rosa.code.slice(0, 6));
-	await expect(page.getByText('Enter the whole OPEN code, like P-XXXX-XXXX.')).toBeVisible();
+	await expect(page.getByText('Enter the whole OPEN Code, like P-XXXX-XXXX.')).toBeVisible();
 
 	await box.fill(rosa.code.toLowerCase());
 	await expect(
@@ -56,16 +56,16 @@ test('finds a player by their whole OPEN code, and hints at part of one', async 
 
 test('says when nobody matches the name', async ({ page }) => {
 	await page.goto('/players');
-	await page.getByRole('searchbox', { name: 'Name or OPEN code' }).fill('zzqx');
+	await page.getByRole('searchbox', { name: 'Name or OPEN Code' }).fill('zzqx');
 	await expect(
-		page.getByText('No players found. Check the spelling, or search by OPEN code.')
+		page.getByText('No players found. Check the spelling, or search by OPEN Code.')
 	).toBeVisible();
 });
 
 test('fits a 320px phone with no sideways scroll', async ({ page }) => {
 	await page.setViewportSize({ width: 320, height: 740 });
 	await page.goto('/players');
-	await page.getByRole('searchbox', { name: 'Name or OPEN code' }).fill('mar');
+	await page.getByRole('searchbox', { name: 'Name or OPEN Code' }).fill('mar');
 	await expect(page.getByRole('main').getByRole('link').first()).toBeVisible();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
@@ -87,7 +87,7 @@ test('works with the keyboard alone, through each result', async ({ page }) => {
 	);
 	await page.reload();
 	await expect(page.getByRole('heading', { level: 1, name: 'Players' })).toBeVisible();
-	const box = page.getByRole('searchbox', { name: 'Name or OPEN code' });
+	const box = page.getByRole('searchbox', { name: 'Name or OPEN Code' });
 	// Tab from the top of the page until the field has focus.
 	for (let i = 0; i < 20; i++) {
 		await page.keyboard.press('Tab');

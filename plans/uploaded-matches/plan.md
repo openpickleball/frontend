@@ -165,7 +165,7 @@ The live drive was a Playwright script with Chromium against `PUBLIC_API_MOCK=al
 
 The drive found two faults, fixed in `e70dc397`: a score broke after its hyphen in the 1280px table, and "This upload was voided" stood above matches that were left.
 
-The Event page scrolled 32px sideways at 320px with 200% text, because the labels of "Upload results" and "Add a match" didn't wrap. The default branch has the same fault. Both wrap now, and `e2e/large-text.spec.ts` checks the whole Event page, also with the upload form's notes open and no file chosen.
+The Event page scrolled 32px sideways at 320px with 200% text, because the labels of "Upload results" and "Add a match" didn't wrap. The default branch has the same fault. Both wrap now, through the shared button since frontend#900, and `e2e/large-text.spec.ts` checks the whole Event page, also with the upload form's notes open and no file chosen.
 
 After the rebase onto `7685bff3` and the review's first fixes, at `88f64adf`: generated types unchanged, format, lint and check passed, with 1003 test files (9417 tests) and 1081 e2e tests. The live drive was not repeated.
 
@@ -197,7 +197,7 @@ A new verifier then checked the criteria against the running app with the mocks,
 
 ## Known leftovers
 
-- At 320px with 200% text, the "Void this upload?" dialog is wider than the screen (389px), because "Void the upload" doesn't wrap, so its lines are cut off until the dialog is scrolled sideways. The dialog for one match does the same. The page behind it doesn't scroll sideways. The results file report scrolls 83px there, because of "Upload a fixed file". frontend#862 is about pages like these.
+- Fixed by the merge with frontend#900: at 320px with 200% text, both void dialogs and the results file report were wider than the screen, because their buttons did not wrap. The shared button wraps now. Measured again in both themes after the merge: all three fit.
 - After a lost answer the dialog still says "Reload this page before you try again", though the page now checks by itself. If matches this member can void are left once the void is known, the dialog stays open with that text.
 - While the app tries again after a network error (about 2.5 seconds), the button can go before the page says that it couldn't check.
 - After a send with no clear answer and then one that finds a void already finished, focus can go to the button instead of the result.

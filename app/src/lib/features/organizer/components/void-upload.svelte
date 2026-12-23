@@ -139,11 +139,7 @@
 				<div class="grid max-w-md justify-items-start gap-4">
 					<p bind:this={refusedBox} tabindex="-1" class="text-muted outline-none">{refused.text}</p>
 					{#if refused.twoFactorLink}
-						<Button
-							variant="outline"
-							class="max-w-full whitespace-normal"
-							href={resolve(ROUTES.twoFactor)}
-						>
+						<Button variant="outline" href={resolve(ROUTES.twoFactor)}>
 							{TWO_FACTOR_LINK}
 						</Button>
 					{/if}
@@ -154,12 +150,7 @@
 				<div class="grid justify-items-start gap-4">
 					<p class="max-w-md text-muted">{VOID_UPLOAD_TEXT}</p>
 					{#if poller.sure}
-						<Button
-							variant="outline"
-							class="max-w-full whitespace-normal"
-							bind:ref={button}
-							onclick={openDialog}
-						>
+						<Button variant="outline" bind:ref={button} onclick={openDialog}>
 							{VOID_UPLOAD}
 						</Button>
 					{/if}

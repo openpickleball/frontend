@@ -14,12 +14,12 @@ export { nameMatches, type SearchStatus } from '#lib/features/find-players/index
 export const SEARCH_DELAY = 250;
 
 export const RECORD_SEARCH_MESSAGES: SearchMessages = {
-	empty: 'No players found. Check the spelling or enter their OPEN code.',
+	empty: 'No players found. Check the spelling or enter their OPEN Code.',
 	throttled: 'Too many searches. Try again',
-	signedOut: "You're signed out. Sign in again to search, or enter their OPEN code.",
-	offline: "We can't reach the server. Check your connection, or enter their OPEN code.",
-	invalid: 'That search is not valid. Try a different name, or enter their OPEN code.',
-	generic: "We couldn't search just now. Try again, or enter their OPEN code."
+	signedOut: "You're signed out. Sign in again to search, or enter their OPEN Code.",
+	offline: "We can't reach the server. Check your connection, or enter their OPEN Code.",
+	invalid: 'That search is not valid. Try a different name, or enter their OPEN Code.',
+	generic: "We couldn't search just now. Try again, or enter their OPEN Code."
 };
 
 export type PlayerSearchOptions = Omit<EngineOptions, 'messages' | 'code'>;

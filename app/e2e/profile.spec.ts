@@ -404,7 +404,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		expect(scroll).toBe(0);
 	});
 
-	test('a fresh visit to a settings page reads me/player for the code and the settings', async ({
+	test('a fresh visit to a settings page reads me/player once, for the code and the settings', async ({
 		page
 	}) => {
 		await page.goto('/profile/privacy');
@@ -417,7 +417,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		});
 		await page.reload();
 		await expect(page.getByRole('switch', { name: 'Stats' })).toBeVisible();
-		expect(reads).toHaveLength(2);
+		expect(reads).toHaveLength(1);
 	});
 
 	test('says how to get a copy of your data', async ({ page }) => {

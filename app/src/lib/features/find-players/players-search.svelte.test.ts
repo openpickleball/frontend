@@ -32,7 +32,7 @@ async function setup(
 	const search = vi.fn<SearchFn>().mockImplementation(async () => answer);
 	const lookup = vi.fn<LookupFn>().mockImplementation(async () => found);
 	const screen = await render(PlayersSearch, { search, lookup, query });
-	const box = screen.getByRole('searchbox', { name: 'Name or OPEN code' });
+	const box = screen.getByRole('searchbox', { name: 'Name or OPEN Code' });
 	return { screen, search, lookup, box };
 }
 
@@ -91,7 +91,7 @@ describe('PlayersSearch', () => {
 
 	it('starts with a short intro and an empty search field', async () => {
 		const { screen, box, search } = await setup();
-		await expect.element(screen.getByText('Find a player by name or OPEN code.')).toBeVisible();
+		await expect.element(screen.getByText('Find a player by name or OPEN Code.')).toBeVisible();
 		await expect.element(box).toHaveValue('');
 		expect(screen.container.querySelector('ul')).toBeNull();
 		expect(search).not.toHaveBeenCalled();
@@ -137,7 +137,7 @@ describe('PlayersSearch', () => {
 	it('says when nobody was found', async () => {
 		const { screen, box } = await setup({ ok: true, items: [] });
 		await box.fill('zzz');
-		const message = 'No players found. Check the spelling, or search by OPEN code.';
+		const message = 'No players found. Check the spelling, or search by OPEN Code.';
 		await expect.element(screen.getByText(message, { exact: true })).toBeVisible();
 		await expect.element(screen.getByRole('status')).toHaveTextContent(message);
 	});
@@ -175,7 +175,7 @@ describe('PlayersSearch', () => {
 	it('asks for the whole code for part of one, and sends nothing', async () => {
 		const { screen, box, search, lookup } = await setup();
 		await box.fill('P-7K3M');
-		const hint = 'Enter the whole OPEN code, like P-XXXX-XXXX.';
+		const hint = 'Enter the whole OPEN Code, like P-XXXX-XXXX.';
 		await expect.element(screen.getByText(hint)).toBeVisible();
 		await expect.element(screen.getByRole('status')).toHaveTextContent(hint);
 		await new Promise((r) => setTimeout(r, 400));
@@ -198,7 +198,7 @@ describe('PlayersSearch', () => {
 	it('says so when no player has the code', async () => {
 		const { screen, box } = await setup(two, { ok: true, items: [] });
 		await box.fill(BEA);
-		await expect.element(screen.getByText('No player has that OPEN code.')).toBeVisible();
+		await expect.element(screen.getByText('No player has that OPEN Code.')).toBeVisible();
 	});
 
 	it('searches again for text it starts with, as Back to the page gives it', async () => {

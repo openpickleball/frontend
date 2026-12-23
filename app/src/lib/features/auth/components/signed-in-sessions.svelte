@@ -173,9 +173,10 @@
 		<Section title="Devices">
 			<ItemGroup>
 				{#each view.sessions as session (session.id)}
-					<li data-testid="session-row">
-						<Item>
-							<ItemContent>
+					<!-- With large text on a phone the button goes under the device (frontend#862). -->
+					<li class="@container" data-testid="session-row">
+						<Item class="@max-3xs:flex-wrap">
+							<ItemContent class="@max-3xs:basis-full">
 								<ItemTitle class="wrap-anywhere">{nameOf(session)}</ItemTitle>
 								<ItemDescription>
 									{@render when('Signed in', session.signedInAt)}
@@ -206,16 +207,17 @@
 				{/each}
 			</ItemGroup>
 			{#if others.length > 0}
-				<Button
-					variant="outline"
-					class="mt-8"
-					aria-disabled={pending !== null}
-					aria-busy={pending === 'all'}
-					onclick={signOutOthers}
-				>
-					{#if pending === 'all'}<Spinner />{/if}
-					Sign out of all other devices
-				</Button>
+				<div class="@container mt-8 grid justify-items-start">
+					<Button
+						variant="outline"
+						aria-disabled={pending !== null}
+						aria-busy={pending === 'all'}
+						onclick={signOutOthers}
+					>
+						{#if pending === 'all'}<Spinner />{/if}
+						Sign out of all other devices
+					</Button>
+				</div>
 			{:else}
 				<p class="mt-8 max-w-md text-base text-muted">
 					This is the only device signed in to your account.

@@ -30,7 +30,7 @@ describe('PlayerSearch with a mistyped whole code', () => {
 		finder.query(TYPO);
 		await vi.advanceTimersByTimeAsync(SEARCH_DELAY * 2);
 		expect(finder.status).toBe('hint');
-		expect(finder.message).toBe('That OPEN code does not look right. Check each character.');
+		expect(finder.message).toBe('That OPEN Code does not look right. Check each character.');
 		expect(lookup).not.toHaveBeenCalled();
 		expect(search).not.toHaveBeenCalled();
 	});
@@ -69,7 +69,7 @@ describe('PlayerSearch with "P-" and look-alike letters, no digit', () => {
 		finder.query(wrong);
 		await vi.advanceTimersByTimeAsync(SEARCH_DELAY * 2);
 		expect(finder.status).toBe('hint');
-		expect(finder.message).toBe('That OPEN code does not look right. Check each character.');
+		expect(finder.message).toBe('That OPEN Code does not look right. Check each character.');
 		expect(search).not.toHaveBeenCalled();
 		expect(lookup).not.toHaveBeenCalled();
 	});
@@ -216,7 +216,7 @@ describe('PlayerSearch with look-alike letters in a code', () => {
 // code did not look right while "Bill 2024" was searched, "Ann 7" and "Tex 2" got the partial
 // hint and sent nothing, "Bill 2028" passed the check and was looked up as a code, and
 // "PT6BZONQX" (O for 0) was searched as a name while "PT6BZ0NQX" got the domain's message.
-const BAD_CHECK = 'That OPEN code does not look right. Check each character.';
+const BAD_CHECK = 'That OPEN Code does not look right. Check each character.';
 
 describe('PlayerSearch reads text with a space as a name unless it starts with "P "', () => {
 	for (const name of ['Bert 2024', 'Ann 7', 'Tex 2', 'Bill 2028']) {
@@ -267,13 +267,13 @@ describe('PlayerSearch with a prefixed code one character short', () => {
 });
 
 describe('PlayerSearch with a whole code of the wrong kind', () => {
-	it('says it is not the right kind of OPEN code', async () => {
+	it('says it is not the right kind of OPEN Code', async () => {
 		const { finder, lookup } = setup();
 		const bea = PLAYERS.find((p) => p.key === 'bea')!.code;
 		finder.query(`M${bea.slice(1)}`);
 		await vi.advanceTimersByTimeAsync(SEARCH_DELAY * 2);
 		expect(finder.status).toBe('hint');
-		expect(finder.message).toBe('That is not the right kind of OPEN code.');
+		expect(finder.message).toBe('That is not the right kind of OPEN Code.');
 		expect(lookup).not.toHaveBeenCalled();
 	});
 });

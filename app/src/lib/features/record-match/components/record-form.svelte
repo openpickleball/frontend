@@ -55,11 +55,6 @@
 	import type { OrganizerForm } from '../organizer-form.js';
 	import PlayerSlot from './player-slot.svelte';
 
-	// A notice's text goes under its icon when large text leaves no room for a word beside it. It
-	// takes a `@container` around the notice (frontend#844).
-	const UNDER_ICON =
-		'@max-3xs:group-has-[>svg]/alert:col-span-full @max-3xs:group-has-[>svg]/alert:col-start-1';
-
 	let {
 		own = null,
 		onrecorded,
@@ -295,7 +290,7 @@
 				};
 	/** An organizer's player slot, such as "First team, second player: name or OPEN code". */
 	const slotLabel = (team: 'First' | 'Second', place: 'first' | 'second') =>
-		`${team} team, ${form.doubles ? `${place} player` : 'player'}: name or OPEN code`;
+		`${team} team, ${form.doubles ? `${place} player` : 'player'}: name or OPEN Code`;
 	const reasonA11y = $derived(
 		fieldA11y({
 			id: 'settle-reason',
@@ -385,7 +380,7 @@
 					}`}
 				</AlertTitle>
 				<!-- Under the icon when large text leaves no room for a word beside it (frontend#844). -->
-				<AlertDescription class={UNDER_ICON}>
+				<AlertDescription>
 					<ul class="grid gap-1 text-secondary">
 						{#each summary as entry (entry.key)}
 							<li>
@@ -443,7 +438,7 @@
 							: "We couldn't record this match"}
 				</AlertTitle>
 				{#if form.failure.kind !== 'organizer-change'}
-					<AlertDescription class={cn('grid gap-1.5', UNDER_ICON)}>
+					<AlertDescription class="grid gap-1.5">
 						{#if (form.failure.kind === 'organizer' || form.failure.kind === 'conflict') && settles}
 							<p>
 								<Button variant="link" size="inline" href={resolve(ROUTES.organizer)}>
@@ -525,7 +520,7 @@
 						{/if}
 					</AlertDescription>
 				{:else if form.failure.twoFactorLink}
-					<AlertAction class={UNDER_ICON}>
+					<AlertAction>
 						<Button
 							variant="outline"
 							size="sm"
@@ -633,7 +628,7 @@
 			{:else}
 				<PlayerSlot
 					id="you"
-					label="Your OPEN code"
+					label="Your OPEN Code"
 					code={form.firstCode}
 					locked
 					oncommit={() => {}}
@@ -643,7 +638,7 @@
 			{#if form.doubles}
 				<PlayerSlot
 					id="partner"
-					label={organizes ? slotLabel('First', 'second') : 'Your partner: name or OPEN code'}
+					label={organizes ? slotLabel('First', 'second') : 'Your partner: name or OPEN Code'}
 					placeholder="Name or P-XXXX-XXXX"
 					code={form.partner.code}
 					fixed={target !== undefined}
@@ -668,8 +663,8 @@
 					label={organizes
 						? slotLabel('Second', index === 0 ? 'first' : 'second')
 						: form.doubles
-							? `${index === 0 ? 'First' : 'Second'} opponent: name or OPEN code`
-							: 'Your opponent: name or OPEN code'}
+							? `${index === 0 ? 'First' : 'Second'} opponent: name or OPEN Code`
+							: 'Your opponent: name or OPEN Code'}
 					code={slot.code}
 					fixed={target !== undefined}
 					name={slot.name}

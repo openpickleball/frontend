@@ -26,7 +26,10 @@
 
 {#if event || app || (delta !== null && delta !== undefined)}
 	<!-- `min-w-0` lets a long app name be cut short: in a grid it would widen the row instead. -->
-	<div class="flex min-w-0 items-baseline justify-between gap-x-4 gap-y-1 text-sm text-muted">
+	<!-- With large text on a phone the rating goes under the Event's name (frontend#862). -->
+	<div
+		class="flex min-w-0 items-baseline justify-between gap-x-4 gap-y-1 text-sm text-muted @max-3xs:flex-wrap"
+	>
 		{#if event}
 			<p class="flex min-w-0 items-baseline gap-1 wrap-anywhere" data-testid="{testid}-event">
 				<MapPinIcon class="size-4 flex-none translate-y-0.5" aria-hidden="true" />
