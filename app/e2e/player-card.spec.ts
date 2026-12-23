@@ -87,6 +87,42 @@ test('shows the exact card, sends nothing until Share, and holds no code', async
 	expect(requests.filter((method) => method !== 'GET')).toEqual([]);
 });
 
+test('another tab signs in as someone else: no stats for the old card, and the page follows', async ({
+	page
+}) => {
+	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+	await expect(opener(page)).toBeVisible();
+	await page.waitForLoadState('networkidle');
+	// Every description the card gets from here on.
+	await page.evaluate(() => {
+		const seen: string[] = [];
+		Object.assign(window, { __cards: seen });
+		new MutationObserver(() => {
+			const words = document
+				.querySelector('[data-testid="share-card"]')
+				?.getAttribute('aria-label');
+			if (words) seen.push(words);
+		}).observe(document.body, { subtree: true, childList: true, attributes: true });
+	});
+	// The cookie is the other account's now. This page still shows Tamsin.
+	await page.evaluate((email) => {
+		window.__openMock!.edit((state) => {
+			state.session!.email = email;
+		});
+	}, oren.accountEmail);
+	await opener(page).click();
+	await expect(page.getByRole('heading', { level: 1, name: oren.displayName })).toBeVisible();
+	const cards = await page.evaluate(() => (window as unknown as { __cards: string[] }).__cards);
+	expect(cards.filter((words) => words.includes('Tamsin'))).not.toEqual([]);
+	expect(cards.filter((words) => /matches|best run/.test(words))).toEqual([]);
+
+	// The button is Oren's own now, with stats, and needs no reload.
+	await expect(dialog(page)).toHaveCount(0);
+	await opener(page).click();
+	await expect(toggle(page, 'Show my stats')).toBeChecked();
+	await expect(card(page)).toHaveAccessibleName(new RegExp(`^${oren.displayName}\\. .*matches`));
+});
+
 test('saves the card as a PNG where the device cannot share', async ({ page }) => {
 	await shareSheet(page, false);
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
