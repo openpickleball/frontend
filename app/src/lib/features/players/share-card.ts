@@ -76,8 +76,19 @@ export type RecapRatingCardSpec = {
 
 export type CardSpec = RatingCardSpec | StatCardSpec | RecapRatingCardSpec;
 
+/**
+ * A card that draws itself (frontend#922), so its drawing code is in its own file and only the page
+ * that offers it downloads it.
+ */
+export type PaintedSpec = {
+	/** What a screen reader hears for the picture. It holds every word on it. */
+	description: string;
+	/** Draw the whole picture on a 1080 x 1350 canvas. */
+	paint: (ctx: CanvasRenderingContext2D, colors: CardColors) => void;
+};
+
 /** One card in the share dialog: its words, and the picture with a name or without. */
-export type ShareCard = {
+export type ShareCard<Spec extends CardSpec | PaintedSpec = CardSpec> = {
 	/** Names the button and the dialog. */
 	title: string;
 	/** The picture's file name. Never a name or a code. */
@@ -85,17 +96,17 @@ export type ShareCard = {
 	/** Goes with the picture in a share sheet. No link in it: `SHARE_URL` is sent beside it. */
 	text: string;
 	/** What the picture says. `name` is the display name, or null to leave it off. */
-	spec: (name: string | null) => CardSpec;
+	spec: (name: string | null) => Spec;
 };
 
 const FOOTER = ['Free, open-source pickleball', 'ratings. Join in the app.'] as const;
 
 /** The name to draw: null for none, or for a blank one. */
-const nameOrNull = (name: string | null) => name?.trim() || null;
+export const nameOrNull = (name: string | null) => name?.trim() || null;
 
 const PILL = 'Demonstration rating';
 
-const LEVEL_WORDS: Readonly<Record<ReliabilityLevel, string>> = {
+export const LEVEL_WORDS: Readonly<Record<ReliabilityLevel, string>> = {
 	new: 'New',
 	building: 'Building',
 	reliable: 'Reliable'
@@ -263,14 +274,22 @@ const TOKENS: Readonly<Record<keyof CardColors, string>> = {
  * is allowed by the app's content security policy.
  */
 export function readCardColors(root: HTMLElement = document.body): CardColors {
+	return resolveColors(TOKENS, root);
+}
+
+/** What each token is in the theme on screen now. */
+export function resolveColors<Key extends string>(
+	tokens: Readonly<Record<Key, string>>,
+	root: HTMLElement = document.body
+): Record<Key, string> {
 	const probe = document.createElement('span');
 	probe.hidden = true;
 	root.appendChild(probe);
 	try {
-		const out = {} as CardColors;
-		for (const key of Object.keys(TOKENS) as (keyof CardColors)[]) {
+		const out = {} as Record<Key, string>;
+		for (const key of Object.keys(tokens) as Key[]) {
 			probe.style.color = '';
-			probe.style.color = `var(${TOKENS[key]})`;
+			probe.style.color = `var(${tokens[key]})`;
 			out[key] = getComputedStyle(probe).color;
 		}
 		return out;
@@ -279,18 +298,21 @@ export function readCardColors(root: HTMLElement = document.body): CardColors {
 	}
 }
 
-/** Load the two faces before drawing, so the picture never uses a fallback font. */
-export async function loadCardFonts(): Promise<void> {
+/**
+ * Load the two faces before drawing, so the picture never uses a fallback font. `words` are what a
+ * card says beyond the usual Latin letters, such as a name with accents.
+ */
+export async function loadCardFonts(words = ''): Promise<void> {
 	await Promise.all([
 		document.fonts.load('400 100px "Krona One"', 'OPEN 3.62 openpb.org'),
-		document.fonts.load('600 40px "Instrument Sans"', 'Demonstration rating'),
-		document.fonts.load('400 40px "Instrument Sans"', 'Free, open-source')
+		document.fonts.load('600 40px "Instrument Sans"', `Demonstration rating${words}`),
+		document.fonts.load('400 40px "Instrument Sans"', `Free, open-source${words}`)
 	]);
 }
 
 const PAD = 80;
-const KRONA = '"Krona One", sans-serif';
-const BODY = '"Instrument Sans", sans-serif';
+export const KRONA = '"Krona One", sans-serif';
+export const BODY = '"Instrument Sans", sans-serif';
 
 type Mark = { d: string; evenodd: boolean }[];
 
@@ -304,7 +326,7 @@ function parseMark(): Mark {
 
 let mark: Mark | null = null;
 
-function drawMark(ctx: CanvasRenderingContext2D, x: number, y: number, size: number): void {
+export function drawMark(ctx: CanvasRenderingContext2D, x: number, y: number, size: number): void {
 	mark ??= parseMark();
 	ctx.save();
 	// The mark's viewBox is -2 -2 104 104.
@@ -317,18 +339,21 @@ function drawMark(ctx: CanvasRenderingContext2D, x: number, y: number, size: num
 	ctx.restore();
 }
 
-function setSpacing(ctx: CanvasRenderingContext2D, px: number): void {
+export function setSpacing(ctx: CanvasRenderingContext2D, px: number): void {
 	if ('letterSpacing' in ctx) ctx.letterSpacing = `${px}px`;
 }
 
-/** The reliability ring: three equal parts with a gap, the same as `ReliabilityMeter`. */
-function drawRing(
+/**
+ * The reliability ring: three equal parts with a gap, the same as `ReliabilityMeter`. `line` is the
+ * color of its empty parts.
+ */
+export function drawRing(
 	ctx: CanvasRenderingContext2D,
 	x: number,
 	y: number,
 	size: number,
 	level: ReliabilityLevel,
-	colors: CardColors
+	colors: Pick<CardColors, 'confirmed' | 'warning' | 'line'>
 ): void {
 	const unit = size / 20;
 	const stroke = 4 * unit;
@@ -554,7 +579,7 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, max: number): string[
 }
 
 /** `text`, cut with an ellipsis until it fits `max` pixels. */
-function fit(ctx: CanvasRenderingContext2D, text: string, max: number): string {
+export function fit(ctx: CanvasRenderingContext2D, text: string, max: number): string {
 	if (ctx.measureText(text).width <= max) return text;
 	let cut = text;
 	while (cut.length > 1 && ctx.measureText(`${cut}…`).width > max) cut = cut.slice(0, -1);
