@@ -1,6 +1,6 @@
 # Review a results file before it is recorded (issue #838, part 1)
 
-**Status:** in progress
+**Status:** done
 
 Risk tier: High. A mistake here can show the wrong match beside a result, or record other players' matches from a file nobody reviewed. It changes how every upload works, has async states, refreshes the schema and touches many files.
 
