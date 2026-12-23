@@ -1,6 +1,6 @@
 # Plan: Let players share a player card (issue #922)
 
-**Status:** in progress
+**Status:** done
 
 Risk tier: High. Low, raised for a dialog and a drawn picture that unit tests cannot fully exercise, for two async loads beside the drawing, and for more than a few files. No auth, stored data or API contract changes. The main risk is a picture that shows something the player turned off.
 
@@ -17,7 +17,9 @@ Domain skills:
 
 Approval: Brad approved plans at every tier in advance for this run (2026-12-23). The Privacy Policy wording (version 28) is published on openpb.org and takes effect on January 9, 2027.
 
-**Waiting for Brad: a frozen test.** Line 66 of `app/src/lib/features/players/player-card-account.svelte.test.ts` expects the text "Your stats didn't load.", but `toHaveTextContent` compares the whole text of the row, so it is red with the right behavior. It should expect "Your stats didn't load. You can share the card without them." Proof so far: a copy with only that string changed passed with the fix (`1f662f4f`), and all 4 of its tests failed without it. Nobody has approved the change yet, so don't edit the test, and keep its line in `.claude/fix-lock` (not committed). Once Brad approves, change that string, record the approval here and remove the lock.
+**Frozen test changed with approval.** Brad approved it on 2026-12-23. In `app/src/lib/features/players/player-card-account.svelte.test.ts` the expected string on line 66 became "Your stats didn't load. You can share the card without them." Reason: `toHaveTextContent` compares the whole text, so the shorter string was red with the right behavior, and another test already expects the full message. Only that string changed, and Prettier put its statement on three lines. The test is frozen again. The runs are under Proof.
+
+**Merge and release.** Brad decided on 2026-12-23 that this merges when green. He times the app release, because version 28 of the policy takes effect on January 9, 2027.
 
 ## Background
 
@@ -134,3 +136,6 @@ Under `app/` unless noted.
 - 10: `pnpm check:size`.
 - Live drive: both themes, the three widths, 200% text, keyboard, a saved PNG of each case opened and looked at beside the mockup, a failed stats read, a failed picture, a slow stats read, and a dialog closed while loading.
 - Measured on `b766492c`: `grep -rni "player card" app/src app/e2e` finds nothing, and Home is 225.9 KB of 228.
+- The corrected frozen test, `player-card-account.svelte.test.ts`, still catches its defect:
+  - At `898b3a5d`, before the fix, with only the corrected test applied: "Tests 4 failed (4)". The stats switch (`player-card-stats`) shows for another account, no error row shows (`Cannot find element with locator: ... getByRole('alert')`), and in the last two the account is never asked about (`expected +0 to be 1`).
+  - On this branch: "Tests 4 passed (4)".

@@ -63,7 +63,9 @@ it('says that the stats did not load when the account is not known, and asks aga
 		.mockRejectedValueOnce(statsFailure())
 		.mockResolvedValueOnce(true);
 	await open(sameAccount);
-	await expect.element(dialog().getByRole('alert')).toHaveTextContent("Your stats didn't load.");
+	await expect
+		.element(dialog().getByRole('alert'))
+		.toHaveTextContent("Your stats didn't load. You can share the card without them.");
 	await expect.element(stats()).not.toBeInTheDocument();
 	await expect.element(card()).not.toHaveAccessibleName(/matches|best run/);
 	await dialog().getByRole('button', { name: 'Try again' }).click();
