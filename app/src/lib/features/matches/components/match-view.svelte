@@ -152,7 +152,12 @@
 	// Counts reads and actions. A read that finishes after a newer one started, or after the player
 	// confirmed or disputed, is ignored, so it can't bring back an older state.
 	let run = 0;
-	onDestroy(() => run++);
+	// Work that starts after the page is gone can't tell by `run`, so it asks this.
+	let gone = false;
+	onDestroy(() => {
+		gone = true;
+		run++;
+	});
 
 	/** Keep a match the API returned, in the cache and on the page. */
 	function adopt(found: Match) {
@@ -516,11 +521,13 @@
 	/**
 	 * The answer to an action has no rating change, so read the match once more for it when the
 	 * match is confirmed now. Only the change is kept, and only while the page still shows what the
-	 * action left: not after a newer read or action, on another match or for another account. When
-	 * the read fails the change stays unknown, and the page leaves its section out.
+	 * action left: not after a newer read or action, on another match, for another account or once
+	 * the page is gone. When the read fails the change stays unknown, and the page leaves its
+	 * section out.
 	 */
 	async function readRatingChange(acted: MatchCode, account: string | null) {
 		const wanted = () =>
+			!gone &&
 			code === acted &&
 			session.email === account &&
 			match?.status === 'confirmed' &&
