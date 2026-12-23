@@ -6,13 +6,12 @@
 <script lang="ts">
 	import XIcon from '@lucide/svelte/icons/x';
 	import { onDestroy, tick, untrack } from 'svelte';
-	import { CODE_INPUT_MAX_LENGTH, parsePlayerCode, type PlayerCode } from '#lib/domain/index.js';
+	import { CODE_INPUT_MAX_LENGTH, type PlayerCode } from '#lib/domain/index.js';
 	import * as Combobox from '#lib/ui/combobox/index.js';
 	import { FieldDescription, FieldError, fieldA11y } from '#lib/ui/field/index.js';
 	import { Input } from '#lib/ui/input/index.js';
 	import { PlayerSearch } from '../player-search.svelte.js';
 	import {
-		INVITE_HELP,
 		InviteFriend,
 		MIN_SEARCH_LENGTH,
 		looksLikeCode,
@@ -32,7 +31,7 @@
 		error = '',
 		locked = false,
 		fixed = false,
-		invite = false,
+		invite = '',
 		exclude = [],
 		search = searchPlayers,
 		oncommit,
@@ -57,8 +56,11 @@
 		locked?: boolean;
 		/** A player who can't be changed here, such as in a correction: no remove button. */
 		fixed?: boolean;
-		/** Offer to invite a friend when nobody has the name: a player's own new match only. */
-		invite?: boolean;
+		/**
+		 * What to say with the invite for a friend when nobody has the name (`INVITE_HELP`). Empty
+		 * for no invite: only a player's own new match has one.
+		 */
+		invite?: string;
 		/** Codes to leave out of the search results: the player and everyone already in the match. */
 		exclude?: string[];
 		/** The name search. Tests pass a stand-in. */
@@ -110,19 +112,16 @@
 	 * floating note, because a press on it, a Tab and the share menu all take the box's focus. An
 	 * answer that comes after the player left the box doesn't open it, so nothing moves under a tap.
 	 */
-	const offer = $derived(invite && !code && finder.nameNotFound && (here || opened));
+	const offer = $derived(invite !== '' && !code && finder.nameNotFound && (here || opened));
 	let offerBox = $state<HTMLElement | null>(null);
 
-	// Before the page changes, so the button still has the focus it is about to lose.
+	// An error from before can be about other text, so check the box again as the invite opens. On
+	// leaving the box it would move the button from under a press.
 	$effect.pre(() => {
 		const open = offer;
 		untrack(() => {
-			if (open === opened) return;
+			if (open && !opened && error) oncommit();
 			opened = open;
-			// A search that was still out found somebody, or failed, after the player left the box.
-			if (open || here || code) return;
-			if (offerBox?.contains(document.activeElement)) input?.focus();
-			else oncommit();
 		});
 	});
 
@@ -142,14 +141,15 @@
 	/** What a screen reader hears when the results change. */
 	const announcement = $derived.by(() => {
 		if (code) return said;
+		// It stays as long as the invite does, or each return to the box would read it again.
+		if (offer) return `${finder.message} ${invite}`;
 		if (!wanted) return '';
 		if (showList) {
 			const count = hits.length;
 			// The first name makes the text differ when a new search returns the same count.
 			return `${count} ${count === 1 ? 'player' : 'players'} found, starting with ${hits[0].name}. Use the up and down arrow keys to choose, then Enter.`;
 		}
-		if (finder.status === 'loading') return '';
-		return offer ? `${finder.message} ${INVITE_HELP.record}` : note;
+		return finder.status === 'loading' ? '' : note;
 	});
 
 	// Search as the player types. Once there is a chip, the text is empty and the search ends.
@@ -218,9 +218,8 @@
 	function onblur() {
 		wanted = false;
 		here = false;
-		// The invite says what to do, and an error would move it from under a press on it. It can
-		// still show for the text before, so a code is checked all the same.
-		if (!offer || parsePlayerCode(text).ok) oncommit();
+		// The invite says what to do, and an error would move it from under a press on it.
+		if (!offer) oncommit();
 	}
 
 	async function remove() {
@@ -341,7 +340,7 @@
 	{#if offer}
 		<div bind:this={offerBox} class="mt-1 grid gap-2">
 			<p class="max-w-md text-sm text-muted">{finder.message}</p>
-			<p class="max-w-md text-sm text-muted">{INVITE_HELP.record}</p>
+			<p class="max-w-md text-sm text-muted">{invite}</p>
 			<div class="mt-1"><InviteFriend /></div>
 		</div>
 	{/if}

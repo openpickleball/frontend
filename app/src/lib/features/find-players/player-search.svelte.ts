@@ -122,6 +122,14 @@ function isCode(text: string, looksLike: (text: string) => boolean): boolean {
 	return raw || (mapped && (upper.startsWith('P-') || (/\d/.test(text) && long)));
 }
 
+/**
+ * Might the text be an OPEN code, whole or part? `isCode` decides how to search text, so it takes
+ * some for a name that may be a code: part of one with a space, or with O for 0. Here any digit is
+ * enough, so a name with a digit counts too.
+ */
+const mayBeCode = (text: string): boolean =>
+	/\d/.test(text) || isCode(text, looksLikeCode) || parsePlayerCode(text).ok;
+
 /** One request: a name search, or a code lookup. */
 type Request = { kind: 'name'; text: string } | { kind: 'code'; code: PlayerCode };
 
@@ -136,8 +144,9 @@ export class PlayerSearch {
 	 */
 	pending = $state(false);
 	/**
-	 * A name search found nobody, and nothing has replaced that answer yet. Never true for a failed
-	 * search or for text that is an OPEN code, so an invite can show on it (frontend#899).
+	 * A name search found nobody for the text as it is now, so an invite can show (frontend#899).
+	 * New text sets it false at once. Never true for a failed search, or for text that may be an
+	 * OPEN code (`mayBeCode`).
 	 */
 	nameNotFound = $state(false);
 
@@ -168,6 +177,7 @@ export class PlayerSearch {
 	query(text: string): void {
 		const trimmed = text.trim();
 		this.#cancel();
+		this.nameNotFound = false;
 		this.#text = trimmed;
 		if (trimmed.length < MIN_SEARCH_LENGTH) {
 			this.#reset();
@@ -210,10 +220,11 @@ export class PlayerSearch {
 	/**
 	 * What the text is, with a code search: a name, a whole code to look up, or a hint.
 	 *
-	 * Text that is no code (`isCode`) is a name search. A code is then, in order: the partial hint when it starts
-	 * with "P-" or "P " and is short of a whole code; a lookup when the domain accepts it; the
-	 * partial hint for 8 characters starting with P (a code typed without hyphens, one short);
-	 * the domain's message for a wrong check character or the wrong prefix; else the partial hint.
+	 * Text that is no code (`isCode`) is a name search. A code is then, in order: the partial hint
+	 * when it starts with "P-" or "P " and is short of a whole code; a lookup when the domain
+	 * accepts it; the partial hint for 8 characters starting with P (a code typed without hyphens,
+	 * one short); the domain's message for a wrong check character or the wrong prefix; else the
+	 * partial hint.
 	 */
 	#readCode(text: string, code: CodeSearch): Request | { kind: 'hint'; message: string } {
 		if (!isCode(text, code.looksLike)) return { kind: 'name', text };
@@ -297,11 +308,7 @@ export class PlayerSearch {
 			if (result.items.length > 0) this.#settle('results', '', result.items);
 			else {
 				const empty = request.kind === 'code' ? (this.#code?.notFound ?? '') : this.#messages.empty;
-				// The record form searches a code with O for 0 as a name: it is still a code.
-				const name =
-					request.kind === 'name' &&
-					!isCode(request.text, looksLikeCode) &&
-					!parsePlayerCode(request.text).ok;
+				const name = request.kind === 'name' && !mayBeCode(request.text);
 				this.#settle('empty', empty, [], name);
 			}
 			return;

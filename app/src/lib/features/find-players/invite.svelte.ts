@@ -14,6 +14,9 @@ export const INVITE_TEXT =
 export const INVITE_HELP = {
 	record:
 		"Not on OPEN yet? They need an account before you can add them. The players and scores you've entered stay here until you close the app or sign out, so you can come back and finish.",
+	/** While a refused match is fixed: a return starts from the refused copy again. */
+	fixing:
+		"Not on OPEN yet? They need an account before you can add them. The match as you first entered it stays on this device, so you can come back to fix it. Changes you make here aren't kept.",
 	search: 'Not on OPEN yet? They need an account before you can find them here.'
 } as const;
 
