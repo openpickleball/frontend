@@ -9,6 +9,7 @@
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { NotFound } from '#lib/ui/not-found/index.js';
 	import type { FormatPick } from './format-pick.svelte.js';
+	import { forgetPlayerName, hintPlayerName, playerNameHint } from './name-hint.js';
 	import { ownPage } from './own-page.js';
 	import type { PageOwner } from './page-owner.svelte.js';
 	import PreviewNote from './preview-note.svelte';
@@ -235,6 +236,8 @@
 	async function retry() {
 		// A retry that a later load replaced (the page moved to another player) moves no focus.
 		const page = code;
+		// Focus on the title says the name, so it is not announced as well.
+		announcedFor = page;
 		if (held === 'failed') {
 			await owner?.retry();
 			// The effect above loads the page once it is known whose it is.
@@ -246,13 +249,38 @@
 		document.getElementById(TITLE_ID)?.focus();
 	}
 
+	const titleFor = (name: string) => (detail ? `${pageName ?? 'Insights'} · ${name}` : name);
+	// Another player's page, or your own as others see it: its title is the player's name.
+	const named = $derived(!mine || preview);
+	// The name a list or link had for this code, until the backend's answer (frontend#869).
+	const hinted = $derived(playerNameHint(code));
 	const title = $derived(
 		status === 'ready' && view.profile
-			? detail
-				? `${pageName ?? 'Insights'} · ${view.profile.displayName}`
-				: view.profile.displayName
-			: (mine?.title ?? 'Player')
+			? titleFor(view.profile.displayName)
+			: status === 'loading' && named && hinted !== null
+				? titleFor(hinted)
+				: (mine?.title ?? 'Player')
 	);
+	const fullTitle = $derived(`${title} · OPEN Pickleball`);
+
+	// SvelteKit announces the title as a page opens, and not again. When the name came after that,
+	// as on a direct link, say the title once, politely (frontend#869).
+	let announcement = $state('');
+	let announcedFor: string | null = null;
+	$effect(() => {
+		const current = code;
+		if (status === 'not-found') return untrack(() => forgetPlayerName(current));
+		if (status !== 'ready' || !view.profile) return;
+		const name = view.profile.displayName;
+		const said = fullTitle;
+		untrack(() => {
+			hintPlayerName(current, name);
+			if (!named || announcedFor === current) return;
+			announcedFor = current;
+			const heard = document.getElementById('svelte-announcer')?.textContent?.trim();
+			announcement = heard === said ? '' : said;
+		});
+	});
 	// The page is ready only once the ratings have settled, so a 404 hides the section from the
 	// start. A failure and an empty list are shown.
 	// "Insights" shows only when its page has something: a rating in some format, or a played match.
@@ -265,7 +293,7 @@
 
 <svelte:head>
 	{#if status !== 'not-found'}
-		<title>{title} · OPEN Pickleball</title>
+		<title>{fullTitle}</title>
 	{/if}
 </svelte:head>
 
@@ -376,3 +404,9 @@
 		{/if}
 	</div>
 {/if}
+
+<!-- In the page from the start, so a screen reader hears what is put in it later. -->
+<p class="sr-only" aria-live="polite" aria-atomic="true" data-testid="name-announcer">
+	<!-- Never a name the page no longer shows, such as your own view's under the preview. -->
+	{status === 'ready' && announcement === fullTitle ? announcement : ''}
+</p>

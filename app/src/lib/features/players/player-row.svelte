@@ -15,6 +15,7 @@
 	import { Avatar, AvatarFallback } from '#lib/ui/avatar/index.js';
 	import { Item, ItemActions, ItemContent, ItemTitle } from '#lib/ui/item/index.js';
 	import { ReliabilityMeter, type ReliabilityLevel } from '#lib/ui/reliability-meter/index.js';
+	import { hintPlayerName } from './name-hint.js';
 	import { formatRating } from './ratings.js';
 	import type { WinLossRecord } from './types.js';
 	import { initials } from './player-profile.svelte.js';
@@ -113,7 +114,12 @@
 	<Item class="@max-3xs:flex-wrap @max-3xs:gap-y-1">
 		{#snippet child({ props })}
 			{#if code}
-				<a {id} href={resolve(ROUTES.player, { code })} {...props}>
+				<a
+					{id}
+					href={resolve(ROUTES.player, { code })}
+					{...props}
+					onclick={() => hintPlayerName(code, name)}
+				>
 					{@render content()}
 				</a>
 			{:else}
