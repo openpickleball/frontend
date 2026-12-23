@@ -66,17 +66,20 @@
 	<p class="min-w-0 text-base text-muted">
 		{preview.recorded > 0 ? leftOut(preview.duplicates + preview.failed) : NOTHING_TO_RECORD}
 	</p>
+	<!-- Less side padding on a phone, so both buttons fit on one line and the bar stays low. -->
 	<div class="flex min-w-0 flex-wrap gap-2 sm:ml-auto">
 		{#if closed}
 			<Button href={resolve(ROUTES.organizer)} variant="outline">{BACK_TO_ORGANIZE}</Button>
 		{:else}
 			{#if preview.recorded > 0}
-				<Button onclick={onrecord} aria-disabled={busy} aria-busy={busy}>
+				<Button onclick={onrecord} class="max-sm:px-4" aria-disabled={busy} aria-busy={busy}>
 					{#if busy}<Spinner />{/if}
 					{recordMatches(preview.recorded)}
 				</Button>
 			{/if}
-			<Button onclick={oncancel} variant="outline" aria-disabled={busy}>{CANCEL}</Button>
+			<Button onclick={oncancel} variant="outline" class="max-sm:px-4" aria-disabled={busy}>
+				{CANCEL}
+			</Button>
 		{/if}
 	</div>
 </div>
