@@ -202,7 +202,8 @@ for (const { name, width, height, text, simple } of [
 					'[role="group"][aria-label="Record or cancel"]'
 				)!;
 				const sticky = getComputedStyle(review).position === 'sticky';
-				const top = shown('header:has(~ main)')?.getBoundingClientRect().bottom ?? 0;
+				// The Simple layout's header scrolls away, so what is above the window is no room.
+				const top = Math.max(0, shown('header:has(~ main)')?.getBoundingClientRect().bottom ?? 0);
 				const tabs = shown('nav[aria-label="Main"]');
 				const tabTop = tabs?.getBoundingClientRect().top ?? 0;
 				let bottom = tabs && tabTop > innerHeight / 2 ? tabTop : innerHeight;
@@ -235,6 +236,27 @@ for (const { name, width, height, text, simple } of [
 		expect(names.at(-1)).toBe('Cancel');
 		expect(names.length).toBeGreaterThan(3);
 		expect(hidden).toEqual([]);
+	});
+}
+
+for (const { name, width, height, text } of [
+	{ name: 'a phone on its side', width: 740, height: 360, text: '100%' },
+	{ name: 'large text', width: 320, height: 800, text: '200%' }
+]) {
+	test(`Tab onto a long list shows its start in the Simple layout: ${name}`, async ({ page }) => {
+		await page.setViewportSize({ width, height });
+		await page.addInitScript(() => localStorage.setItem('simple-view', 'on'));
+		await openEvent(page);
+		await page.evaluate((size) => (document.documentElement.style.fontSize = size), text);
+		await review(page, Array<string>(60).fill(row(11, 5, { date: '10/10/2026' })));
+		await page.keyboard.press('Tab');
+		await page.keyboard.press('Tab');
+		const panel = page.getByRole('tabpanel');
+		await expect(panel).toBeFocused();
+		// No bar at the top there, so the window's own edge.
+		const top = await panel.evaluate((element) => element.getBoundingClientRect().top);
+		expect(top).toBeGreaterThanOrEqual(-1);
+		expect(top).toBeLessThanOrEqual(height / 2);
 	});
 }
 
