@@ -22,6 +22,7 @@ A player who searches for a friend and finds nobody can invite them in two taps,
 
 ## Decisions
 
+- **It shows before the pilot opens** (Brad, 2026-12-23, on frontend#899). So the message says that all accounts and matches will be erased, and that the friend will need to sign up again.
 - **The link is the inviter's profile,** `https://app.openpb.org/players/{code}` (`profileLink`, #898). A signed-out friend gets the welcome page there (#897), which says what OPEN is and repeats the notice about the erasure. A plain Create account link opens a bare form. After signing up in that tab, the friend lands on the inviter's profile (#896). A friend who was on OPEN all along, under another spelling or hidden from search, can sign in there. The link holds the inviter's OPEN Code and nothing else, as Share profile already does.
 - **With no code known** (an account with no player, or its read is still out), the link is `https://app.openpb.org/account/signup`.
 - **One message for every place:** "Join me on OPEN, the free, open-source pickleball rating system. Create an account and we can record our matches together. Today every rating is a demonstration. All accounts and matches will be erased before OPEN's pilot opens, so you'll need to sign up again then." It is a constant, so the typed name can't get in. `PILOT_NOTICE` says "We'll erase", which is wrong in a player's own message.
