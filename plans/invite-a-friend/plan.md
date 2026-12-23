@@ -1,6 +1,6 @@
 # Invite a friend who isn't on OPEN yet (frontend#899)
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. It is stateful UI whose share menu no test can really open, and it touches more than a few files on four surfaces.
 
