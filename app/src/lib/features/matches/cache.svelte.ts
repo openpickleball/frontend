@@ -136,14 +136,15 @@ export class MatchCache {
 
 	/**
 	 * Note that the player just saved `correction` in place of `old`: its page says so once, and
-	 * the old match's page links to it. The old match is voided now, so its cached copy says so.
+	 * the old match's page links to it. The old match is voided now, so its cached copy says so
+	 * and has no rating change.
 	 */
 	markCorrected(correction: MatchCode, old: MatchCode): void {
 		if (!this.#sync()) return;
 		this.#corrected.add(correction);
 		this.#replacedBy.set(old, correction);
 		const before = this.#matches.get(old);
-		if (before) this.#matches.set(old, { ...before, status: 'voided' });
+		if (before) this.#matches.set(old, { ...before, status: 'voided', ratingChange: null });
 		this.#holds.delete(old);
 	}
 
