@@ -125,6 +125,7 @@ test('no cell of the file is stored, logged, in the address or in another reques
 		const headers = JSON.stringify(request.headers());
 		requests.push(`${request.url()} ${headers} ${request.postData() ?? ''}`);
 	});
+	// Without the mock's own state: that is its backend's store, which keeps what it recorded.
 	const everywhere = () =>
 		page.evaluate(async () => {
 			const databases = (await indexedDB.databases()).map((one) => one.name);
@@ -134,7 +135,7 @@ test('no cell of the file is stored, logged, in the address or in another reques
 			}
 			return JSON.stringify([
 				{ ...localStorage },
-				{ ...sessionStorage },
+				Object.entries(sessionStorage).filter(([name]) => !name.startsWith('open-mock-state')),
 				document.cookie,
 				location.href,
 				history.state,
@@ -149,12 +150,6 @@ test('no cell of the file is stored, logged, in the address or in another reques
 	expect(await everywhere()).not.toMatch(CELLS);
 	await record(page).click();
 	await expect(page.getByRole('region', { name: 'Summary' })).toBeVisible();
-	// The mock keeps what its backend recorded, so the event label, in a storage name of its own.
-	await page.evaluate(() => {
-		for (const name of Object.keys(sessionStorage)) {
-			if (name.startsWith('open-mock-state')) sessionStorage.removeItem(name);
-		}
-	});
 	expect(await everywhere()).not.toMatch(CELLS);
 	expect(logged.join('\n')).not.toMatch(CELLS);
 	const uploads = requests.filter((one) => one.includes('/results-files'));

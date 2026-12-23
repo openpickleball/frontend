@@ -58,7 +58,7 @@
 	aria-label={BAR_LABEL}
 	data-review-bar={sticky ? '' : undefined}
 	class={[
-		'bottom-(--bottom-bar) z-10 mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line bg-primary pt-2 pb-[calc(var(--spacing)*2+var(--bottom-inset))]',
+		'bottom-(--bottom-bar) @container z-10 mt-8 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line bg-primary pt-2 pb-[calc(var(--spacing)*2+var(--bottom-inset))]',
 		sticky && 'sticky'
 	]}
 >
@@ -66,18 +66,18 @@
 	<p class="min-w-0 text-base text-muted">
 		{preview.recorded > 0 ? leftOut(preview.duplicates + preview.failed) : NOTHING_TO_RECORD}
 	</p>
-	<!-- Less side padding on a phone, so both buttons fit on one line and the bar stays low. -->
-	<div class="flex min-w-0 flex-wrap gap-2 sm:ml-auto">
+	<!-- Less side padding in a narrow bar, so both buttons fit on one line and the bar stays low. -->
+	<div class="flex min-w-0 flex-wrap gap-2">
 		{#if closed}
 			<Button href={resolve(ROUTES.organizer)} variant="outline">{BACK_TO_ORGANIZE}</Button>
 		{:else}
 			{#if preview.recorded > 0}
-				<Button onclick={onrecord} class="max-sm:px-4" aria-disabled={busy} aria-busy={busy}>
+				<Button onclick={onrecord} class="@max-md:px-4" aria-disabled={busy} aria-busy={busy}>
 					{#if busy}<Spinner />{/if}
 					{recordMatches(preview.recorded)}
 				</Button>
 			{/if}
-			<Button onclick={oncancel} variant="outline" class="max-sm:px-4" aria-disabled={busy}>
+			<Button onclick={oncancel} variant="outline" class="@max-md:px-4" aria-disabled={busy}>
 				{CANCEL}
 			</Button>
 		{/if}
