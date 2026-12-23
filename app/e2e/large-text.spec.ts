@@ -198,6 +198,19 @@ for (const scheme of ['light', 'dark'] as const) {
 	}
 }
 
+/** A results file with a row whose name is not the player's, and one that can't be recorded. */
+const REVIEWED = {
+	name: 'made-up-results-of-the-whole-weekend.csv',
+	mimeType: 'text/csv',
+	buffer: Buffer.from(
+		[
+			'matchType,scoreType,event,date,playerA1,playerA1Id,playerA2,playerA2Id,playerB1,playerB1Id,playerB2,playerB2Id,teamAGame1,teamBGame1,teamAGame2,teamBGame2,teamAGame3,teamBGame3,teamAGame4,teamBGame4,teamAGame5,teamBGame5',
+			`S,RALLY,Consolation round,2026-11-18,Pat Example,${codeOf('kit')},,,Bea Example,${codeOf('bea')},,,11,9,9,11,11,4,,,,`,
+			`S,RALLY,Consolation round,11/18/2026,Pat Example,${codeOf('kit')},,,Bea Example,${codeOf('bea')},,,11,9,,,,,,,,`
+		].join('\n')
+	)
+};
+
 /** Fails when the page scrolls sideways, naming what sticks out. */
 async function expectFits(page: Page, state: string) {
 	const over = await sideways(page);
@@ -535,10 +548,17 @@ for (const scheme of ['light', 'dark'] as const) {
 			await expect(page.getByRole('region', { name: 'Uploads' }).getByRole('link')).toBeVisible();
 			await expectFits(page, "an Event's page");
 			await page.getByText('Two matches of the same teams on one day').click();
-			await expect(page.getByText('What the report may tell you:')).toBeVisible();
-			await page.getByRole('button', { name: 'Upload results' }).click();
+			await expect(page.getByText('What the review and the report may tell you:')).toBeVisible();
+			await page.getByRole('button', { name: 'Check the file' }).click();
 			await expect(page.getByRole('alert').first()).toBeVisible();
 			await expectFits(page, "an Event's page with the notes open and no file chosen");
+			await page.getByLabel('CSV file').setInputFiles(REVIEWED);
+			await page.getByRole('button', { name: 'Check the file' }).click();
+			await expect(page.getByRole('table').getByText('Check name')).toBeVisible();
+			await expectFits(page, 'the review of a results file');
+			await page.getByRole('tab', { name: "Can't record (1)" }).click();
+			await expect(page.getByRole('table').getByText(/^date: /)).toBeVisible();
+			await expectFits(page, "the review's rows that can't be recorded");
 			await page.goto(UPLOAD);
 			await expect(page.getByText('Row 4')).toBeVisible();
 			await expectFits(page, 'an upload');
@@ -690,7 +710,7 @@ for (const scheme of ['light', 'dark'] as const) {
 				.first()
 				.getAttribute('href');
 			await page.goto('/organizer/events/E-SEED-0001');
-			await expectPageFits(page, 'An Event', 'Upload results');
+			await expectPageFits(page, 'An Event', 'Check the file');
 			await page.goto(platforms!);
 			await expectPageFits(page, 'Platforms', 'Client ID');
 		});

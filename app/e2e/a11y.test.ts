@@ -125,7 +125,7 @@ for (const scheme of ['dark', 'light'] as const) {
 		await page.clock.setFixedTime(new Date('2026-10-20T12:00:00Z'));
 		await signInAsManager(page);
 		await page.goto(UPLOAD_ROUTE);
-		const upload = page.getByRole('button', { name: 'Upload results' });
+		const upload = page.getByRole('button', { name: 'Check the file' });
 		await expect(upload).toBeVisible();
 		const axe = () =>
 			new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
@@ -137,6 +137,12 @@ for (const scheme of ['dark', 'light'] as const) {
 			buffer: Buffer.from(RESULTS_CSV)
 		});
 		await upload.click();
+		await expect(page.getByRole('table').getByText('Check name')).toBeVisible();
+		expect((await axe()).violations).toEqual([]);
+		await page.getByRole('tab', { name: "Can't record (1)" }).click();
+		await expect(page.getByRole('table').getByText(/^date: /)).toBeVisible();
+		expect((await axe()).violations).toEqual([]);
+		await page.getByRole('button', { name: 'Record 1 match' }).click();
 		// The scan is for all three: a recorded row, a failed row and a warning.
 		const table = page.getByRole('table');
 		await expect(table.getByText('Recorded', { exact: true })).toBeVisible();
