@@ -193,6 +193,51 @@ for (const scheme of ['light', 'dark'] as const) {
 		});
 	}
 
+	for (const width of [320, 390]) {
+		test(`the player card does not scroll sideways at 200% text, ${width}px (${scheme})`, async ({
+			page
+		}) => {
+			await page.setViewportSize({ width, height: 800 });
+			await page.emulateMedia({ colorScheme: scheme });
+			await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+			await largeText(page);
+			// The mock worker answers in the page, so fail the first read of the stats there.
+			await page.addInitScript(() => {
+				const real = window.fetch;
+				const w = window as unknown as { statsFail: boolean };
+				window.fetch = async (input, init) => {
+					const url = input instanceof Request ? input.url : String(input);
+					return w.statsFail &&
+						/\/players\/[^/]+\/stats$/.test(new URL(url, location.href).pathname)
+						? new Response('{}', { status: 500 })
+						: real(input, init);
+				};
+			});
+			await page.goto('/');
+			const opener = page.getByRole('button', { name: 'Share your player card', exact: true });
+			await expect(opener).toBeVisible();
+			expect(
+				await opener.evaluate((element) => getComputedStyle(element).borderTopLeftRadius),
+				'a label on two lines draws a rounded box'
+			).toBe('48px');
+			await page.evaluate(() => ((window as unknown as { statsFail: boolean }).statsFail = true));
+			await opener.click();
+			const dialog = page.getByRole('dialog', { name: 'Share your player card' });
+			const fits = async (what: string) => {
+				const over = await dialog.evaluate((element) => element.scrollWidth - element.clientWidth);
+				expect(over, `the dialog scrolls sideways with ${what}`).toBe(0);
+				expect(await sideways(page), `the page scrolls sideways with ${what}`).toBe(0);
+			};
+			const again = dialog.getByRole('button', { name: 'Try again' });
+			await expect(again).toBeVisible();
+			await fits('the stats that failed');
+			await page.evaluate(() => ((window as unknown as { statsFail: boolean }).statsFail = false));
+			await again.click();
+			await expect(dialog.getByRole('switch', { name: 'Show my stats' })).toBeFocused();
+			await fits('every switch');
+		});
+	}
+
 	test(`Share profile's messages show whole after a press at 200% text, 320 x 568 (${scheme})`, async ({
 		page
 	}) => {

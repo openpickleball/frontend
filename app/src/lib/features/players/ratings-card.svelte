@@ -19,6 +19,7 @@
 		name,
 		aside,
 		action,
+		foot,
 		engineVersion = readEngineVersion
 	}: {
 		/** What the backend sent, or `null` when it had none to show (a 404). */
@@ -40,6 +41,11 @@
 		 * It is given the rating, and may draw nothing.
 		 */
 		action?: Snippet<[Rating]>;
+		/**
+		 * What goes under the tiles, such as Home's "Share your player card" (frontend#922). Shown
+		 * only with a Doubles or Singles rating, and given those, Doubles first.
+		 */
+		foot?: Snippet<[Rating[]]>;
 		/**
 		 * The engine version, for the link to how reliability is calculated. The app's cached read
 		 * of `status_ratings` unless a test gives its own.
@@ -156,6 +162,7 @@
 					</p>
 				{/if}
 			</div>
+			{#if list.length > 0}{@render foot?.(list)}{/if}
 		{/if}
 	</div>
 </Section>

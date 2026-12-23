@@ -1,6 +1,6 @@
 # Plan: Let players share a player card (issue #922)
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. Low, raised for a dialog and a drawn picture that unit tests cannot fully exercise, for two async loads beside the drawing, and for more than a few files. No auth, stored data or API contract changes. The main risk is a picture that shows something the player turned off.
 
@@ -96,7 +96,7 @@ No change to the policy pages (frontend#778 collects the change of tense), Simpl
 
 Under `app/` unless noted.
 
-- New in `src/lib/features/players/`: `player-card.ts`, `player-card-dialog.svelte`, `share-player-card.svelte` (the button), `late-dialog-button.svelte`, and their tests.
+- New in `src/lib/features/players/`: `player-card.ts`, `player-card-dialog.svelte`, `share-player-card.svelte` (the button), `late-dialog-button.svelte`, and their tests, with `player-card-testing.ts`.
 - Changed there: `share-card.ts` (`PaintedSpec`, `drawRing` colors, exports the painter needs, fonts for given words), `share-card-dialog.svelte`, `share-profile.svelte`, `ratings-card.svelte`, `player-profile.svelte`, `index.ts`.
 - `src/routes/+page.svelte`.
 - New `e2e/player-card.spec.ts`. `e2e/large-text.spec.ts`: the dialog at 200% text.

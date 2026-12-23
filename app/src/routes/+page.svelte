@@ -14,6 +14,7 @@
 		OwnCodeGate,
 		PlayerProfile,
 		PlayerStatsView,
+		SharePlayerCard,
 		ShareProfile,
 		canShareCard,
 		combineSections,
@@ -102,6 +103,21 @@
 							{#if share.current}
 								<share.current {rating} name={myCode.displayName} />
 							{/if}
+						</div>
+					{/if}
+				{/snippet}
+				{#snippet ratingsFoot(ratings)}
+					<!-- By the same rule as Share on a tile. -->
+					{#if canShareCard(myCode.birthYear, myCode.birthMonth)}
+						<div>
+							<SharePlayerCard
+								{ratings}
+								code={mine}
+								name={myCode.displayName}
+								city={myCode.city}
+								region={myCode.region}
+								picture={myCode.picture?.large ?? null}
+							/>
 						</div>
 					{/if}
 				{/snippet}
