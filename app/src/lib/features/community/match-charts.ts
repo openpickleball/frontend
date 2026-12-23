@@ -52,7 +52,11 @@ export const MATCH_CHARTS: readonly {
 	}
 ];
 
-function toRoundedCount(dto: { at_least: number | null; fewer_than: number | null }): RoundedCount {
+/** A rounded count, as sent. Throws for one with neither or both of its values. */
+export function toRoundedCount(dto: {
+	at_least: number | null;
+	fewer_than: number | null;
+}): RoundedCount {
 	if ((dto.at_least === null) === (dto.fewer_than === null)) {
 		throw new Error('A rounded count needs exactly one of its two values.');
 	}
@@ -96,7 +100,7 @@ export function countWords({ atLeast, fewerThan }: RoundedCount): string {
 }
 
 /** A count on its own: "30 or more", "Fewer than 10". */
-const countLabel = (count: RoundedCount) => countWords(count).replace(/^f/, 'F');
+export const countLabel = (count: RoundedCount) => countWords(count).replace(/^f/, 'F');
 
 // The API sends calendar dates and months. Format them in UTC, so no time zone moves them.
 const DATE = new Intl.DateTimeFormat('en-GB', {
@@ -105,6 +109,8 @@ const DATE = new Intl.DateTimeFormat('en-GB', {
 	year: 'numeric',
 	timeZone: 'UTC'
 });
+/** "21 Dec 2026", for a calendar date as sent. */
+export const dateText = (date: string) => DATE.format(new Date(date));
 const MONTH = new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: 'UTC' });
 const MONTH_SHORT = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' });
 const MONTH_YEAR = new Intl.DateTimeFormat('en-GB', {
@@ -199,7 +205,7 @@ export function chartTable(chart: MatchChart): { columns: ChartColumn[]; rows: C
 }
 
 /** "May 2026", "May 2026 and June 2026", "May 2026, June 2026, and July 2026". */
-const list = (names: readonly string[]) =>
+export const list = (names: readonly string[]) =>
 	names.length > 2 ? `${names.slice(0, -1).join(', ')}, and ${names.at(-1)}` : names.join(' and ');
 
 /** "Most matches are doubles: 240 or more, against 80 or more in singles." */
@@ -251,7 +257,7 @@ export function chartSummary(chart: MatchChart): string | undefined {
 /** When the chart was made, and what it covers. */
 export function chartNote(chart: MatchChart): string {
 	const date = new Date(chart.releasedOn);
-	const day = DATE.format(date);
+	const day = dateText(chart.releasedOn);
 	if (chart.sparse) return `As of ${day}.`;
 	if (chart.name !== 'matches_by_month') return `Every match so far, as of ${day}.`;
 	return `As of ${day}, before the end of ${MONTH.format(date)}.`;
