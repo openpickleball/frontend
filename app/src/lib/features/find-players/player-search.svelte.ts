@@ -15,6 +15,7 @@ import { AGREEMENTS_REQUIRED_MESSAGE, waitText } from '#lib/api/index.js';
 import { CODE_TYPES, parsePlayerCode, type PlayerCode } from '#lib/domain/index.js';
 import {
 	MIN_SEARCH_LENGTH,
+	looksLikeCode,
 	searchPlayers,
 	type PlayerHit,
 	type SearchFn,
@@ -103,6 +104,24 @@ function waitSeconds(retryAfter: number | null): number {
 	return Math.min(Math.ceil(retryAfter), MAX_WAIT_SECONDS);
 }
 
+/**
+ * Is the text an OPEN code, whole or part? "Looks like a code" is `looksLike` on the text as
+ * typed, or on the text with O read as 0 and I or L as 1 (as the domain reads them). It is one when:
+ * - it has a space: only if it starts with "P " and looks like a code as typed ("P 4RWN 8TQ"),
+ *   so "P Smith", "Bert 2024" and "Ann 7" are names;
+ * - it has no space: if it looks like a code as typed, or with the look-alikes read and it
+ *   starts with "P-", or has a digit as typed and is as long as a code ("P-T6BZ-ONQP",
+ *   "PT6BZONQX"), so "Jo3", "Kimberly" and "Pemberton" are names.
+ */
+function isCode(text: string, looksLike: (text: string) => boolean): boolean {
+	const upper = text.toUpperCase();
+	const raw = looksLike(text);
+	if (upper.includes(' ')) return upper.startsWith('P ') && raw;
+	const mapped = looksLike(upper.replace(/[ILO]/g, (c) => (c === 'O' ? '0' : '1')));
+	const long = upper.replaceAll('-', '').length >= CODE_TYPES.player.length;
+	return raw || (mapped && (upper.startsWith('P-') || (/\d/.test(text) && long)));
+}
+
 /** One request: a name search, or a code lookup. */
 type Request = { kind: 'name'; text: string } | { kind: 'code'; code: PlayerCode };
 
@@ -116,6 +135,11 @@ export class PlayerSearch {
 	 * filtered to the text, not an answer, so a page should not announce how many there are.
 	 */
 	pending = $state(false);
+	/**
+	 * A name search found nobody, and nothing has replaced that answer yet. Never true for a failed
+	 * search or for text that is an OPEN code, so an invite can show on it (frontend#899).
+	 */
+	nameNotFound = $state(false);
 
 	#search: SearchFn;
 	#delay: number;
@@ -186,31 +210,16 @@ export class PlayerSearch {
 	/**
 	 * What the text is, with a code search: a name, a whole code to look up, or a hint.
 	 *
-	 * One rule. "Looks like a code" is `looksLike` on the text as typed, or on the text with O
-	 * read as 0 and I or L as 1 (as the domain reads them). Text is a code when:
-	 * - it has a space: only if it starts with "P " and looks like a code as typed ("P 4RWN 8TQ"),
-	 *   so "P Smith", "Bert 2024" and "Ann 7" are names;
-	 * - it has no space: if it looks like a code as typed, or with the look-alikes read and it
-	 *   starts with "P-", or has a digit as typed and is as long as a code ("P-T6BZ-ONQP",
-	 *   "PT6BZONQX"), so "Jo3", "Kimberly" and "Pemberton" are names.
-	 * Anything else is a name search. A code is then, in order: the partial hint when it starts
+	 * Text that is no code (`isCode`) is a name search. A code is then, in order: the partial hint when it starts
 	 * with "P-" or "P " and is short of a whole code; a lookup when the domain accepts it; the
 	 * partial hint for 8 characters starting with P (a code typed without hyphens, one short);
 	 * the domain's message for a wrong check character or the wrong prefix; else the partial hint.
 	 */
 	#readCode(text: string, code: CodeSearch): Request | { kind: 'hint'; message: string } {
+		if (!isCode(text, code.looksLike)) return { kind: 'name', text };
 		const upper = text.toUpperCase();
 		const compact = upper.replaceAll(' ', '').replaceAll('-', '');
 		const prefixed = /^P[- ]/.test(upper);
-		const raw = code.looksLike(text);
-		const mapped = code.looksLike(upper.replace(/[ILO]/g, (c) => (c === 'O' ? '0' : '1')));
-		const isCode = upper.includes(' ')
-			? upper.startsWith('P ') && raw
-			: raw ||
-				(mapped &&
-					(upper.startsWith('P-') ||
-						(/\d/.test(text) && compact.length >= CODE_TYPES.player.length)));
-		if (!isCode) return { kind: 'name', text };
 		if (prefixed && compact.length < PREFIXED_CODE_LENGTH) {
 			return { kind: 'hint', message: code.partial };
 		}
@@ -239,11 +248,12 @@ export class PlayerSearch {
 		this.#settle('idle', '', []);
 	}
 
-	#settle(status: SearchStatus, message: string, items: PlayerHit[]): void {
+	#settle(status: SearchStatus, message: string, items: PlayerHit[], nameNotFound = false): void {
 		this.pending = status === 'loading';
 		this.status = status;
 		this.message = message;
 		this.items = items;
+		this.nameNotFound = nameNotFound;
 	}
 
 	#cancel(): void {
@@ -287,7 +297,12 @@ export class PlayerSearch {
 			if (result.items.length > 0) this.#settle('results', '', result.items);
 			else {
 				const empty = request.kind === 'code' ? (this.#code?.notFound ?? '') : this.#messages.empty;
-				this.#settle('empty', empty, []);
+				// The record form searches a code with O for 0 as a name: it is still a code.
+				const name =
+					request.kind === 'name' &&
+					!isCode(request.text, looksLikeCode) &&
+					!parsePlayerCode(request.text).ok;
+				this.#settle('empty', empty, [], name);
 			}
 			return;
 		}
