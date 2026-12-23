@@ -140,6 +140,8 @@
 	const target = settles ?? correcting;
 	// svelte-ignore state_referenced_locally
 	const organizes = organizer;
+	// Only a player's own new match keeps a draft to come back to, as the invite says.
+	const invites = $derived(!organizer && !correcting && !settling);
 	/** Saving replaces a match, so the form says "correction". */
 	const corrects = target !== undefined || organizes?.asksReason === true;
 	const asksReason = settles !== undefined || organizes?.asksReason === true;
@@ -645,6 +647,7 @@
 					name={form.partner.name}
 					notFound={form.partner.notFound}
 					exclude={form.taken}
+					invite={invites}
 					{search}
 					onpick={(hit) => form.choose(form.partner, hit)}
 					bind:text={form.partner.text}
@@ -670,6 +673,7 @@
 					name={slot.name}
 					notFound={slot.notFound}
 					exclude={form.taken}
+					invite={invites}
 					{search}
 					onpick={(hit) => form.choose(slot, hit)}
 					bind:text={slot.text}

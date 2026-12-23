@@ -6,12 +6,14 @@
 <script lang="ts">
 	import XIcon from '@lucide/svelte/icons/x';
 	import { onDestroy, tick, untrack } from 'svelte';
-	import { CODE_INPUT_MAX_LENGTH, type PlayerCode } from '#lib/domain/index.js';
+	import { CODE_INPUT_MAX_LENGTH, parsePlayerCode, type PlayerCode } from '#lib/domain/index.js';
 	import * as Combobox from '#lib/ui/combobox/index.js';
 	import { FieldDescription, FieldError, fieldA11y } from '#lib/ui/field/index.js';
 	import { Input } from '#lib/ui/input/index.js';
 	import { PlayerSearch } from '../player-search.svelte.js';
 	import {
+		INVITE_HELP,
+		InviteFriend,
 		MIN_SEARCH_LENGTH,
 		looksLikeCode,
 		searchPlayers,
@@ -30,6 +32,7 @@
 		error = '',
 		locked = false,
 		fixed = false,
+		invite = false,
 		exclude = [],
 		search = searchPlayers,
 		oncommit,
@@ -54,6 +57,8 @@
 		locked?: boolean;
 		/** A player who can't be changed here, such as in a correction: no remove button. */
 		fixed?: boolean;
+		/** Offer to invite a friend when nobody has the name: a player's own new match only. */
+		invite?: boolean;
 		/** Codes to leave out of the search results: the player and everyone already in the match. */
 		exclude?: string[];
 		/** The name search. Tests pass a stand-in. */
@@ -81,6 +86,10 @@
 
 	/** Whether the player wants the list: there is enough text, and Escape has not closed it. */
 	let wanted = $state(false);
+	/** The box has focus. */
+	let here = $state(false);
+	/** The invite opened while the player was in the box. It stays when they leave it. */
+	let opened = $state(false);
 	/** What the slot last told a screen reader about itself, such as "Added Oren Quill." */
 	let said = $state('');
 	/** The code whose name or note is already known to the player, so it is not said again. */
@@ -96,10 +105,31 @@
 		told = code;
 	});
 
+	/**
+	 * The invite for a friend nobody was found for (frontend#899). It is in the page, not in the
+	 * floating note, because a press on it, a Tab and the share menu all take the box's focus. An
+	 * answer that comes after the player left the box doesn't open it, so nothing moves under a tap.
+	 */
+	const offer = $derived(invite && !code && finder.nameNotFound && (here || opened));
+	let offerBox = $state<HTMLElement | null>(null);
+
+	// Before the page changes, so the button still has the focus it is about to lose.
+	$effect.pre(() => {
+		const open = offer;
+		untrack(() => {
+			if (open === opened) return;
+			opened = open;
+			// A search that was still out found somebody, or failed, after the player left the box.
+			if (open || here || code) return;
+			if (offerBox?.contains(document.activeElement)) input?.focus();
+			else oncommit();
+		});
+	});
+
 	const hits = $derived(finder.items.filter((hit) => !exclude.includes(hit.code)));
 	const showList = $derived(wanted && hits.length > 0 && finder.status !== 'empty');
 	const note = $derived.by(() => {
-		if (!wanted || showList) return '';
+		if (!wanted || showList || offer) return '';
 		if (finder.status === 'loading') return 'Searching…';
 		if (finder.status === 'results') {
 			// The backend found them, but each one is already in this match (or is the player).
@@ -118,7 +148,8 @@
 			// The first name makes the text differ when a new search returns the same count.
 			return `${count} ${count === 1 ? 'player' : 'players'} found, starting with ${hits[0].name}. Use the up and down arrow keys to choose, then Enter.`;
 		}
-		return finder.status === 'loading' ? '' : note;
+		if (finder.status === 'loading') return '';
+		return offer ? `${finder.message} ${INVITE_HELP.record}` : note;
 	});
 
 	// Search as the player types. Once there is a chip, the text is empty and the search ends.
@@ -171,9 +202,17 @@
 		void refocus(true);
 	}
 
+	function onfocus() {
+		here = true;
+		wanted = text.trim().length >= MIN_SEARCH_LENGTH;
+	}
+
 	function onblur() {
 		wanted = false;
-		oncommit();
+		here = false;
+		// The invite says what to do, and an error would move it from under a press on it. It can
+		// still show for the text before, so a code is checked all the same.
+		if (!offer || parsePlayerCode(text).ok) oncommit();
 	}
 
 	async function remove() {
@@ -241,7 +280,7 @@
 				oninput={(event: Event) => (text = (event.currentTarget as HTMLInputElement).value)}
 				{onkeydown}
 				{onblur}
-				onfocus={() => (wanted = text.trim().length >= MIN_SEARCH_LENGTH)}
+				{onfocus}
 				aria-label={label}
 				{...a11y.attrs}
 				type="text"
@@ -290,5 +329,12 @@
 		<FieldDescription id={a11y.hintId} class="max-w-md text-base text-muted">
 			{NOT_FOUND_NOTE}
 		</FieldDescription>
+	{/if}
+	{#if offer}
+		<div bind:this={offerBox} class="mt-1 grid gap-2">
+			<p class="max-w-md text-sm text-muted">{finder.message}</p>
+			<p class="max-w-md text-sm text-muted">{INVITE_HELP.record}</p>
+			<div class="mt-1"><InviteFriend /></div>
+		</div>
 	{/if}
 </div>
