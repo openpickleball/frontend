@@ -63,9 +63,11 @@
 	]}
 >
 	<!-- eslint-enable local/no-arbitrary-tailwind-values -->
-	<p class="min-w-0 text-base text-muted">
-		{preview.recorded > 0 ? leftOut(preview.duplicates + preview.failed) : NOTHING_TO_RECORD}
-	</p>
+	{#if !closed}
+		<p class="min-w-0 text-base text-muted">
+			{preview.recorded > 0 ? leftOut(preview.duplicates + preview.failed) : NOTHING_TO_RECORD}
+		</p>
+	{/if}
 	<!-- Less side padding in a narrow bar, so both buttons fit on one line and the bar stays low. -->
 	<div class="flex min-w-0 flex-wrap gap-2">
 		{#if closed}

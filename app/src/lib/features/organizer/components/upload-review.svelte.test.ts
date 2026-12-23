@@ -308,6 +308,21 @@ describe('Record', () => {
 			.toHaveAttribute('href', '/organizer');
 	});
 
+	it.each([
+		[
+			'the Event has closed',
+			appError({ kind: 'conflict', status: 409, code: 'change_window_closed' })
+		],
+		['the answer that took the file could not be read', new services.UploadAccepted(null)]
+	])('says nothing of rows left out once %s', async (_, error) => {
+		create.mockRejectedValue(error);
+		await mixed();
+		await expect.element(bar()).toMatchTextContent('2 rows will be left out.');
+		await button('Record 2 matches').click();
+		await expect.element(bar().getByRole('link', { name: 'Back to Organize' })).toBeVisible();
+		await expect.element(bar()).not.toMatchTextContent('left out');
+	});
+
 	it('goes back to the form when the report could not be opened, and never sends twice', async () => {
 		create.mockResolvedValue(pendingFile());
 		await mixed();
