@@ -42,6 +42,7 @@ A player sees on each of their own matches how it changed their rating, also whe
 - `match-rating-change.svelte`: draws the section whenever `ratingLine(match)` is not null.
 - `match-view.svelte`: criterion 7 (below).
 - `cache.svelte.ts`: `markCorrected` keeps a voided copy of the old match with its old `ratingChange`. A voided match has no change, so set it to null there, or the row would say "Rating +0.04" beside "Voided".
+- `cache.svelte.ts`, found in review: `rememberHolds` stores each match with a null `ratingChange`. The holds list doesn't send the field, so its copy turned a known null into "not known" and a held match lost its line.
 - Comments that say otherwise: `index.ts`, `src/lib/domain/models.ts` (`ratingChange`).
 - Tests beside each file, `e2e/matches.spec.ts`, `e2e/large-text.spec.ts`.
 - `app/AGENTS.md`: the bullets on the Demonstration label ("nothing at all when the change is null or not sent"), on colors by sign, and wherever rows are described.

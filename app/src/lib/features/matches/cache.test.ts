@@ -55,7 +55,7 @@ describe('MatchCache', () => {
 			{ match: held, vouched: false },
 			{ match: other, vouched: true }
 		]);
-		expect(cache.get(held.code)).toBe(held);
+		expect(cache.get(held.code)).toEqual({ ...held, ratingChange: null });
 		expect(cache.holdOf(held.code)).toEqual({ vouched: false });
 		expect(cache.holdOf(other.code)).toEqual({ vouched: true });
 
@@ -68,7 +68,7 @@ describe('MatchCache', () => {
 		// The whole list: the other match is no longer held.
 		cache.rememberHolds([{ match: held, vouched: true }], { complete: true });
 		expect(cache.holdOf(other.code)).toBeUndefined();
-		expect(cache.get(other.code)).toBe(other);
+		expect(cache.get(other.code)).toEqual({ ...other, ratingChange: null });
 
 		cache.endHold(held.code);
 		expect(cache.holdOf(held.code)).toBeUndefined();

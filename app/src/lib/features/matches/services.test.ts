@@ -384,7 +384,7 @@ describe('listMyHolds', () => {
 			[HELD, false],
 			[HELD_VOUCHED, true]
 		]);
-		expect(cache.get(HELD)).toBe(page.items[0].match);
+		expect(cache.get(HELD)).toEqual({ ...page.items[0].match, ratingChange: null });
 		expect(cache.holdOf(HELD)).toEqual({ vouched: false });
 		expect(cache.holdOf(HELD_VOUCHED)).toEqual({ vouched: true });
 	});

@@ -100,7 +100,8 @@ export class MatchCache {
 
 	/**
 	 * Keep held matches from the holds list, and their matches. With `complete`, the list was read
-	 * in full, so a match no longer in it is no longer held.
+	 * in full, so a match no longer in it is no longer held. The list has no `ratingChange`: a match on
+	 * hold has changed no rating, which the API sends as null elsewhere, so the copy kept says so.
 	 */
 	rememberHolds(holds: readonly Hold[], { complete = false }: { complete?: boolean } = {}): void {
 		if (!this.#sync()) return;
@@ -109,7 +110,7 @@ export class MatchCache {
 			for (const code of [...this.#holds.keys()]) if (!listed(code)) this.#holds.delete(code);
 		}
 		for (const hold of holds) {
-			this.#matches.set(hold.match.code, hold.match);
+			this.#matches.set(hold.match.code, { ...hold.match, ratingChange: null });
 			this.#holds.set(hold.match.code, { vouched: hold.vouched });
 		}
 	}
