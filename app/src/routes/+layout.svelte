@@ -162,6 +162,10 @@
 	// (frontend#517, frontend#518) takes its place in the history.
 	const inPlace = $derived(holdsLinkAddress(page.url));
 
+	// No nav: the bare pages, and the welcome at a player's link (frontend#897), whose address has the
+	// nav for a signed-in player.
+	const bare = $derived(isBarePath(page.url.pathname) || page.data?.welcome === true);
+
 	/** Open a page of the app from a toast or a button, which are outside the links that `inPlace` covers. */
 	function open(href: string) {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- every caller resolves the path
@@ -339,8 +343,8 @@
 		Simple view (frontend#758) changes only the chrome around the page, never the page itself. -->
 	<AppShell
 		pathname={page.url.pathname}
-		bare={isBarePath(page.url.pathname)}
-		simple={simpleView.active && !isBarePath(page.url.pathname)}
+		{bare}
+		simple={simpleView.active && !bare}
 		account={session.isSignedIn ? accountInfo : null}
 		needsYou={session.isSignedIn ? needsYou.count : 0}
 		unread={session.isSignedIn && notifications.unread}
@@ -352,7 +356,7 @@
 				Not on the sign-out page, which has one job. -->
 			<AgreementsNotice focusOnHold={inUse} />
 		{/if}
-		{#if session.isSignedIn && !isBarePath(page.url.pathname)}
+		{#if session.isSignedIn && !bare}
 			<QueueNotice onfix={fix} onopen={(code) => open(resolve('/matches/[code]', { code }))} />
 		{/if}
 		<!-- A new key after an accept that ended a hold on the page's own read, so it loads again. -->

@@ -174,12 +174,13 @@ const PROFILE_PATH = ROUTES.player.replace('[code]', '');
 /**
  * `next`, only if it is a player's profile, `/players/{code}`, with a code that reads as one. The
  * address is built again from the code, so nothing else in `next` is carried: no query, no hash and
- * no other spelling. Null for everything else, the pages under a profile included.
+ * no other spelling. One slash at the end is the same page: SvelteKit opens it, but a load's redirect
+ * to Sign in still has it. Null for everything else, the pages under a profile included.
  */
 export function profileNext(raw: string | null | undefined): string | null {
 	const path = safeNext(raw)?.split(/[?#]/, 1)[0];
 	if (!path?.startsWith(PROFILE_PATH)) return null;
-	const code = parsePlayerCode(path.slice(PROFILE_PATH.length));
+	const code = parsePlayerCode(path.slice(PROFILE_PATH.length).replace(/\/$/, ''));
 	return code.ok ? PROFILE_PATH + code.value : null;
 }
 

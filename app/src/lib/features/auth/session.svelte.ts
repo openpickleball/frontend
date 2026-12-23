@@ -106,6 +106,12 @@ class Session {
 	 * and deleting is held while `signingOut`, so neither answer can undo the other.
 	 */
 	deleting = $state(false);
+	/**
+	 * True after a sign out here that the backend confirmed, until a player signs in. A player's link
+	 * then opens Sign in, not the welcome (frontend#897). It says nothing on the page. Memory only, so a
+	 * reload forgets it.
+	 */
+	signedOutHere = $state(false);
 	/** Counts where sign outs here began and ended, so a slow session read can tell it is old. */
 	signOutRevision = 0;
 	/** True when a login's two-factor step ran out, so sign-in can say why the password is back. */
@@ -259,7 +265,10 @@ class Session {
 			this.status === 'signed_in' && state.status === 'signed_in' && this.email === state.email;
 		const entered = state.status === 'signed_in' && !sameAccount;
 		if (left || entered) this.#turn++;
-		if (state.status === 'signed_in') this.#lastAccount = state.email;
+		if (state.status === 'signed_in') {
+			this.#lastAccount = state.email;
+			this.signedOutHere = false;
+		}
 		this.status = state.status;
 		this.expired = false;
 		this.accountDeleted = null;
@@ -321,6 +330,12 @@ class Session {
 		this.signOutRevision++;
 	}
 
+	/** The player signed out here, and the backend confirmed it. */
+	markSignedOut(): void {
+		this.apply({ status: 'signed_out' });
+		this.signedOutHere = true;
+	}
+
 	/**
 	 * The player signed out here, and the backend did not confirm it. This device forgets the account,
 	 * and `signOutUnconfirmed` stays until the backend says what the session is.
@@ -343,6 +358,7 @@ class Session {
 		this.#turn++;
 		this.#lastAccount = null;
 		this.signingOut = false;
+		this.signedOutHere = false;
 		this.deleting = false;
 		this.status = 'unknown';
 		this.email = null;

@@ -15,11 +15,13 @@
 	} from '#lib/features/auth/index.js';
 	import { Late } from '#lib/ui/late/index.js';
 
-	// The way to Create account. After a session ended here, `next` is the last player's page, and
-	// whoever makes an account is someone else, so a profile stays behind (frontend#896).
+	// The way to Create account. After a session ended here, or a sign out, `next` is the last player's
+	// page, and whoever makes an account is someone else, so a profile stays behind (frontend#896).
 	const signupHref = $derived(
 		browser
-			? keepNext(resolve(ROUTES.signup), page.url.searchParams, { profile: !session.expired })
+			? keepNext(resolve(ROUTES.signup), page.url.searchParams, {
+					profile: !session.expired && !session.signedOutHere
+				})
 			: undefined
 	);
 

@@ -109,7 +109,7 @@ async function endSession({ api = appApi }: ApiOption): Promise<void> {
 			throw cause;
 		}
 		await cleanedUp;
-		session.apply({ status: 'signed_out' });
+		session.markSignedOut();
 	} finally {
 		// Whatever threw: this must not stay on for the life of the tab.
 		session.endSignOut();

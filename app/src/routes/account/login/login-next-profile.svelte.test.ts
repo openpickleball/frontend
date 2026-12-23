@@ -105,3 +105,17 @@ describe('after a session that ended here', () => {
 			.toHaveAttribute('href', `/account/signup?next=${encodeURIComponent(INVITE)}`);
 	});
 });
+
+it('after a sign out here, Create account leaves the profile behind, and nothing says why', async () => {
+	arriveWith(PROFILE);
+	const before = await render(LoginPage);
+	await expect.element(before.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+	const plain = before.container.innerText;
+	await before.unmount();
+	session.markSignedOut();
+	const screen = await render(LoginPage);
+	await expect
+		.element(screen.getByRole('link', { name: 'Create account' }))
+		.toHaveAttribute('href', '/account/signup');
+	expect(screen.container.innerText).toBe(plain);
+});
