@@ -3,8 +3,8 @@ import { allauthParams, type Api } from '../api/client';
 import { MOCK_PASSWORD, VERIFIED_EMAIL } from './fixtures';
 import { cookieJarApi, useMockApi } from './node';
 
-// `GET insights/community` (`get_community_insights`, backend#722): made-up rounded counts, the
-// same for every signed-in account.
+// `GET insights/community` (`get_community_insights`, backend#721 and #722): made-up rounded
+// counts, the same for every signed-in account.
 
 useMockApi();
 
@@ -33,25 +33,53 @@ describe('GET insights/community', () => {
 		expect((await read()).response.status).toBe(401);
 	});
 
-	it('sends the three charts in the order of the backend, none a demonstration', async () => {
+	it('sends the two spreads, then the match charts, and marks only the spreads as demonstrations', async () => {
 		const charts = await signedInCharts();
-		expect(charts.map((chart) => chart.chart)).toEqual([
-			'matches_by_month',
-			'matches_by_weekday',
-			'matches_by_format'
+		expect(charts.map((chart) => [chart.chart, chart.rating_format, chart.status])).toEqual([
+			['rating_spread', 'singles', 'sparse'],
+			['rating_spread', 'doubles', 'published'],
+			['matches_by_month', null, 'published'],
+			['matches_by_weekday', null, 'published'],
+			['matches_by_format', null, 'published']
 		]);
 		for (const chart of charts) {
-			expect(chart).toMatchObject({
-				status: 'published',
-				released_on: '2026-12-21',
-				demonstration: false,
-				progress: null
-			});
+			expect(chart.released_on).toBe('2026-12-21');
+			expect(chart.demonstration).toBe(chart.chart === 'rating_spread');
+			// Only a sparse chart has progress, and it has no groups.
+			expect(chart.progress === null).toBe(chart.status === 'published');
+			expect(chart.groups.length > 0).toBe(chart.status === 'published');
+		}
+	});
+
+	it('has rating bands that follow on from 2.0 to 8.0, with merged ones at the ends', async () => {
+		const [, doubles] = await signedInCharts();
+		const bands = doubles.groups;
+		expect(bands.length).toBeGreaterThanOrEqual(3);
+		expect(bands[0].rating_from).toBe(2);
+		expect(bands.at(-1)!.rating_to).toBe(8);
+		bands.forEach((band, index) => {
+			expect(band.name).toBe(`${band.rating_from!.toFixed(1)} to ${band.rating_to!.toFixed(1)}`);
+			if (index > 0) expect(band.rating_from).toBe(bands[index - 1].rating_to);
+			expect(band.count.at_least).toBeGreaterThanOrEqual(10);
+		});
+		const widths = bands.map((band) => band.rating_to! - band.rating_from!);
+		expect(widths[0]).toBeGreaterThan(0.5);
+		expect(widths.at(-1)).toBeGreaterThan(0.5);
+		// Tamsin's doubles rating, 3.41, is inside a band and not at an edge.
+		expect(bands.some((band) => band.rating_from! < 3.41 && 3.41 < band.rating_to!)).toBe(true);
+	});
+
+	it('gives rating ends only to the bands of a spread', async () => {
+		for (const { chart, groups } of await signedInCharts()) {
+			for (const group of groups) {
+				expect(group.rating_from === null).toBe(chart !== 'rating_spread');
+				expect(group.rating_to === null).toBe(chart !== 'rating_spread');
+			}
 		}
 	});
 
 	it('has the 12 months that end with the month of the release, the 7 days and the 2 formats', async () => {
-		const [months, days, formats] = await signedInCharts();
+		const [, , months, days, formats] = await signedInCharts();
 		expect(months.groups.map((group) => group.name)).toEqual(
 			Array.from({ length: 12 }, (_, index) => `2026-${String(index + 1).padStart(2, '0')}`)
 		);

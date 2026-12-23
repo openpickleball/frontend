@@ -65,9 +65,12 @@ function toRoundedCount(dto: { at_least: number | null; fewer_than: number | nul
  */
 export function toMatchCharts(dto: CommunityInsightsOut): MatchChart[] {
 	return dto.charts
-		.filter(({ chart }) => MATCH_CHARTS.some(({ name }) => name === chart))
-		.map((chart) => ({
-			name: chart.chart,
+		.flatMap((chart) => {
+			const known = MATCH_CHARTS.find(({ name }) => name === chart.chart);
+			return known ? [{ name: known.name, chart }] : [];
+		})
+		.map(({ name, chart }) => ({
+			name,
 			sparse: chart.status === 'sparse',
 			releasedOn: chart.released_on,
 			demonstration: chart.demonstration,

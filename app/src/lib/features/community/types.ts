@@ -35,10 +35,14 @@ export type PredictionResults = {
 };
 
 export type CommunityInsightsOut = OpenComponents['schemas']['CommunityInsightsOut'];
-export type MatchChartName = CommunityInsightsOut['charts'][number]['chart'];
+/** The charts of matches. `rating_spread` counts players and has its own section. */
+export type MatchChartName = Exclude<
+	CommunityInsightsOut['charts'][number]['chart'],
+	'rating_spread'
+>;
 
 /**
- * A number of matches as the API rounds it. Exactly one of the two is set: 30 or more, or fewer
+ * A number of matches or players as the API rounds it. Exactly one of the two is set: 30 or more, or fewer
  * than 10, which can be none.
  */
 export type RoundedCount = { atLeast: number | null; fewerThan: number | null };
