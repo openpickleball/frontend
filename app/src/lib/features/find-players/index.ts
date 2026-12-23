@@ -19,6 +19,10 @@
  * - `SimpleFindPlayer` is the same page in Simple view (frontend#762): one field and a Search
  *   button, a search only on the press, the address's `?q=` as its text (`query`, with `onsearch`
  *   to change it), and one large link per player with the Doubles rating where it was sent.
+ * - `InviteFriend` and `SimpleInvite` are the invite for a friend who isn't on OPEN yet
+ *   (frontend#899), for a page to show while `PlayerSearch.nameNotFound` is true, under its
+ *   message and `INVITE_HELP`. A press shares a fixed message and the player's own profile link,
+ *   or copies them. Neither knows the name that was searched.
  *
  * Keep the order of the exports below. Players imports record-match, which extends
  * `PlayerSearch` as it loads, and this feature imports players (`lookup.ts`, the page). So the
@@ -47,5 +51,8 @@ export {
 	type SearchResult
 } from './search.js';
 export { lookupPlayer } from './lookup.js';
+export { INVITE_HELP } from './invite.svelte.js';
+export { default as InviteFriend } from './invite-friend.svelte';
+export { default as SimpleInvite } from './simple-invite.svelte';
 export { default as PlayersSearch } from './players-search.svelte';
 export { default as SimpleFindPlayer } from './simple-find-player.svelte';
