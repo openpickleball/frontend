@@ -170,7 +170,7 @@
 			</div>
 
 			<div class="grid gap-4 border-t border-line pt-8">
-				<p>Insights, charts and organizer tools are in the standard view.</p>
+				<p>Sharing your profile, insights, charts and organizer tools are in the standard view.</p>
 				<UseStandardView />
 			</div>
 		</SimplePage>

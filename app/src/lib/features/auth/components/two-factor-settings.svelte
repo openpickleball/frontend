@@ -16,6 +16,7 @@
 		AlertDialogTitle
 	} from '#lib/ui/alert-dialog/index.js';
 	import { Button } from '#lib/ui/button/index.js';
+	import { QrCode } from '#lib/ui/qr-code/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
@@ -35,7 +36,6 @@
 	import { passkeysSupported } from '../webauthn.js';
 	import MfaCodeField from './mfa-code-field.svelte';
 	import PasskeySettings from './passkey-settings.svelte';
-	import QrCode from './qr-code.svelte';
 	import RecoveryCodes from './recovery-codes.svelte';
 
 	type View =

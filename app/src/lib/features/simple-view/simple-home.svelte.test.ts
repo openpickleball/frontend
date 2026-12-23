@@ -83,7 +83,11 @@ describe('Simple Home with ratings', () => {
 			button('Record a match').element(),
 			button('Find a player').element(),
 			button('Get help').element(),
-			page.getByText('Insights, charts and organizer tools are in the standard view.').element(),
+			page
+				.getByText(
+					'Sharing your profile, insights, charts and organizer tools are in the standard view.'
+				)
+				.element(),
 			page.getByRole('button', { name: 'Use the standard view', exact: true }).element()
 		];
 		for (let i = 1; i < order.length; i++) {

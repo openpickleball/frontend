@@ -159,6 +159,89 @@ for (const scheme of ['light', 'dark'] as const) {
 		}
 	});
 
+	for (const width of [320, 390]) {
+		test(`Home and Share profile do not scroll sideways at 200% text, ${width}px (${scheme})`, async ({
+			page
+		}) => {
+			await page.setViewportSize({ width, height: 800 });
+			await page.emulateMedia({ colorScheme: scheme });
+			await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+			await largeText(page);
+			await page.goto('/');
+			const opener = page.getByRole('button', { name: 'Share profile', exact: true });
+			await expect(page.getByTestId('ratings')).toBeVisible();
+			const home = await sideways(page);
+			expect(home, `Home scrolls sideways: ${home && (await offenders(page))}`).toBe(0);
+			// In a narrow container a button's corners are 24px at the default text size, so a label on
+			// two lines draws a rounded box, not a tall oval.
+			const corner = (button: typeof opener) =>
+				button.evaluate((element) => getComputedStyle(element).borderTopLeftRadius);
+			expect(await corner(opener)).toBe('48px');
+			await opener.click();
+			const dialog = page.getByRole('dialog', { name: 'Share your profile' });
+			await expect(dialog.getByTestId('profile-link')).toBeVisible();
+			const action = dialog.getByRole('button', { name: /^(Share|Copy) link$/ });
+			expect(await corner(action)).toBe('48px');
+			const over = await dialog.evaluate((element) => element.scrollWidth - element.clientWidth);
+			expect(over, 'the dialog scrolls sideways').toBe(0);
+			expect(await sideways(page), 'the page scrolls sideways').toBe(0);
+			// The whole QR code fits between the edges, so a camera can read it.
+			const qr = (await dialog.getByRole('img').boundingBox())!;
+			expect(qr.x).toBeGreaterThanOrEqual(0);
+			expect(qr.x + qr.width).toBeLessThanOrEqual(width);
+		});
+	}
+
+	test(`Share profile's messages show whole after a press at 200% text, 320 x 568 (${scheme})`, async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 320, height: 568 });
+		await page.emulateMedia({ colorScheme: scheme });
+		await page.addInitScript(() => {
+			const set = (name: string, value: unknown) =>
+				Object.defineProperty(navigator, name, { configurable: true, value });
+			const refuse = async () => {
+				throw new DOMException('Not allowed', 'NotAllowedError');
+			};
+			const w = window as unknown as { copyFails: boolean };
+			set('canShare', () => true);
+			set('share', refuse);
+			set('clipboard', { writeText: () => (w.copyFails ? refuse() : Promise.resolve()) });
+		});
+		await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+		await largeText(page);
+		await page.goto('/');
+		await page.getByRole('button', { name: 'Share profile', exact: true }).click();
+		const dialog = page.getByRole('dialog', { name: 'Share your profile' });
+		const pressAtTheEdge = async (name: string) => {
+			const button = dialog.getByRole('button', { name, exact: true });
+			// The button is the last thing on the screen, so what it says lands below.
+			await button.evaluate((element) => element.scrollIntoView({ block: 'end' }));
+			await button.click();
+		};
+		const shows = async (role: 'alert' | 'status', text: string) => {
+			const message = dialog.getByRole(role);
+			await expect(message).toHaveText(text);
+			await expect(message).toBeInViewport({ ratio: 1 });
+			// Clear of the edge by the dialog's own padding, where a phone has its home indicator.
+			const box = (await message.boundingBox())!;
+			expect(568 - (box.y + box.height)).toBeGreaterThanOrEqual(31);
+			await expect(dialog.getByRole('button', { name: 'Copy link' })).toBeFocused();
+		};
+		await pressAtTheEdge('Share link');
+		await shows('alert', "We couldn't open the share menu. Copy the link instead.");
+		await pressAtTheEdge('Copy link');
+		await shows('status', 'Link copied.');
+		// A second press shows it again.
+		await pressAtTheEdge('Copy link');
+		await shows('status', 'Link copied.');
+		await page.evaluate(() => {
+			(window as unknown as { copyFails: boolean }).copyFails = true;
+		});
+		await pressAtTheEdge('Copy link');
+		await shows('alert', "Couldn't copy. Select the link and copy it by hand.");
+	});
+
 	test(`with the rating history table open, the page does not scroll sideways at 200% text, 320px (${scheme})`, async ({
 		page
 	}) => {
