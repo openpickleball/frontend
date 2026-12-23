@@ -481,6 +481,37 @@ describe('RankingsPage', () => {
 			expect(asked).toEqual([{ region: 'Ohio', city: '' }]);
 		});
 
+		it('lists everywhere without waiting for the place, and does not read again once it is in', async () => {
+			const { asked, fetch } = recording();
+			const place = deferred<{ region: string; city: string }>();
+			await render(RankingsPage, {
+				feed: new RankingFeed(fetch),
+				format: 'doubles',
+				area: 'everywhere',
+				readPlace: () => place.promise
+			});
+			await expect.element(rows().first()).toBeVisible();
+			expect(asked).toEqual([{ region: '', city: '' }]);
+			await openFilter();
+			await expect.element(page.getByTestId('area-picker')).not.toBeInTheDocument();
+			place.resolve({ region: 'Ohio', city: 'Reno' });
+			await expect.element(page.getByRole('combobox', { name: 'Area' })).toHaveValue('everywhere');
+			expect(asked).toHaveLength(1);
+		});
+
+		it('still lists everywhere when the place cannot be read', async () => {
+			await render(RankingsPage, {
+				feed: new RankingFeed(recording().fetch),
+				format: 'doubles',
+				area: 'everywhere',
+				readPlace: async () => {
+					throw failure('server');
+				}
+			});
+			await expect.element(rows().first()).toBeVisible();
+			expect(page.getByText("Rankings didn't load.").elements()).toHaveLength(0);
+		});
+
 		it.each([
 			['network', "You're offline.", 'Rankings need a connection. Check it, then try again.'],
 			['server', "Rankings didn't load.", 'Something went wrong on our side.']
