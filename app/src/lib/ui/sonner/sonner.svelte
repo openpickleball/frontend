@@ -25,16 +25,24 @@
 <!--
   Toasts are inverted pills (secondary on primary). The tokens follow color-scheme on the root, so
   no theme prop is needed. See position.ts for where they go.
+
+  Long toasts and large text (frontend#927):
+  - The radius is in px, like Sonner's padding. A one-line toast is under 64px, so it is still a
+    pill. A taller one is a rounded box whose corners stay clear of what is in it.
+  - A button drops under the text when the text would get less than `basis-32`.
+  - The icon's box grows with the icon, so the gap to the text stays.
 -->
 <Sonner
 	class="toaster group"
 	position={placement.position}
 	offset={placement.offset}
 	mobileOffset={placement.mobileOffset}
-	style="--normal-bg: var(--color-secondary); --normal-text: var(--color-primary); --normal-border: var(--color-secondary); --border-radius: 999px;"
+	style="--normal-bg: var(--color-secondary); --normal-text: var(--color-primary); --normal-border: var(--color-secondary); --border-radius: 32px;"
 	toastOptions={{
 		classes: {
-			toast: 'font-body! text-base! font-medium!',
+			toast: 'font-body! text-base! font-medium! has-data-button:flex-wrap',
+			content: 'basis-32!',
+			icon: 'size-4!',
 			// Sonner paints the description a fixed gray (#3f3f3f), which is 1.7:1 on the dark
 			// toast in the ivory theme. Inherit the toast's text token instead.
 			description: 'text-inherit!'
