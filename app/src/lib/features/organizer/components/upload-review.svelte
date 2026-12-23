@@ -34,6 +34,7 @@
 		problem,
 		busy,
 		closed,
+		unsure,
 		onrecord,
 		oncancel
 	}: {
@@ -42,6 +43,8 @@
 		problem: UploadFormError | null;
 		busy: boolean;
 		closed: boolean;
+		/** The file may be recorded already, so the review doesn't say that nothing is. */
+		unsure: boolean;
 		onrecord: () => void;
 		oncancel: () => void;
 	} = $props();
@@ -87,7 +90,7 @@
 	<Section title={REVIEW_TITLE} bind:ref={section} tabindex={-1} class="mt-8 outline-none">
 		<div class="grid gap-8">
 			<div class="grid gap-4">
-				<p>{NOTHING_RECORDED}</p>
+				{#if !unsure}<p>{NOTHING_RECORDED}</p>{/if}
 				<dl class="grid gap-1">
 					{#each details as { label, value } (label)}
 						<div class="flex flex-wrap gap-x-2">

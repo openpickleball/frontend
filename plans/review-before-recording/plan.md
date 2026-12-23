@@ -61,7 +61,7 @@ In `app/`:
 
 **The review takes the form's place** on the Event page, and the Uploads and Matches sections below it wait until it is over. They are made again after Cancel, so Uploads is fresh after a recording whose answer was lost. No address changes: a reload or Back drops the review, and nothing was saved.
 
-The review, top to bottom: a `Section` titled "Check your matches" (focus goes to it when it opens); "Nothing is recorded yet."; the file's name, game target and location; an alert for a refused recording; the tabs; the panel of the tab that is on (only that one is in the page); the bar.
+The review, top to bottom: a `Section` titled "Check your matches" (focus goes to it when it opens); "Nothing is recorded yet." (gone after a recording that got no clear answer); the file's name, game target and location; an alert for a refused recording; the tabs; the panel of the tab that is on (only that one is in the page); the bar.
 
 **The join** (`review-rows.ts`, pure). `matchRecords` of the snapshot and the answer's rows must have the same length and, at every index, the same `row` and `sequence`. If not, nothing from the file is shown: the review says so and lists "Row N", the badge and the reasons. Never a partial join.
 

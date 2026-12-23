@@ -126,6 +126,7 @@
 		problem={form.formError}
 		busy={form.recording || leaving}
 		closed={form.received || form.windowClosed}
+		unsure={form.unsure}
 		onrecord={record}
 		oncancel={cancel}
 	/>

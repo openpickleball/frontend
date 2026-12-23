@@ -104,6 +104,8 @@ export class UploadForm {
 	recording = $state(false);
 	/** The backend took the file, but its answer could not be read: nothing more to send. */
 	received = $state(false);
+	/** The reviewed file may be recorded: a try got no clear answer. */
+	unsure = $state(false);
 	/** The Event ended more than 30 days ago: the backend takes no more files for it. */
 	windowClosed = $state(false);
 	/** The backend took the reviewed file, so it is never sent again. */
@@ -243,6 +245,7 @@ export class UploadForm {
 		const review = this.review;
 		if (!review || this.recording || this.taken || this.windowClosed) return { kind: 'busy' };
 		this.recording = true;
+		const before = this.formError;
 		this.formError = null;
 		try {
 			const file = await createResultsFile(this.event, review.sent, options);
@@ -250,17 +253,23 @@ export class UploadForm {
 			return this.gone ? { kind: 'dropped' } : { kind: 'uploaded', file };
 		} catch (error) {
 			if (this.gone || error instanceof AccountChanged) return { kind: 'dropped' };
-			if (error instanceof ReauthCancelled) return { kind: 'cancelled' };
+			if (error instanceof ReauthCancelled) {
+				// Nothing was sent, so what the review said before still holds.
+				this.formError = before;
+				return { kind: 'cancelled' };
+			}
 			// Taken, so never an invitation to send it again.
 			if (error instanceof UploadAccepted) {
 				this.taken = true;
 				if (error.code) return { kind: 'accepted', code: error.code };
 				this.received = true;
+				this.unsure = true;
 				this.problem(UPLOAD_ACCEPTED_UNREADABLE);
 				return { kind: 'failed' };
 			}
 			// The file may have arrived though its answer did not.
 			if (!isAppError(error) || error.kind === 'network' || (error.status ?? 500) >= 500) {
+				this.unsure = true;
 				this.problem(MAYBE_RECORDED);
 				return { kind: 'failed' };
 			}
@@ -290,6 +299,7 @@ export class UploadForm {
 		this.errors = {};
 		this.formError = null;
 		this.taken = false;
+		this.unsure = false;
 		return true;
 	}
 
