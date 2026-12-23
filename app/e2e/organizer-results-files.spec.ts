@@ -145,8 +145,8 @@ test('a match manager uploads a file, reads the report, and uploads it again', a
 	await fillUpload(page);
 	await check(page).click();
 	await expect(tab(page, 'Ready (0)')).toBeVisible();
-	await tab(page, 'Already recorded (2)').click();
-	await expect(rows(page).nth(2)).toContainText('Already recorded');
+	await tab(page, 'Duplicates (2)').click();
+	await expect(rows(page).nth(2)).toContainText('Duplicate');
 	await expect(page.getByText('This file has nothing to record.')).toBeVisible();
 	await expect(record(page)).toHaveCount(0);
 });

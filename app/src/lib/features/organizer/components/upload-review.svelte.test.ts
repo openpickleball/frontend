@@ -97,7 +97,7 @@ describe('the review', () => {
 		const tabs = page.getByRole('tab').elements();
 		expect(tabs.map((element) => element.textContent.trim())).toEqual([
 			'Ready (2)',
-			'Already recorded (1)',
+			'Duplicates (1)',
 			"Can't record (1)"
 		]);
 		await expect.element(tab('Ready (2)')).toHaveAttribute('aria-selected', 'true');
@@ -150,7 +150,7 @@ describe('the review', () => {
 		await page.getByRole('switch', { name: 'Only rows with a warning (1)' }).click();
 		await expect.element(row(3)).not.toBeInTheDocument();
 		await expect.element(row(2)).toBeVisible();
-		await tab('Already recorded (1)').click();
+		await tab('Duplicates (1)').click();
 		await expect.element(page.getByRole('switch')).not.toBeInTheDocument();
 	});
 
@@ -175,7 +175,7 @@ describe('the review', () => {
 		await mixed();
 		(tab('Ready (2)').element() as HTMLElement).focus();
 		await userEvent.keyboard('{ArrowRight}');
-		await expect.element(tab('Already recorded (1)')).toHaveFocus();
+		await expect.element(tab('Duplicates (1)')).toHaveFocus();
 		await expect.element(row(5)).toBeVisible();
 	});
 

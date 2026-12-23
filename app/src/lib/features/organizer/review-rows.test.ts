@@ -74,7 +74,7 @@ describe('a duplicate', () => {
 			first: 'Mo Example and Ash Example',
 			decided: true,
 			scores: '11-3',
-			badge: { label: 'Already recorded', variant: 'neutral' },
+			badge: { label: 'Duplicate', variant: 'neutral' },
 			moreBadges: [],
 			notes: [
 				'Whole row: This match was already submitted as M-TEST-0001.',

@@ -21,7 +21,7 @@ import {
 	type MatchTableRow
 } from './match-table.js';
 import {
-	ALREADY_RECORDED,
+	DUPLICATE,
 	CANT_RECORD,
 	EMPTY_SCORE,
 	NO_DATE,
@@ -135,7 +135,7 @@ const TABS: Record<ResultsRow['result'], ReviewTab> = {
 };
 
 function badgesOf({ result, warnings }: ResultsRow): ReviewRow['badges'] {
-	if (result === 'duplicate') return [{ label: ALREADY_RECORDED, variant: 'neutral' }];
+	if (result === 'duplicate') return [{ label: DUPLICATE, variant: 'neutral' }];
 	if (result === 'failed') return [{ label: CANT_RECORD, variant: 'disputed' }];
 	const labels = new Set(
 		warnings.map(({ code }) =>

@@ -29,9 +29,9 @@ export const REVIEW_TABS = [
 	},
 	{
 		id: 'recorded',
-		label: 'Already recorded',
+		label: 'Duplicates',
 		count: (preview: ResultsPreview) => preview.duplicates,
-		empty: 'No row is already recorded.'
+		empty: 'No row is a duplicate.'
 	},
 	{
 		id: 'failed',
@@ -51,7 +51,7 @@ export const rowNumber = (row: number) => `Row ${row}`;
 
 /** A row's badge, by its result, and by the code of a warning. */
 export const READY = 'Ready';
-export const ALREADY_RECORDED = 'Already recorded';
+export const DUPLICATE = 'Duplicate';
 export const CANT_RECORD = "Can't record";
 export const WARNING_BADGES: Record<string, string> = {
 	name_mismatch: 'Check name',
