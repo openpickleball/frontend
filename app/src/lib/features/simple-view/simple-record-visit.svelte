@@ -312,7 +312,7 @@
 	function fill(key: SlotKey, put: (slot: Slot) => boolean): string | null {
 		const slot = slotOf(key);
 		if (!put(slot)) {
-			const message = slot.error || 'Choose a player, or type their whole OPEN code.';
+			const message = slot.error || 'Choose a player, or type their whole OPEN Code.';
 			slot.error = '';
 			slot.text = '';
 			return message;

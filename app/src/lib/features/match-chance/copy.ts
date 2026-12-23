@@ -17,11 +17,11 @@ export const TEAM = 'Your team';
 export const OPPONENTS = 'Opponents';
 
 export const LABELS = {
-	you: 'Your OPEN code',
-	partner: 'Your partner: name or OPEN code',
-	opponent: 'Your opponent: name or OPEN code',
-	first: 'First opponent: name or OPEN code',
-	second: 'Second opponent: name or OPEN code'
+	you: 'Your OPEN Code',
+	partner: 'Your partner: name or OPEN Code',
+	opponent: 'Your opponent: name or OPEN Code',
+	first: 'First opponent: name or OPEN Code',
+	second: 'Second opponent: name or OPEN Code'
 } as const;
 
 /** Under an empty slot after a press. */

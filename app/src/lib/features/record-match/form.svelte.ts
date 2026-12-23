@@ -434,7 +434,7 @@ export class RecordForm {
 			return missing;
 		}
 		if (this.doubles && !this.partner.code) {
-			missing['team_a.1'] = ["Add your partner's OPEN code."];
+			missing['team_a.1'] = ["Add your partner's OPEN Code."];
 		}
 		this.visibleOpponents.forEach((slot, index) => {
 			if (slot.code) return;
@@ -443,7 +443,7 @@ export class RecordForm {
 				: index === 0
 					? 'the first opponent'
 					: 'the second opponent';
-			missing[`team_b.${index}`] = [`Add ${who}'s OPEN code.`];
+			missing[`team_b.${index}`] = [`Add ${who}'s OPEN Code.`];
 		});
 		return missing;
 	}
@@ -652,7 +652,7 @@ export class RecordForm {
 		if (!parsed.ok) {
 			slot.error = looksLikeCode(text)
 				? parsed.error.message
-				: 'Pick a player from the list, or enter their OPEN code.';
+				: 'Pick a player from the list, or enter their OPEN Code.';
 			return false;
 		}
 		// Only the slots in use count. Singles ignores a partner or second opponent entered before.

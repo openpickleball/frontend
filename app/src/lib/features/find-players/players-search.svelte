@@ -40,8 +40,8 @@
 		code: {
 			looksLike: looksLikeCode,
 			lookup,
-			partial: 'Enter the whole OPEN code, like P-XXXX-XXXX.',
-			notFound: 'No player has that OPEN code.'
+			partial: 'Enter the whole OPEN Code, like P-XXXX-XXXX.',
+			notFound: 'No player has that OPEN Code.'
 		}
 	});
 	onDestroy(() => finder.clear());
@@ -79,11 +79,11 @@
 	});
 </script>
 
-<p class="max-w-md text-muted">Find a player by name or OPEN code.</p>
+<p class="max-w-md text-muted">Find a player by name or OPEN Code.</p>
 
 <form role="search" class="mt-8 max-w-md" onsubmit={(event) => event.preventDefault()}>
 	<Field>
-		<FieldLabel for={FIELD_ID}>Name or OPEN code</FieldLabel>
+		<FieldLabel for={FIELD_ID}>Name or OPEN Code</FieldLabel>
 		<Input
 			id={FIELD_ID}
 			type="search"

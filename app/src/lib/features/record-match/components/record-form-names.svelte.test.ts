@@ -26,7 +26,7 @@ const matchCode = (() => {
 const saved = { match: { code: matchCode } } as unknown as SubmitResult;
 
 const NOTE = "We couldn't find a player with this code. Check it with them.";
-const PARTNER = 'Your partner: name or OPEN code';
+const PARTNER = 'Your partner: name or OPEN Code';
 const nobody: SearchResult = { ok: true, items: [] };
 const offline: SearchResult = { ok: false, kind: 'offline', retryAfter: null };
 const named = (key: string, name: string): SearchResult => ({
@@ -164,8 +164,8 @@ describe('RecordForm names typed codes', () => {
 		};
 		const screen = await render(RecordForm, { organizer, onrecorded: vi.fn(), lookup });
 		await expect.poll(asked).toEqual([tamsin, code('oren')]);
-		await addPlayer(screen, 'Second team, first player: name or OPEN code', code('kit'));
-		await addPlayer(screen, 'Second team, second player: name or OPEN code', code('bea'));
+		await addPlayer(screen, 'Second team, first player: name or OPEN Code', code('kit'));
+		await addPlayer(screen, 'Second team, second player: name or OPEN Code', code('bea'));
 		expect(asked()).toEqual([tamsin, code('oren'), code('kit'), code('bea')]);
 	});
 
@@ -216,7 +216,7 @@ describe('RecordForm with a code nobody has', () => {
 			lookup
 		});
 		await screen.getByRole('radio', { name: 'Singles' }).click();
-		await addPlayer(screen, 'Your opponent: name or OPEN code', code('kit'));
+		await addPlayer(screen, 'Your opponent: name or OPEN Code', code('kit'));
 		await answer('kit', nobody);
 		await expect.element(note(screen)).toBeVisible();
 
@@ -278,7 +278,7 @@ describe('RecordForm with an answer that comes too late', () => {
 			lookup: held.lookup
 		});
 		await screen.getByRole('radio', { name: 'Singles' }).click();
-		await addPlayer(screen, 'Your opponent: name or OPEN code', code('kit'));
+		await addPlayer(screen, 'Your opponent: name or OPEN Code', code('kit'));
 		await screen.getByLabelText("Game 1, your team's points").fill('11');
 		await screen.getByLabelText("Game 1, opponents' points").fill('7');
 		const record = () => screen.getByRole('button', { name: 'Record and confirm score' }).click();

@@ -28,7 +28,7 @@ async function fillSingles(page: Page, ours: string, theirs: string) {
 	await page.goto('/record');
 	await expect(page.getByTestId('chip')).toHaveText(codeOf('tamsin'));
 	await page.getByRole('radio', { name: 'Singles' }).click();
-	const opponent = page.getByLabel('Your opponent: name or OPEN code');
+	const opponent = page.getByLabel('Your opponent: name or OPEN Code');
 	await opponent.fill(codeOf('kit'));
 	await opponent.blur();
 	await expect(page.getByTestId('chip').filter({ hasText: codeOf('kit') })).toBeVisible();

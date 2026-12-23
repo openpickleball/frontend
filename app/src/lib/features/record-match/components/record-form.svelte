@@ -290,7 +290,7 @@
 				};
 	/** An organizer's player slot, such as "First team, second player: name or OPEN code". */
 	const slotLabel = (team: 'First' | 'Second', place: 'first' | 'second') =>
-		`${team} team, ${form.doubles ? `${place} player` : 'player'}: name or OPEN code`;
+		`${team} team, ${form.doubles ? `${place} player` : 'player'}: name or OPEN Code`;
 	const reasonA11y = $derived(
 		fieldA11y({
 			id: 'settle-reason',
@@ -628,7 +628,7 @@
 			{:else}
 				<PlayerSlot
 					id="you"
-					label="Your OPEN code"
+					label="Your OPEN Code"
 					code={form.firstCode}
 					locked
 					oncommit={() => {}}
@@ -638,7 +638,7 @@
 			{#if form.doubles}
 				<PlayerSlot
 					id="partner"
-					label={organizes ? slotLabel('First', 'second') : 'Your partner: name or OPEN code'}
+					label={organizes ? slotLabel('First', 'second') : 'Your partner: name or OPEN Code'}
 					placeholder="Name or P-XXXX-XXXX"
 					code={form.partner.code}
 					fixed={target !== undefined}
@@ -663,8 +663,8 @@
 					label={organizes
 						? slotLabel('Second', index === 0 ? 'first' : 'second')
 						: form.doubles
-							? `${index === 0 ? 'First' : 'Second'} opponent: name or OPEN code`
-							: 'Your opponent: name or OPEN code'}
+							? `${index === 0 ? 'First' : 'Second'} opponent: name or OPEN Code`
+							: 'Your opponent: name or OPEN Code'}
 					code={slot.code}
 					fixed={target !== undefined}
 					name={slot.name}

@@ -75,7 +75,7 @@ describe('SettleView', () => {
 				"This voids the disputed match and records the corrected one with a new match code. The corrected match is confirmed, and counts unless it's on hold."
 			);
 		expect(find).toHaveBeenCalledWith(CODE);
-		expect(screen.container.textContent).not.toMatch(/Your team|Opponents|Your OPEN code/);
+		expect(screen.container.textContent).not.toMatch(/Your team|Opponents|Your OPEN Code/);
 		expect(screen.container.textContent).not.toContain('O-TEST-0001');
 	});
 

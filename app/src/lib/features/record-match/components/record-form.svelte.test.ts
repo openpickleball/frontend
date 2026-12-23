@@ -71,9 +71,9 @@ async function addPlayer(screen: Screen, label: string, value: string) {
 
 /** A full doubles match: partner, two opponents, and one game of 11 to 7. */
 async function fillDoubles(screen: Screen) {
-	await addPlayer(screen, 'Your partner: name or OPEN code', code('oren'));
-	await addPlayer(screen, 'First opponent: name or OPEN code', code('kit'));
-	await addPlayer(screen, 'Second opponent: name or OPEN code', code('bea'));
+	await addPlayer(screen, 'Your partner: name or OPEN Code', code('oren'));
+	await addPlayer(screen, 'First opponent: name or OPEN Code', code('kit'));
+	await addPlayer(screen, 'Second opponent: name or OPEN Code', code('bea'));
 	await screen.getByLabelText("Game 1, your team's points").fill('11');
 	await screen.getByLabelText("Game 1, opponents' points").fill('7');
 }
@@ -104,20 +104,20 @@ describe('RecordForm', () => {
 
 	it('hides the partner and the second opponent in singles, and brings them back', async () => {
 		const { screen } = await setup();
-		await expect.element(screen.getByLabelText('Your partner: name or OPEN code')).toBeVisible();
-		await expect.element(screen.getByLabelText('Second opponent: name or OPEN code')).toBeVisible();
+		await expect.element(screen.getByLabelText('Your partner: name or OPEN Code')).toBeVisible();
+		await expect.element(screen.getByLabelText('Second opponent: name or OPEN Code')).toBeVisible();
 
 		await screen.getByRole('radio', { name: 'Singles' }).click();
 		await expect
-			.element(screen.getByLabelText('Your partner: name or OPEN code'))
+			.element(screen.getByLabelText('Your partner: name or OPEN Code'))
 			.not.toBeInTheDocument();
 		await expect
-			.element(screen.getByLabelText('Second opponent: name or OPEN code'))
+			.element(screen.getByLabelText('Second opponent: name or OPEN Code'))
 			.not.toBeInTheDocument();
-		await expect.element(screen.getByLabelText('Your opponent: name or OPEN code')).toBeVisible();
+		await expect.element(screen.getByLabelText('Your opponent: name or OPEN Code')).toBeVisible();
 
 		await screen.getByRole('radio', { name: 'Doubles' }).click();
-		await expect.element(screen.getByLabelText('Your partner: name or OPEN code')).toBeVisible();
+		await expect.element(screen.getByLabelText('Your partner: name or OPEN Code')).toBeVisible();
 	});
 
 	it('lists Doubles before Singles, with Doubles picked', async () => {
@@ -140,7 +140,7 @@ describe('RecordForm', () => {
 		await userEvent.keyboard('{ArrowLeft}');
 		await expect.element(screen.getByRole('radio', { name: 'Singles' })).toBeChecked();
 		await expect
-			.element(screen.getByLabelText('Second opponent: name or OPEN code'))
+			.element(screen.getByLabelText('Second opponent: name or OPEN Code'))
 			.not.toBeInTheDocument();
 		await userEvent.keyboard('{ArrowRight}');
 		await expect.element(doubles).toBeChecked();
@@ -178,30 +178,30 @@ describe('RecordForm', () => {
 	it('turns a typed code into a chip in its canonical form, and takes it back off', async () => {
 		const { screen } = await setup();
 		const typed = code('oren').toLowerCase().replaceAll('-', ' ');
-		await addPlayer(screen, 'Your partner: name or OPEN code', typed);
+		await addPlayer(screen, 'Your partner: name or OPEN Code', typed);
 
 		await expect
 			.element(screen.getByRole('button', { name: `Remove ${code('oren')}` }))
 			.toBeVisible();
 		await expect
-			.element(screen.getByLabelText('Your partner: name or OPEN code'))
+			.element(screen.getByLabelText('Your partner: name or OPEN Code'))
 			.not.toBeInTheDocument();
 
 		await screen.getByRole('button', { name: `Remove ${code('oren')}` }).click();
-		await expect.element(screen.getByLabelText('Your partner: name or OPEN code')).toBeVisible();
+		await expect.element(screen.getByLabelText('Your partner: name or OPEN Code')).toBeVisible();
 	});
 
 	it('says what is wrong with a code that does not check out', async () => {
 		const { screen } = await setup();
-		await addPlayer(screen, 'Your partner: name or OPEN code', 'P-AAAA-AAAA');
-		const field = screen.getByLabelText('Your partner: name or OPEN code');
+		await addPlayer(screen, 'Your partner: name or OPEN Code', 'P-AAAA-AAAA');
+		const field = screen.getByLabelText('Your partner: name or OPEN Code');
 		await expect.element(field).toHaveAttribute('aria-invalid', 'true');
 		await expect.element(screen.getByText(/does not look right/)).toBeVisible();
 	});
 
 	it('refuses the same player twice', async () => {
 		const { screen } = await setup();
-		await addPlayer(screen, 'Your partner: name or OPEN code', tamsin);
+		await addPlayer(screen, 'Your partner: name or OPEN Code', tamsin);
 		await expect.element(screen.getByText('This player is already in the match.')).toBeVisible();
 	});
 
@@ -216,7 +216,7 @@ describe('RecordForm', () => {
 		await vi.waitFor(() => expect(document.activeElement?.id).toBe('error-summary'));
 		expect(submit).not.toHaveBeenCalled();
 
-		await screen.getByRole('link', { name: "Add your partner's OPEN code." }).click();
+		await screen.getByRole('link', { name: "Add your partner's OPEN Code." }).click();
 		await vi.waitFor(() => expect(document.activeElement?.id).toBe('partner'));
 
 		await screen.getByRole('link', { name: /Game 1: enter both scores/ }).click();
@@ -432,9 +432,9 @@ describe('RecordForm', () => {
 
 	it('says to enter both scores when one is blank', async () => {
 		const { screen } = await setup();
-		await addPlayer(screen, 'Your partner: name or OPEN code', code('oren'));
-		await addPlayer(screen, 'First opponent: name or OPEN code', code('kit'));
-		await addPlayer(screen, 'Second opponent: name or OPEN code', code('bea'));
+		await addPlayer(screen, 'Your partner: name or OPEN Code', code('oren'));
+		await addPlayer(screen, 'First opponent: name or OPEN Code', code('kit'));
+		await addPlayer(screen, 'Second opponent: name or OPEN Code', code('bea'));
 		await screen.getByLabelText("Game 1, your team's points").fill('11');
 		await screen.getByRole('button', { name: 'Record and confirm score' }).click();
 		await expect.element(screen.getByText('Game 1: enter both scores.').first()).toBeVisible();
@@ -458,9 +458,9 @@ describe('RecordForm', () => {
 
 	it('does not count a hidden partner when checking for repeats in singles', async () => {
 		const { screen } = await setup();
-		await addPlayer(screen, 'Your partner: name or OPEN code', code('oren'));
+		await addPlayer(screen, 'Your partner: name or OPEN Code', code('oren'));
 		await screen.getByRole('radio', { name: 'Singles' }).click();
-		await addPlayer(screen, 'Your opponent: name or OPEN code', code('oren'));
+		await addPlayer(screen, 'Your opponent: name or OPEN Code', code('oren'));
 		await expect
 			.element(screen.getByRole('button', { name: `Remove ${code('oren')}` }))
 			.toBeVisible();
@@ -502,7 +502,7 @@ describe('RecordForm player search', () => {
 		});
 		const submit = vi.fn().mockResolvedValue(recordedResult);
 		const screen = await render(RecordForm, { own: tamsin, onrecorded: vi.fn(), submit, search });
-		await screen.getByLabelText('Your partner: name or OPEN code').fill('ore');
+		await screen.getByLabelText('Your partner: name or OPEN Code').fill('ore');
 		await screen.getByRole('option', { name: /Oren Quill/ }).click();
 
 		// Focus moves to the new chip, and a screen reader hears who was added.
@@ -517,8 +517,8 @@ describe('RecordForm player search', () => {
 			)
 			.toContain('Added Oren Quill.');
 
-		await addPlayer(screen, 'First opponent: name or OPEN code', code('kit'));
-		await addPlayer(screen, 'Second opponent: name or OPEN code', code('bea'));
+		await addPlayer(screen, 'First opponent: name or OPEN Code', code('kit'));
+		await addPlayer(screen, 'Second opponent: name or OPEN Code', code('bea'));
 		await screen.getByLabelText("Game 1, your team's points").fill('11');
 		await screen.getByLabelText("Game 1, opponents' points").fill('7');
 		await screen.getByRole('button', { name: 'Record and confirm score' }).click();
@@ -542,7 +542,7 @@ describe('RecordForm player search by keyboard', () => {
 			submit: vi.fn(),
 			search
 		});
-		await screen.getByLabelText('Your partner: name or OPEN code').click();
+		await screen.getByLabelText('Your partner: name or OPEN Code').click();
 		await userEvent.keyboard('kit o');
 		await expect.element(screen.getByRole('option').first()).toBeVisible();
 		await userEvent.keyboard('{ArrowDown}{Enter}');
@@ -550,7 +550,7 @@ describe('RecordForm player search by keyboard', () => {
 		const remove = screen.getByRole('button', { name: 'Remove Oren Quill' });
 		await expect.element(remove).toHaveFocus();
 		await userEvent.keyboard('{Tab}');
-		await expect.element(screen.getByLabelText('First opponent: name or OPEN code')).toHaveFocus();
+		await expect.element(screen.getByLabelText('First opponent: name or OPEN Code')).toHaveFocus();
 	});
 });
 
@@ -563,11 +563,11 @@ describe('RecordForm half-typed name', () => {
 			submit: vi.fn(),
 			search
 		});
-		const field = screen.getByLabelText('Your partner: name or OPEN code');
+		const field = screen.getByLabelText('Your partner: name or OPEN Code');
 		await field.fill('mar');
 		await field.element().blur();
 		await expect
-			.element(screen.getByText('Pick a player from the list, or enter their OPEN code.'))
+			.element(screen.getByText('Pick a player from the list, or enter their OPEN Code.'))
 			.toBeVisible();
 	});
 });
@@ -600,7 +600,7 @@ describe('RecordForm draft', () => {
 			onrecorded: vi.fn(),
 			drafts
 		});
-		await expect.element(screen.getByLabelText('Your partner: name or OPEN code')).toBeVisible();
+		await expect.element(screen.getByLabelText('Your partner: name or OPEN Code')).toBeVisible();
 		await expect.element(screen.getByLabelText("Game 1, your team's points")).toHaveValue('');
 	});
 
@@ -791,7 +791,7 @@ describe('RecordForm settling a dispute', () => {
 		await expect.element(screen.getByLabelText("Game 2, first team's points")).toHaveValue('11');
 		await expect.element(screen.getByLabelText("Game 2, second team's points")).toHaveValue('6');
 		const text = screen.container.textContent ?? '';
-		expect(text).not.toMatch(/Your team|Opponents|Your OPEN code|\bYou\b/);
+		expect(text).not.toMatch(/Your team|Opponents|Your OPEN Code|\bYou\b/);
 		await expect.element(screen.getByTestId('fixed-format')).toHaveTextContent('Doubles');
 	});
 

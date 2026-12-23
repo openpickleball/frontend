@@ -33,9 +33,9 @@ async function addPlayer(page: Page, label: string, code: string) {
 
 async function recordWhileOffline(page: Page) {
 	await page.context().setOffline(true);
-	await addPlayer(page, 'Your partner: name or OPEN code', codeOf('oren'));
-	await addPlayer(page, 'First opponent: name or OPEN code', codeOf('kit'));
-	await addPlayer(page, 'Second opponent: name or OPEN code', codeOf('bea'));
+	await addPlayer(page, 'Your partner: name or OPEN Code', codeOf('oren'));
+	await addPlayer(page, 'First opponent: name or OPEN Code', codeOf('kit'));
+	await addPlayer(page, 'Second opponent: name or OPEN Code', codeOf('bea'));
 	await page.getByLabel("Game 1, your team's points").fill('11');
 	await page.getByLabel("Game 1, opponents' points").fill('4');
 	await page.getByRole('button', { name: 'Record and confirm score' }).click();
@@ -186,7 +186,7 @@ const NOBODY = buildCode('player', 'QQQQQQQ');
 async function queueRefused(page: Page) {
 	await page.context().setOffline(true);
 	await page.getByRole('radio', { name: 'Singles' }).click();
-	await addPlayer(page, 'Your opponent: name or OPEN code', NOBODY);
+	await addPlayer(page, 'Your opponent: name or OPEN Code', NOBODY);
 	await page.getByLabel("Game 1, your team's points").fill('11');
 	await page.getByLabel("Game 1, opponents' points").fill('5');
 	await page.getByRole('button', { name: 'Record and confirm score' }).click();
@@ -206,7 +206,7 @@ test('a queued match the backend refuses can be fixed and recorded again', async
 	await expect(page).toHaveURL(/\/record\?fix=/);
 	await expect(page.getByText('Fix 1 thing to record this match')).toBeVisible();
 	await page.getByRole('button', { name: `Remove ${NOBODY}` }).click();
-	await addPlayer(page, 'Your opponent: name or OPEN code', codeOf('kit'));
+	await addPlayer(page, 'Your opponent: name or OPEN Code', codeOf('kit'));
 	await page.getByRole('button', { name: 'Record and confirm score' }).click();
 
 	await expect(page).toHaveURL(MATCH_URL);

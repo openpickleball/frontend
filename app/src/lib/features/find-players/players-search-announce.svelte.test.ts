@@ -34,7 +34,7 @@ describe('PlayersSearch announcements', () => {
 			.mockResolvedValueOnce({ ok: true, items: hits })
 			.mockImplementationOnce(() => new Promise((resolve) => (release = resolve)));
 		const screen = await render(PlayersSearch, { search });
-		const box = screen.getByRole('searchbox', { name: 'Name or OPEN code' });
+		const box = screen.getByRole('searchbox', { name: 'Name or OPEN Code' });
 		const status = screen.getByRole('status');
 
 		await box.fill('ali');

@@ -72,10 +72,10 @@ async function open({
 }
 
 const button = () => page.getByRole('button', { name: 'Check your chance' });
-const PARTNER = 'Your partner: name or OPEN code';
-const FIRST = 'First opponent: name or OPEN code';
-const SECOND = 'Second opponent: name or OPEN code';
-const OPPONENT = 'Your opponent: name or OPEN code';
+const PARTNER = 'Your partner: name or OPEN Code';
+const FIRST = 'First opponent: name or OPEN Code';
+const SECOND = 'Second opponent: name or OPEN Code';
+const OPPONENT = 'Your opponent: name or OPEN Code';
 
 async function add(label: string, wanted: string) {
 	await page.getByLabelText(label).fill(wanted);

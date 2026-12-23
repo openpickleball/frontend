@@ -109,7 +109,7 @@ describe('PlayerSearch', () => {
 		finder.query('zzz');
 		await vi.advanceTimersByTimeAsync(SEARCH_DELAY);
 		expect(finder.status).toBe('empty');
-		expect(finder.message).toBe('No players found. Check the spelling or enter their OPEN code.');
+		expect(finder.message).toBe('No players found. Check the spelling or enter their OPEN Code.');
 	});
 
 	it('words a 429 with the wait, and does not ask again until it is over', async () => {

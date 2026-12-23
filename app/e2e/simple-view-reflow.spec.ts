@@ -82,7 +82,7 @@ const PAGES: {
 		path: '/players?q=zzqxv',
 		ready: (page) =>
 			expect(
-				page.getByText('No players found. Check the spelling, or search by OPEN code.')
+				page.getByText('No players found. Check the spelling, or search by OPEN Code.')
 			).toBeVisible()
 	},
 	{

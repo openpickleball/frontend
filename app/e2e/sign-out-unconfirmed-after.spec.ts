@@ -274,7 +274,7 @@ for (const lost of [false, true]) {
 		await expect(page.getByTestId('chip')).toHaveText(TAMSIN.code);
 		await context.setOffline(true);
 		await page.getByRole('radio', { name: 'Singles' }).click();
-		const opponent = page.getByLabel('Your opponent: name or OPEN code');
+		const opponent = page.getByLabel('Your opponent: name or OPEN Code');
 		await opponent.fill(OREN.code);
 		await opponent.blur();
 		await page.getByLabel("Game 1, your team's points").fill('11');

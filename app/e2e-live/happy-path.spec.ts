@@ -46,7 +46,7 @@ test('signs in, records a singles match and sees it in the list', async ({ page 
 	await expect(page.getByTestId('chip')).toBeVisible();
 
 	await page.getByText('Singles', { exact: true }).click();
-	const field = page.getByLabel("Your opponent's OPEN code");
+	const field = page.getByLabel("Your opponent's OPEN Code");
 	await field.fill(opponent!);
 	await field.blur();
 	// Three games, each won 11 to 0-9, give 1000 score lines, picked from the time of day, so each

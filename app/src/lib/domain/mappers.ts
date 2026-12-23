@@ -82,7 +82,7 @@ export function toPlayer(dto: ParticipantDto): Player {
 		return { code: null, displayName: dto.display_name };
 	}
 	const code = parsePlayerCode(dto.code);
-	if (!code.ok) throw new MappingError('The API sent a player with an invalid OPEN code.');
+	if (!code.ok) throw new MappingError('The API sent a player with an invalid OPEN Code.');
 	return { code: code.value, displayName: dto.display_name };
 }
 
@@ -102,7 +102,7 @@ function toVoidDispute(dto: Schemas['VoidDisputeOut']): VoidDispute {
 
 export function toMatch(dto: MatchDto | MyMatchDto): Match {
 	const code = parseMatchCode(dto.code);
-	if (!code.ok) throw new MappingError('The API sent a match with an invalid OPEN code.');
+	if (!code.ok) throw new MappingError('The API sent a match with an invalid OPEN Code.');
 	const team = (side: Team['side'], players: readonly ParticipantDto[]): Team => ({
 		side,
 		players: players.map(toPlayer)

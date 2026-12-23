@@ -25,7 +25,7 @@ describe('Forward to a pick that is done', () => {
 		await openRecord({ search: finds(bea) });
 		const partner = group('Your partner');
 		await partner.getByRole('button', { name: 'Someone else' }).click();
-		await userEvent.fill(page.getByRole('textbox', { name: 'Name or OPEN code' }), 'Bea');
+		await userEvent.fill(page.getByRole('textbox', { name: 'Name or OPEN Code' }), 'Bea');
 		await page.getByRole('button', { name: `${nameOf('bea')} Zorvale, Quenmarch` }).click();
 		await expect.element(h1('Record a match')).toBeVisible();
 

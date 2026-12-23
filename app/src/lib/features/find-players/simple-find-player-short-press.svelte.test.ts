@@ -11,9 +11,9 @@ import type { SearchFn, SearchResult } from './search.js';
 import SimpleFindPlayer from './simple-find-player.svelte';
 import { KIT, openSearch } from './testing/simple-find.js';
 
-const SHORT = 'Type at least 3 letters of a name, or the whole OPEN code.';
+const SHORT = 'Type at least 3 letters of a name, or the whole OPEN Code.';
 const KIT_HIT: SearchResult = { ok: true, items: [{ code: KIT, name: 'Kit Arbel' }] };
-const field = () => page.getByRole('searchbox', { name: 'Name or OPEN code' });
+const field = () => page.getByRole('searchbox', { name: 'Name or OPEN Code' });
 
 afterEach(() => {
 	vi.useRealTimers();

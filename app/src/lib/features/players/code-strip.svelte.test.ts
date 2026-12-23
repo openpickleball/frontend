@@ -83,11 +83,11 @@ describe('CodeStrip', () => {
 		}
 	});
 
-	it('captions the code "OPEN code", with no helper text', async () => {
+	it('captions the code "OPEN Code", with no helper text', async () => {
 		fakeNavigator({});
 		const screen = await render(CodeStrip, { code: CODE });
-		await expect.element(screen.getByText('OPEN code', { exact: true })).toBeVisible();
-		await expect.element(screen.getByText('Your OPEN code')).not.toBeInTheDocument();
+		await expect.element(screen.getByText('OPEN Code', { exact: true })).toBeVisible();
+		await expect.element(screen.getByText('Your OPEN Code')).not.toBeInTheDocument();
 	});
 
 	it('makes Copy code a 44px icon button with no visible text', async () => {

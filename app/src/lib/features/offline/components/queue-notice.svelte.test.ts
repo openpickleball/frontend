@@ -141,7 +141,7 @@ describe('QueueNotice', () => {
 			problem: {
 				kind: 'invalid',
 				message: "Some details weren't accepted.",
-				fields: { 'team_b.0': ['No player has this OPEN code.'] }
+				fields: { 'team_b.0': ['No player has this OPEN Code.'] }
 			}
 		});
 		goOnline();
@@ -150,7 +150,7 @@ describe('QueueNotice', () => {
 		const refused = screen.getByTestId('queue-refused');
 		await expect.element(refused.getByText("This match wasn't recorded")).toBeVisible();
 		await expect.element(refused.getByText('Played 11 Nov 2026 · 11-6, 11-8')).toBeVisible();
-		await expect.element(refused.getByText('No player has this OPEN code.')).toBeVisible();
+		await expect.element(refused.getByText('No player has this OPEN Code.')).toBeVisible();
 		await expect.element(refused).toHaveAttribute('role', 'alert');
 		await expect.element(screen.getByText(/waiting to send/)).not.toBeInTheDocument();
 

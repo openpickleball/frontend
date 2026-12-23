@@ -49,7 +49,7 @@
 		code: {
 			looksLike: looksLikeCode,
 			lookup,
-			partial: 'Type the whole OPEN code, like P-XXXX-XXXX.',
+			partial: 'Type the whole OPEN Code, like P-XXXX-XXXX.',
 			notFound: "We couldn't find a player with this code. If it is right, you can still use it."
 		}
 	});
@@ -76,9 +76,9 @@
 
 <!-- "Someone else" for one player slot of Simple view's record form (frontend#761). -->
 <SimplePage {title}>
-	<p>Type part of their name, or their OPEN code.</p>
+	<p>Type part of their name, or their OPEN Code.</p>
 	<SimpleTextField
-		label="Name or OPEN code"
+		label="Name or OPEN Code"
 		autocomplete="off"
 		autocapitalize="off"
 		spellcheck={false}

@@ -20,7 +20,7 @@ test('a match is refused on day 31, kept offline on day 30, and fixed once it wa
 	await page.goto('/record');
 	await expect(date(page)).toHaveAttribute('min', '2026-11-12');
 	await page.getByRole('radio', { name: 'Singles' }).click();
-	const opponent = page.getByLabel('Your opponent: name or OPEN code');
+	const opponent = page.getByLabel('Your opponent: name or OPEN Code');
 	await opponent.fill(codeOf('kit'));
 	await opponent.blur();
 	await expect(page.getByTestId('chip').filter({ hasText: codeOf('kit') })).toBeVisible();

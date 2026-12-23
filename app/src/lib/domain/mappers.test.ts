@@ -78,13 +78,13 @@ describe('toPlayer', () => {
 		}
 	);
 
-	it('throws a MappingError for a code that is not an OPEN code', () => {
+	it('throws a MappingError for a code that is not an OPEN Code', () => {
 		expect(() => toPlayer({ code: 'P-AAAA-AAAA', display_name: 'X' })).toThrow(MappingError);
 		expect(() => toPlayer({ code: 'nonsense', display_name: 'X' })).toThrow(MappingError);
 	});
 
 	it('does not put the bad code in the error message', () => {
-		expect(() => toPlayer({ code: 'P-AAAA-AAAA', display_name: 'X' })).toThrow(/invalid OPEN code/);
+		expect(() => toPlayer({ code: 'P-AAAA-AAAA', display_name: 'X' })).toThrow(/invalid OPEN Code/);
 		try {
 			toPlayer({ code: 'P-AAAA-AAAA', display_name: 'X' });
 		} catch (error) {

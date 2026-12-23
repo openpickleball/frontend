@@ -149,10 +149,10 @@ describe('a queued match opened to fix', () => {
 
 	it('that was refused for something else, and is too old by now, shows both', () => {
 		const form = filled('2026-11-11');
-		form.showServerErrors({ 'team_b.0': ['No player has this OPEN code.'] });
+		form.showServerErrors({ 'team_b.0': ['No player has this OPEN Code.'] });
 		expect(form.summary.map((entry) => entry.message)).toEqual([
 			TOO_OLD,
-			'No player has this OPEN code.'
+			'No player has this OPEN Code.'
 		]);
 	});
 

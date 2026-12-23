@@ -7,7 +7,7 @@ import type { PlayerCode } from '#lib/domain/index.js';
 import { PlayerSearch } from '../player-search.svelte.js';
 import { looksLikeCode, type SearchResult } from '../search.js';
 
-export const PARTIAL = 'Enter the whole OPEN code.';
+export const PARTIAL = 'Enter the whole OPEN Code.';
 
 export function setup() {
 	const lookup = vi
@@ -22,7 +22,7 @@ export function setup() {
 			looksLike: looksLikeCode,
 			lookup,
 			partial: PARTIAL,
-			notFound: 'No player has that OPEN code.'
+			notFound: 'No player has that OPEN Code.'
 		}
 	});
 	return { finder, lookup, search };

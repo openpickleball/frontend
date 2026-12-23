@@ -43,7 +43,7 @@ export type SearchMessages = {
 
 /** The Players page's wording. */
 export const PLAYERS_SEARCH_MESSAGES: SearchMessages = {
-	empty: 'No players found. Check the spelling, or search by OPEN code.',
+	empty: 'No players found. Check the spelling, or search by OPEN Code.',
 	throttled: 'Too many searches. Try again',
 	signedOut: "You're signed out. Sign in again to search.",
 	offline: "We can't reach the server. Check your connection and try again.",

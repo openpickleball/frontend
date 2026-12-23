@@ -26,7 +26,7 @@ async function setup(answer: SearchResult | Promise<SearchResult> = two, exclude
 	const oncommit = vi.fn();
 	const screen = await render(PlayerSlot, {
 		id: 'partner',
-		label: 'Your partner: name or OPEN code',
+		label: 'Your partner: name or OPEN Code',
 		code: null,
 		exclude,
 		search,
@@ -34,7 +34,7 @@ async function setup(answer: SearchResult | Promise<SearchResult> = two, exclude
 		oncommit,
 		onremove: () => {}
 	});
-	const box = screen.getByRole('combobox', { name: 'Your partner: name or OPEN code' });
+	const box = screen.getByRole('combobox', { name: 'Your partner: name or OPEN Code' });
 	return { screen, search, onpick, oncommit, box };
 }
 
@@ -183,7 +183,7 @@ describe('PlayerSlot search', () => {
 	it('says when no one was found', async () => {
 		const { screen, box } = await setup({ ok: true, items: [] });
 		await box.fill('zzz');
-		const message = 'No players found. Check the spelling or enter their OPEN code.';
+		const message = 'No players found. Check the spelling or enter their OPEN Code.';
 		await expect.element(screen.getByTestId('search-note')).toHaveTextContent(message);
 		await expect.element(screen.getByRole('status')).toHaveTextContent(message);
 		await expect.element(box).toHaveAttribute('aria-expanded', 'false');
@@ -202,14 +202,14 @@ describe('PlayerSlot search', () => {
 		await box.fill('mar');
 		await expect
 			.element(screen.getByTestId('search-note'))
-			.toHaveTextContent("We couldn't search just now. Try again, or enter their OPEN code.");
+			.toHaveTextContent("We couldn't search just now. Try again, or enter their OPEN Code.");
 	});
 
 	it('leads the chip with the name, keeps the code on one line, and names the player to remove', async () => {
 		const long = 'Bartholomew Fitzgerald-Montgomery Abernathy-Whitcombe of Lower Puddleton on Sea';
 		const screen = await render(PlayerSlot, {
 			id: 'partner',
-			label: 'Your partner: name or OPEN code',
+			label: 'Your partner: name or OPEN Code',
 			code: code('bea'),
 			name: long,
 			oncommit: () => {},
@@ -229,7 +229,7 @@ describe('PlayerSlot search', () => {
 	it('names a typed code on its remove button', async () => {
 		const screen = await render(PlayerSlot, {
 			id: 'partner',
-			label: 'Your partner: name or OPEN code',
+			label: 'Your partner: name or OPEN Code',
 			code: code('bea'),
 			oncommit: () => {},
 			onremove: () => {}
@@ -255,7 +255,7 @@ describe('PlayerSlot search', () => {
 		const search = vi.fn<SearchFn>().mockImplementation(async () => answers.shift()!);
 		const screen = await render(PlayerSlot, {
 			id: 'partner',
-			label: 'Your partner: name or OPEN code',
+			label: 'Your partner: name or OPEN Code',
 			code: null,
 			search,
 			oncommit: () => {},

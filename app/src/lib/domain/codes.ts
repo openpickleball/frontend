@@ -45,13 +45,13 @@ export type CodeErrorReason =
 export type CodeError = { reason: CodeErrorReason; message: string };
 
 const MESSAGES: Record<CodeErrorReason, string> = {
-	not_text: 'Enter an OPEN code.',
-	too_long: 'That is too long to be an OPEN code.',
-	not_ascii: 'An OPEN code uses only letters and numbers.',
-	wrong_length: 'That OPEN code is the wrong length.',
-	wrong_prefix: 'That is not the right kind of OPEN code.',
-	bad_character: 'An OPEN code uses only letters and numbers.',
-	bad_check: 'That OPEN code does not look right. Check each character.'
+	not_text: 'Enter an OPEN Code.',
+	too_long: 'That is too long to be an OPEN Code.',
+	not_ascii: 'An OPEN Code uses only letters and numbers.',
+	wrong_length: 'That OPEN Code is the wrong length.',
+	wrong_prefix: 'That is not the right kind of OPEN Code.',
+	bad_character: 'An OPEN Code uses only letters and numbers.',
+	bad_check: 'That OPEN Code does not look right. Check each character.'
 };
 
 function codeError(reason: CodeErrorReason): CodeError {
