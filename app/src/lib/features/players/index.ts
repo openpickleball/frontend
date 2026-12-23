@@ -194,9 +194,9 @@
  *   (another player's display name) for their copy, and both are left out on a 404.
  * - How you play (`how-you-play.ts`, frontend#788). `fetchMyInsights(format)` reads `GET
  *   me/insights/summary`: the signed-in player's own matches, whichever page asks, so only your
- *   own Insights page asks. `InsightsSummaryView` reads each format once for one player and drops
- *   late answers. `HowYouPlay` is the section, with a group per question: close games and points,
- *   then streaks, variety of play, and Doubles beside Singles (`how-you-play-more.ts`,
+ *   own Insights page and the player card on your own Home ask. `InsightsSummaryView` reads each
+ *   format once for one player and drops late answers. `HowYouPlay` is the section, with a group
+ *   per question: close games and points, then streaks, variety of play, and Doubles beside Singles (`how-you-play-more.ts`,
  *   frontend#789), which reads the page's own `PlayerStatsView` and asks for nothing more.
  *   `sharer`, given only when `canShareCard` allows it, adds the share cards (`share-card.ts`,
  *   frontend#805) to close games and streaks.

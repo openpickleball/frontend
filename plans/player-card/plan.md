@@ -1,6 +1,6 @@
 # Plan: Let players share a player card (issue #922)
 
-**Status:** done
+**Status:** in progress
 
 Risk tier: High. Low, raised for a dialog and a drawn picture that unit tests cannot fully exercise, for two async loads beside the drawing, and for more than a few files. No auth, stored data or API contract changes. The main risk is a picture that shows something the player turned off.
 
@@ -15,7 +15,9 @@ Domain skills:
 - superpowers:subagent-driven-development: not applicable, because there are five tasks.
 - Django, allauth, Celery, ninja, Expo and email skills: not applicable, because nothing outside `app/` and `plans/` changes.
 
-Approval: Brad approved plans at every tier in advance for this run (2026-12-23). The Privacy Policy wording (version 28) is live, so there is no merge hold.
+Approval: Brad approved plans at every tier in advance for this run (2026-12-23). The Privacy Policy wording (version 28) is published on openpb.org and takes effect on January 9, 2027.
+
+**Waiting for Brad: a frozen test.** Line 66 of `app/src/lib/features/players/player-card-account.svelte.test.ts` expects the text "Your stats didn't load.", but `toHaveTextContent` compares the whole text of the row, so it is red with the right behavior. It should expect "Your stats didn't load. You can share the card without them." Proof so far: a copy with only that string changed passed with the fix (`1f662f4f`), and all 4 of its tests failed without it. Nobody has approved the change yet, so don't edit the test, and keep its line in `.claude/fix-lock` (not committed). Once Brad approves, change that string, record the approval here and remove the lock.
 
 ## Background
 
@@ -39,7 +41,8 @@ Approval: Brad approved plans at every tier in advance for this run (2026-12-23)
 - `player-card-dialog.svelte` wraps it. It holds the four switches and the loads, and passes `name={null}` so the dialog's own name switch does not show.
 - Switches, in this order: "Show my picture", "Show my name", "Show my city and region", "Show my stats". On, on, off, on at every opening. Nothing is saved.
 - A switch shows only when there is something to turn off. Picture: the player has one and it did not fail to load. Name: there is a display name. Place: a city or a region. Stats: they are loaded and hold at least one row.
-- **Stats** load at every opening, for the code Home shows, through `PlayerStatsView` (`GET players/{code}/stats`) and `fetchMyInsights` for each format on the card. While they load, their row says "Loading your stats…" (a status) and the card shows without them and can be shared. If any of the reads fails, the row says "Your stats didn't load. You can share the card without them." with Try again, and the card has no stats. All or nothing keeps the card honest: no half-filled table that looks like a zero. Try again leaves the page when pressed, so focus goes to the row that replaces it, and to the switch if it comes while focus is still there. A 404 of the stats, or no counted match, leaves the row out.
+- **Stats** load at every opening, for the code Home shows, through `PlayerStatsView` (`GET players/{code}/stats`) and `fetchMyInsights` for each format on the card. While they load, their row says "Loading your stats…" (a status) and the card shows without them and can be shared. If any of the reads fails, the row says "Your stats didn't load. You can share the card without them." with Try again, and the card has no stats. All or nothing keeps the card honest: no half-filled table that looks like a zero. Try again leaves the page when pressed, so focus goes to the row that replaces it, and to the switch if it comes while focus is still there. A 404 of the stats, or no counted match, leaves the row out, also when a best run failed: the stats answer decides first, though the reads start together.
+- **Whose stats**: `GET me/insights/summary` answers for whoever the cookie signs in and names no player, and another tab can change that. So once the reads have answered, the dialog asks `stillSameAccount()` (`watchSameAccount`). For another account, or nobody, it keeps no stats and leaves the row out. When the backend can't say, it is the same failure as a read's.
 - An answer that lands after the dialog closed, or for an earlier opening or player, is dropped.
 - **Picture**: `myCode.picture.large` through an `Image`, decoded before it is drawn. It is same-origin, so the canvas can still be saved. Until it is here, the initials show. If it fails, they stay and the switch goes. If that switch had focus, focus goes to the next switch.
 - The last line. Where the browser can share: "Nothing leaves this device until you tap Share. The post links to openpb.org and never shows your OPEN Code. Once you share a card, you can't take it back." Where it can't: today's sentence, then "Once you share a card, you can't take it back." The other cards' line says that nothing identifies the account, which is not true of a card with a name and a picture.
@@ -47,7 +50,7 @@ Approval: Brad approved plans at every tier in advance for this run (2026-12-23)
 ### The card's words
 
 - `player-card.ts` has the pure spec and the painter. The input is the ratings, the stats per format, and each switch's result. What is off never reaches the spec.
-- Per format: Matches (`matchesPlayed`), Won-Lost (`wins-losses`), Points won (`pointsWonPercentage` as a whole percent, the same rounding as Stats), Best run (`streaks.bestWin`). Best run is left out when it is 0 or longer than the wins shown. A null percentage is left out. A row that no format has is left out. In a row that one format lacks, its place is empty.
+- Per format: Matches (`matchesPlayed`), Won-Lost (`wins-losses`), Points won (`pointsWonPercentage` as a whole percent, as in the mockup, where Stats shows one decimal), Best run (`streaks.bestWin`). Best run is left out when it is 0 or longer than the wins shown. It shows from 1, whatever `streaks.state` says, on purpose. A null percentage is left out. A row that no format has is left out. In a row that one format lacks, its place is empty.
 - A format with a rating and no stats entry shows its rating alone.
 - "Demonstration rating" with one format, "Demonstration ratings" with two. Always, as on the other cards.
 - File: `open-player-card.png`. Share text: "My player card on OPEN. The rating is a demonstration rating." with one format, "My player card on OPEN. The ratings are demonstration ratings." with two. Link: `https://openpb.org`.
@@ -61,7 +64,7 @@ The mockup is the design ("Horizon", the top row of the maintainer's sheet). Siz
 - Holes, `#5d7010` light and `#000` dark: ellipses at (150, 425) and (930, 425), 112 by 50, turned -27 and 27 degrees, and a circle at (540, 412) r 150.
 - Picture: circle (540, 418) r 140, filled to cover. Or the initials at 106px 600 on `surface`. Or, with no name and no picture, the OPEN mark there, about 150px.
 - The mark at (64, 60), 84px, and OPEN in Krona One 46 at (168, 120).
-- Name centered under the picture (baseline 672), 600, up to 84px and as large as fits 920. When it would be under 48px it goes on two lines (baselines 616 and 674), 34px to 56px. Only a word that can't fit a line at 34px is cut with an ellipsis. Place at baseline 728, 40px, muted (`#2f3512` on green), down to 34, then two lines 42px apart. With no name, the place is at 690, the middle of the room for both. The name and place stay between the picture and the ratings, whatever shows.
+- Name centered under the picture (baseline 672), 600, up to 84px and as large as fits 920. When it would be under 48px it goes on two lines (baselines 616 and 674), 34px to 56px. A text that doesn't fit its two lines at 34px is cut with an ellipsis: about 100 letters, or one very long word. The same holds for a very long place. Place at baseline 728, 40px, muted (`#2f3512` on green), down to 34, then two lines 42px apart. With no name, the place is at 690, the middle of the room for both. The name and place stay between the picture and the ratings, whatever shows.
 - Ratings: columns at x 300 and 780, or one at 540. Format 42px 600 at 826, figure Krona One 122 at 948 (smaller if it does not fit its column), ring 44px and level 38px 600 at 1006, the pair centered by its measured width.
 - Stats: rows 54px apart from baseline 1082, values 42px 600. Two formats: labels 36px centered at 540, values centered at 210 and 870. One: labels end at 510 and values start at 570.
 - With no stats, the ratings move down to the middle of the free space.
