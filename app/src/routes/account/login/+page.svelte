@@ -7,12 +7,21 @@
 		LoginForm,
 		goAfterSignIn,
 		inviteNext,
-		keepAuthorizeNext,
+		keepNext,
 		loadAccountState,
 		loadPasskeyOffer,
-		passkeyStepDue
+		passkeyStepDue,
+		session
 	} from '#lib/features/auth/index.js';
 	import { Late } from '#lib/ui/late/index.js';
+
+	// The way to Create account. After a session ended here, `next` is the last player's page, and
+	// whoever makes an account is someone else, so a profile stays behind (frontend#896).
+	const signupHref = $derived(
+		browser
+			? keepNext(resolve(ROUTES.signup), page.url.searchParams, { profile: !session.expired })
+			: undefined
+	);
 
 	// Back to where the player was going, but only to a path on this site.
 	function go() {
@@ -46,9 +55,7 @@
 {:else}
 	<LoginForm
 		onsuccess={signedIn}
-		signupHref={browser
-			? keepAuthorizeNext(resolve(ROUTES.signup), page.url.searchParams)
-			: undefined}
+		{signupHref}
 		next={browser ? page.url.searchParams.get('next') : null}
 		invited={browser && inviteNext(page.url.searchParams.get('next')) !== null}
 	/>

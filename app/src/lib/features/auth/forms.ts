@@ -130,6 +130,10 @@ export function parseMfaCode(raw: string, kind: CodeKind): CodeParse {
 export const PILOT_NOTICE =
 	"We'll erase all accounts and matches before OPEN's pilot opens, so you'll need to sign up again then.";
 
+/** For a player who must verify their email on the way to a player's profile (frontend#896). */
+export const PROFILE_AFTER_EMAIL =
+	"To see the player's profile, come back to this page to sign in. You can also open their link again.";
+
 /** For a player who must verify their email on the way to an organizer's or a club's invite. */
 export const INVITE_IN_EMAIL =
 	'Your invite is not lost: once you are signed in, you can open it again from its email.';

@@ -5,6 +5,7 @@
 	import { PlaceSearch } from '#lib/features/places/index.js';
 	import { Card } from '#lib/ui/card/index.js';
 	import { createAuthForm } from '../form.svelte.js';
+	import { profileNext } from '../guard.js';
 	import { passwordRuleMessage } from '../password-rules.js';
 	import { session } from '../session.svelte.js';
 	import { checkSignupPassword, signup } from '../services.js';
@@ -22,11 +23,11 @@
 	}: {
 		/** Called if the backend signs the player in straight away. Normally they check their email. */
 		onsuccess: () => void;
-		/** Where Sign in goes. The page adds `next` for a player on the way to linking or an invite. */
+		/** Where Sign in goes. The page adds `next` for a player on the way to linking, an invite or a profile. */
 		loginHref?: string;
 		/** The player is on the way to an organizer's or a club's invite. */
 		invited?: boolean;
-		/** Where the player was going, for a sign-in with a provider: `next` in the address. */
+		/** Where the player was going: `next` in the address. */
 		next?: string | null;
 		/** City suggestions. Tests pass one with a stand-in search. */
 		places?: PlaceSearch;
@@ -140,7 +141,7 @@
 </svelte:head>
 
 {#if session.status === 'pending_verification'}
-	<CheckEmail {loginHref} {invited} />
+	<CheckEmail {loginHref} {invited} toProfile={profileNext(next) !== null} />
 {:else}
 	<Card aria-labelledby="signup-title">
 		{#if step === 'account'}

@@ -80,6 +80,8 @@
  * - `authorizeNext(next)`: `next` when it is the authorize address, otherwise null.
  *   `inviteNext(next)`: the same for an organizer's or a club's invite.
  *   `keepAuthorizeNext(path, search)` carries either to an account page, the sign-out page too.
+ *   `keepNext(path, search)` carries a player's profile too, built again from its code. Only for the
+ *   links between Sign in and Create account.
  *   `holdsLinkAddress(url)`: the address holds a link request, the authorize address or an
  *   invite of either kind, so leaving the page must replace its history entry.
  * - `loginUrl(next)`: the sign-in page, which goes on to `next`.
@@ -198,6 +200,7 @@ export {
 	isAccountPath,
 	isBarePath,
 	keepAuthorizeNext,
+	keepNext,
 	loginUrl
 } from './guard.js';
 export { loadPage } from './page-load.js';
