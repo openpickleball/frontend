@@ -31,6 +31,8 @@ export function showStart(panel: HTMLElement): () => void {
 	// Chromium scrolls before the panel's `focus` event and WebKit after it, and both after this.
 	function leaving(event: FocusEvent) {
 		before = event.relatedTarget === panel ? { y: scrollY, shown: look().shown } : null;
+		// Focus from another element is not the window coming back.
+		if (before) windowLeft = false;
 	}
 
 	function focused() {
@@ -40,7 +42,8 @@ export function showStart(panel: HTMLElement): () => void {
 		windowLeft = false;
 		const { tall, shown } = look();
 		if (back || !tall || !panel.matches(':focus-visible')) return;
-		// For the browser's own scroll, only the panel's first line has to be in view.
+		// For the browser's own scroll, only the panel's first line has to be in view. It goes at the
+		// next blur, because the panel can have another height by the next visit.
 		panel.style.scrollMarginBottom = `${1 - panel.offsetHeight}px`;
 		if (was?.shown) scrollTo({ top: was.y, behavior: 'instant' });
 		else if (was || !shown) panel.scrollIntoView({ block: 'start', behavior: 'instant' });
@@ -49,6 +52,7 @@ export function showStart(panel: HTMLElement): () => void {
 	/** When the window loses focus, the panel stays the active element. */
 	function blurred() {
 		windowLeft = document.activeElement === panel;
+		panel.style.removeProperty('scroll-margin-bottom');
 	}
 
 	document.addEventListener('focusout', leaving);
@@ -58,5 +62,6 @@ export function showStart(panel: HTMLElement): () => void {
 		document.removeEventListener('focusout', leaving);
 		panel.removeEventListener('focus', focused);
 		panel.removeEventListener('blur', blurred);
+		panel.style.removeProperty('scroll-margin-bottom');
 	};
 }
