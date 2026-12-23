@@ -243,7 +243,7 @@
  *   A saved change shows the returned name through `myCode.showName`, so Home follows it.
  *   Profile details reads the name again each time it opens. `focusId` is the id of a switch to
  *   scroll to and focus, which the page takes from the address's `#`.
- * - `CommunityStats` (`/community-stats`, frontend#795) is static text: who community stats will
+ * - `CommunityStats` (`/community-stats`, frontend#795) is static text: who community stats
  *   count, how to opt out, with a link to each switch, and when it takes effect. It reads nothing.
  *   Matches, rating history and current ratings have no switch: a fixed row says every
  *   signed-in player sees them (backend ADR 0097). Player search, City and region, Gender

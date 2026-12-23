@@ -58,10 +58,10 @@ afterEach(async () => {
 });
 
 describe('How community stats work', () => {
-	it('says first that no chart that counts players is in the app yet', async () => {
+	it('says first which chart counts players today, and which come later', async () => {
 		const screen = await render(CommunityStats);
 		expect(screen.container.querySelector('p')?.textContent).toMatch(
-			/^\s*No chart that counts OPEN's players is in the app yet\./
+			/^\s*One chart counts OPEN's players today: how ratings are spread\.\s+Charts by age, gender and state\s+will come later\./
 		);
 	});
 
@@ -71,7 +71,7 @@ describe('How community stats work', () => {
 		await expect
 			.element(today)
 			.toHaveTextContent(
-				"The Community page shows how many matches are played in OPEN, and how OPEN's predictions turned out in a published test. Neither counts players."
+				"The Community page shows how ratings are spread, how many matches are played in OPEN, and how OPEN's predictions turned out in a published test. Only the first counts players."
 			);
 		await expect
 			.element(today.getByRole('link', { name: 'Community page' }))
@@ -89,16 +89,23 @@ describe('How community stats work', () => {
 		}
 	});
 
-	it('says who will be counted, how to opt out, and when it takes effect', async () => {
+	it('says who is counted, how to opt out, and when it takes effect', async () => {
 		const screen = await render(CommunityStats);
-		const who = screen.getByRole('region', { name: 'Who will be counted' });
+		const who = screen.getByRole('region', { name: 'Who is counted' });
 		await expect.element(who.getByText('You are 18 or older.', { exact: false })).toBeVisible();
 		await expect.element(who.getByText('You appear in rankings.', { exact: false })).toBeVisible();
 		await expect.element(who.getByText('Your rating has settled.', { exact: false })).toBeVisible();
+		await expect
+			.element(who.getByText('Players under 18 are never counted', { exact: false }))
+			.toBeVisible();
 		await expect.element(screen.getByRole('region', { name: 'How to opt out' })).toBeVisible();
 		const when = screen.getByRole('region', { name: 'When it takes effect' });
 		await expect
-			.element(when.getByText('next update, not right away', { exact: false }))
+			.element(
+				when.getByText("A change takes effect at each chart's next update, not right away.", {
+					exact: false
+				})
+			)
 			.toBeVisible();
 		await expect.element(when.getByText('once a week', { exact: false })).toBeVisible();
 		await expect.element(when.getByText('once a month', { exact: false })).toBeVisible();
@@ -109,7 +116,7 @@ describe('How community stats work', () => {
 		const groups = screen.getByRole('region', { name: 'How small groups are protected' });
 		await expect
 			.element(
-				groups.getByText('A range of ratings will show only with at least 10 players.', {
+				groups.getByText('A range of ratings shows only with at least 10 players.', {
 					exact: false
 				})
 			)
@@ -148,7 +155,7 @@ describe('How community stats work', () => {
 });
 
 describe('Profile visibility and community stats', () => {
-	it('says for an adult what each setting will do, and links to the page', async () => {
+	it('says for an adult what each setting does, and links to the page', async () => {
 		const screen = await renderSettings(settings(false));
 		for (const [name, note] of [
 			['City and region', 'While this is hidden, the community chart by state will leave you out.'],
@@ -156,7 +163,7 @@ describe('Profile visibility and community stats', () => {
 			['Age', 'While this is hidden, the community chart by age will leave you out.'],
 			[
 				'Appear in rankings',
-				'While this is off, every community chart about players will leave you out.'
+				'While this is off, every community chart about players leaves you out, from its next update.'
 			],
 			[
 				'Appear in rankings for my area',
@@ -171,9 +178,12 @@ describe('Profile visibility and community stats', () => {
 			.element(
 				screen
 					.getByTestId('community-stats-intro')
-					.getByText('are charts about OPEN as a whole. None that count players are shown yet.', {
-						exact: false
-					})
+					.getByText(
+						'Some of these settings also decide whether community stats count you. Those are charts about OPEN as a whole. One counts players so far: how ratings are spread.',
+						{
+							exact: false
+						}
+					)
 			)
 			.toBeVisible();
 		await expect
@@ -190,19 +200,13 @@ describe('Profile visibility and community stats', () => {
 			.element(
 				screen
 					.getByTestId('community-stats-intro')
-					.getByText('Charts about players will never count anyone under 18.', { exact: false })
+					.getByText(
+						'Community stats are charts about OPEN as a whole. Charts about players never count anyone under 18.',
+						{ exact: false }
+					)
 			)
 			.toBeVisible();
-		await expect
-			.element(
-				screen
-					.getByTestId('community-stats-intro')
-					.getByText('are charts about OPEN as a whole. None that count players are shown yet.', {
-						exact: false
-					})
-			)
-			.toBeVisible();
-		expect(screen.container.textContent).not.toMatch(/will leave you out/);
+		expect(screen.container.textContent).not.toMatch(/leaves? you out/);
 	});
 });
 
