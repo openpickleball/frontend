@@ -48,7 +48,7 @@ From `openapi/openapi.json` on the backend's `main` at `4103979c` (backend#762 a
 
 All under `app/` unless said otherwise.
 
-- `src/lib/api/schema/open.json` and `generated/open.d.ts`: copied from the backend's `main` at `4103979c` (`git show`, not a checkout), then `pnpm api:gen`.
+- `src/lib/api/schema/open.json` and `generated/open.d.ts`: no change left. PR 891 brought the backend's snapshot at `068417e1`, which has everything in the one at `4103979c` that this work was built on.
 - `src/lib/domain/`: `EventMatch.eventLabel` (string, empty for none), `UploadSummary` and `UploadVoid` types beside `ResultsFile`, and their mappers. An unknown status is a `MappingError`, as for `ResultsFile`.
 - `src/lib/features/organizer/services.ts`: `listEventUploads`, `findEventUpload` (pages the list, as `findEventMatch` does, matching with `looseCode`), `listUploadMatches` (every page of 100, one after the other, at most 10), `getUploadVoid` (null on 404) and `voidUpload`. Reads go through `forThisAccount` and `readOrRefresh`, and the void also through `withReauth` with `stepUp()`.
 - `src/lib/features/organizer/poller.svelte.ts`: the timing, account and error rules of `ResultsPoller`, made generic. `ResultsPoller` keeps its public shape on top of it, and its tests stay as they are. `VoidPoller` follows a void.
@@ -120,6 +120,7 @@ Each step: a failing test, then the code. Commit each step.
 - **The extraction from `ResultsPoller` and `EventMatches`.** Their tests don't change, which proves it.
 - **Release order.** The app must not be released before a backend with `list_event_results_files`, the `results_file` filter and `event_label` of `list_event_matches`, `void_results_file` and `get_results_file_void`. The PR is held for it.
 - **PR 886** refreshed the same schema files and merged first. This branch was rebased onto it, with the schema of backend `4103979c`, which has all of its paths and schemas.
+- **PR 891** brought a newer whole snapshot (`068417e1`, which contains `4103979c`) and merged first. This branch was rebased onto it and keeps that snapshot.
 
 ## Not in this change
 
@@ -185,6 +186,10 @@ A live drive at 320px and 1280px, in both themes, with no axe violation, no side
 
 - A send whose answer was lost, with every read after it failing and an older finished void on screen: after Cancel the page said once that it couldn't check, with Try again and focus in that section, and showed no button and no "upload the right file". Try again showed the void running, with focus, and then 4 voided.
 - A first read that failed with nothing left to void: the same message. A second failure showed it again, and then Try again showed the void's result, with focus.
+
+After the fix of the dialog for "up to 0 matches", rebased onto `e832de9b`, at `43a615c1`: generated types unchanged, format, lint, check, 9630 tests and the 64 e2e tests of the uploads, large text and breadcrumbs passed. The other e2e tests, the build with the mocks off, its two checks and the PWA tests were not repeated.
+
+A live drive at 320px and 1280px, in both themes: an organizer in its trial, an upload with 1 pending and 3 confirmed matches, and a void whose answer and next read were lost but which had finished by the read after that. The dialog closed by itself, focus went to "1 match voided. 3 were left as they are.", and the section said that the trial leaves nothing to void. No axe violation, no sideways scroll, no page error. The dispute and the closed window are in component tests only.
 
 ## Decisions
 
