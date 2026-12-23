@@ -54,6 +54,7 @@
 		fixedHint,
 		standing,
 		ratingAction,
+		ratingsFoot,
 		children
 	}: {
 		/** The code in the address, as typed. The backend decides what it accepts. */
@@ -170,6 +171,8 @@
 		standing?: boolean;
 		/** A control in each rating tile, given the rating: Share, on Home only (frontend#797). */
 		ratingAction?: Snippet<[Rating]>;
+		/** What goes under the rating tiles, given the ratings: the player card, on Home only. */
+		ratingsFoot?: Snippet<[Rating[]]>;
 		/**
 		 * What shows last once the player is found, given the profile: below the ratings and
 		 * the Insights link, or on the Insights page below Your record.
@@ -374,6 +377,7 @@
 				failure={view.ratingsFailure}
 				engineVersion={deps?.engineVersion}
 				action={ratingAction}
+				foot={ratingsFoot}
 				aside={stats?.status === 'ready' && ratingsHref && hasInsights ? insightsLink : undefined}
 			/>
 		{/if}

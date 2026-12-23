@@ -33,6 +33,8 @@
  *   place.
  * - `CodeStrip` is the player's code on one line with Copy code, as `codeRow`, at the top of Home.
  * - `ShareProfile` is the "Share profile" button beside it, on Home only (frontend#898).
+ * - `SharePlayerCard` is the button under the rating tiles, on Home only (frontend#922). Show it
+ *   only where `canShareCard` allows it.
  * - `SettingsPage` is a page under Settings: a back link to Settings, then the title.
  * - `myCode.status === 'signed-out'` means nobody is signed in. The route guard owns that.
  * - Ratings: `fetchRatings(code)` reads `GET players/{code}/ratings` (backend#53) and returns
@@ -192,9 +194,9 @@
  *   (another player's display name) for their copy, and both are left out on a 404.
  * - How you play (`how-you-play.ts`, frontend#788). `fetchMyInsights(format)` reads `GET
  *   me/insights/summary`: the signed-in player's own matches, whichever page asks, so only your
- *   own Insights page asks. `InsightsSummaryView` reads each format once for one player and drops
- *   late answers. `HowYouPlay` is the section, with a group per question: close games and points,
- *   then streaks, variety of play, and Doubles beside Singles (`how-you-play-more.ts`,
+ *   own Insights page and the player card on your own Home ask. `InsightsSummaryView` reads each
+ *   format once for one player and drops late answers. `HowYouPlay` is the section, with a group
+ *   per question: close games and points, then streaks, variety of play, and Doubles beside Singles (`how-you-play-more.ts`,
  *   frontend#789), which reads the page's own `PlayerStatsView` and asks for nothing more.
  *   `sharer`, given only when `canShareCard` allows it, adds the share cards (`share-card.ts`,
  *   frontend#805) to close games and streaks.
@@ -356,6 +358,7 @@ export { default as RatingHistory } from './rating-history.svelte';
 export { default as RatingHistoryChart } from './rating-history-chart.svelte';
 export { default as CodeStrip } from './code-strip.svelte';
 export { default as ShareProfile } from './share-profile.svelte';
+export { default as SharePlayerCard } from './share-player-card.svelte';
 export { profileLink } from './share-profile.js';
 export { default as OwnCodeGate } from './own-code-gate.svelte';
 export { gateErrorText } from './gate-error.js';
