@@ -2,10 +2,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import type { Match } from '#lib/domain/index.js';
+import '../../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
 import { matchCache } from '../cache.svelte.js';
 import { rowLabel } from '../format.js';
 import { BEA, TAMSIN, bea, sampleMatch, tamsin, team, viewerMatch } from '../testing.js';
 import MatchRow from './match-row.svelte';
+
+const sent = (delta: number) => ({ delta, provisional: false, demonstration: true });
 
 beforeEach(() => {
 	matchCache.reset();
@@ -104,7 +107,7 @@ describe('MatchRow tag', () => {
 		await renderRow(match);
 		expect(tags()).toEqual(['Needs your confirmation:action']);
 		// The spoken sentence ends with the same tag.
-		expect(rowLabel(match, TAMSIN)).toMatch(/ Needs your confirmation\.$/);
+		expect(rowLabel(match, TAMSIN)).toMatch(/ Needs your confirmation\. Not rated\.$/);
 	});
 
 	it('says Waiting for the other team once her team has confirmed', async () => {
@@ -185,8 +188,8 @@ describe('MatchRow event and rating change', () => {
 		await expect.element(row.getByText('Doubles · Sat 14 Nov', { exact: true })).toBeVisible();
 	});
 
-	it('shows no event line and no rating without them', async () => {
-		await renderRow(viewerMatch({ b: true }));
+	it('shows no event line and no rating line without them', async () => {
+		await renderRow(viewerMatch({}, { status: 'confirmed' }));
 		await expect.element(page.getByTestId('row-event')).not.toBeInTheDocument();
 		await expect.element(page.getByTestId('row-rating')).not.toBeInTheDocument();
 	});
@@ -225,9 +228,54 @@ describe('MatchRow event and rating change', () => {
 		await expect.element(page.getByTestId('row-rating')).toHaveClass(/text-danger/);
 	});
 
-	it('shows no rating when the backend sent null', async () => {
-		await renderRow(viewerMatch({}, { status: 'confirmed', ratingChange: null }));
+	for (const [label, overrides, words] of [
+		['a change of 0', { status: 'confirmed', ratingChange: sent(0) }, 'No rating change'],
+		[
+			'a change under 0.01',
+			{ status: 'confirmed', ratingChange: sent(0.004) },
+			'Rating change under 0.01'
+		],
+		[
+			'a confirmed match with none',
+			{ status: 'confirmed', ratingChange: null },
+			'Rating change not available'
+		],
+		['a pending match', { ratingChange: null }, 'Not rated'],
+		['a disputed match', { status: 'disputed', ratingChange: null }, 'Not rated'],
+		['a voided match', { status: 'voided', ratingChange: null }, 'Not rated']
+	] as const) {
+		it(`says "${words}" on ${label}, with no color, and in the link's name`, async () => {
+			await renderRow(viewerMatch({}, overrides));
+			const line = page.getByTestId('row-rating');
+			await expect.element(line).toHaveTextContent(words);
+			await expect.element(line).not.toHaveClass(/text-(success|danger)/);
+			await expect
+				.element(page.getByRole('link', { name: new RegExp(`\\. ${words}\\.$`) }))
+				.toBeVisible();
+		});
+	}
+
+	it('says nothing when the change was not sent, or the viewer did not play', async () => {
+		const first = await render(MatchRow, {
+			match: viewerMatch({}, { status: 'confirmed' }),
+			you: TAMSIN
+		});
+		await expect.element(page.getByTestId('match-row')).toBeVisible();
 		await expect.element(page.getByTestId('row-rating')).not.toBeInTheDocument();
+		await first.unmount();
+		await renderRow(sampleMatch({ status: 'disputed', ratingChange: null }));
+		await expect.element(page.getByTestId('row-rating')).not.toBeInTheDocument();
+	});
+
+	it('puts the longer words under a long Event name at 320px', async () => {
+		await page.viewport(320, 740);
+		const name = 'Northfenwickshire and Oxley Meadows Autumn Doubles Ladder';
+		const event = { code: 'E-TEST-0001', name, organizer: 'O-TEST-0001' };
+		await renderRow(viewerMatch({}, { status: 'confirmed', event, ratingChange: null }));
+		const above = page.getByTestId('row-event').element().getBoundingClientRect();
+		const rating = page.getByTestId('row-rating').element().getBoundingClientRect();
+		expect(rating.top).toBeGreaterThanOrEqual(above.bottom);
+		expect(rating.right).toBeLessThanOrEqual(320);
 	});
 });
 

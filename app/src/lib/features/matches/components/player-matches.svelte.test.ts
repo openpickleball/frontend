@@ -68,6 +68,7 @@ describe('PlayerMatches', () => {
 			sampleMatch({
 				code: buildCode('match', `FEED${String(index).padStart(7, '0')}`) as MatchCode,
 				status: 'confirmed',
+				viewerSide: 'a',
 				ratingChange: { delta: 0.04, provisional: false, demonstration }
 			});
 

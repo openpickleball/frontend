@@ -245,8 +245,8 @@ export function matchHeadline(match: Match, you: PlayerCode | null): string {
 }
 
 /**
- * One sentence for a screen reader: who played, the score and the tag, as the row shows them
- * (`matchTag`).
+ * One sentence for a screen reader: who played, the score, the tag (`matchTag`) and the
+ * rating line (`ratingLine`), as the row shows them.
  */
 export function rowLabel(match: Match, you: PlayerCode | null, hold?: HoldState): string {
 	const from = viewpoint(match);
@@ -254,7 +254,9 @@ export function rowLabel(match: Match, you: PlayerCode | null, hold?: HoldState)
 	const theirs = from === 'a' ? match.teamB : match.teamA;
 	const won = winner(match);
 	const verb = won === null ? 'played' : won === from ? 'beat' : 'lost to';
-	return `${formatDate(match.playedOn)}, ${matchTitle(match)}. ${teamNames(mine, you)} ${verb} ${teamNames(theirs, you)}, ${scoreLine(match, from)}. ${matchTag(match, hold).label}.`;
+	const rating = ratingLine(match);
+	const said = `${formatDate(match.playedOn)}, ${matchTitle(match)}. ${teamNames(mine, you)} ${verb} ${teamNames(theirs, you)}, ${scoreLine(match, from)}. ${matchTag(match, hold).label}.`;
+	return rating ? `${said} ${rating.text}.` : said;
 }
 
 /** "1–20 of 47" for the page that starts at `offset` and shows `shown` matches. */
@@ -300,7 +302,34 @@ export function showsDemonstration(matches: readonly Match[]): boolean {
 	return matches.some((match) => match.ratingChange?.demonstration === true);
 }
 
-/** "Rating +0.04" or "Rating −0.03": a match's change to the player's own rating, as sent. */
+/**
+ * A number the backend sent as a match's change to the player's own rating, in words: "Rating +0.04"
+ * or "Rating −0.03", "No rating change" for exactly 0, and "Rating change under 0.01" for a change
+ * that two decimals would write as 0.00.
+ */
 export function ratingChangeLabel(delta: number): string {
-	return `Rating ${formatDelta(delta)}`;
+	if (delta === 0) return 'No rating change';
+	const text = formatDelta(delta);
+	return text === '0.00' ? 'Rating change under 0.01' : `Rating ${text}`;
+}
+
+/** What a match says about the player's own rating, and the change as sent, for its color. */
+export type RatingLine = { text: string; delta: number | null };
+
+/**
+ * The rating line of a match the signed-in player played in (frontend#921), from what the backend
+ * sent, never worked out here (hard rule 2). With no change, a confirmed match says that it is not
+ * available, and any other match that it is not rated.
+ *
+ * Null when there is nothing to say: the viewer did not play in the match, or the answer that gave
+ * this confirmed match has no such field (`undefined`), so the app doesn't know the change.
+ */
+export function ratingLine(match: Match): RatingLine | null {
+	if (!match.viewerSide) return null;
+	if (match.ratingChange) {
+		const { delta } = match.ratingChange;
+		return { text: ratingChangeLabel(delta), delta };
+	}
+	if (match.status !== 'confirmed') return { text: 'Not rated', delta: null };
+	return match.ratingChange === null ? { text: 'Rating change not available', delta: null } : null;
 }

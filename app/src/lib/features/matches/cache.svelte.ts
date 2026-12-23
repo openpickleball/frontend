@@ -100,7 +100,8 @@ export class MatchCache {
 
 	/**
 	 * Keep held matches from the holds list, and their matches. With `complete`, the list was read
-	 * in full, so a match no longer in it is no longer held.
+	 * in full, so a match no longer in it is no longer held. The list has no `ratingChange`: a match on
+	 * hold has changed no rating, which the API sends as null elsewhere, so the copy kept says so.
 	 */
 	rememberHolds(holds: readonly Hold[], { complete = false }: { complete?: boolean } = {}): void {
 		if (!this.#sync()) return;
@@ -109,7 +110,7 @@ export class MatchCache {
 			for (const code of [...this.#holds.keys()]) if (!listed(code)) this.#holds.delete(code);
 		}
 		for (const hold of holds) {
-			this.#matches.set(hold.match.code, hold.match);
+			this.#matches.set(hold.match.code, { ...hold.match, ratingChange: null });
 			this.#holds.set(hold.match.code, { vouched: hold.vouched });
 		}
 	}
@@ -136,14 +137,15 @@ export class MatchCache {
 
 	/**
 	 * Note that the player just saved `correction` in place of `old`: its page says so once, and
-	 * the old match's page links to it. The old match is voided now, so its cached copy says so.
+	 * the old match's page links to it. The old match is voided now, so its cached copy says so
+	 * and has no rating change.
 	 */
 	markCorrected(correction: MatchCode, old: MatchCode): void {
 		if (!this.#sync()) return;
 		this.#corrected.add(correction);
 		this.#replacedBy.set(old, correction);
 		const before = this.#matches.get(old);
-		if (before) this.#matches.set(old, { ...before, status: 'voided' });
+		if (before) this.#matches.set(old, { ...before, status: 'voided', ratingChange: null });
 		this.#holds.delete(old);
 	}
 

@@ -180,8 +180,9 @@ export type Match = {
 	viewerState: ViewerState | null;
 	/**
 	 * The change this match made to the signed-in player's own rating, as the engine gave it.
-	 * `GET me/matches` and `GET matches/{code}` send it. Undefined on every other list, and null
-	 * when the match does not count (yet). Never computed here.
+	 * `GET me/matches` and `GET matches/{code}` send it. Undefined in every other answer, an action's
+	 * included, so the app doesn't know the change then. Null when the backend has no change to give,
+	 * such as for a match that does not count (yet). Never computed here.
 	 */
 	ratingChange?: { delta: number; provisional: boolean; demonstration: boolean } | null;
 };

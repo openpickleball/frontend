@@ -214,7 +214,9 @@ describe('HistoryView Demonstration label', () => {
 
 	it('shows no badge when no row shows a change', async () => {
 		await showWith(null);
-		await expect.element(page.getByTestId('row-rating')).not.toBeInTheDocument();
+		await expect
+			.element(page.getByTestId('row-rating'))
+			.toHaveTextContent('Rating change not available');
 		expect(badge().elements()).toHaveLength(0);
 	});
 

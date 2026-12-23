@@ -55,7 +55,7 @@ describe('MatchCache', () => {
 			{ match: held, vouched: false },
 			{ match: other, vouched: true }
 		]);
-		expect(cache.get(held.code)).toBe(held);
+		expect(cache.get(held.code)).toEqual({ ...held, ratingChange: null });
 		expect(cache.holdOf(held.code)).toEqual({ vouched: false });
 		expect(cache.holdOf(other.code)).toEqual({ vouched: true });
 
@@ -68,7 +68,7 @@ describe('MatchCache', () => {
 		// The whole list: the other match is no longer held.
 		cache.rememberHolds([{ match: held, vouched: true }], { complete: true });
 		expect(cache.holdOf(other.code)).toBeUndefined();
-		expect(cache.get(other.code)).toBe(other);
+		expect(cache.get(other.code)).toEqual({ ...other, ratingChange: null });
 
 		cache.endHold(held.code);
 		expect(cache.holdOf(held.code)).toBeUndefined();
@@ -160,5 +160,17 @@ describe('ownerKey', () => {
 		signInAs(TAMSIN);
 		cache.remember(sampleMatch({ code: fresh }));
 		expect(cache.replacementOf(old.code)).toBeUndefined();
+	});
+
+	it('drops the rating change of a match a correction replaced, which is voided now', () => {
+		const { cache } = cacheFor(TAMSIN);
+		const old = sampleMatch({
+			status: 'confirmed',
+			ratingChange: { delta: 0.04, provisional: false, demonstration: true }
+		});
+		const fresh = buildCode('match', 'FXD00000002') as MatchCode;
+		cache.remember(old);
+		cache.markCorrected(fresh, old.code);
+		expect(cache.get(old.code)).toEqual({ ...old, status: 'voided', ratingChange: null });
 	});
 });
