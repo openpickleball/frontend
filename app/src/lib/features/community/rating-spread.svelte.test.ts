@@ -86,7 +86,9 @@ describe('the full chart', () => {
 		await show();
 		await expect
 			.element(section().getByTestId('chart-summary'))
-			.toHaveTextContent('The tallest bar is 3.0 to 3.5, with 120 or more OPEN players.');
+			.toHaveTextContent(
+				'The tallest bar in the doubles chart is 3.0 to 3.5, with 120 or more OPEN players.'
+			);
 		await expect.element(text(YOURS)).toBeVisible();
 		await expect.element(chart()).toBeVisible();
 		await expect

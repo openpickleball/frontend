@@ -110,9 +110,9 @@ export function spreadSummary({ format, bands }: RatingSpread): string {
 	if (others.length === 0) return `Each range of ${format} ratings has ${count}.${note}`;
 	if (top.length > 1) {
 		const names = list(top.map(({ name }) => name));
-		return `The tallest bars are ${names}, with ${count} each.${note}`;
+		return `The tallest bars in the ${format} chart are ${names}, with ${count} each.${note}`;
 	}
-	return `The tallest bar is ${top[0].name}, with ${count}.${note}`;
+	return `The tallest bar in the ${format} chart is ${top[0].name}, with ${count}.${note}`;
 }
 
 /**

@@ -70,7 +70,7 @@ test.describe('signed in', () => {
 		await page.goto(COMMUNITY);
 		const spread = page.getByRole('region', { name: 'How ratings are spread' });
 		await expect(spread.getByTestId('chart-summary')).toHaveText(
-			'The tallest bar is 3.0 to 3.5, with 120 or more OPEN players.'
+			'The tallest bar in the doubles chart is 3.0 to 3.5, with 120 or more OPEN players.'
 		);
 		await expect(
 			spread.getByText(
