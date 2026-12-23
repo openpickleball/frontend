@@ -14,6 +14,7 @@
 <Alert variant="destructive" id="upload-problem" tabindex={-1} class="max-w-md outline-none">
 	<CircleAlertIcon aria-hidden="true" />
 	<AlertTitle>{problem.message}</AlertTitle>
+	{#if problem.advice}<AlertDescription>{problem.advice}</AlertDescription>{/if}
 	{#if problem.twoFactorLink}
 		<AlertDescription>
 			<Button variant="link" size="inline" href={resolve(ROUTES.twoFactor)}>

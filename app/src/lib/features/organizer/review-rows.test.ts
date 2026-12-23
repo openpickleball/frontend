@@ -189,7 +189,7 @@ describe('the groups', () => {
 	});
 
 	it('keeps two long labels apart that are cut to the same text', () => {
-		const long = 'x'.repeat(100);
+		const long = 'x'.repeat(200);
 		const text = csvOf(line({ event: `${long}1` }), line({ event: `${long}2` }));
 		const { rows } = reviewRows(text, previewOf({}, {}));
 		expect(reviewGroups(rows).map((group) => group.label)).toEqual([`${long}…`, `${long}…`]);

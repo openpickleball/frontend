@@ -82,13 +82,19 @@
 	// After a recording the review stays busy until the report opens.
 	let leaving = $state(false);
 
-	function chose(changed: Event) {
-		const input = changed.currentTarget as HTMLInputElement;
-		form.file = input.files?.[0] ?? null;
+	let box = $state<HTMLInputElement | null>(null);
+	/**
+	 * The box decides which file is chosen. A file that was fixed on disk and chosen again at the
+	 * same path is a new file in the box, but Chromium fires `cancel` then and no `change`. So the
+	 * form reads the box on both, and at the press.
+	 */
+	function readBox() {
+		form.file = box?.files?.[0] ?? null;
 	}
 
 	function check(submitEvent: SubmitEvent) {
 		submitEvent.preventDefault();
+		readBox();
 		void form.check();
 	}
 
@@ -194,7 +200,9 @@
 					name="file"
 					accept=".csv,text/csv"
 					required
-					onchange={chose}
+					bind:ref={box}
+					onchange={readBox}
+					oncancel={readBox}
 					class="h-auto py-3"
 					{...fileA11y.attrs}
 				/>

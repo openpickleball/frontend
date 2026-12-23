@@ -66,16 +66,18 @@ const MAX_GAMES = 5;
 
 /** One cell can be as large as the file, so the page shows this much of it. */
 const CELL_MAX = 100;
+/** The backend takes a label this long, so two that differ only at the end still look different. */
+const LABEL_MAX = 200;
 
-function cut(cell: string): string {
+function cut(cell: string, max = CELL_MAX): string {
 	// Twice as many UTF-16 units always hold enough characters.
-	const characters = [...cell.slice(0, 2 * CELL_MAX + 1)];
-	return characters.length > CELL_MAX ? `${characters.slice(0, CELL_MAX).join('')}…` : cell;
+	const characters = [...cell.slice(0, 2 * max + 1)];
+	return characters.length > max ? `${characters.slice(0, max).join('')}…` : cell;
 }
 
 function teamOf(cells: readonly string[], slots: readonly number[]): string {
 	const names = slots.map((at) => cells[at] || cells[at + 1]).filter(Boolean);
-	return names.map(cut).join(' and ') || NO_PLAYER;
+	return names.map((name) => cut(name)).join(' and ') || NO_PLAYER;
 }
 
 /** The score cells of each game, up to the last one that has any. */
@@ -192,7 +194,7 @@ export function reviewGroups(rows: readonly ReviewRow[]): MatchTableGroup[] {
 		};
 		return [[label, shown] as const];
 	});
-	return groupByLabel(items, cut);
+	return groupByLabel(items, (label) => cut(label, LABEL_MAX));
 }
 
 /** The tab a review opens with: what would be recorded, else what is wrong. */

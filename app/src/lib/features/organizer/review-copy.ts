@@ -76,3 +76,6 @@ export const NOTHING_TO_RECORD = 'This file has nothing to record.';
 
 export const MAYBE_RECORDED =
 	"We can't tell if your matches were recorded. Cancel, then look under Uploads before you try again.";
+/** The same once the Event takes no more files, when the way out is Back to Organize. */
+export const MAYBE_RECORDED_CLOSED =
+	"We can't tell if your matches were recorded. Open this Event again from Organize, then look under Uploads.";

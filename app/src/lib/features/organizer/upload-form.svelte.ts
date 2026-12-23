@@ -32,7 +32,7 @@ import {
 	type UploadField
 } from './copy.js';
 import { CHANGES_CLOSED } from './event-match-copy.js';
-import { CHANGED_WHILE_CHECKING, MAYBE_RECORDED } from './review-copy.js';
+import { CHANGED_WHILE_CHECKING, MAYBE_RECORDED, MAYBE_RECORDED_CLOSED } from './review-copy.js';
 import { reviewRows, type ReviewRows } from './review-rows.js';
 import {
 	AccountChanged,
@@ -42,11 +42,22 @@ import {
 	type ResultsUpload
 } from './services.js';
 
-export type UploadFormError = { message: string; twoFactorLink: boolean };
+export type UploadFormError = {
+	message: string;
+	twoFactorLink: boolean;
+	/** What else the reader has to know, beside the message. */
+	advice?: string;
+};
 type FieldErrors = Partial<Record<UploadField, string>>;
 
 /** What the backend said of a file, with the very file and options it was about. */
 export type Review = Readonly<{ sent: ResultsUpload; preview: ResultsPreview; rows: ReviewRows }>;
+
+/** What a check is about: the chosen file and options. */
+type Chosen = Readonly<{ file: File | null; gameTarget: GameTarget; location: string }>;
+
+const sameChoice = (a: Chosen | null, b: Chosen): boolean =>
+	a !== null && a.file === b.file && a.gameTarget === b.gameTarget && a.location === b.location;
 
 /** What both presses can end with when nothing was opened or sent. */
 type NoOutcome =
@@ -111,6 +122,8 @@ export class UploadForm {
 	/** The backend took the reviewed file, so it is never sent again. */
 	private taken = false;
 	private gone = false;
+	/** What the messages on the form are about. */
+	private about: Chosen | null = null;
 
 	constructor(event: string) {
 		this.event = event;
@@ -135,6 +148,10 @@ export class UploadForm {
 				element?.querySelector<HTMLElement>('[role="radio"]');
 			(radio ?? element)?.focus();
 		});
+	}
+
+	private get chosen(): Chosen {
+		return { file: this.file, gameTarget: this.gameTarget, location: this.location.trim() };
 	}
 
 	/** Shows these errors and moves focus to the first. */
@@ -185,10 +202,12 @@ export class UploadForm {
 		if (this.checking || this.review || this.received || this.windowClosed) {
 			return { kind: 'busy' };
 		}
-		const { file, gameTarget } = this;
-		const location = this.location.trim();
-		const changed = () =>
-			this.file !== file || this.gameTarget !== gameTarget || this.location.trim() !== location;
+		const chosen = this.chosen;
+		const { file, gameTarget, location } = chosen;
+		const changed = () => !sameChoice(chosen, this.chosen);
+		const before = sameChoice(this.about, chosen)
+			? { errors: this.errors, formError: this.formError }
+			: null;
 		/** An answer about a file or option that the form doesn't have any more goes on no field. */
 		const refuse = (kind: 'invalid' | 'failed', errors: FieldErrors): CheckOutcome => {
 			if (changed()) return this.dropChanged();
@@ -197,6 +216,7 @@ export class UploadForm {
 		};
 		this.checking = true;
 		this.show({});
+		this.about = chosen;
 		try {
 			if (!file) return refuse('invalid', { file: CHOOSE_FILE });
 			if (file.size > RESULTS_FILE_MAX_BYTES) return refuse('invalid', { file: FILE_TOO_LARGE });
@@ -225,7 +245,11 @@ export class UploadForm {
 			return { kind: 'review' };
 		} catch (error) {
 			if (this.gone || error instanceof AccountChanged) return { kind: 'dropped' };
-			if (error instanceof ReauthCancelled) return { kind: 'cancelled' };
+			if (error instanceof ReauthCancelled) {
+				// Nothing was checked, so what the form said of this file and these options still holds.
+				if (before && !changed()) Object.assign(this, before);
+				return { kind: 'cancelled' };
+			}
 			const { errors, formError } = this.refusal(error);
 			if (Object.keys(errors).length > 0 && changed()) return this.dropChanged();
 			this.show(errors, formError);
@@ -237,6 +261,7 @@ export class UploadForm {
 
 	private dropChanged(): CheckOutcome {
 		this.show({}, { message: CHANGED_WHILE_CHECKING, twoFactorLink: false });
+		this.about = this.chosen;
 		return { kind: 'changed' };
 	}
 
@@ -267,8 +292,13 @@ export class UploadForm {
 				this.problem(UPLOAD_ACCEPTED_UNREADABLE);
 				return { kind: 'failed' };
 			}
-			// The file may have arrived though its answer did not.
-			if (!isAppError(error) || error.kind === 'network' || (error.status ?? 500) >= 500) {
+			// The file may have arrived though its answer did not. `two_factor_unread` is the app's own:
+			// the backend refused the only send, and the prompt could not open.
+			const answered =
+				isAppError(error) &&
+				error.kind !== 'network' &&
+				((error.status ?? 500) < 500 || error.code === 'two_factor_unread');
+			if (!answered) {
 				this.unsure = true;
 				this.problem(MAYBE_RECORDED);
 				return { kind: 'failed' };
@@ -277,15 +307,24 @@ export class UploadForm {
 			const { errors, formError } = this.refusal(error);
 			const field = UPLOAD_FIELDS.find((name) => errors[name]);
 			const message = formError?.message ?? (field && errors[field]) ?? failureAdvice(null);
-			this.problem(message, formError?.twoFactorLink);
+			// This press was refused, but an earlier one may have arrived.
+			const advice = this.windowClosed ? MAYBE_RECORDED_CLOSED : MAYBE_RECORDED;
+			this.show(
+				{},
+				{
+					message,
+					twoFactorLink: formError?.twoFactorLink ?? false,
+					...(this.unsure ? { advice } : {})
+				}
+			);
 			return { kind: 'failed' };
 		} finally {
 			this.recording = false;
 		}
 	}
 
-	private problem(message: string, twoFactorLink = false): void {
-		this.show({}, { message, twoFactorLink });
+	private problem(message: string): void {
+		this.show({}, { message, twoFactorLink: false });
 	}
 
 	/**
