@@ -191,6 +191,17 @@ After the fix of the dialog for "up to 0 matches", rebased onto `e832de9b`, at `
 
 A live drive at 320px and 1280px, in both themes: an organizer in its trial, an upload with 1 pending and 3 confirmed matches, and a void whose answer and next read were lost but which had finished by the read after that. The dialog closed by itself, focus went to "1 match voided. 3 were left as they are.", and the section said that the trial leaves nothing to void. No axe violation, no sideways scroll, no page error. The dispute and the closed window are in component tests only.
 
+The whole gate then passed at `f6ebb23f`: generated types unchanged, format, lint, check, 1025 test files with 9630 tests, a build with the mocks off, `check:build`, `check:size` (Sign in 198.1 KB of 203, Home 223.0 KB of 228), 1086 e2e tests and 7 PWA tests.
+
+A new verifier then checked the criteria against the running app with the mocks, at 320px, 768px and 1280px in both themes, and at 320px with 200% text. It found no wrong void, no lost or wrong data and no page that can't be used, and one small fault, the first item below. Nothing was run against a real backend, in WebKit or with a screen reader.
+
+## Known leftovers
+
+- At 320px with 200% text, the "Void this upload?" dialog is wider than the screen (389px), because "Void the upload" doesn't wrap, so its lines are cut off until the dialog is scrolled sideways. The dialog for one match does the same. The page behind it doesn't scroll sideways. The results file report scrolls 83px there, because of "Upload a fixed file". frontend#862 is about pages like these.
+- After a lost answer the dialog still says "Reload this page before you try again", though the page now checks by itself. If matches this member can void are left once the void is known, the dialog stays open with that text.
+- While the app tries again after a network error (about 2.5 seconds), the button can go before the page says that it couldn't check.
+- After a send with no clear answer and then one that finds a void already finished, focus can go to the button instead of the result.
+
 ## Decisions
 
 - 2026-12-22: "Void this upload" is part of this change. It shares the page, the table and the poller, so leaving it out would save little review.
