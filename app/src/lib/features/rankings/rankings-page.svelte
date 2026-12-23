@@ -35,7 +35,7 @@
 	} from './area.js';
 	import { keepRanking, newRankingKey, recallRanking, type KeptRanking } from './kept-rankings.js';
 	import { RankingFeed } from './ranking-feed.svelte.js';
-	import { RANKING_DEPTH, type RankingFormat } from './rankings.js';
+	import { EVERYWHERE, RANKING_DEPTH, type RankingArea, type RankingFormat } from './rankings.js';
 
 	/** The place `myCode` holds, or null before it has the player. */
 	const knownPlace = (): OwnPlace | null =>
@@ -106,15 +106,19 @@
 			live = false;
 		};
 	});
-	/** Why the page cannot show a list: the place read, else the list's first page. */
-	const errorKind = $derived<AppErrorKind | null>(
-		placeError ?? (feed.status === 'error' ? feed.errorKind : null)
-	);
 
 	const NO_PICKER: AreaControl = { kind: 'none' };
 	const control = $derived(place ? areaControl(place) : NO_PICKER);
 	// The choice the player's place allows: an address choice it does not allow reads as everywhere.
 	const chosen = $derived<AreaChoice>(place ? usableArea(choice, place) : 'everywhere');
+	/** The area to list. Null while the choice needs the place and it is not known. */
+	const wanted = $derived<RankingArea | null>(
+		choice === 'everywhere' ? EVERYWHERE : place && areaFor(choice, place)
+	);
+	/** Why the page cannot show a list: the place it needs, else the list's first page. */
+	const errorKind = $derived<AppErrorKind | null>(
+		(wanted === null ? placeError : null) ?? (feed.status === 'error' ? feed.errorKind : null)
+	);
 
 	$effect(() => {
 		ready = errorKind !== null || feed.status === 'ready';
@@ -154,22 +158,21 @@
 	$effect(() => {
 		const picked = format;
 		const area = chosen;
-		const known = place;
-		if (known === null || returning) return;
+		const listed = wanted;
+		if (listed === null || returning) return;
 		untrack(() => {
 			onpick?.(picked, area);
-			const wanted = areaFor(area, known);
 			const back = left;
 			left = null;
 			readFor = stamp();
 			if (
 				back?.format === picked &&
-				back.area.region === wanted.region &&
-				back.area.city === wanted.city
+				back.area.region === listed.region &&
+				back.area.city === listed.city
 			) {
 				feed.restore(back);
 			} else {
-				void feed.load(picked, wanted);
+				void feed.load(picked, listed);
 			}
 		});
 		return () => feed.cancel();
@@ -184,16 +187,14 @@
 	const rowId = (index: number) => `${uid}-row-${index}`;
 
 	// Try again is gone while the page loads again, so put focus on the section once it settles.
-	// After a failed place read, it reads the place again, and the list follows once it is in.
+	// After a failed place read, it reads the place again, and a list in an area follows once it is
+	// in.
 	async function retry() {
 		if (placeError !== null) {
 			placeError = null;
 			placeRun++;
-			await tick();
-			section?.focus();
-			return;
 		}
-		if (!(await feed.retry())) return;
+		if (wanted !== null && !(await feed.retry())) return;
 		await tick();
 		section?.focus();
 	}

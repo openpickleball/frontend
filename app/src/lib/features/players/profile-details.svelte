@@ -208,7 +208,9 @@
 {/snippet}
 
 {#if shown}
-	<div data-testid="profile-details">
+	<!-- flow-root keeps the first section's margin inside, so the block stays put when the details
+		replace the spinner (frontend#866). -->
+	<div class="flow-root" data-testid="profile-details">
 		{#if store.status === 'ready' && store.profile}
 			{@const profile = store.profile}
 			<ProfilePictureSection {store} />

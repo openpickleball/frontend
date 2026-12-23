@@ -389,8 +389,9 @@ export type {
 
 export { default as PlayerRow, type PlayerRowRating } from './player-row.svelte';
 export { playerTrail } from './profile-trail.js';
+export { forgetPlayerName, hintPlayerName, playerNameHint } from './name-hint.js';
 export { forgetOwnPlayerRead } from './own-player-read.js';
-export { pageOwner } from './page-owner.svelte.js';
+export { pageOwner, type PageOwner } from './page-owner.svelte.js';
 export { isPreview } from './preview.js';
 
 /** Share on a rating tile, whose code loads after Home shows (frontend#863). */

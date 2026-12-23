@@ -52,35 +52,41 @@
 		page = 1,
 		states = [],
 		format = null,
-		bare = false
+		list
 	}: {
 		page?: number;
 		states?: StateFilter[];
 		format?: MatchFormat | null;
 		/**
-		 * The page draws the trail and the player's header itself (`/players/[code]/matches`), so
-		 * this leaves them out.
+		 * The list, already reading, from `OwnMatches` (`/players/[code]/matches`). It reads the list
+		 * again for each pick and draws the trail and the player's header, so this does neither.
 		 */
-		bare?: boolean;
+		list?: MatchListView;
 	} = $props();
 	const uid = $props.id();
 
 	// One list that reads the pills and the format at each fetch, so a newer choice wins over an
 	// older answer.
-	const view = new MatchListView(
-		matchCache,
-		fetcherFor(
-			() => states,
-			() => format
-		)
-	);
-	onDestroy(() => view.cancel());
+	const given = untrack(() => list);
+	const view =
+		given ??
+		new MatchListView(
+			matchCache,
+			fetcherFor(
+				() => states,
+				() => format
+			)
+		);
+	onDestroy(() => {
+		if (!given) view.cancel();
+	});
 	// Back on Matches, the page is back where the player left it once the list has loaded.
 	keepScroll('matches', () => view.status !== 'loading');
 
 	// Loads again when the player, the page or the pills change.
 	const statesKey = $derived(states.join(','));
 	$effect(() => {
+		if (given) return;
 		const code = myCode.code;
 		const offset = (page - 1) * PAGE_SIZE;
 		void statesKey;
@@ -171,7 +177,7 @@
 	<title>{title}</title>
 </svelte:head>
 
-{#if !bare}
+{#if !given}
 	<Trail items={[{ label: 'Home', href: resolve(ROUTES.home) }, { label: 'Matches' }]} />
 	<!-- The player's avatar and name as the h1, once the name is known.
 		Until then (loading, signed out, or no player yet) the h1 is just "Matches". -->

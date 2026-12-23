@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { ROUTES, winner, type Match, type PlayerCode } from '#lib/domain/index.js';
+	import { hintPlayerName } from '#lib/features/players/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import { sideScores, viewpoint, wonTag } from '../format.js';
@@ -73,6 +74,7 @@
 									variant="link"
 									size="inline"
 									class="text-lg wrap-anywhere {row.won ? 'font-semibold' : ''}"
+									onclick={() => hintPlayerName(player.code!, player.displayName)}
 								>
 									{player.displayName}
 								</Button>{you && player.code === you ? ' (you)' : ''}

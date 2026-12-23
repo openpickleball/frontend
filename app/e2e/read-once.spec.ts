@@ -110,3 +110,36 @@ for (const [name, address, ready] of opened) {
 		if (name === 'Matches') expect(reads.filter((read) => read.includes('/ratings'))).toEqual([]);
 	});
 }
+
+test('Matches reads the list no later than the profile, before it has answered', async ({
+	page
+}) => {
+	// The requests and the answers, in order, as the page's own code sees them.
+	await page.addInitScript(() => {
+		const real = window.fetch;
+		const log: string[] = [];
+		Object.assign(window, { madeUpLog: log });
+		window.fetch = async (input, init) => {
+			const url = new URL(input instanceof Request ? input.url : input, location.href);
+			log.push(`ask ${url.pathname}${url.search}`);
+			const answer = await real(input, init);
+			log.push(`got ${url.pathname}${url.search}`);
+			return answer;
+		};
+	});
+	await page.goto(`${own}/matches`);
+	await expect(page.getByTestId('range')).toBeVisible();
+	const log = await page.evaluate(() => (window as unknown as { madeUpLog: string[] }).madeUpLog);
+	const at = (line: string) => log.findIndex((one) => one.startsWith(line));
+	const list = at('ask /api/v1/me/matches?limit');
+	expect(list).toBeGreaterThan(-1);
+	expect(list).toBeLessThan(at(`ask ${own.replace('/players', '/api/v1/players')}`));
+});
+
+test('Matches on Needs you shares the read of the bell', async ({ page }) => {
+	const reads = recordAll(page);
+	await page.goto(`${own}/matches?show=needs-you`);
+	await expect(page.getByTestId('range')).toBeVisible();
+	await page.waitForLoadState('networkidle');
+	expect(reads.filter((read) => read.startsWith('/api/v1/me/matches'))).toHaveLength(1);
+});

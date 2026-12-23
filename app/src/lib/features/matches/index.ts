@@ -100,7 +100,8 @@
  *
  * How to use it
  *
- * - Pages: `HistoryView` (pass `page`, from 1, and `states`, the pills that are on)
+ * - Pages: `OwnMatches` is `/players/{your code}/matches`: your profile header with `HistoryView`,
+ *   both read at the same time. `HistoryView` (pass `page`, from 1, and `states`, the pills that are on)
  *   and `MatchView` (pass the `code` from the address). Each waits for `myCode` and asks for it when needed. `SettleView` (pass the
  *   `code`) is the organizer's correction page, `/matches/{code}/settle`: it needs no `myCode`,
  *   only the memberships, and waits for them. `OrganizerDisputes` is the organizer area's
@@ -276,6 +277,7 @@ export { keepScroll } from './keep-scroll.svelte.js';
 export { matchesAddress } from './list-address.js';
 export { default as AccountError } from './components/account-error.svelte';
 export { default as HistoryView } from './components/history-view.svelte';
+export { default as OwnMatches } from './components/own-matches.svelte';
 export { default as MatchView } from './components/match-view.svelte';
 export { default as SimpleMatchView } from './components/simple-match-view.svelte';
 export { default as CorrectView } from './components/correct-view.svelte';

@@ -92,12 +92,15 @@
 </div>
 <FormatPicker {pick} />
 
-<!-- One line per stat. -->
-<RatingSpreadSection
-	format={pick.group}
-	fetch={fetchSpreads}
-	readCode={fetchOwnCode}
-	readRatings={fetchOwnRatings}
-/>
-<PredictionResultsSection fetch={fetchPredictions} />
-<MatchChartsSection fetch={fetchCharts} />
+<!-- One line per stat. A stat that is loading holds about a chart's height, so the ones under it
+	don't jump far when it comes (frontend#866). -->
+<div class="*:has-data-[slot=loading-state]:min-h-96">
+	<RatingSpreadSection
+		format={pick.group}
+		fetch={fetchSpreads}
+		readCode={fetchOwnCode}
+		readRatings={fetchOwnRatings}
+	/>
+	<PredictionResultsSection fetch={fetchPredictions} />
+	<MatchChartsSection fetch={fetchCharts} />
+</div>
