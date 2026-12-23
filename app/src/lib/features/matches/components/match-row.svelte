@@ -6,6 +6,7 @@
 	import {
 		matchSubtitle,
 		matchTag,
+		ratingLine,
 		resultWord,
 		rowLabel,
 		rowPlayers,
@@ -18,7 +19,7 @@
 
 	/**
 	 * One match in a list, the same on Home's Needs you and on Matches: who played, the format and
-	 * date, the score and the result, then the Event or the app that sent it, the rating change and
+	 * date, the score and the result, then the Event or the app that sent it, the rating line and
 	 * the tags. The whole row opens the match page, where Confirm, Dispute and Vouch are.
 	 */
 	let {
@@ -85,7 +86,7 @@
 			<MatchExtras
 				event={match.event?.name ?? null}
 				app={sentBy(match)?.line}
-				delta={match.ratingChange?.delta}
+				rating={ratingLine(match)}
 				testid="row"
 			/>
 		</div>

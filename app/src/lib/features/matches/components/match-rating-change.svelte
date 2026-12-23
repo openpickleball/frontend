@@ -3,26 +3,27 @@
 	import { deltaClass } from '#lib/features/players/index.js';
 	import { DemonstrationBadge } from '#lib/ui/demonstration-badge/index.js';
 	import { Section } from '#lib/ui/section/index.js';
-	import { ratingChangeLabel } from '../format.js';
+	import { ratingLine } from '../format.js';
 
 	/**
-	 * A match page's "Your rating": the change the match made to the signed-in player's own rating,
-	 * as the backend sent it (hard rule 2), colored by its sign as in the match rows. Draws nothing
-	 * when the match has no change or the response did not carry one. The Demonstration label shows
-	 * only when the backend says the change is a demonstration one.
+	 * A match page's "Your rating": what the match did to the signed-in player's own rating, as the
+	 * backend sent it (`ratingLine`, hard rule 2), colored by its sign as in the match rows. Draws
+	 * nothing for a viewer who did not play in the match, or when the response did not carry a
+	 * confirmed match's change. The Demonstration label shows only when the backend says the change
+	 * is a demonstration one.
 	 */
 	let { match }: { match: Match } = $props();
 
-	const change = $derived(match.ratingChange ?? null);
+	const line = $derived(ratingLine(match));
 </script>
 
-{#if change}
+{#if line}
 	<Section title="Your rating">
 		{#snippet tag()}
-			{#if change.demonstration}<DemonstrationBadge />{/if}
+			{#if match.ratingChange?.demonstration}<DemonstrationBadge />{/if}
 		{/snippet}
-		<p class={['tabular-nums', deltaClass(change.delta)]} data-testid="match-rating">
-			{ratingChangeLabel(change.delta)}
+		<p class={['tabular-nums', deltaClass(line.delta)]} data-testid="match-rating">
+			{line.text}
 		</p>
 	</Section>
 {/if}

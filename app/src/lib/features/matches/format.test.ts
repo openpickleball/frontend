@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { MatchStatus } from '#lib/domain/index.js';
+import type { Match, MatchStatus } from '#lib/domain/index.js';
 import {
 	STATUS_LABELS,
 	formatDate,
@@ -13,6 +13,7 @@ import {
 	pageFromSearch,
 	matchSubtitle,
 	ratingChangeLabel,
+	ratingLine,
 	rangeLabel,
 	resultWord,
 	rowLabel,
@@ -160,7 +161,22 @@ describe('matchHeadline', () => {
 		expect(rowLabel(sampleMatch({ status: 'confirmed' }), TAMSIN)).toMatch(/ Confirmed\.$/);
 		const held = sampleMatch({ status: 'confirmed', viewerSide: 'a', viewerState: 'on-hold' });
 		expect(rowLabel(held, TAMSIN)).toMatch(/ On hold\.$/);
-		expect(rowLabel(viewerMatch(), TAMSIN)).toMatch(/ Needs your confirmation\.$/);
+		expect(rowLabel(viewerMatch(), TAMSIN)).toMatch(/ Needs your confirmation\. Not rated\.$/);
+	});
+
+	it('ends with the rating line, when there is one', () => {
+		const rated = viewerMatch(
+			{},
+			{
+				status: 'confirmed',
+				ratingChange: { delta: 0.04, provisional: false, demonstration: true }
+			}
+		);
+		expect(rowLabel(rated, TAMSIN)).toMatch(/ Confirmed\. Rating \+0\.04\.$/);
+		expect(rowLabel({ ...rated, ratingChange: null }, TAMSIN)).toMatch(
+			/ Confirmed\. Rating change not available\.$/
+		);
+		expect(rowLabel(viewerMatch({}, { status: 'confirmed' }), TAMSIN)).toMatch(/ Confirmed\.$/);
 	});
 
 	it('says "played" while there is no winner', () => {
@@ -178,10 +194,10 @@ describe('rowLabel and viewpoint', () => {
 		expect(viewpoint(match)).toBe('a');
 		expect(viewpoint(beasMatch)).toBe('b');
 		expect(rowLabel(match, TAMSIN)).toBe(
-			'14 Nov 2026, Doubles, best of 3. Tamsin Vale (you) and Oren Quill beat Bea Marlowe and Kit Ashdown, 11-7, 9-11, 11-4. Pending.'
+			'14 Nov 2026, Doubles, best of 3. Tamsin Vale (you) and Oren Quill beat Bea Marlowe and Kit Ashdown, 11-7, 9-11, 11-4. Pending. Not rated.'
 		);
 		expect(rowLabel(beasMatch, BEA)).toBe(
-			'14 Nov 2026, Doubles, best of 3. Bea Marlowe (you) and Kit Ashdown lost to Tamsin Vale and Oren Quill, 7-11, 11-9, 4-11. Pending.'
+			'14 Nov 2026, Doubles, best of 3. Bea Marlowe (you) and Kit Ashdown lost to Tamsin Vale and Oren Quill, 7-11, 11-9, 4-11. Pending. Not rated.'
 		);
 	});
 
@@ -361,7 +377,62 @@ describe('ratingChangeLabel', () => {
 	it('signs the change as sent, with a true minus sign', () => {
 		expect(ratingChangeLabel(0.04)).toBe('Rating +0.04');
 		expect(ratingChangeLabel(-0.03)).toBe('Rating \u22120.03');
-		expect(ratingChangeLabel(0)).toBe('Rating 0.00');
+	});
+
+	it('says there was no change only for exactly 0', () => {
+		expect(ratingChangeLabel(0)).toBe('No rating change');
+		expect(ratingChangeLabel(-0)).toBe('No rating change');
+	});
+
+	it('says a change is under 0.01 when two decimals would read 0.00', () => {
+		expect(ratingChangeLabel(0.004)).toBe('Rating change under 0.01');
+		expect(ratingChangeLabel(-0.004)).toBe('Rating change under 0.01');
+		// The first change that rounds to 0.01 is written as one.
+		expect(ratingChangeLabel(0.006)).toBe('Rating +0.01');
+	});
+});
+
+describe('ratingLine', () => {
+	const sent = (delta: number) => ({ delta, provisional: false, demonstration: true });
+	const own = (status: MatchStatus, ratingChange?: Match['ratingChange']) =>
+		viewerMatch({}, ratingChange === undefined ? { status } : { status, ratingChange });
+	const unrated = ['pending', 'disputed', 'voided'] as const;
+
+	it('gives the change as sent, with its words', () => {
+		expect(ratingLine(own('confirmed', sent(0.04)))).toEqual({ text: 'Rating +0.04', delta: 0.04 });
+		expect(ratingLine(own('confirmed', sent(-0.03)))).toEqual({
+			text: 'Rating \u22120.03',
+			delta: -0.03
+		});
+		expect(ratingLine(own('confirmed', sent(0)))).toEqual({ text: 'No rating change', delta: 0 });
+		expect(ratingLine(own('confirmed', sent(0.004)))).toEqual({
+			text: 'Rating change under 0.01',
+			delta: 0.004
+		});
+	});
+
+	it('says that a confirmed match with a null change has none available', () => {
+		expect(ratingLine(own('confirmed', null))).toEqual({
+			text: 'Rating change not available',
+			delta: null
+		});
+	});
+
+	it('says nothing on a confirmed match when the backend sent no field', () => {
+		expect(ratingLine(own('confirmed'))).toBeNull();
+	});
+
+	it.each(unrated)('says Not rated on a %s match, sent null or not sent', (status) => {
+		expect(ratingLine(own(status, null))).toEqual({ text: 'Not rated', delta: null });
+		expect(ratingLine(own(status))).toEqual({ text: 'Not rated', delta: null });
+	});
+
+	it('says nothing to someone who did not play in the match', () => {
+		for (const status of ['confirmed', ...unrated] as const) {
+			for (const ratingChange of [sent(0.04), null]) {
+				expect(ratingLine(sampleMatch({ status, ratingChange }))).toBeNull();
+			}
+		}
 	});
 });
 

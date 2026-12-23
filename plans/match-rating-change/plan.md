@@ -77,7 +77,7 @@ A number stays as it is: on the right, on the line of the Event or app name. The
 - e2e: Home, Matches and the match page with their lines; another player's profile without (exists, `e2e/players.spec.ts`); 200% text at 320px and 390px.
 - Live drive: Home, Matches, match pages of each status, another profile and `?preview=1` pages, at 320px and desktop, in both themes, with 0 and 0.004 set through `window.__openMock.edit`.
 
-Measured on the default branch (e906e28f), for "stays as today" (criteria 4 and 5): `pnpm test`, 10,391 passed. That includes `player-match-row.svelte.test.ts` ("Someone else's profile never shows it", with a match that carries a change) and `player-matches.svelte.test.ts` ("shows none on a list that is not the own list"). Both keep passing unchanged.
+Measured on the default branch (e906e28f), for "stays as today" (criteria 4 and 5): `pnpm test`, 10,391 passed. That includes `player-match-row.svelte.test.ts` ("Someone else's profile never shows it", with a match that carries a change) and `player-matches.svelte.test.ts` ("shows none on a list that is not the own list"). Both checks stay. Their made-up match had no `viewerSide` though it carried a change, which the backend never sends and criterion 5 leaves without a line, so the own-list cases now use a match the viewer played in.
 
 ## Steps
 

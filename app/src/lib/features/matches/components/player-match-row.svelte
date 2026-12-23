@@ -14,6 +14,7 @@
 		STATUS_LABELS,
 		matchSubtitle,
 		matchTag,
+		ratingLine,
 		sideScores,
 		sentBy,
 		type MatchTag
@@ -26,7 +27,7 @@
 	 * laid out as a scoreboard with a net: the format and date with the result, then the two teams
 	 * stacked (the player's own team first), each with its players (names in plain text) and its
 	 * points by game, then the Event or the app that sent it, and on the player's own matches the
-	 * change to their rating. The row is not a link, because only the match's players can open the
+	 * rating line (`ratingLine`). The row is not a link, because only the match's players can open the
 	 * match page. With `href`, the whole row opens it.
 	 *
 	 * On the player's own matches (`href`, not `organizer`) the tag is the one Matches and the match
@@ -47,7 +48,7 @@
 		 */
 		href?: string;
 		/**
-		 * Show the match's change to the player's rating. Only for the signed-in player's own
+		 * Show what the match did to the player's rating. Only for the signed-in player's own
 		 * matches: it is never shown on someone else's profile.
 		 */
 		ratingChange?: boolean;
@@ -147,7 +148,7 @@
 	<MatchExtras
 		event={organizer ? null : (match.event?.name ?? null)}
 		app={organizer ? null : sentBy(match)?.line}
-		delta={ratingChange ? match.ratingChange?.delta : null}
+		rating={ratingChange ? ratingLine(match) : null}
 		testid="feed"
 	/>
 	{#if tag}
