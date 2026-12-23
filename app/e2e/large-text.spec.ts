@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import {
+	COUNTED_EVENT_MATCH,
 	EVENT_MATCH,
 	MANAGER_EMAIL,
 	MOCK_KEYS,
@@ -773,6 +774,39 @@ for (const scheme of ['light', 'dark'] as const) {
 			await row.first().click();
 			await expect(page).toHaveURL(/\/matches\/M-/);
 			await expectPageFits(page, 'A match waiting for you', 'Confirm score');
+		});
+
+		test(`the rating lines fit at 200% text, also with an Event: ${scheme}, ${width}px`, async ({
+			page
+		}) => {
+			await open(page);
+			await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+			const counted = buildCode('match', COUNTED_EVENT_MATCH);
+			for (const [delta, text] of [
+				[0.02, 'Rating +0.02'],
+				[0.004, 'Rating change under 0.01'],
+				[undefined, 'Rating change not available']
+			] as const) {
+				await page.evaluate(
+					([code, change]) =>
+						window.__openMock!.edit((state) => {
+							const match = state.matches.find((one) => one.code === code)!;
+							match.ratingDelta = change;
+							// The newest match, so it is on Home too.
+							match.playedOn = '2026-12-01';
+						}),
+					[counted, delta] as const
+				);
+				for (const [path, name, rating] of [
+					['/', 'Home', 'feed-rating'],
+					[HISTORY, 'Matches', 'row-rating'],
+					[`/matches/${counted}`, 'A match page', 'match-rating']
+				] as const) {
+					await page.goto(path);
+					await expect(page.getByTestId(rating).first(), name).toHaveText(text);
+					await expectPageFits(page, `${name}, ${text}`, text);
+				}
+			}
 		});
 
 		test(`an organizer without two-factor sees pages that fit at 200% text: ${scheme}, ${width}px`, async ({

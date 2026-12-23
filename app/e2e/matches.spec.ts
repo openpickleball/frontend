@@ -142,7 +142,7 @@ test.describe('home', () => {
 		await expect(page).toHaveURL(/\/players\/[^/]+\/matches$/);
 	});
 
-	test('shows each recent match as a scoreboard, her team first, and her rating change on counted ones', async ({
+	test('shows each recent match as a scoreboard, her team first, and a rating line on each', async ({
 		page
 	}) => {
 		const recent = page.getByTestId('player-matches');
@@ -159,8 +159,9 @@ test.describe('home', () => {
 		const counted = rows.filter({ hasText: 'Doubles · Sun 8 Nov' });
 		await expect(counted.getByTestId('feed-rating')).toHaveText('Rating \u22120.03');
 		await expect(counted.getByTestId('feed-result')).toHaveText('Lost');
-		// A pending match has no change, and no row shows a point difference.
-		await expect(rows.first().getByTestId('feed-rating')).toHaveCount(0);
+		// A pending match is not rated, and no row shows a point difference.
+		await expect(rows.first().getByTestId('feed-rating')).toHaveText('Not rated');
+		await expect(recent.getByTestId('feed-rating')).toHaveCount(await rows.count());
 		await expect(recent).not.toContainText('points');
 		// The whole row opens the match page, and the names are plain text, not links.
 		await expect(counted).toHaveAttribute('href', `/matches/${matchCode('D9PW5KXE7RM')}`);
@@ -305,8 +306,11 @@ test.describe('match history', () => {
 		const noEvent = rows.filter({ hasText: 'Doubles · Tue 27 Oct' });
 		await expect(noEvent.getByTestId('row-event')).toHaveCount(0);
 		await expect(noEvent.getByTestId('row-rating')).toHaveText('Rating +0.04');
-		// Not counted, so no change. And no point difference anywhere.
-		await expect(rows.first().getByTestId('row-rating')).toHaveCount(0);
+		// Every row says what it did to her rating, in its link's name too. No point difference.
+		await expect(rows.first().getByTestId('row-rating')).toHaveText('Not rated');
+		await expect(rows.first()).toHaveAccessibleName(/\. Not rated\.$/);
+		await expect(noEvent).toHaveAccessibleName(/ Confirmed\. Rating \+0\.04\.$/);
+		await expect(page.getByTestId('row-rating')).toHaveCount(await rows.count());
 		await expect(page.getByRole('main')).not.toContainText(/\d points?\b/);
 	});
 
@@ -1891,10 +1895,46 @@ test.describe('Your rating on a match page', () => {
 		});
 	}
 
-	test('shows nothing on a match with no change', async ({ page }) => {
+	test('says Not rated on a pending match, with no Demonstration label', async ({ page }) => {
 		await page.goto(`/matches/${WAITING_ON_ME}`);
-		await expect(page.getByRole('region', { name: 'Score', exact: true })).toBeVisible();
-		await expect(page.getByRole('heading', { name: 'Your rating' })).toHaveCount(0);
-		await expect(page.getByTestId('match-rating')).toHaveCount(0);
+		const section = page.getByRole('region', { name: 'Your rating' });
+		await expect(section.getByTestId('match-rating')).toHaveText('Not rated');
+		await expect(section.getByRole('button', { name: /^Demonstration/ })).toHaveCount(0);
+	});
+
+	/** Set the made-up change a match made to her rating, or none, for the next page load. */
+	async function setChange(page: Page, code: string, delta: number | undefined) {
+		await page.evaluate(
+			([of, change]) =>
+				window.__openMock!.edit((state) => {
+					state.matches.find((match) => match.code === of)!.ratingDelta = change;
+				}),
+			[code, delta] as const
+		);
+	}
+
+	for (const [delta, text] of [
+		[0, 'No rating change'],
+		[0.004, 'Rating change under 0.01'],
+		[undefined, 'Rating change not available']
+	] as const) {
+		test(`says "${text}" on Home, Matches and the match page`, async ({ page }) => {
+			const code = matchCode('D9PW5KXE7RM');
+			await setChange(page, code, delta);
+			await page.goto('/');
+			await expect(rowFor(page, code).getByTestId('feed-rating')).toHaveText(text);
+			await page.goto('/matches');
+			await expect(rowFor(page, code).getByTestId('row-rating')).toHaveText(text);
+			await page.goto(`/matches/${code}`);
+			await expect(page.getByTestId('match-rating')).toHaveText(text);
+		});
+	}
+
+	test('shows the change after Confirm score, without a reload', async ({ page }) => {
+		await setChange(page, WAITING_ON_ME, 0.05);
+		await page.goto(`/matches/${WAITING_ON_ME}`);
+		await expect(page.getByTestId('match-rating')).toHaveText('Not rated');
+		await page.getByRole('button', { name: 'Confirm score' }).click();
+		await expect(page.getByTestId('match-rating')).toHaveText('Rating +0.05');
 	});
 });
