@@ -156,7 +156,7 @@ The API joins a range that has too few players with its neighbor, so ranges diff
 
 | Tallest bars | Summary |
 | --- | --- |
-| One, wider than every other | "The tallest bar is 4.0 to 8.0, with 30 or more OPEN players. It covers a wider range than the others." |
+| One, wider than every other | "The tallest bar is 4.0 to 8.0, with 30 or more OPEN players. It covers a wider range than the others." With one other bar: "than the other one." |
 | One, wider than no other | "The tallest bar is 3.0 to 3.5, with 120 or more OPEN players." |
 | One, wider than some but not all | "The tallest bar is 3.0 to 4.0, with 90 or more OPEN players. It covers a wider range than some of the others." |
 | Several, not all, of different widths | "The tallest bars are 3.0 to 3.5 and 3.5 to 8.0, with 90 or more OPEN players each. These ranges are not equally wide." |

@@ -186,37 +186,143 @@ describe('placeOf', () => {
 });
 
 describe('spreadSummary', () => {
-	it('names the most common range', () => {
-		expect(spreadSummary(DOUBLES)).toBe(
-			'The most common range of doubles ratings is 3.0 to 3.5, with 120 or more OPEN players.'
-		);
-	});
-
-	it('names each range of a tie', () => {
-		const tie = only(
-			sent([
+	it.each<[what: string, bands: Band[], summary: string]>([
+		[
+			'one, wider than every other',
+			[
+				[2, 3.5, 20],
+				[3.5, 4, 20],
+				[4, 8, 30]
+			],
+			'The tallest bar is 4.0 to 8.0, with 30 or more OPEN players. It covers a wider range than the others.'
+		],
+		[
+			'one, wider than the only other',
+			[
+				[2, 3, 20],
+				[3, 8, 30]
+			],
+			'The tallest bar is 3.0 to 8.0, with 30 or more OPEN players. It covers a wider range than the other one.'
+		],
+		[
+			'one, wider than no other',
+			[
+				[2, 3, 40],
+				[3, 3.5, 120],
+				[3.5, 4, 80],
+				[4, 8, 10]
+			],
+			'The tallest bar is 3.0 to 3.5, with 120 or more OPEN players.'
+		],
+		[
+			'one, wider than some but not all',
+			[
+				[2, 3, 40],
+				[3, 4, 90],
+				[4, 4.5, 50],
+				[4.5, 8, 10]
+			],
+			'The tallest bar is 3.0 to 4.0, with 90 or more OPEN players. It covers a wider range than some of the others.'
+		],
+		[
+			'several, of different widths',
+			[
 				[2, 3, 40],
 				[3, 3.5, 90],
 				[3.5, 8, 90]
-			])
-		);
-		expect(spreadSummary(tie)).toBe(
-			'The most common ranges of doubles ratings are 3.0 to 3.5 and 3.5 to 8.0, with 90 or more OPEN players each.'
-		);
+			],
+			'The tallest bars are 3.0 to 3.5 and 3.5 to 8.0, with 90 or more OPEN players each. These ranges are not equally wide.'
+		],
+		[
+			'several, equally wide, wider than every other',
+			[
+				[2.5, 3, 40],
+				[3, 4, 90],
+				[4, 5, 90],
+				[5, 5.5, 10]
+			],
+			'The tallest bars are 3.0 to 4.0 and 4.0 to 5.0, with 90 or more OPEN players each. They cover wider ranges than the others.'
+		],
+		[
+			'several, equally wide, wider than the only other',
+			[
+				[2.5, 3, 40],
+				[3, 4, 90],
+				[4, 5, 90]
+			],
+			'The tallest bars are 3.0 to 4.0 and 4.0 to 5.0, with 90 or more OPEN players each. They cover wider ranges than the other one.'
+		],
+		[
+			'several, equally wide, wider than some but not all',
+			[
+				[2.5, 3, 40],
+				[3, 4, 90],
+				[4, 5, 90],
+				[5, 8, 10]
+			],
+			'The tallest bars are 3.0 to 4.0 and 4.0 to 5.0, with 90 or more OPEN players each. They cover wider ranges than some of the others.'
+		],
+		[
+			'several, equally wide, wider than no other',
+			[
+				[2, 3, 40],
+				[3, 3.5, 90],
+				[3.5, 4, 90],
+				[4, 8, 10]
+			],
+			'The tallest bars are 3.0 to 3.5 and 3.5 to 4.0, with 90 or more OPEN players each.'
+		],
+		[
+			'all, equally wide',
+			[
+				[2, 3, 20],
+				[3, 4, 20],
+				[4, 5, 20]
+			],
+			'Each range of doubles ratings has 20 or more OPEN players.'
+		],
+		[
+			'all, of different widths',
+			[
+				[2, 3, 20],
+				[3, 4, 20],
+				[4, 8, 20]
+			],
+			'Each range of doubles ratings has 20 or more OPEN players. These ranges are not equally wide.'
+		]
+	])('names the tallest bars: %s', (_what, bands, summary) => {
+		expect(spreadSummary(only(sent(bands)))).toBe(summary);
 	});
 
-	it('names none when all are the same', () => {
+	it('says which format it is when all are the same', () => {
 		const same = only(
 			sent(
 				[
 					[2, 3, 20],
-					[3, 4, 20],
-					[4, 8, 20]
+					[3, 4, 20]
 				],
 				{ rating_format: 'singles' }
 			)
 		);
 		expect(spreadSummary(same)).toBe('Each range of singles ratings has 20 or more OPEN players.');
+	});
+
+	it('takes widths as equal when only floating point tells them apart', () => {
+		expect(3.6 - 3.3).toBeGreaterThan(3.3 - 3);
+		const one = only(
+			sent([
+				[3, 3.3, 40],
+				[3.3, 3.6, 90]
+			])
+		);
+		expect(spreadSummary(one)).toBe('The tallest bar is 3.3 to 3.6, with 90 or more OPEN players.');
+		const all = only(
+			sent([
+				[3, 3.3, 90],
+				[3.3, 3.6, 90]
+			])
+		);
+		expect(spreadSummary(all)).toBe('Each range of doubles ratings has 90 or more OPEN players.');
 	});
 
 	it('writes a count from 1,000 with a comma', () => {

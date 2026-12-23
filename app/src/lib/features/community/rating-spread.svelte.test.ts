@@ -86,9 +86,7 @@ describe('the full chart', () => {
 		await show();
 		await expect
 			.element(section().getByTestId('chart-summary'))
-			.toHaveTextContent(
-				'The most common range of doubles ratings is 3.0 to 3.5, with 120 or more OPEN players.'
-			);
+			.toHaveTextContent('The tallest bar is 3.0 to 3.5, with 120 or more OPEN players.');
 		await expect.element(text(YOURS)).toBeVisible();
 		await expect.element(chart()).toBeVisible();
 		await expect
@@ -105,6 +103,19 @@ describe('the full chart', () => {
 		expect(section().getByRole('alert').elements()).toHaveLength(0);
 		// No share, and nothing that calls the number an OPEN rating.
 		expect(section().element().textContent).not.toMatch(/%|percent|pickleball players|OPEN rating/);
+	});
+
+	it('says how to read the chart right above it, after your place', async () => {
+		await show();
+		await expect.element(chart()).toBeVisible();
+		const how = section().getByText('A taller bar has more players.', { exact: false }).element();
+		const follows = (first: Element, second: Element) =>
+			!!(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+		expect(follows(text(YOURS).element(), how)).toBe(true);
+		expect(follows(how, chart().element())).toBe(true);
+		expect(how.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+			chart().element().getBoundingClientRect().top
+		);
 	});
 
 	it('draws each bar as wide as its band and as high as its count, from one base', async () => {
