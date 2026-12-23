@@ -75,7 +75,9 @@
 				Try again
 			</Button>
 		{:else}
-			<LoadingState label={COPY.loading} variant="line" />
+			<!-- About the height of the switches, so the sections below don't jump far when they come
+				(frontend#866). -->
+			<LoadingState label={COPY.loading} variant="line" class="min-h-64 content-start" />
 		{/if}
 	</Section>
 {/if}

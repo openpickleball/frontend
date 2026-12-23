@@ -33,7 +33,7 @@
 				<BreadcrumbItem class="mr-1.5 inline-block max-w-full align-top">
 					{#if item.loading}
 						<!-- The same height as a link, so the page does not move when the name arrives. -->
-						<span class="inline-block py-2.5" aria-hidden="true">
+						<span class="inline-block py-2" aria-hidden="true">
 							<Skeleton class="inline-block h-5 w-24 align-middle" />
 							<ChevronRightIcon class="ml-0.5 inline-block size-4 align-text-bottom" />
 						</span>
