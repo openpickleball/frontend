@@ -121,6 +121,41 @@ describe('the button', () => {
 		await expect.element(control()).not.toBeInTheDocument();
 	});
 
+	it.each([
+		['something', [match(1)], 1],
+		['nothing', [match(1, { status: 'voided' })], 0]
+	])('is not there while the first read is out, with %s left', async (_, matches, sections) => {
+		answers(matches);
+		mocked.getUploadVoid.mockReturnValue(new Promise(() => {}));
+		await open();
+		await expect.element(page.getByRole('heading', { name: 'Matches' })).toBeVisible();
+		expect(page.getByRole('region', { name: 'Void this upload' }).elements()).toHaveLength(
+			sections
+		);
+		await expect.element(control()).not.toBeInTheDocument();
+	});
+
+	it('leaves only the dated result when a lost void leaves nothing while its state is read', async () => {
+		const pending = uploadSummary({ status: 'pending', processedAt: null });
+		answers([match(1)], pending);
+		mocked.getUploadVoid.mockResolvedValue(uploadVoid());
+		await openDialog();
+		mocked.voidUpload.mockRejectedValue(appError('server', 'x', 500));
+		mocked.getUploadVoid.mockReturnValue(new Promise(() => {}));
+		await submit();
+		await expect.element(dialog().getByRole('alert')).toBeVisible();
+		await dialog().getByRole('button', { name: 'Cancel' }).click();
+		answers([match(1, { status: 'voided' })], uploadSummary({ status: 'failed' }));
+		mocked.getUploadVoid.mockReturnValue(new Promise(() => {}));
+		await page.getByRole('button', { name: 'Check again' }).click();
+		await expect.element(page.getByTestId('now-voided')).toHaveTextContent('1');
+		await expect.element(progress().getByText(/^The void finished/)).toBeVisible();
+		await expect.element(page.getByText('upload the right file')).not.toBeInTheDocument();
+		await expect
+			.element(page.getByRole('region', { name: 'Void this upload' }))
+			.not.toBeInTheDocument();
+	});
+
 	it('waits until the app knows whether a void runs, and tries that again', async () => {
 		answers([match(1)]);
 		mocked.getUploadVoid.mockRejectedValueOnce(appError('server', 'x', 500));

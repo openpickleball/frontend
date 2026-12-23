@@ -179,6 +179,13 @@ After the second review round, at `2b3de61c`: format, lint and check passed, wit
 
 After the fix of a hidden failed read: format, lint, check, the 1008 tests of the organizer feature and routes, and the 7 e2e tests of the uploads passed. The live drive, at 320px in both themes, with an older finished void on screen and a void by another member: the mock answered 409, and the drive made the read after it fail with a 500. After Close the section said "We couldn't check whether this upload is being voided.", with focus, Try again and no button, and "upload the right file" was gone. Try again showed the other void's result, and the button came back.
 
+After the last review round, on `8b9531c2` (the commits named above are from before this rebase): format, lint, check, 1018 test files with 9489 tests, and the 43 e2e tests of the uploads and large text passed at `9e0fcf6a`. Three component tests were added after that, and their file passes. A build with the mocks off, `check:build` and `check:size` passed (Sign in 198.1 KB of 203, Home 223.0 KB of 228). The other e2e tests and the PWA tests were not repeated.
+
+A live drive at 320px and 1280px, in both themes, with no axe violation, no sideways scroll and no page error:
+
+- A send whose answer was lost, with every read after it failing and an older finished void on screen: after Cancel the page said once that it couldn't check, with Try again and focus in that section, and showed no button and no "upload the right file". Try again showed the void running, with focus, and then 4 voided.
+- A first read that failed with nothing left to void: the same message. A second failure showed it again, and then Try again showed the void's result, with focus.
+
 ## Decisions
 
 - 2026-12-22: "Void this upload" is part of this change. It shares the page, the table and the poller, so leaving it out would save little review.
