@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import DownloadIcon from '@lucide/svelte/icons/download';
 	import ShareIcon from '@lucide/svelte/icons/share';
@@ -23,6 +24,8 @@
 		drawCard,
 		loadCardFonts,
 		readCardColors,
+		type CardSpec,
+		type PaintedSpec,
 		type ShareCard
 	} from './share-card.js';
 
@@ -31,23 +34,37 @@
 	 * the browser, from the words in `card`. The preview is that same canvas, so what the player
 	 * sees is what they share. Nothing leaves the device until Share is pressed, and the picture
 	 * follows the theme on screen when the dialog opens. The name is off until the player turns it
-	 * on. The link is openpb.org and holds no player code. No cookie or storage name is used.
+	 * on. A card with switches of its own, the player card, gives them in `controls` and passes no
+	 * name. The link is openpb.org and holds no player code. No cookie or storage name is used.
 	 */
 	let {
 		card,
 		name,
-		testid
+		testid,
+		open = $bindable(false),
+		onCloseAutoFocus,
+		controls,
+		note
 	}: {
-		card: ShareCard;
+		card: ShareCard<CardSpec | PaintedSpec>;
 		/** The player's display name, shown on the picture only when the switch is on. */
 		name: string | null;
-		/** Test id of the button that opens the dialog. */
-		testid: string;
+		/** Test id of the button that opens the dialog. Left out, there is none, and `open` opens it. */
+		testid?: string;
+		open?: boolean;
+		/** Where focus goes when the dialog closes. Call `preventDefault()` to take it. */
+		onCloseAutoFocus?: (event: Event) => void;
+		/** A card's own switches, where the name switch is. */
+		controls?: Snippet;
+		/**
+		 * A card's own last line: `share` for what a post holds, where the browser can share, and
+		 * `more`, which always ends the line.
+		 */
+		note?: { share: string; more: string };
 	} = $props();
 
 	const SAVED = 'Picture saved.';
 
-	let open = $state(false);
 	let showName = $state(false);
 	let canvas = $state<HTMLCanvasElement | null>(null);
 	let blob = $state<Blob | null>(null);
@@ -77,14 +94,15 @@
 		// picture wait for the new one.
 		blob = null;
 		void (async () => {
-			await loadCardFonts().catch(() => {});
+			await loadCardFonts('paint' in words ? words.description : '').catch(() => {});
 			if (!live) return;
 			const ctx = target.getContext('2d');
 			if (!ctx) {
 				problem = "This browser can't draw the picture.";
 				return;
 			}
-			drawCard(ctx, words, readCardColors());
+			if ('paint' in words) words.paint(ctx, readCardColors());
+			else drawCard(ctx, words, readCardColors());
 			const made = await canvasBlob(target);
 			if (!live) return;
 			blob = made;
@@ -133,23 +151,29 @@
 </script>
 
 <Dialog bind:open>
-	<DialogTrigger>
-		{#snippet child({ props })}
-			<Button
-				{...props}
-				variant="ghost"
-				size="icon"
-				class="size-11 shrink-0 text-muted hover:text-secondary"
-				aria-label={card.title}
-				title={card.title}
-				data-testid={testid}
-			>
-				<ShareIcon aria-hidden="true" class="size-5" />
-			</Button>
-		{/snippet}
-	</DialogTrigger>
+	{#if testid}
+		<DialogTrigger>
+			{#snippet child({ props })}
+				<Button
+					{...props}
+					variant="ghost"
+					size="icon"
+					class="size-11 shrink-0 text-muted hover:text-secondary"
+					aria-label={card.title}
+					title={card.title}
+					data-testid={testid}
+				>
+					<ShareIcon aria-hidden="true" class="size-5" />
+				</Button>
+			{/snippet}
+		</DialogTrigger>
+	{/if}
 	<!-- One column that can shrink, and buttons that wrap, so large text fits a phone. -->
-	<DialogContent class="max-h-svh grid-cols-1 overflow-y-auto" data-testid="share-dialog">
+	<DialogContent
+		{onCloseAutoFocus}
+		class="max-h-svh grid-cols-1 overflow-y-auto"
+		data-testid="share-dialog"
+	>
 		<DialogHeader class="relative pr-12">
 			<DialogTitle>{card.title}</DialogTitle>
 			<DialogDescription>This is the exact picture you'll share.</DialogDescription>
@@ -182,6 +206,7 @@
 				<Switch id="share-name" bind:checked={showName} />
 			</div>
 		{/if}
+		{@render controls?.()}
 
 		<div class="grid gap-3 sm:grid-cols-2">
 			{#if canShare}
@@ -209,13 +234,16 @@
 			<p role="alert" class="text-sm text-danger">{problem}</p>
 		{/if}
 		<p class="text-sm text-muted" data-testid="share-note">
-			{#if canShare}
+			{#if canShare && note}
+				{note.share}
+			{:else if canShare}
 				Nothing leaves this device until you tap Share. The post links to openpb.org, and nothing in
 				it identifies your account.
 			{:else}
 				This browser can't open a share menu. Save the picture, then post it where you like. Nothing
 				is sent from here.
 			{/if}
+			{note?.more}
 		</p>
 	</DialogContent>
 </Dialog>

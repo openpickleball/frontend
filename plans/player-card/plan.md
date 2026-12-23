@@ -33,7 +33,7 @@ Approval: Brad approved plans at every tier in advance for this run (2026-12-23)
 
 ### The dialog
 
-- `ShareCardDialog` stays the only dialog. It gains, all optional: a bindable `open`, `onCloseAutoFocus`, a `controls` snippet (where the name switch is), and a `note` text for the last line. `testid` becomes optional: without it there is no trigger, and the caller opens the dialog. Existing callers pass what they pass today and get the same markup.
+- `ShareCardDialog` stays the only dialog. It gains, all optional: a bindable `open`, `onCloseAutoFocus`, a `controls` snippet (where the name switch is), and a `note` for the last line (`share`, said where the browser can share, and `more`, always said). `testid` becomes optional: without it there is no trigger, and the caller opens the dialog. Existing callers pass what they pass today and get the same markup.
 - `ShareCard.spec` may also return a `PaintedSpec`: `{ description: string; paint(ctx, colors): void }`. The dialog calls `paint` when there is one and `drawCard` otherwise. So the drawing code of the player card is in its own file, and Insights does not download it.
 - The dialog already drops the earlier picture when the spec changes, and both buttons wait for the new one. Every switch, and the picture or the stats arriving, changes the spec, so the same rule holds here.
 - `player-card-dialog.svelte` wraps it. It holds the four switches and the loads, and passes `name={null}` so the dialog's own name switch does not show.
