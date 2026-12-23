@@ -171,6 +171,14 @@
 		return () => cancelAnimationFrame(frame);
 	});
 
+	// The same for the invite, which the tab bar can cover as it opens. With large text both may not
+	// fit, so the box goes last: it stays on the screen while the player types.
+	$effect(() => {
+		if (!offerBox) return;
+		offerBox.scrollIntoView({ block: 'nearest' });
+		untrack(() => input)?.scrollIntoView({ block: 'nearest' });
+	});
+
 	/** Focus what the slot shows now: the chip's remove button, or the box. Both use `id`. */
 	async function refocus(added: boolean) {
 		await tick();
