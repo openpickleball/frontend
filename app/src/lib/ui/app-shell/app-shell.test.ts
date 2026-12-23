@@ -68,6 +68,8 @@ describe('isCurrent', () => {
 		// Its Rating history, Partners, Check your chance and Season recap pages belong to the same item.
 		expect(isCurrent(home, `/players/${own}/insights/chance`, own)).toBe(true);
 		expect(isCurrent(players, `/players/${own}/insights/chance`, own)).toBe(false);
+		expect(isCurrent(home, `/players/${own}/insights/chance/teams`, own)).toBe(true);
+		expect(isCurrent(players, `/players/${own}/insights/chance/teams`, own)).toBe(false);
 		expect(isCurrent(home, `/players/${own}/insights/recap`, own)).toBe(true);
 		expect(isCurrent(players, `/players/${own}/insights/recap`, own)).toBe(false);
 		expect(isCurrent(home, `/players/${own}/insights/history`, own)).toBe(true);

@@ -33,6 +33,7 @@ export const ROUTES = {
 	playerInsightsHistory: '/players/[code]/insights/history',
 	playerInsightsPartners: '/players/[code]/insights/partners',
 	playerInsightsChance: '/players/[code]/insights/chance',
+	playerInsightsEvenTeams: '/players/[code]/insights/chance/teams',
 	playerInsightsRecap: '/players/[code]/insights/recap',
 	organizer: '/organizer',
 	organizerNew: '/organizer/new',

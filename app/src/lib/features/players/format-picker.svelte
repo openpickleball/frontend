@@ -7,14 +7,23 @@
 	 * not wrap. Its "Format" label is hidden from view (frontend#567), since the choices name
 	 * themselves, and still names the group for a screen reader.
 	 */
-	let { pick, fixed = false }: { pick: FormatPick; fixed?: boolean } = $props();
+	let {
+		pick,
+		fixed = false,
+		fixedHint = 'Partners are for doubles'
+	}: {
+		pick: FormatPick;
+		fixed?: boolean;
+		/** Why Singles is off on a page with one format. */
+		fixedHint?: string;
+	} = $props();
 
 	const uid = $props.id();
-	// A page with one format (Partners, doubles only) shows the other turned off, so the switcher
+	// A page with one format (Partners and Find even teams, doubles only) shows the other turned off, so the switcher
 	// is in the same place and looks alike on every page (frontend#620).
 	const GROUPS = $derived([
 		{ value: 'doubles', label: 'Doubles' },
-		{ value: 'singles', label: 'Singles', disabled: fixed, hint: 'Partners are for doubles' }
+		{ value: 'singles', label: 'Singles', disabled: fixed, hint: fixedHint }
 	]);
 </script>
 

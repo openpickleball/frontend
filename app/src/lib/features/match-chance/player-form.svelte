@@ -11,7 +11,8 @@
 	};
 	export type PlaceGroup = {
 		id: string;
-		title: string;
+		/** The team's name. Left out when the players aren't in teams yet. */
+		title?: string;
 		places: readonly Place[];
 	};
 </script>
@@ -37,6 +38,7 @@
 		own,
 		form,
 		groups,
+		intro,
 		button,
 		checking,
 		search,
@@ -46,6 +48,8 @@
 		/** Holds the slots. The caller makes it, and stops its lookups. */
 		form: RecordForm;
 		groups: readonly PlaceGroup[];
+		/** A line under the title. */
+		intro?: string;
 		/** The button's label. */
 		button: string;
 		/** An answer is on its way: a press does nothing. */
@@ -102,6 +106,13 @@
 		onask();
 	}
 
+	let submit = $state<HTMLElement | null>(null);
+
+	/** Focus the button, for a caller whose own button is about to go. */
+	export function focusButton() {
+		submit?.focus({ preventScroll: true });
+	}
+
 	const uid = $props.id();
 </script>
 
@@ -127,10 +138,22 @@
 <form {onsubmit} novalidate>
 	<FieldSet class={cn(sectionClass, 'gap-8')}>
 		<FieldLegend>{FORM_TITLE}</FieldLegend>
+		{#if intro}
+			<!-- 4 under the title, not the 8 between groups. -->
+			<p class="-mt-4 max-w-md text-muted">{intro}</p>
+		{/if}
 		{#each groups as group, index (group.id)}
 			<!-- Each group is a container, so its slots can tell large text from the room they have. -->
-			<div class="@container grid gap-4" role="group" aria-labelledby="{uid}-{group.id}">
-				<h2 id="{uid}-{group.id}" class="text-base font-semibold text-secondary">{group.title}</h2>
+			<div
+				class="@container grid gap-4"
+				role={group.title ? 'group' : undefined}
+				aria-labelledby={group.title ? `${uid}-${group.id}` : undefined}
+			>
+				{#if group.title}
+					<h2 id="{uid}-{group.id}" class="text-base font-semibold text-secondary">
+						{group.title}
+					</h2>
+				{/if}
 				{#if index === 0}
 					<PlayerSlot
 						id="you"
@@ -144,9 +167,10 @@
 				{#each group.places as place (place.id)}{@render slotBox(place)}{/each}
 			</div>
 		{/each}
-		<div>
-			<!-- Wraps at large text, so it never widens the page. -->
+		<!-- A container, so a label that wraps at large text gets the button's narrow shape. -->
+		<div class="@container">
 			<Button
+				bind:ref={submit}
 				type="submit"
 				aria-disabled={checking}
 				class="whitespace-normal"

@@ -11,6 +11,10 @@
  * - `ChanceLink` is the way in on your own Insights. Show it only while `chanceAvailable(own)` is
  *   `on`: the backend can have estimates turned off.
  *
+ * - `EvenTeams` is Find even teams (frontend#916, `plans/even-teams/`): pick three players, and see
+ *   the three ways to split, the most even first. `EvenTeamsLink` is the way in, in `MatchChance`'s
+ *   `after`, which shows nothing while estimates are off.
+ *
  * The app works out no rating and no chance: the percentage, the ratings and the reliability levels
  * show as sent, and the other team's chance isn't shown. Copy says "estimate" and uses no betting
  * words (`copy.ts`, which a test checks).
@@ -21,4 +25,6 @@
 export { default as MatchChance } from './match-chance.svelte';
 export { default as ChanceLink } from './chance-link.svelte';
 export { chanceAvailable } from './services.js';
-export { PAGE_NAME } from './copy.js';
+export { default as EvenTeams } from './even-teams.svelte';
+export { default as EvenTeamsLink } from './even-teams-link.svelte';
+export { EVEN_FORMAT_HINT, EVEN_NAME, PAGE_NAME } from './copy.js';

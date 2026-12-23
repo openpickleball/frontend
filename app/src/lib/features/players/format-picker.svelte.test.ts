@@ -61,4 +61,15 @@ describe('FormatPicker (frontend#408)', () => {
 		await expect.element(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
 		await expect.element(page.getByRole('radio', { name: 'Singles' })).toBeDisabled();
 	});
+
+	it('says why Singles is off, in the words of the page', async () => {
+		await render(FormatPicker, {
+			pick: new FormatPick(),
+			fixed: true,
+			fixedHint: 'Even teams are for doubles'
+		});
+		await expect
+			.element(page.getByRole('radio', { name: 'Singles' }))
+			.toHaveAccessibleDescription('Even teams are for doubles');
+	});
 });

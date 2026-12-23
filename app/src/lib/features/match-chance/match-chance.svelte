@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy, onMount, tick, untrack } from 'svelte';
+	import { onDestroy, onMount, tick, untrack, type Snippet } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import type { PlayerCode } from '#lib/domain/index.js';
 	import { session } from '#lib/features/auth/index.js';
@@ -44,7 +44,8 @@
 		format,
 		search = searchPlayers,
 		lookup = lookupPlayer,
-		deps
+		deps,
+		after
 	}: {
 		/** Your own OPEN code. The page mounts this again for another one. */
 		own: PlayerCode;
@@ -56,6 +57,8 @@
 		search?: SearchFn;
 		lookup?: typeof lookupPlayer;
 		deps?: ChanceDeps;
+		/** Shown last, and never while estimates are off or that isn't known yet. */
+		after?: Snippet;
 	} = $props();
 
 	// The record form's slots: typed codes, names and who is taken. Nothing is kept or sent.
@@ -204,4 +207,5 @@
 			{@render players(chance)}
 		</Section>
 	{/if}
+	{@render after?.()}
 {/if}

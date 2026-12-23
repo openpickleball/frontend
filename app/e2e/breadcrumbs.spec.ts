@@ -116,6 +116,13 @@ test.describe('breadcrumbs go up the fixed parent tree', () => {
 		}
 	});
 
+	test('Find even teams goes to Check your chance, then your Insights', async ({ page }) => {
+		const mine = `/players/${tamsin.code}/insights`;
+		await page.goto(`${mine}/chance/teams`);
+		await expectSteps(page, ['Home', 'Insights', 'Check your chance', 'Find even teams']);
+		expect(await walkUp(page)).toEqual([`${mine}/chance/teams`, `${mine}/chance`, mine, '/']);
+	});
+
 	test('Community goes to your Insights, then Home', async ({ page }) => {
 		await page.goto('/insights/community');
 		await expectSteps(page, ['Home', 'Insights', 'Community']);

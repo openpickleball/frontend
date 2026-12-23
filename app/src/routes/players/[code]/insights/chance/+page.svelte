@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { ROUTES, parsePlayerCode } from '#lib/domain/index.js';
-	import { MatchChance, PAGE_NAME } from '#lib/features/match-chance/index.js';
+	import { EvenTeamsLink, MatchChance, PAGE_NAME } from '#lib/features/match-chance/index.js';
 	import { AccountError } from '#lib/features/matches/index.js';
 	import {
 		PlayerDetail,
@@ -68,7 +68,12 @@
 		{/snippet}
 		{#snippet history(profile)}
 			{#key own.value}
-				<MatchChance own={own.value} name={profile.displayName} format={pick.group} />
+				<MatchChance own={own.value} name={profile.displayName} format={pick.group}>
+					{#snippet after()}
+						<!-- Even teams are for doubles, so Singles has no way there. -->
+						{#if pick.group === 'doubles'}<EvenTeamsLink code={own.value} />{/if}
+					{/snippet}
+				</MatchChance>
 			{/key}
 		{/snippet}
 	</PlayerProfile>

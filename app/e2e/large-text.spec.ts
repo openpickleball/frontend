@@ -29,6 +29,11 @@ const PAGES = [
 		ready: "Who's playing?"
 	},
 	{
+		name: 'Find even teams',
+		path: `/players/${tamsin.code}/insights/chance/teams`,
+		ready: "Who's playing?"
+	},
+	{
 		name: 'Season recap',
 		path: `/players/${tamsin.code}/insights/recap`,
 		ready: 'Your ratings in 2026'
