@@ -5,7 +5,9 @@
 	import UserIcon from '@lucide/svelte/icons/user';
 	import { parsePlayerCode, type PlayerCode } from '#lib/domain/index.js';
 	import {
+		INVITE_HELP,
 		PlayerSearch,
+		SimpleInvite,
 		looksLikeCode,
 		type PlayerHit,
 		type SearchFn,
@@ -93,7 +95,11 @@
 		}
 		error={error ?? undefined}
 	/>
-	<p role="status" class="text-muted empty:hidden">{status}</p>
+	<div role="status" class="grid gap-2 text-muted empty:hidden">
+		{#if status}<p>{status}</p>{/if}
+		{#if finder.nameNotFound}<p>{INVITE_HELP.record}</p>{/if}
+	</div>
+	{#if finder.nameNotFound}<SimpleInvite />{/if}
 	{#if hits.length > 0}
 		<div class="grid gap-4">
 			{#each hits as hit (hit.code)}
