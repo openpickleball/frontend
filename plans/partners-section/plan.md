@@ -96,3 +96,4 @@ No automated tests exist for `site/`, so the live drive proves the criteria.
 1. **On the home page, not `/organizers/` or a page of its own** (maintainer, 2026-12-22). `/organizers/` has `noindex` and lists organizers from the API, and a page for one entry is thin.
 2. **Built before the pilot, and not held as a draft** (maintainer, 2026-12-22). So the copy uses "will", and the rule has a sentence for the time before the pilot.
 3. **Email, not a third Tally button**, to ask for a listing. The page has two buttons for that form already, and a listing request needs a logo attached.
+4. **The intro keeps "will reach OPEN"** (maintainer, 2026-12-22). Review asked for "plan to send", because OPEN's moderators approve each platform and none is approved yet. The maintainer will approve Picklemania once the pilot opens. An approval made earlier would be erased by the reset before the pilot.
