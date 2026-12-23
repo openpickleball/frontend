@@ -1,5 +1,5 @@
 /**
- * The Community page reads nothing about the player, not the code nor the ratings, during a sign out or an account deletion, and
+ * The Community page asks for nothing about the player during a sign out or an account deletion, and
  * its trail does not change then (frontend#794, frontend#652). The root layout forgets the code at
  * once, while the page is still open. A made-up player.
  */
@@ -17,6 +17,7 @@ import { toRatingSpreads } from './rating-spread.js';
 const CODE = buildCode('player', '4RWN8TQ') as PlayerCode;
 const never = () => new Promise<never>(() => {});
 const readCode = vi.fn(never);
+const fetchOwnCode = vi.fn(async () => CODE);
 const fetchOwnRatings = vi.fn(never);
 
 const trail = () => page.getByRole('navigation', { name: 'Breadcrumb' });
@@ -26,6 +27,7 @@ const links = () =>
 
 beforeEach(() => {
 	readCode.mockClear();
+	fetchOwnCode.mockClear();
 	fetchOwnRatings.mockClear();
 	session.apply({ status: 'signed_in', email: 'quill@example.com' });
 });
@@ -45,6 +47,7 @@ it.each([
 	await render(CommunityPage, {
 		pick: new FormatPick(),
 		fetchSpreads: never,
+		fetchOwnCode,
 		fetchOwnRatings,
 		fetchPredictions: never,
 		fetchCharts: never,
@@ -58,6 +61,7 @@ it.each([
 	myCode.reset();
 	flushSync();
 	expect(readCode).not.toHaveBeenCalled();
+	expect(fetchOwnCode).toHaveBeenCalledTimes(1);
 	expect(fetchOwnRatings).toHaveBeenCalledTimes(1);
 	expect(links()).toEqual(['/', `/players/${CODE}/insights`]);
 });
@@ -65,7 +69,6 @@ it.each([
 it.each([
 	['a sign out', null, () => session.beginSignOut()],
 	['a sign out, with the code known', CODE, () => session.beginSignOut()],
-	['an account deletion', null, () => (session.deleting = true)],
 	['an account deletion, with the code known', CODE, () => (session.deleting = true)]
 ])('reads nothing about the player when it opens during %s', async (_, code, begin) => {
 	begin();
@@ -73,13 +76,14 @@ it.each([
 	await render(CommunityPage, {
 		pick: new FormatPick(),
 		fetchSpreads: async () => toRatingSpreads(COMMUNITY_INSIGHTS),
+		fetchOwnCode,
 		fetchOwnRatings,
 		fetchPredictions: never,
 		fetchCharts: never,
 		readCode
 	});
-	// Both reads of the section are over.
 	await expect.element(page.getByTestId('rating-spread')).toBeVisible();
 	expect(readCode).not.toHaveBeenCalled();
+	expect(fetchOwnCode).not.toHaveBeenCalled();
 	expect(fetchOwnRatings).not.toHaveBeenCalled();
 });

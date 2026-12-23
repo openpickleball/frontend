@@ -108,7 +108,7 @@ export function placeText(
 ): string | undefined {
 	if (!place) return;
 	if (place.kind === 'here') {
-		return `Your ${format} rating is in the ${place.band.name} range, which has ${countWords(place.band)} OPEN players. Only you see this.`;
+		return `Your ${format} rating is in the ${place.band.name} range, which has ${countWords(place.band)} OPEN players. Only you see where you are on this chart.`;
 	}
 	const why =
 		place.kind === 'unrated'
@@ -123,7 +123,7 @@ export function placeText(
  */
 export function placeHelp({ format }: RatingSpread, place: Place | null): string | undefined {
 	if (!place || place.kind === 'here') return;
-	return `To get a settled ${format} rating, play ${format} matches in a tournament, a league or verified recreational play. Matches you record yourself count toward your rating too, but they can't settle it on their own.`;
+	return `To get a settled ${format} rating, play ${format} matches in a tournament, a league or verified recreational play. Matches you record yourself can count toward your rating too, once a player on each team confirms them, but they can't settle it on their own.`;
 }
 
 /** The table, in the same order and words as the bars. */

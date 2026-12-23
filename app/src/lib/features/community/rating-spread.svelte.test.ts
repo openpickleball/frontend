@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { flushSync } from 'svelte';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
@@ -13,6 +14,9 @@ import type { OwnRatings, RatingSpread, RoundedCount } from './types.js';
 // player.
 
 const CODE = 'P-4RWN-8TQ';
+const OTHER = 'P-9HJD-3XK';
+const QUILL = 'quill@example.com';
+const WREN = 'wren@example.com';
 const [SPARSE_SINGLES, DOUBLES] = toRatingSpreads(COMMUNITY_INSIGHTS);
 const failure = (kind: AppError['kind'] = 'server') =>
 	new AppError({ kind, status: 500, code: 'x', message: 'x', fields: {} });
@@ -66,9 +70,11 @@ const bars = () =>
 const marker = () => box('[data-testid="spread-marker"] rect');
 
 const HOW =
-	"To get a settled doubles rating, play doubles matches in a tournament, a league or verified recreational play. Matches you record yourself count toward your rating too, but they can't settle it on their own.";
+	"To get a settled doubles rating, play doubles matches in a tournament, a league or verified recreational play. Matches you record yourself can count toward your rating too, once a player on each team confirms them, but they can't settle it on their own.";
 const YOURS =
-	'Your doubles rating is in the 3.0 to 3.5 range, which has 120 or more OPEN players. Only you see this.';
+	'Your doubles rating is in the 3.0 to 3.5 range, which has 120 or more OPEN players. Only you see where you are on this chart.';
+
+beforeEach(() => session.apply({ status: 'signed_in', email: QUILL }));
 
 afterEach(async () => {
 	await cleanup();
@@ -362,31 +368,147 @@ describe('the two reads', () => {
 		await again.promise.catch(() => {});
 		expect(document.activeElement).toBe(document.body);
 	});
+});
 
-	it.each([
-		['a sign out', () => session.beginSignOut()],
-		['an account deletion', () => (session.deleting = true)]
-	])('reads no ratings once %s begins', async (_, begin) => {
+describe('who is signed in', () => {
+	const LEAVING: [string, () => void, () => void][] = [
+		['a sign out', () => session.beginSignOut(), () => session.endSignOut()],
+		['a deletion', () => (session.deleting = true), () => (session.deleting = false)]
+	];
+	const signIn = (email: string) => session.apply({ status: 'signed_in', email });
+	const waiting = () => expect.element(loading()).toHaveTextContent('Loading your rating…');
+	const noPlace = () => {
+		expect(marker()).toBeNull();
+		expect(section().element().textContent).not.toMatch(/your doubles rating|you are here/i);
+		expect(section().getByRole('button', { name: 'Try again' }).elements()).toHaveLength(0);
+	};
+
+	it.each(LEAVING)('stops holding the chart back once %s begins', async (_, begin) => {
 		const code = Promise.withResolvers<string | null>();
 		const readRatings = vi.fn(async () => rated(3.41));
-		session.apply({ status: 'signed_in', email: 'quill@example.com' });
 		await show({ readCode: () => code.promise, readRatings });
-		await expect.element(loading()).toBeVisible();
+		await expect.element(loading()).toHaveTextContent('Loading how ratings are spread…');
 		begin();
-		code.resolve(CODE);
 		await expect.element(chart()).toBeVisible();
-		expect(marker()).toBeNull();
+		await waiting();
+		code.resolve(CODE);
+		await new Promise((done) => setTimeout(done));
+		noPlace();
 		expect(readRatings).not.toHaveBeenCalled();
 	});
 
-	it('takes the marker away when another account signs in', async () => {
-		session.apply({ status: 'signed_in', email: 'quill@example.com' });
-		await show();
+	it.each(LEAVING)('keeps your place, with no new read, when %s fails', async (_, begin, end) => {
+		const readCode = vi.fn(async () => CODE);
+		const readRatings = vi.fn(async () => rated(3.41));
+		await show({ readCode, readRatings });
 		await expect.element(text(YOURS)).toBeVisible();
-		session.apply({ status: 'signed_in', email: 'wren@example.com' });
-		await expect.poll(marker).toBeNull();
-		expect(section().element().textContent).not.toMatch(/your doubles rating|you are here/i);
+		begin();
+		flushSync();
+		await expect.element(text(YOURS)).toBeVisible();
+		end();
+		flushSync();
+		await new Promise((done) => setTimeout(done));
+		await expect.element(text(YOURS)).toBeVisible();
+		expect(marker()).not.toBeNull();
+		expect(readCode).toHaveBeenCalledTimes(1);
+		expect(readRatings).toHaveBeenCalledTimes(1);
+	});
+
+	it.each(LEAVING)('reads your rating by itself after %s fails, if it had none', async (...row) => {
+		const [, begin, end] = row;
+		const readRatings = vi
+			.fn<Seams['readRatings']>()
+			.mockRejectedValueOnce(failure())
+			.mockResolvedValue(rated(3.41));
+		await show({ readRatings });
+		await expect.element(section().getByRole('button', { name: 'Try again' })).toBeVisible();
+		begin();
+		await waiting();
+		noPlace();
+		expect(readRatings).toHaveBeenCalledTimes(1);
+		end();
+		await expect.element(text(YOURS)).toBeVisible();
+		expect(readRatings).toHaveBeenCalledTimes(2);
+	});
+
+	it("shows nothing of the player before, then the new player's place", async () => {
+		const second = Promise.withResolvers<OwnRatings>();
+		const readCode = vi
+			.fn<Seams['readCode']>()
+			.mockResolvedValueOnce(CODE)
+			.mockResolvedValue(OTHER);
+		const readRatings = vi.fn((code: string) =>
+			code === CODE ? Promise.resolve(rated(3.41)) : second.promise
+		);
+		await show({ readCode, readRatings });
+		await expect.element(text(YOURS)).toBeVisible();
+		signIn(WREN);
+		await waiting();
+		noPlace();
 		await expect.element(chart()).toBeVisible();
+		second.resolve(rated(3.79));
+		await expect
+			.element(section().getByText('Your doubles rating is in the 3.5 to 4.0', { exact: false }))
+			.toBeVisible();
+		expect(readRatings.mock.calls).toEqual([[CODE], [OTHER]]);
+	});
+
+	it('says that an account with no player has no rating, after a switch', async () => {
+		const readCode = vi.fn<Seams['readCode']>().mockResolvedValueOnce(CODE).mockResolvedValue(null);
+		const readRatings = vi.fn(async () => rated(3.41));
+		await show({ readCode, readRatings });
+		await expect.element(text(YOURS)).toBeVisible();
+		signIn(WREN);
+		await expect
+			.element(
+				text("You don't have a doubles rating yet, so the chart doesn't show where you are.")
+			)
+			.toBeVisible();
+		expect(marker()).toBeNull();
+		expect(readRatings).toHaveBeenCalledTimes(1);
+	});
+
+	it.each([
+		['after a while', true],
+		['at once', false]
+	])('reads again when the same player signs in again %s', async (_, pause) => {
+		const readRatings = vi
+			.fn<Seams['readRatings']>()
+			.mockResolvedValueOnce(rated(3.41))
+			.mockResolvedValue(rated(3.79));
+		await show({ readRatings });
+		await expect.element(text(YOURS)).toBeVisible();
+		session.apply({ status: 'signed_out' });
+		if (pause) {
+			await waiting();
+			noPlace();
+			expect(readRatings).toHaveBeenCalledTimes(1);
+		}
+		signIn(QUILL);
+		await expect
+			.element(section().getByText('Your doubles rating is in the 3.5 to 4.0', { exact: false }))
+			.toBeVisible();
+		expect(readRatings).toHaveBeenCalledTimes(2);
+	});
+
+	it.each<[string, (answer: PromiseWithResolvers<OwnRatings>) => void]>([
+		['answer', (answer) => answer.resolve(rated(3.41))],
+		['failure', (answer) => answer.reject(failure())]
+	])('drops a late %s for the player before', async (_, settle) => {
+		const first = Promise.withResolvers<OwnRatings>();
+		const readRatings = vi
+			.fn<Seams['readRatings']>()
+			.mockReturnValueOnce(first.promise)
+			.mockResolvedValue(rated(3.79));
+		await show({ readRatings });
+		await expect.poll(() => readRatings.mock.calls.length).toBe(1);
+		signIn(WREN);
+		const place = section().getByText('Your doubles rating is in the 3.5 to 4.0', { exact: false });
+		await expect.element(place).toBeVisible();
+		settle(first);
+		await new Promise((done) => setTimeout(done));
+		await expect.element(place).toBeVisible();
+		expect(section().getByRole('button', { name: 'Try again' }).elements()).toHaveLength(0);
 	});
 });
 

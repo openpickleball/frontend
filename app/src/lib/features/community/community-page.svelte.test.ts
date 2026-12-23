@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import { buildCode, type PlayerCode } from '#lib/domain/index.js';
+import { session } from '#lib/features/auth/index.js';
 import { FormatPick, myCode } from '#lib/features/players/index.js';
 import { COMMUNITY_INSIGHTS } from '#lib/mocks/community.js';
 import { PREDICTION_RESULTS } from '#lib/mocks/predictions.js';
@@ -36,11 +37,15 @@ const RATINGS: OwnRatings = {
 	demonstration: true
 };
 
-beforeEach(() => myCode.reset());
+beforeEach(() => {
+	myCode.reset();
+	session.apply({ status: 'signed_in', email: 'quill@example.com' });
+});
 
 afterEach(async () => {
 	await cleanup();
 	myCode.reset();
+	session.reset();
 });
 
 describe('CommunityPage', () => {
@@ -48,7 +53,7 @@ describe('CommunityPage', () => {
 		await render(CommunityPage, {
 			pick: pickOf(null),
 			fetchSpreads: never,
-			fetchOwnRatings: never,
+			fetchOwnCode: never,
 			fetchPredictions: never,
 			fetchCharts: never,
 			readCode: never
@@ -82,7 +87,7 @@ describe('CommunityPage', () => {
 		await render(CommunityPage, {
 			pick: pickOf(format),
 			fetchSpreads: never,
-			fetchOwnRatings: never,
+			fetchOwnCode: never,
 			fetchPredictions: never,
 			fetchCharts: never,
 			readCode: never
@@ -101,7 +106,7 @@ describe('CommunityPage', () => {
 		await render(CommunityPage, {
 			pick: pickOf(null),
 			fetchSpreads: never,
-			fetchOwnRatings: never,
+			fetchOwnCode: never,
 			fetchPredictions: never,
 			fetchCharts: never,
 			readCode: () => read.promise
@@ -119,7 +124,7 @@ describe('CommunityPage', () => {
 		await render(CommunityPage, {
 			pick: pickOf(null),
 			fetchSpreads: never,
-			fetchOwnRatings: never,
+			fetchOwnCode: never,
 			fetchPredictions: never,
 			fetchCharts: never,
 			readCode: async () => null
@@ -138,6 +143,7 @@ describe('CommunityPage', () => {
 		const fails = () => Promise.reject(new Error('made up'));
 		const works = {
 			fetchSpreads: spreads,
+			fetchOwnCode: async () => CODE,
 			fetchOwnRatings: async () => RATINGS,
 			fetchPredictions: async () => toPredictionResults(PREDICTION_RESULTS),
 			fetchCharts: async () => toMatchCharts(COMMUNITY_INSIGHTS),
@@ -164,6 +170,7 @@ describe('CommunityPage', () => {
 		await render(CommunityPage, {
 			pick,
 			fetchSpreads: spreads,
+			fetchOwnCode: async () => CODE,
 			fetchOwnRatings: async () => RATINGS,
 			fetchPredictions: async () => toPredictionResults(PREDICTION_RESULTS),
 			fetchCharts: async () => toMatchCharts(COMMUNITY_INSIGHTS),
@@ -190,77 +197,24 @@ describe('CommunityPage', () => {
 			.toHaveAttribute('href', `/players/${CODE}/insights?format=singles`);
 	});
 
-	it('reads the code once, for the trail and for your place', async () => {
-		const readCode = vi.fn(async () => CODE);
+	it('asks the backend whose place it is, not the code the app knows', async () => {
+		// The layout forgets the code of the player before only after the page has reacted.
+		myCode.code = buildCode('player', '9HJD3XK') as PlayerCode;
+		myCode.status = 'ready';
+		const readCode = vi.fn(never);
 		const fetchOwnRatings = vi.fn(async () => RATINGS);
 		await render(CommunityPage, {
 			pick: pickOf(null),
 			fetchSpreads: spreads,
+			fetchOwnCode: async () => CODE,
 			fetchOwnRatings,
 			fetchPredictions: never,
 			fetchCharts: never,
 			readCode
 		});
 		await expect.element(spread().getByText(YOURS, { exact: false })).toBeVisible();
-		await expect.element(trail().getByRole('link', { name: 'Insights' })).toBeVisible();
-		expect(readCode).toHaveBeenCalledTimes(1);
 		expect(fetchOwnRatings.mock.calls).toEqual([[CODE]]);
-	});
-
-	it('reads no code when the app knows it', async () => {
-		myCode.code = CODE;
-		myCode.status = 'ready';
-		const readCode = vi.fn(never);
-		await render(CommunityPage, {
-			pick: pickOf(null),
-			fetchSpreads: spreads,
-			fetchOwnRatings: async () => RATINGS,
-			fetchPredictions: never,
-			fetchCharts: never,
-			readCode
-		});
-		await expect.element(spread().getByText(YOURS, { exact: false })).toBeVisible();
+		// The trail has the known code and reads none.
 		expect(readCode).not.toHaveBeenCalled();
-	});
-
-	it('asks for the code again on Try again, and the trail takes it too', async () => {
-		const readCode = vi
-			.fn<() => Promise<string | null>>()
-			.mockRejectedValueOnce(new Error('made up'))
-			.mockResolvedValue(CODE);
-		await render(CommunityPage, {
-			pick: pickOf(null),
-			fetchSpreads: spreads,
-			fetchOwnRatings: async () => RATINGS,
-			fetchPredictions: never,
-			fetchCharts: never,
-			readCode
-		});
-		await expect
-			.element(trail().getByRole('link', { name: 'Insights' }))
-			.toHaveAttribute('href', '/ratings/history');
-		await spread().getByRole('button', { name: 'Try again' }).click();
-		await expect.element(spread().getByText(YOURS, { exact: false })).toBeVisible();
-		await expect
-			.element(trail().getByRole('link', { name: 'Insights' }))
-			.toHaveAttribute('href', `/players/${CODE}/insights`);
-		expect(readCode).toHaveBeenCalledTimes(2);
-	});
-
-	it('uses a code the app finds out while its own read fails', async () => {
-		const read = Promise.withResolvers<string | null>();
-		await render(CommunityPage, {
-			pick: pickOf(null),
-			fetchSpreads: spreads,
-			fetchOwnRatings: async () => RATINGS,
-			fetchPredictions: never,
-			fetchCharts: never,
-			readCode: () => read.promise
-		});
-		await expect.element(spread()).toBeVisible();
-		myCode.code = CODE;
-		await expect.element(trail().getByRole('link', { name: 'Insights' })).toBeVisible();
-		read.reject(new Error('made up'));
-		await expect.element(spread().getByText(YOURS, { exact: false })).toBeVisible();
 	});
 });

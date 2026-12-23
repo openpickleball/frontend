@@ -29,8 +29,8 @@ export function privacyRows(
 
 /**
  * What hiding a detail will do to community stats (backend ADR 0153, CS2). The charts by state,
- * gender and age are not shown yet, so these say "will". The backend decides who is counted. A player aged 13 to 17
- * doesn't get them: nobody under 18 is ever counted.
+ * gender and age are not shown yet, so these say "will". The backend decides who is counted. A
+ * player aged 13 to 17 doesn't get them: nobody under 18 is ever counted.
  */
 export const COMMUNITY_NOTES = {
 	city_region: 'While this is hidden, the community chart by state will leave you out.',

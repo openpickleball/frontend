@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, tick, untrack } from 'svelte';
 	import { session } from '#lib/features/auth/index.js';
-	import { StatsAlert, fetchRatings } from '#lib/features/players/index.js';
+	import { StatsAlert, fetchRatings, ownPlayerCode } from '#lib/features/players/index.js';
 	import { ChartNumbers, ChartSummary, ChartUnlock } from '#lib/ui/chart/index.js';
 	import { DemonstrationBadge } from '#lib/ui/demonstration-badge/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
@@ -28,54 +28,81 @@
 	 * player's ratings are two reads. The section waits for both, so nothing moves when the second
 	 * one arrives, and a failure of the ratings only leaves the marker out. Both answers hold both
 	 * formats, so a pick reads nothing.
+	 *
+	 * The ratings belong to who was signed in when they were asked for, so they are kept with that
+	 * mark and show only while it is current. The code is read each time, from the backend, and never
+	 * taken from `myCode`: when the account changes, this runs before the layout forgets the old one.
 	 */
 	let {
 		format,
-		readCode,
+		readCode = () => ownPlayerCode(null),
 		fetch = fetchRatingSpreads,
 		readRatings = fetchRatings
 	}: {
 		format: RatingSpread['format'];
-		/** The player's own code, null for an account with no player. It throws when it can't be read. */
-		readCode: () => Promise<string | null>;
-		/** Seams for tests. */
+		/** Seams for tests. `readCode` gives null for an account with no player. */
+		readCode?: () => Promise<string | null>;
 		fetch?: () => Promise<RatingSpread[]>;
 		readRatings?: (code: string) => Promise<OwnRatings>;
 	} = $props();
 
+	/** Somebody is signed in here, and is not on their way out. */
+	const present = () => session.isSignedIn && !session.signOutPending && !session.deleting;
+
+	let mounted = true;
 	const charts = new StatRead(untrack(() => fetch));
 	const own = new StatRead(async () => {
-		const account = session.email;
+		const mark = session.mark();
 		const code = await readCode();
-		// Nothing about the player is read once they are leaving.
-		if (session.signOutPending || session.deleting) throw new Error('The player is leaving.');
-		return { account, ratings: code === null ? null : await readRatings(code) };
+		// The player can be gone by now, or somebody else be here. Ask nothing for them then.
+		if (!mounted || !present() || !session.isCurrent(mark)) throw new Error('The player left.');
+		return { mark, ratings: code === null ? null : await readRatings(code) };
 	});
-
-	// Both reads have settled. It stays true while only the ratings load again, so the chart stays.
-	let settled = $state(false);
-	async function load(): Promise<boolean> {
-		settled = false;
-		const kept = await Promise.all([charts.load(), own.load()]);
-		settled = kept[0];
-		return settled;
-	}
 	onMount(() => {
-		void load();
+		void charts.load();
 		return () => {
+			mounted = false;
 			charts.cancel();
 			own.cancel();
 		};
 	});
 
-	const spread = $derived(charts.value?.find((one) => one.format === format));
-	// Null too when the ratings were read for an account that has left since.
-	const place = $derived(
-		spread && own.value && own.value.account === session.email
-			? placeOf(spread, own.value.ratings)
-			: null
+	/** The own read's answer, if it is for who is signed in here now. */
+	const mine = $derived.by(() => {
+		// `isCurrent` is not reactive. It changes only together with one of these.
+		void [session.isSignedIn, session.email];
+		return own.value && session.isCurrent(own.value.mark) ? own.value : null;
+	});
+	// While the player is leaving, or nobody is signed in, the read is waiting and has not failed.
+	const ownStatus = $derived(
+		mine ? 'ready' : present() && own.status === 'error' ? 'error' : 'loading'
 	);
-	const shown = $derived(settled && spread && !spread.sparse ? spread : null);
+
+	// Read the ratings on opening, when somebody signs in, and when a sign out or a deletion that was
+	// under way is over and the player is still here. Ratings already there for them stay.
+	$effect(() => {
+		void session.email;
+		if (!present()) return;
+		untrack(() => {
+			if (!mine) void own.load();
+		});
+	});
+
+	// Hold the section until both reads have settled, once: a later read of the ratings alone leaves
+	// the chart where it is. Nothing waits for the ratings of a player who is leaving.
+	let held = $state(true);
+	$effect(() => {
+		if (charts.status !== 'loading' && (ownStatus !== 'loading' || !present())) held = false;
+	});
+	async function reload(): Promise<boolean> {
+		held = true;
+		const [kept] = await Promise.all([charts.load(), present() ? own.load() : null]);
+		return kept;
+	}
+
+	const spread = $derived(charts.value?.find((one) => one.format === format));
+	const place = $derived(spread && mine ? placeOf(spread, mine.ratings) : null);
+	const shown = $derived(!held && spread && !spread.sparse ? spread : null);
 
 	let root = $state<HTMLElement | null>(null);
 
@@ -105,21 +132,21 @@
 {/snippet}
 
 <Section bind:ref={root} title={SPREAD_TITLE} tabindex={-1} class="outline-none" {tag}>
-	{#if !settled}
+	{#if held}
 		<LoadingState label="Loading how ratings are spread…" />
 	{:else if charts.status === 'error'}
 		<StatsAlert
 			kind={charts.errorKind}
 			failed="How ratings are spread didn't load."
 			offline="How ratings are spread needs a connection."
-			onretry={() => retry(load)}
+			onretry={() => retry(reload)}
 		/>
 	{:else if shown}
 		<div class="grid min-w-0 gap-4">
 			<ChartSummary text={spreadSummary(shown)} />
-			{#if own.status === 'loading'}
+			{#if ownStatus === 'loading'}
 				<LoadingState label="Loading your rating…" />
-			{:else if own.status === 'error'}
+			{:else if ownStatus === 'error'}
 				<StatsAlert
 					kind={own.errorKind}
 					failed="Your rating didn't load, so the chart can't show where you are."

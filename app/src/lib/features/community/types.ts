@@ -43,8 +43,8 @@ export type MatchChartName = Exclude<
 >;
 
 /**
- * A number of matches or players as the API rounds it. Exactly one of the two is set: 30 or more, or fewer
- * than 10, which can be none.
+ * A number of matches or players as the API rounds it. Exactly one of the two is set: 30 or more,
+ * or fewer than 10, which can be none.
  */
 export type RoundedCount = { atLeast: number | null; fewerThan: number | null };
 

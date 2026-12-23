@@ -1,6 +1,6 @@
 /**
- * The Community page (`ROUTES.community`, frontend#794): charts about OPEN as a whole, never about
- * one player.
+ * The Community page (`ROUTES.community`, frontend#794): charts about OPEN as a whole. No chart
+ * names a player. Some count OPEN's players, and some count matches.
  *
  * To add a stat, write one component and add it as one line at the end of `community-page.svelte`.
  * It brings its own `Section`, its own read, its own loading, empty, sparse and error states, and

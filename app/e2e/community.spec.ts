@@ -74,7 +74,7 @@ test.describe('signed in', () => {
 		);
 		await expect(
 			spread.getByText(
-				'Your doubles rating is in the 3.0 to 3.5 range, which has 120 or more OPEN players. Only you see this.'
+				'Your doubles rating is in the 3.0 to 3.5 range, which has 120 or more OPEN players. Only you see where you are on this chart.'
 			)
 		).toBeVisible();
 		await expect(spread.getByText('You are here', { exact: true })).toBeVisible();

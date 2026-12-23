@@ -235,12 +235,12 @@ describe('the words for your place', () => {
 	it('names the band and its count, and not the rating itself', () => {
 		const text = placeText(DOUBLES, placeOf(DOUBLES, ratings(rating(3.496))));
 		expect(text).toBe(
-			'Your doubles rating is in the 3.0 to 3.5 range, which has 120 or more OPEN players. Only you see this.'
+			'Your doubles rating is in the 3.0 to 3.5 range, which has 120 or more OPEN players. Only you see where you are on this chart.'
 		);
 	});
 
 	const HOW =
-		"To get a settled doubles rating, play doubles matches in a tournament, a league or verified recreational play. Matches you record yourself count toward your rating too, but they can't settle it on their own.";
+		"To get a settled doubles rating, play doubles matches in a tournament, a league or verified recreational play. Matches you record yourself can count toward your rating too, once a player on each team confirms them, but they can't settle it on their own.";
 
 	it('says why there is no place, and how to get one', () => {
 		expect(placeText(DOUBLES, { kind: 'unrated' })).toBe(

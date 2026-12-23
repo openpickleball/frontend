@@ -24,6 +24,7 @@
 	let {
 		pick,
 		fetchSpreads,
+		fetchOwnCode,
 		fetchOwnRatings,
 		fetchPredictions,
 		fetchCharts,
@@ -33,6 +34,7 @@
 		pick: FormatPick;
 		/** Seams for tests. */
 		fetchSpreads?: () => Promise<RatingSpread[]>;
+		fetchOwnCode?: () => Promise<string | null>;
 		fetchOwnRatings?: (code: string) => Promise<OwnRatings>;
 		fetchPredictions?: () => Promise<PredictionResults>;
 		fetchCharts?: () => Promise<MatchChart[]>;
@@ -45,39 +47,25 @@
 	// the player's code is never read then.
 	let code = $state<string | null | undefined>(myCode.code ?? undefined);
 	let failed = $state(false);
-	const leaving = () => session.signOutPending || session.deleting;
-
-	// One read for the trail and for the player's place in the spread. A failed one is dropped, so
-	// the next call asks again.
-	let reading: Promise<string | null> | null = null;
-	async function readOnce(): Promise<string | null> {
-		try {
-			const found = await readCode(null);
-			// The app may have found the code out first.
-			if (code === undefined) code = found;
-		} catch (error) {
-			if (code === undefined) throw error;
-		} finally {
-			reading = null;
-		}
-		return code;
-	}
-	async function readOwnCode(): Promise<string | null> {
-		if (code !== undefined) return code;
-		if (leaving()) throw new Error('The player is leaving.');
-		return (reading ??= readOnce());
-	}
-
 	$effect(() => {
 		const known = myCode.code;
 		if (known !== null) {
 			code = known;
 			return;
 		}
-		untrack(() => {
-			if (code !== undefined || leaving()) return;
-			readOwnCode().catch(() => (failed = true));
-		});
+		if (untrack(() => code !== undefined || session.signOutPending)) return;
+		let current = true;
+		readCode(null).then(
+			(found) => {
+				if (current) code = found;
+			},
+			() => {
+				if (current) failed = true;
+			}
+		);
+		return () => {
+			current = false;
+		};
 	});
 
 	const insights = $derived.by((): TrailItem[] => {
@@ -107,8 +95,8 @@
 <!-- One line per stat. -->
 <RatingSpreadSection
 	format={pick.group}
-	readCode={readOwnCode}
 	fetch={fetchSpreads}
+	readCode={fetchOwnCode}
 	readRatings={fetchOwnRatings}
 />
 <PredictionResultsSection fetch={fetchPredictions} />
