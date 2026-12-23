@@ -22,8 +22,11 @@ import { readResultsFileVoid, voidResultsFile } from '../results-file-void';
 import {
 	createResultsFile,
 	listEventResultsFiles,
+	previewResultsFile,
 	readResultsFile,
-	resultsFileOut
+	resultsFileOut,
+	type ResultsInput,
+	type ResultsRefusal
 } from '../results-files';
 import {
 	csrfFailed,
@@ -78,6 +81,35 @@ export function createEventHandlers(store: MockStore) {
 		if (!account) return unauthorized();
 		if (!csrfValid(request, cookies, store)) return csrfFailed();
 		return account.email;
+	}
+
+	/** The account, file and options of a results upload or its preview, or the first refusal. */
+	async function sentFile(
+		request: Request,
+		cookies: Record<string, string | undefined>
+	): Promise<{ ok: true; email: string; input: ResultsInput } | { ok: false; refusal: Response }> {
+		const email = guard(request, cookies);
+		if (typeof email !== 'string') return { ok: false, refusal: email };
+		const form = await request.formData().catch(() => new FormData());
+		const shape = resultsUploadIssues(form);
+		if (!shape.ok) return { ok: false, refusal: validationError(shape.issues) };
+		const { file, gameTarget, location } = shape.value;
+		const bytes = new Uint8Array(await file.arrayBuffer());
+		return { ok: true, email, input: { bytes, gameTarget, location } };
+	}
+
+	/** Why a results file is not taken, for its preview too. */
+	function resultsRefusal(refused: ResultsRefusal, email: string): Response {
+		switch (refused.kind) {
+			case 'reauthenticate':
+				return stepUpRefusal(store, email);
+			case 'not_found':
+				return notFound();
+			case 'too_large':
+				return ninjaError(413, 'too_large', FILE_TOO_LARGE);
+			case 'change_window_closed':
+				return organizerChangeRefusal(store, { ok: false, kind: refused.kind }, email);
+		}
 	}
 
 	/** An Event operation's refusal as the backend sends it, or the Event with `status`. */
@@ -260,33 +292,24 @@ export function createEventHandlers(store: MockStore) {
 		http.post(
 			'/api/v1/organizer/events/{code}/results-files',
 			async ({ request, cookies, params, response }) => {
-				const email = guard(request, cookies);
-				if (typeof email !== 'string') return response.untyped(email);
-				const form = await request.formData().catch(() => new FormData());
-				const shape = resultsUploadIssues(form);
-				if (!shape.ok) return response.untyped(validationError(shape.issues));
-				const { file, gameTarget, location } = shape.value;
-				const result = createResultsFile(store, email, params.code, {
-					bytes: new Uint8Array(await file.arrayBuffer()),
-					gameTarget,
-					location
-				});
-				if (!result.ok) {
-					switch (result.kind) {
-						case 'reauthenticate': {
-							return response.untyped(stepUpRefusal(store, email));
-						}
-						case 'not_found':
-							return response.untyped(notFound());
-						case 'too_large':
-							return response.untyped(ninjaError(413, 'too_large', FILE_TOO_LARGE));
-						case 'change_window_closed':
-							return response.untyped(
-								organizerChangeRefusal(store, { ok: false, kind: result.kind }, email)
-							);
-					}
-				}
+				const sent = await sentFile(request, cookies);
+				if (!sent.ok) return response.untyped(sent.refusal);
+				const result = createResultsFile(store, sent.email, params.code, sent.input);
+				if (!result.ok) return response.untyped(resultsRefusal(result, sent.email));
 				return response(202).json(resultsFileOut(result.file, 'accepted'));
+			}
+		),
+
+		// `preview_results_file`: what an upload of the file would do, with nothing stored. It refuses
+		// what the upload refuses, in the same order.
+		http.post(
+			'/api/v1/organizer/events/{code}/results-files/preview',
+			async ({ request, cookies, params, response }) => {
+				const sent = await sentFile(request, cookies);
+				if (!sent.ok) return response.untyped(sent.refusal);
+				const result = previewResultsFile(store, sent.email, params.code, sent.input);
+				if (!result.ok) return response.untyped(resultsRefusal(result, sent.email));
+				return response(200).json(result.preview);
 			}
 		),
 
