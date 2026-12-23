@@ -17,8 +17,8 @@ import { directives } from './src/csp.ts';
  *   `import('./lib/mocks/browser')` in `src/hooks.client.ts` is dead code and no mock chunk is
  *   emitted. In dev and in tests it is always `true`, and `PUBLIC_API_MOCK` decides.
  * - `mockServiceWorker.js` comes from the installed msw package, so it always matches the msw
- *   version. Dev serves it, and a mock build copies it into the client output. An `off` build
- *   has no such file.
+ *   version. Dev serves it, and a mock build copies it into the client output with one change
+ *   (see `keepRegistered`). An `off` build has no such file.
  *
  * `scripts/check-build.mjs` (`pnpm check:build`) checks an `off` build for leftovers.
  */
@@ -41,9 +41,24 @@ function apiMocks(command: 'build' | 'serve', mode: string): Plugin {
 		},
 		generateBundle() {
 			if (!on || this.environment.name !== 'client') return;
-			this.emitFile({ type: 'asset', fileName: 'mockServiceWorker.js', source: worker() });
+			const source = keepRegistered(worker().toString());
+			this.emitFile({ type: 'asset', fileName: 'mockServiceWorker.js', source });
 		}
 	};
+}
+
+/**
+ * MSW's worker unregisters itself when the last page closes. Loading a page again closes the old
+ * one, so that can land after the new page has started, and the page then has no registration: web
+ * push reads as missing and Settings has no Notifications section (frontend#889). The app's own
+ * worker never does this, so a mock build takes the call out. Dev keeps it: a mock worker left
+ * behind there would still be registered with the mocks off.
+ */
+function keepRegistered(worker: string): string {
+	const call = 'await self.registration.unregister()';
+	if (worker.split(call).length !== 2)
+		throw new Error(`mockServiceWorker.js no longer has one "${call}". Check keepRegistered().`);
+	return worker.replace(call, '');
 }
 
 /**
