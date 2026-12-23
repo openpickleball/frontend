@@ -71,13 +71,15 @@
 		{:else}
 			<TopBar always={bare} {pathname} {needsYou} {unread} />
 		{/if}
-		<!-- One column, 672px wide, with the site gutter. Room below for the tab bar on mobile. -->
+		<!-- One column, 672px wide, with the site gutter. Room below for the tab bar on mobile. While
+			anything in it is loading it is at least as high as the screen, so the footer waits below the
+			first screen and doesn't jump when the content comes (frontend#866). -->
 		<main
 			id="main"
 			class={[
 				'mx-auto outline-none w-full max-w-[calc(var(--container-2xl)+2*var(--spacing-gutter))] pr-[max(var(--spacing-gutter),env(safe-area-inset-right))] pl-[max(var(--spacing-gutter),env(safe-area-inset-left))]',
 				simple ? 'pt-8' : 'pt-2 lg:pt-12',
-				'pb-16'
+				'pb-16 has-data-[slot=loading-state]:min-h-svh'
 			]}
 		>
 			{#if simple && pathname !== home}
