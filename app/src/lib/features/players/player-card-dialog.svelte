@@ -68,11 +68,12 @@
 	// The stats and the best runs come from two routes. They show together or not at all, so a
 	// missing figure never looks like a zero.
 	const view = new PlayerStatsView(async (player): Promise<PlayerCardStats | null> => {
-		const [stats, ...summaries] = await Promise.all([
-			fetchStats(player),
-			...ratings.map(({ format }) => fetchInsights(format as MatchFormat))
-		]);
-		if (!stats) return null;
+		const reading = Promise.all(ratings.map(({ format }) => fetchInsights(format as MatchFormat)));
+		// Waited for below, unless the stats fail or have nothing to show.
+		reading.catch(() => {});
+		const stats = await fetchStats(player);
+		if (!stats || !hasCardStats(ratings, { ...stats, bestRuns: {} })) return null;
+		const summaries = await reading;
 		// The best runs answer for whoever the cookie signs in, and another tab can change that.
 		if (!(await sameAccount())) return null;
 		const bestRuns: PlayerCardStats['bestRuns'] = {};
