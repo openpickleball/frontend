@@ -114,3 +114,9 @@ Each step: a failing test, then the code. Commit each step.
 | 10 | e2e that searches storage, console, address and requests |
 
 Measured on `origin/issue-838-uploaded-matches` (2d4c0434): 150,000 random texts of quotes, commas, CR, LF, CRLF, byte order marks and Unicode spaces, read by Python 3.13 as the backend does and by `csvRecords`. Of the 102,087 that Python accepts, 1,630 differ, and the ones looked at all start with two byte order marks, of which `TextDecoder` drops one and `csvRecords` the other. With `ignoreBOM: true` the difference is 0.
+
+Built and measured:
+
+- `matchRecords` against Python 3.13 on 200,000 random texts: Python accepts 125,504, and every row, sequence and cell is the same. The committed fixture (`csv-rows-fixture.json`, made by `csv-fixture.py` in this folder) has 22 named texts and 400 of the random ones.
+- 1000 rows in Chromium with a 4x CPU slowdown: about 0.15 seconds from the answer to the table, and 0.4 seconds to change to a tab with 500 rows.
+- The live drive found two defects, each fixed with a test that failed first: the file box went back to "No file chosen" at the press while the form still held the file (`Input`'s bound value), and the review still said "Nothing is recorded yet." after a recording whose answer was lost.
