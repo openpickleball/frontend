@@ -31,7 +31,7 @@ export type ProfileStatus = 'idle' | 'loading' | 'ready' | 'unavailable' | 'erro
 
 export type ProfileDeps = {
 	/** `null` when `me/player` is not available. Throws an `AppError` for other failures. */
-	fetchMyProfile: () => Promise<MyProfile | null>;
+	fetchMyProfile: (options?: { fresh?: boolean }) => Promise<MyProfile | null>;
 	updateMyPlace: (change: PlaceChange) => Promise<MyProfile>;
 	/** `POST me/player/picture` with the cropped square. Answers the whole profile. */
 	uploadMyPicture: (file: Blob) => Promise<MyProfile>;
@@ -112,12 +112,14 @@ export class ProfileStore {
 	async load(): Promise<void> {
 		const run = ++this.#run;
 		const sentBy = this.#deps.account();
+		// The first read joins the one that found the player's code. Try again asks again.
+		const fresh = this.status !== 'idle';
 		this.status = 'loading';
 		this.errorKind = null;
 		this.errors = {};
 		this.formError = null;
 		try {
-			const profile = await this.#deps.fetchMyProfile();
+			const profile = await this.#deps.fetchMyProfile({ fresh });
 			if (run !== this.#run || this.#changed(sentBy)) return;
 			if (!profile) {
 				this.status = 'unavailable';
@@ -248,7 +250,7 @@ export class ProfileStore {
 	 */
 	async #refresh(run: number, sentBy: string): Promise<void> {
 		try {
-			const read = await this.#deps.fetchMyProfile();
+			const read = await this.#deps.fetchMyProfile({ fresh: true });
 			if (run !== this.#run || this.#changed(sentBy) || !read || !this.profile) return;
 			this.profile = {
 				...this.profile,

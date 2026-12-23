@@ -117,15 +117,18 @@ export class PageOwner {
 		return previewQuery(query, this.#deps.asked() && (this.own || this.status !== 'ready'));
 	}
 
-	/** Find out whose page it is. Never rejects. A newer call or `cancel()` drops a late answer. */
-	async find(): Promise<void> {
+	/**
+	 * Find out whose page it is. Never rejects. A newer call or `cancel()` drops a late answer. It
+	 * joins a read of your player that is out, unless `fresh`.
+	 */
+	async find({ fresh = false }: { fresh?: boolean } = {}): Promise<void> {
 		const run = ++this.#run;
 		const account = this.#deps.account();
 		const page = this.#deps.code();
 		const asked = this.#deps.asked();
 		let found: Found;
 		try {
-			const player = await this.#deps.fetchMyPlayer();
+			const player = await this.#deps.fetchMyPlayer({ fresh });
 			found = { account, kind: 'player', code: player === 'none' ? null : player.code };
 		} catch (cause) {
 			if (run !== this.#run) return;
@@ -147,7 +150,7 @@ export class PageOwner {
 	async retry(): Promise<void> {
 		if (session.signOutPending) return;
 		this.#found = null;
-		await this.find();
+		await this.find({ fresh: true });
 	}
 
 	/** Drop answers still in flight. */

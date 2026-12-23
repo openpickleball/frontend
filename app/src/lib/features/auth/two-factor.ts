@@ -13,7 +13,12 @@
  */
 import { allauthParams, api as appApi, toAppError, type ApiOption } from '#lib/api/index.js';
 import { z } from '#lib/domain/zod.js';
-import { loadAccountState, setMfaMethods } from './services.js';
+import {
+	loadAccountState,
+	readAuthenticators,
+	setMfaMethods,
+	takeAuthenticatorsRead
+} from './services.js';
 import { session } from './session.svelte.js';
 
 type Settled = { data?: unknown; error?: unknown; response: Response };
@@ -107,13 +112,19 @@ export async function getTotpSetup({ api = appApi }: ApiOption = {}): Promise<To
 	return { status: 'off', secret: meta.secret, totpUrl: meta.totp_url };
 }
 
-/** What the account has. Keeps `session.mfaEnrolled`, `session.totp` and `session.passkeys` current. */
+/**
+ * What the account has. Keeps `session.mfaEnrolled`, `session.totp` and `session.passkeys` current.
+ * `opening`: a page opens, so the read the account state just sent is new enough. Leave it out for
+ * Try again and after a change, which ask the backend again.
+ */
 export async function listAuthenticators({
-	api = appApi
-}: ApiOption = {}): Promise<Authenticators> {
-	const result = await settle(
-		api.allauth.GET('/_allauth/{client}/v1/account/authenticators', { params: allauthParams })
-	);
+	api = appApi,
+	opening = false
+}: ApiOption & { opening?: boolean } = {}): Promise<Authenticators> {
+	const sent = session.mark();
+	const result = await ((opening && takeAuthenticatorsRead(api)) || readAuthenticators(api));
+	// The account it was sent for has left, so the answer is nobody's here.
+	if (!session.isCurrent(sent)) fail({ response: new Response(null, { status: 401 }) });
 	if (!result.response.ok) fail(result);
 	const { data } = parsed(authenticatorsSchema, result.data);
 	const totp = data.find((item) => item.type === 'totp');

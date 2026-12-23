@@ -7,6 +7,7 @@ import {
 	type OpenComponents
 } from '#lib/api/index.js';
 import { parsePlayerCode, type MatchFormat } from '#lib/domain/index.js';
+import { changeOwnPlayer, readOwnPlayer, type OwnReadOptions } from './own-player-read.js';
 import { HISTORY_PAGE_SIZE, toPlayerRatings, toRatingHistoryPage } from './ratings.js';
 import { toHeadToHead, toPartnerStats } from './partner-stats.js';
 import { toPlayerStats } from './stats.js';
@@ -87,11 +88,12 @@ export function divisionFormat(division: string): DivisionFormat | null {
 
 /**
  * The signed-in account's own player. `'none'` when the account has no player yet (a 404).
- * Throws an `AppError` for anything else, including a 401 when nobody is signed in.
+ * Throws an `AppError` for anything else, including a 401 when nobody is signed in. Every read of
+ * `GET me/player` here joins the one that is out, unless it is `fresh` (`readOwnPlayer`).
  */
-export async function fetchMyPlayer({ api = appApi }: ApiOption = {}): Promise<MyPlayer | 'none'> {
+export async function fetchMyPlayer(options: OwnReadOptions = {}): Promise<MyPlayer | 'none'> {
 	try {
-		return toMyPlayer(await unwrap(api.open.GET('/api/v1/me/player')));
+		return toMyPlayer(await readOwnPlayer(options));
 	} catch (error) {
 		if (isAppError(error) && error.status === 404) return 'none';
 		throw error;
@@ -173,7 +175,7 @@ export async function createMyPlayer(
 	body: PlayerCreateIn,
 	{ api = appApi }: ApiOption = {}
 ): Promise<CreateMyPlayerResult> {
-	const post = () => api.open.POST('/api/v1/me/player', { body });
+	const post = () => changeOwnPlayer(() => api.open.POST('/api/v1/me/player', { body }));
 	let result: Awaited<ReturnType<typeof post>>;
 	try {
 		result = await post();
@@ -242,11 +244,9 @@ function toUpdateIn(change: MySettingsChange): PlayerUpdateIn {
  * The player's name, its lock and the privacy settings, or `null` when `me/player` answers a 404 or
  * 405 (no player to read). Throws an `AppError` for anything else.
  */
-export async function fetchMySettings({
-	api = appApi
-}: ApiOption = {}): Promise<MySettings | null> {
+export async function fetchMySettings(options: OwnReadOptions = {}): Promise<MySettings | null> {
 	try {
-		return toMySettings(await unwrap(api.open.GET('/api/v1/me/player')));
+		return toMySettings(await readOwnPlayer(options));
 	} catch (error) {
 		if (isMissing(error)) return null;
 		throw error;
@@ -270,7 +270,9 @@ export async function updateMySettings(
 	change: MySettingsChange,
 	{ api = appApi }: ApiOption = {}
 ): Promise<MySettings> {
-	const dto = await unwrap(api.open.PATCH('/api/v1/me/player', { body: toUpdateIn(change) }));
+	const dto = await changeOwnPlayer(() =>
+		unwrap(api.open.PATCH('/api/v1/me/player', { body: toUpdateIn(change) }))
+	);
 	saves++;
 	return toMySettings(dto);
 }
@@ -284,11 +286,9 @@ const toEmailChoices = (dto: MyPlayerOut): EmailChoices => ({
  * Which emails the signed-in player gets, or `null` when `me/player` answers a 404 or 405 (no
  * player to read). Throws an `AppError` for anything else.
  */
-export async function fetchMyEmails({
-	api = appApi
-}: ApiOption = {}): Promise<EmailChoices | null> {
+export async function fetchMyEmails(options: OwnReadOptions = {}): Promise<EmailChoices | null> {
 	try {
-		return toEmailChoices(await unwrap(api.open.GET('/api/v1/me/player')));
+		return toEmailChoices(await readOwnPlayer(options));
 	} catch (error) {
 		if (isMissing(error)) return null;
 		throw error;
@@ -304,7 +304,11 @@ export async function updateMyEmail(
 	on: boolean,
 	{ api = appApi }: ApiOption = {}
 ): Promise<EmailChoices> {
-	return toEmailChoices(await unwrap(api.open.PATCH('/api/v1/me/player', { body: { [key]: on } })));
+	return toEmailChoices(
+		await changeOwnPlayer(() =>
+			unwrap(api.open.PATCH('/api/v1/me/player', { body: { [key]: on } }))
+		)
+	);
 }
 
 function toMyProfile(dto: MyPlayerOut): MyProfile {
@@ -325,9 +329,9 @@ function toMyProfile(dto: MyPlayerOut): MyProfile {
  * Every profile detail the backend holds about the signed-in player, or `null` when `me/player`
  * answers a 404 or 405. Throws an `AppError` for anything else.
  */
-export async function fetchMyProfile({ api = appApi }: ApiOption = {}): Promise<MyProfile | null> {
+export async function fetchMyProfile(options: OwnReadOptions = {}): Promise<MyProfile | null> {
 	try {
-		return toMyProfile(await unwrap(api.open.GET('/api/v1/me/player')));
+		return toMyProfile(await readOwnPlayer(options));
 	} catch (error) {
 		if (isMissing(error)) return null;
 		throw error;
@@ -343,7 +347,7 @@ export async function updateMyPlace(
 	{ api = appApi }: ApiOption = {}
 ): Promise<MyProfile> {
 	const body: PlayerUpdateIn = { city: change.city, region: change.region };
-	const dto = await unwrap(api.open.PATCH('/api/v1/me/player', { body }));
+	const dto = await changeOwnPlayer(() => unwrap(api.open.PATCH('/api/v1/me/player', { body })));
 	saves++;
 	return toMyProfile(dto);
 }
@@ -364,17 +368,19 @@ export async function uploadMyPicture(
 	file: Blob,
 	{ api = appApi }: ApiOption = {}
 ): Promise<MyProfile> {
-	const dto = await unwrap(
-		api.upload.POST('/api/v1/me/player/picture', {
-			// Replaced by the file itself in `bodySerializer`: the generated type writes binary as a
-			// string.
-			body: { file: PICTURE_FILENAME },
-			bodySerializer: () => {
-				const form = new FormData();
-				form.set('file', file, PICTURE_FILENAME);
-				return form;
-			}
-		})
+	const dto = await changeOwnPlayer(() =>
+		unwrap(
+			api.upload.POST('/api/v1/me/player/picture', {
+				// Replaced by the file itself in `bodySerializer`: the generated type writes binary as a
+				// string.
+				body: { file: PICTURE_FILENAME },
+				bodySerializer: () => {
+					const form = new FormData();
+					form.set('file', file, PICTURE_FILENAME);
+					return form;
+				}
+			})
+		)
 	);
 	return toMyProfile(dto);
 }
@@ -384,7 +390,7 @@ export async function uploadMyPicture(
  * whether or not there was one. Throws an `AppError` on failure, with `retryAfter` on a 429.
  */
 export async function removeMyPicture({ api = appApi }: ApiOption = {}): Promise<void> {
-	await unwrap(api.open.DELETE('/api/v1/me/player/picture'));
+	await changeOwnPlayer(() => unwrap(api.open.DELETE('/api/v1/me/player/picture')));
 }
 
 /**

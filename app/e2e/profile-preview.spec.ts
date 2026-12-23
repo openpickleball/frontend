@@ -137,8 +137,8 @@ test.describe('what the page asks for', () => {
 		const reads = playerReads(page, tamsin.code);
 		const expected = [
 			['', '/rating-history', '/ratings', '/stats', '/stats/partners'],
-			['', '/rating-history', '/ratings'],
-			['', '/ratings', '/stats/partners']
+			['', '/rating-history'],
+			['', '/stats/partners']
 		];
 		for (const [index, path] of INSIGHTS.entries()) {
 			reads.length = 0;

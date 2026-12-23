@@ -8,7 +8,7 @@ import { createRawSnippet } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { session } from '#lib/features/auth/index.js';
 import { ContinueLinking, LinkConsent } from '#lib/features/linking/index.js';
-import { OwnCodeGate, myCode } from '#lib/features/players/index.js';
+import { OwnCodeGate, myCode, viewerCode } from '#lib/features/players/index.js';
 import RootLayout from './+layout.svelte';
 
 vi.mock('$app/navigation', () => ({
@@ -85,4 +85,26 @@ it('the reads after the updated terms are accepted wait too', async () => {
 	session.endSignOut();
 	await pause();
 	expect(myCode.load).toHaveBeenCalledOnce();
+});
+
+it('a read after the accept does not join one the hold may still refuse (frontend#864)', async () => {
+	const mine = () =>
+		vi
+			.mocked(fetch)
+			.mock.calls.filter(([request]) => (request as Request).url.endsWith('/me/player'));
+	const answers: (() => void)[] = [];
+	vi.mocked(fetch).mockImplementation(async (request) => {
+		if ((request as Request).url.endsWith('/me/player'))
+			await new Promise<void>((resolve) => answers.push(resolve));
+		return new Response('{"code":"not_found","message":"x","errors":[]}', { status: 404 });
+	});
+	await render(RootLayout, { children, params: {}, data: {} } as never);
+	await pause();
+	expect(mine()).toHaveLength(1);
+	accepted!();
+	const after = viewerCode(null);
+	await pause();
+	expect(mine()).toHaveLength(2);
+	for (const answer of answers) answer();
+	expect(await after).toBeNull();
 });

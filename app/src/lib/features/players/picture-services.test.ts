@@ -59,9 +59,9 @@ function errorAnswer(status: number, headers: Record<string, string> = {}) {
 describe('the picture in me/player', () => {
 	it('maps the picture and the upload permission to the player and the profile', async () => {
 		answerMyPlayer({ picture: PICTURE, picture_upload_allowed: true });
-		expect(await fetchMyPlayer({ api })).toMatchObject({ picture: PICTURE });
+		expect(await fetchMyPlayer({ api, fresh: true })).toMatchObject({ picture: PICTURE });
 		answerMyPlayer({ picture: PICTURE, picture_upload_allowed: true });
-		expect(await fetchMyProfile({ api })).toMatchObject({
+		expect(await fetchMyProfile({ api, fresh: true })).toMatchObject({
 			picture: PICTURE,
 			pictureUploadAllowed: true
 		});
@@ -69,9 +69,9 @@ describe('the picture in me/player', () => {
 
 	it('keeps no picture as null, and a refused upload as false', async () => {
 		answerMyPlayer({ picture: null, picture_upload_allowed: false });
-		expect(await fetchMyPlayer({ api })).toMatchObject({ picture: null });
+		expect(await fetchMyPlayer({ api, fresh: true })).toMatchObject({ picture: null });
 		answerMyPlayer({ picture: null, picture_upload_allowed: false });
-		expect(await fetchMyProfile({ api })).toMatchObject({
+		expect(await fetchMyProfile({ api, fresh: true })).toMatchObject({
 			picture: null,
 			pictureUploadAllowed: false
 		});
@@ -79,15 +79,15 @@ describe('the picture in me/player', () => {
 
 	it('reads the picture setting, and says the switch matters only with a picture or an upload', async () => {
 		answerMyPlayer({ picture: null, picture_upload_allowed: false });
-		const off = await fetchMySettings({ api });
+		const off = await fetchMySettings({ api, fresh: true });
 		expect(off?.privacy.picture).toBe('signed_in');
 		expect(off?.pictureRelevant).toBe(false);
 
 		answerMyPlayer({ picture: null, picture_upload_allowed: true });
-		expect((await fetchMySettings({ api }))?.pictureRelevant).toBe(true);
+		expect((await fetchMySettings({ api, fresh: true }))?.pictureRelevant).toBe(true);
 
 		answerMyPlayer({ picture: PICTURE, picture_upload_allowed: false });
-		expect((await fetchMySettings({ api }))?.pictureRelevant).toBe(true);
+		expect((await fetchMySettings({ api, fresh: true }))?.pictureRelevant).toBe(true);
 	});
 
 	it('sends the picture setting as picture_visibility, and saves it', async () => {
