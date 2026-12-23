@@ -4,10 +4,13 @@
 	let {
 		title,
 		children,
+		describedby,
 		heading = $bindable(null)
 	}: {
 		title: string;
 		children?: Snippet;
+		/** The id of a line in the page that a screen reader hears with the title. */
+		describedby?: string;
 		/** The h1, so a page can move focus back to its title. */
 		heading?: HTMLHeadingElement | null;
 	} = $props();
@@ -23,6 +26,13 @@
 
 <!-- A Simple view page (frontend#758): the large body text, then the title, then the page. -->
 <div class="grid min-w-0 gap-8 pt-4 text-simple wrap-anywhere">
-	<h1 bind:this={heading} tabindex="-1" class="text-3xl font-semibold outline-none">{title}</h1>
+	<h1
+		bind:this={heading}
+		tabindex="-1"
+		aria-describedby={describedby}
+		class="text-3xl font-semibold outline-none"
+	>
+		{title}
+	</h1>
 	{@render children?.()}
 </div>
