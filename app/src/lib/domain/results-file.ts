@@ -40,6 +40,19 @@ export type ResultsRow = {
 };
 
 /**
+ * What an upload of a file would do now, with nothing recorded (`ResultsPreviewOut`). `error` is
+ * the code of a file that would fail as a whole, which has no rows. `match` is null on a row that
+ * would be recorded, and on a duplicate of an earlier row of the same file.
+ */
+export type ResultsPreview = {
+	error: string | null;
+	recorded: number;
+	duplicates: number;
+	failed: number;
+	rows: ResultsRow[];
+};
+
+/**
  * A results file as every member of its Event's organizer sees it (`ResultsFileSummaryOut`): no
  * rows. `canReadReport` is true for the member who uploaded it. A pending file counts the rows so
  * far.
