@@ -62,7 +62,7 @@ Checked on 2026-12-23 against backend `main` at 668d78f6 and frontend `main` at 
 
 "Nobody can open the raw file through OPEN" becomes "When you upload the file to be recorded, nobody can open the raw file through OPEN". At the end:
 
-> Any of them can also void all of a file's matches at once. The others can then see how far that is and how many matches were voided, but not who did it or why.
+> Anyone who can manage the event's matches can also void all of a file's matches at once. The others can then see how far that is and how many matches were voided, but not who did it or why.
 
 **Sharing a picture of your rating** becomes **Sharing a picture of your ratings and stats**, with a second paragraph:
 
