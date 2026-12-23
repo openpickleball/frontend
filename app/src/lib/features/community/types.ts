@@ -1,4 +1,5 @@
 import type { OpenComponents } from '#lib/api/index.js';
+import type { fetchRatings } from '#lib/features/players/index.js';
 
 export type PredictionResultsOut = OpenComponents['schemas']['PredictionResultsOut'];
 
@@ -35,11 +36,15 @@ export type PredictionResults = {
 };
 
 export type CommunityInsightsOut = OpenComponents['schemas']['CommunityInsightsOut'];
-export type MatchChartName = CommunityInsightsOut['charts'][number]['chart'];
+/** The charts of matches. `rating_spread` counts players and has its own section. */
+export type MatchChartName = Exclude<
+	CommunityInsightsOut['charts'][number]['chart'],
+	'rating_spread'
+>;
 
 /**
- * A number of matches as the API rounds it. Exactly one of the two is set: 30 or more, or fewer
- * than 10, which can be none.
+ * A number of matches or players as the API rounds it. Exactly one of the two is set: 30 or more,
+ * or fewer than 10, which can be none.
  */
 export type RoundedCount = { atLeast: number | null; fewerThan: number | null };
 
@@ -58,3 +63,23 @@ export type MatchChart = {
 	progress: { soFar: RoundedCount; minimum: number } | null;
 	groups: readonly MatchGroup[];
 };
+
+/** One band of ratings, and how many players are in it. Its ends and name are as sent. */
+export type RatingBand = RoundedCount & { name: string; from: number; to: number };
+
+/** How the ratings of one format are spread, as of its last release. */
+export type RatingSpread = {
+	format: 'singles' | 'doubles';
+	/** Too few players, or players in too few bands, so it has no bands. */
+	sparse: boolean;
+	/** The UTC date of the release, `YYYY-MM-DD`. */
+	releasedOn: string;
+	demonstration: boolean;
+	/** Only on a sparse spread, and null there once it has enough players. */
+	progress: { soFar: RoundedCount; minimum: number } | null;
+	/** Lowest ratings first. They differ in width, because a small one joins its neighbor. */
+	bands: readonly RatingBand[];
+};
+
+/** The player's own ratings, or null when there are none to show. */
+export type OwnRatings = Awaited<ReturnType<typeof fetchRatings>>;

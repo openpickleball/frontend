@@ -1,7 +1,8 @@
 import { api as appApi, unwrap, type ApiOption } from '#lib/api/index.js';
 import { toMatchCharts } from './match-charts.js';
 import { toPredictionResults } from './predictions.js';
-import type { MatchChart, PredictionResults } from './types.js';
+import { toRatingSpreads } from './rating-spread.js';
+import type { MatchChart, PredictionResults, RatingSpread } from './types.js';
 
 /**
  * How the engine's predictions turned out, from `GET insights/predictions`
@@ -24,4 +25,15 @@ export async function fetchCommunityCharts({ api = appApi }: ApiOption = {}): Pr
 	MatchChart[]
 > {
 	return toMatchCharts(await unwrap(api.open.GET('/api/v1/insights/community')));
+}
+
+/**
+ * How ratings are spread among OPEN's players, one spread per format, from the same address
+ * (backend#723). It is a read of its own, so a broken match chart never hides it, nor the reverse.
+ * A spread that has no release now is not in the list. Throws as `fetchCommunityCharts` does.
+ */
+export async function fetchRatingSpreads({ api = appApi }: ApiOption = {}): Promise<
+	RatingSpread[]
+> {
+	return toRatingSpreads(await unwrap(api.open.GET('/api/v1/insights/community')));
 }

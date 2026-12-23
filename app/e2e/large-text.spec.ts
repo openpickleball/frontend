@@ -101,8 +101,10 @@ for (const layout of ['standard', 'simple'] as const) {
 						await expect(page.getByRole('link', { name: 'See your recap' })).toBeVisible();
 					}
 					if (name === 'Community') {
-						// Matches in OPEN (frontend#793) loads after the page too.
+						// Matches in OPEN (frontend#793) and the rating spread (frontend#792) load after the
+						// page too.
 						await expect(page.getByTestId('count-row')).toHaveCount(21);
+						await expect(page.getByTestId('spread-marker')).toHaveCount(1);
 					}
 					expect(
 						await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)
@@ -117,6 +119,38 @@ for (const layout of ['standard', 'simple'] as const) {
 }
 
 for (const scheme of ['light', 'dark'] as const) {
+	test(`the rating spread's failed reads do not scroll sideways at 200% text, 320px (${scheme})`, async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 320, height: 800 });
+		await page.emulateMedia({ colorScheme: scheme });
+		await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+		await largeText(page);
+		// The mock worker answers in the page, so fail the read there.
+		await page.addInitScript(() => {
+			const real = window.fetch;
+			window.fetch = async (input, init) => {
+				const url = input instanceof Request ? input.url : String(input);
+				const failing = new URLSearchParams(location.search).get('failing');
+				return failing && url.endsWith(failing)
+					? new Response('{}', { status: 500 })
+					: real(input, init);
+			};
+		});
+		const spread = page.getByRole('region', { name: 'How ratings are spread' });
+		for (const [failing, title, charts] of [
+			[`/players/${tamsin.code}/ratings`, "Your rating didn't load", 1],
+			['/insights/community', "How ratings are spread didn't load", 0]
+		] as const) {
+			await page.goto(`/insights/community?failing=${failing}`);
+			await expect(spread.getByText(title)).toBeVisible();
+			await expect(spread.getByTestId('rating-spread')).toHaveCount(charts);
+			const over = await sideways(page);
+			const who = over === 0 ? '' : await offenders(page);
+			expect.soft(over, `${title}, scrolls sideways: ${who}`).toBe(0);
+		}
+	});
+
 	test(`with the rating history table open, the page does not scroll sideways at 200% text, 320px (${scheme})`, async ({
 		page
 	}) => {

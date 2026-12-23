@@ -28,9 +28,9 @@ export function privacyRows(
 }
 
 /**
- * What hiding a detail will do to community stats (backend ADR 0153, CS2). None that count players
- * are shown yet, so these say "will". The backend decides who is counted. A player aged 13 to 17
- * doesn't get them: nobody under 18 is ever counted.
+ * What hiding a detail will do to community stats (backend ADR 0153, CS2). The charts by state,
+ * gender and age are not shown yet, so these say "will". The backend decides who is counted. A
+ * player aged 13 to 17 doesn't get them: nobody under 18 is ever counted.
  */
 export const COMMUNITY_NOTES = {
 	city_region: 'While this is hidden, the community chart by state will leave you out.',
@@ -46,14 +46,18 @@ export const RANKING_ROWS: readonly {
 	key: VisibilityKey;
 	label: string;
 	note: string;
-	/** What turning it off will do to community stats (ADR 0153, CS1 and CS2). Adults only. */
+	/**
+	 * What turning it off does to community stats (ADR 0153, CS1 and CS2). Adults only. The rating
+	 * spread follows the main switch today. The chart by state is not shown yet.
+	 */
 	community: string;
 }[] = [
 	{
 		key: 'ranking',
 		label: 'Appear in rankings',
 		note: 'Rankings list players by rating, with their name and OPEN Code.',
-		community: 'While this is off, every community chart about players will leave you out.'
+		community:
+			'While this is off, every community chart about players leaves you out, from its next update.'
 	},
 	{
 		key: 'area_ranking',
@@ -94,7 +98,7 @@ export function lockedOff(key: VisibilityKey, shown: boolean, nameLocked: boolea
 	return nameLocked && !shown && LOCKED_BEFORE_18.has(key);
 }
 
-/** A row's note, then what the switch will do to community stats, which is left out before 18. */
+/** A row's note, then what the switch does to community stats, which is left out before 18. */
 export function withCommunity(note: string, community: string, nameLocked: boolean): string {
 	return nameLocked ? note : `${note} ${community}`;
 }

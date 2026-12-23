@@ -35,12 +35,18 @@ const sent = (
 	more: Partial<ChartOut> = {}
 ): ChartOut => ({
 	chart,
+	rating_format: null,
 	status: 'published',
 	released_on: '2026-12-21',
 	methods_version: '1',
 	demonstration: false,
 	progress: null,
-	groups: Object.entries(counts).map(([name, count]) => ({ name, count: rounded(count) })),
+	groups: Object.entries(counts).map(([name, count]) => ({
+		name,
+		rating_from: null,
+		rating_to: null,
+		count: rounded(count)
+	})),
 	...more
 });
 
@@ -81,7 +87,13 @@ describe('toMatchCharts', () => {
 		['neither value', { at_least: null, fewer_than: null }],
 		['both values', { at_least: 30, fewer_than: 10 }]
 	])('refuses a count with %s', (_, count) => {
-		const chart = sent('matches_by_month', {}, { groups: [{ name: '2026-12', count }] });
+		const chart = sent(
+			'matches_by_month',
+			{},
+			{
+				groups: [{ name: '2026-12', rating_from: null, rating_to: null, count }]
+			}
+		);
 		expect(() => toMatchCharts({ charts: [chart] })).toThrow();
 	});
 

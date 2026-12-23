@@ -478,13 +478,30 @@ export interface paths {
 		};
 		/**
 		 * Get Community Insights
-		 * @description Charts about OPEN as a whole: matches by month, weekday, and format.
+		 * @description Charts about OPEN as a whole: how ratings are spread, and matches played.
 		 *
-		 *     The same for everyone signed in. The charts count every match that
-		 *     counts toward ratings, singles and doubles together, and name nobody.
-		 *     matches_by_month covers 12 calendar months. The last one was not over
-		 *     on released_on, so mark it as so far. The other two charts cover every
-		 *     match so far. Each match goes by the date played as recorded with it.
+		 *     The same for everyone signed in, and no chart names anybody.
+		 *
+		 *     rating_spread comes twice, for singles and for doubles (rating_format),
+		 *     and counts players by rating in bands. Only players in the rankings with
+		 *     an established rating that is up to date count: a rating that changed
+		 *     since the last full recalculation is left out until the next one. A
+		 *     player leaves the chart by setting ranking_visibility to private, from
+		 *     the next release on. Players aged 13 to 17 are never in it. These are
+		 *     demonstration ratings, so label them.
+		 *
+		 *     A band holds its lower end, and the last one also holds 8.0. A band with
+		 *     too few players is merged with its neighbor, so bands can differ in width
+		 *     and change from one release to the next: read rating_from and rating_to.
+		 *     Use them to mark where the viewer's own rating falls. Compare the rating
+		 *     as the API gives it, before rounding it for display: a rating of 3.496
+		 *     is in 3.0 to 3.5, even when the app shows it as 3.50.
+		 *
+		 *     The other charts count every match that counts toward ratings, singles
+		 *     and doubles together. matches_by_month covers 12 calendar months. The
+		 *     last one was not over on released_on, so mark it as so far. The other
+		 *     two match charts cover every match so far. Each match goes by the date
+		 *     played as recorded with it.
 		 *
 		 *     Every count is rounded, and comes in one of two forms: at_least 30 means
 		 *     "30 or more", and fewer_than 10 means "fewer than 10", which can be
@@ -492,12 +509,12 @@ export interface paths {
 		 *     would be wrong.
 		 *
 		 *     The charts are made at most once a week and never live, so a new match
-		 *     shows up with the next release. A chart is sparse until OPEN has enough
-		 *     matches for it. A chart that is missing from the list has no release
-		 *     now, because none was made yet or because it was withdrawn: say that it
-		 *     is not available, not that there are too few matches. The list can be
-		 *     empty. Not stored by clients: the answer is sent with Cache-Control:
-		 *     no-store.
+		 *     or rating shows up with the next release. A chart is sparse until OPEN
+		 *     has enough players or matches for it. A chart that is missing from the
+		 *     list has no release now, because none was made yet or because it was
+		 *     withdrawn: say that it is not available, not that there are too few
+		 *     players or matches. The list can be empty. Not stored by clients: the
+		 *     answer is sent with Cache-Control: no-store.
 		 */
 		get: operations['get_community_insights'];
 		put?: never;
@@ -771,9 +788,11 @@ export interface paths {
 		 * @description Dispute an organizer's decision to void a match you played in.
 		 *
 		 *     For a match the organizer of its event voided itself, up to 30 days
-		 *     after the void. The match stays voided while the organizer looks at
-		 *     it. The organizer then keeps the void, restores the match, or corrects
-		 *     it. When nobody settles the dispute within the dispute period
+		 *     after the void. The match stays voided meanwhile. The organizer then
+		 *     keeps the void, restores the match, or corrects it, except while the
+		 *     organizer is in its trial or not verified, and for a match recorded
+		 *     during its trial: then only a withdrawal or the dispute period ends
+		 *     the dispute, and the void stands. When nobody settles the dispute within the dispute period
 		 *     (30 days by default), it ends and the void stands. ``void_dispute`` in the
 		 *     response shows its state and its dates.
 		 *
@@ -2841,6 +2860,85 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/organizer/results-files/{code}/void': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get Results File Void
+		 * @description How far the void of a results file of your Event is.
+		 *
+		 *     The latest void_results_file of the file, by any member. status is
+		 *     running until every match has been handled, then finished. Each match
+		 *     is counted once: voided, already_voided, or refused, and total is how
+		 *     many there are. corrected_matches lists the matches that replaced a
+		 *     voided one of the file and still stand, in the order of the file.
+		 *
+		 *     For a member, either role, of the verified organizer that runs the
+		 *     Event, with two-factor authentication. It needs no recent two-factor
+		 *     step and works after the change window too. Anyone else gets 404, as
+		 *     for an unknown code, and so does a file no member has voided.
+		 */
+		get: operations['get_results_file_void'];
+		put?: never;
+		/**
+		 * Void Results File
+		 * @description Void every match a results file of your Event recorded.
+		 *
+		 *     Use it when the wrong file was uploaded. For a member, either role, of
+		 *     the verified organizer that runs the Event, with two-factor
+		 *     authentication, whoever uploaded the file, until 30 days after the
+		 *     Event's end date (UTC). The work runs in the background: the response
+		 *     is 202, and get_results_file_void shows how far it is. Wait until its
+		 *     status is finished before you upload the corrected file: until then a
+		 *     row that repeats a match not voided yet is a duplicate. A file that is
+		 *     still being read stops first, with the error voided, and records no
+		 *     more rows.
+		 *
+		 *     A match played more than 30 days before the new upload (UTC) cannot be
+		 *     recorded again: its row fails there with `too_old`, though the void
+		 *     succeeds. Correct such a match with correct_event_match instead of
+		 *     voiding the file. That is not possible during the organizer's trial,
+		 *     or for a match recorded during it.
+		 *
+		 *     Each match is voided under the rules of void_event_match, and one you
+		 *     may not void is left as it is and counted as refused. That is a match
+		 *     you played in that is disputed or whose dispute was settled: another
+		 *     member can void it. During the organizer's trial, and for a match
+		 *     recorded during it, only a pending match is voided: one the players
+		 *     confirmed or disputed is refused. A disputed match that you may void
+		 *     is settled as voided.
+		 *
+		 *     Only the matches the file itself recorded are voided. When one was
+		 *     corrected before, or a disputed void was restored, the match that
+		 *     replaced it keeps counting and is listed in corrected_matches: void it
+		 *     with void_event_match if it is wrong too.
+		 *
+		 *     The reason is required and is kept in the audit log of each match,
+		 *     which cannot be erased, so do not name a player in it. When the void
+		 *     has finished, each player whose account is active hears about it once
+		 *     for all their matches in the file: one email, and one push where the
+		 *     player turned it on, with an in-app notification for each match. For
+		 *     30 days a player can dispute the void of a match
+		 *     (dispute_match_void), unless it settled a dispute of the match. Nobody
+		 *     can settle such a dispute for a match recorded during the organizer's
+		 *     trial, so its void stands. Refusals: 403 reauthentication_required when the session's latest
+		 *     two-factor step is older than a few minutes, before any lookup:
+		 *     confirm through auth/2fa/reauthenticate or
+		 *     auth/webauthn/reauthenticate, then retry; 404 for anyone else or an
+		 *     unknown code; 409 change_window_closed; 409 conflict while an earlier
+		 *     void of this file is still running; 422 for a missing or bad reason.
+		 */
+		post: operations['void_results_file'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/organizers/listing': {
 		parameters: {
 			query?: never;
@@ -4505,7 +4603,7 @@ export interface components {
 			 * Chart
 			 * @enum {string}
 			 */
-			chart: 'matches_by_month' | 'matches_by_weekday' | 'matches_by_format';
+			chart: 'rating_spread' | 'matches_by_month' | 'matches_by_weekday' | 'matches_by_format';
 			/**
 			 * Demonstration
 			 * @description Whether the chart shows demonstration ratings or predictions. False for a chart of plain match counts.
@@ -4521,8 +4619,10 @@ export interface components {
 			 * @description The version of the rounding and hiding rules that made it.
 			 */
 			methods_version: string;
-			/** @description Set only on a sparse chart, and null there once the minimum is met. */
+			/** @description Set only on a sparse chart. Null there once the minimum is met: a rating_spread stays sparse while its players are in fewer than three bands. */
 			progress: components['schemas']['CommunityProgressOut'] | null;
+			/** @description Which rating a rating_spread is about, singles or doubles: show the one the viewer picks. Null for a chart of matches, which covers both together. */
+			rating_format: components['schemas']['OfficialRatingFormat'] | null;
 			/**
 			 * Released On
 			 * Format: date
@@ -4531,22 +4631,32 @@ export interface components {
 			released_on: string;
 			/**
 			 * Status
-			 * @description published: show the groups. sparse: OPEN has too few matches for this chart yet, so show the progress.
+			 * @description published: show the groups. sparse: OPEN has too few players or matches for this chart yet, so show the progress if there is any.
 			 * @enum {string}
 			 */
 			status: 'published' | 'sparse';
 		};
 		/**
 		 * CommunityGroupOut
-		 * @description One group of a chart, and how many matches it has.
+		 * @description One group of a chart, and how many players or matches it has.
 		 */
 		CommunityGroupOut: {
 			count: components['schemas']['RoundedCountOut'];
 			/**
 			 * Name
-			 * @description A month as YYYY-MM, a weekday in English from monday to sunday, or singles or doubles.
+			 * @description A rating band such as 3.0 to 3.5, a month as YYYY-MM, a weekday in English from monday to sunday, or singles or doubles.
 			 */
 			name: string;
+			/**
+			 * Rating From
+			 * @description The lower end of a rating band, which the band holds. Null in a chart of matches.
+			 */
+			rating_from: number | null;
+			/**
+			 * Rating To
+			 * @description The upper end of a rating band. A rating of exactly this is in the next band, except that the last band also holds 8.0. Null in a chart of matches.
+			 */
+			rating_to: number | null;
 		};
 		/**
 		 * CommunityInsightsOut
@@ -4566,7 +4676,7 @@ export interface components {
 		CommunityProgressOut: {
 			/**
 			 * Minimum
-			 * @description How many matches the chart needs to show.
+			 * @description How many the chart needs to show: players for rating_spread, matches for the others.
 			 */
 			minimum: number;
 			so_far: components['schemas']['RoundedCountOut'];
@@ -8651,7 +8761,7 @@ export interface components {
 			 * @description Whether anyone on the internet, with no sign-in, can see the player's rating card, which any website can show: the OPEN Code and the singles and doubles ratings with their reliability, never the name. Off for every player until they turn it on. Only the player can change it, and only from age 18: turning it on before that, or while the birth year and month are not known, gets a 422. Turning it off is always accepted; a browser that already loaded the card may show it for up to five more minutes.
 			 */
 			public_card?: boolean | null;
-			/** @description Whether the player appears in any ranking (GET /api/v1/rankings): signed_in to be listed for signed-in players when their rating qualifies, private to be left out of every ranking, whatever area_ranking_visibility says. Rankings exist only for the two official OPEN ratings, singles and doubles. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. Not to signed_in while name_format_locked is true (the player is 13 to 17), so a player aged 13 to 17 is in no ranking. Changing it to private and sending the stored value are always accepted. */
+			/** @description Whether the player appears in any ranking (GET /api/v1/rankings): signed_in to be listed for signed-in players when their rating qualifies, private to be left out of every ranking, whatever area_ranking_visibility says. Rankings exist only for the two official OPEN ratings, singles and doubles. It also decides the community stats: private leaves the player out of every community chart about players, such as the rating spread (GET /api/v1/insights/community), from its next release. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. Not to signed_in while name_format_locked is true (the player is 13 to 17), so a player aged 13 to 17 is in no ranking. Changing it to private and sending the stored value are always accepted. */
 			ranking_visibility?: components['schemas']['Visibility'] | null;
 			/** @description Whether the player appears in player search: signed_in to be found by any signed-in player, private to be left out of every search, the player's own included. It hides nothing else: the display name still shows where it always does, and the player can still be named in a match by OPEN Code. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. */
 			search_visibility?: components['schemas']['Visibility'] | null;
@@ -8681,7 +8791,7 @@ export interface components {
 			 * @description Whether anyone on the internet, with no sign-in, can see the player's rating card, which any website can show: the OPEN Code and the singles and doubles ratings with their reliability, never the name. Off for every player until they turn it on. Only the player can change it, and only from age 18: turning it on before that, or while the birth year and month are not known, gets a 422. Turning it off is always accepted; a browser that already loaded the card may show it for up to five more minutes.
 			 */
 			public_card: boolean;
-			/** @description Whether the player appears in any ranking (GET /api/v1/rankings): signed_in to be listed for signed-in players when their rating qualifies, private to be left out of every ranking, whatever area_ranking_visibility says. Rankings exist only for the two official OPEN ratings, singles and doubles. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. Not to signed_in while name_format_locked is true (the player is 13 to 17), so a player aged 13 to 17 is in no ranking. Changing it to private and sending the stored value are always accepted. */
+			/** @description Whether the player appears in any ranking (GET /api/v1/rankings): signed_in to be listed for signed-in players when their rating qualifies, private to be left out of every ranking, whatever area_ranking_visibility says. Rankings exist only for the two official OPEN ratings, singles and doubles. It also decides the community stats: private leaves the player out of every community chart about players, such as the rating spread (GET /api/v1/insights/community), from its next release. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. Not to signed_in while name_format_locked is true (the player is 13 to 17), so a player aged 13 to 17 is in no ranking. Changing it to private and sending the stored value are always accepted. */
 			ranking_visibility: components['schemas']['Visibility'];
 			/** @description Whether the player appears in player search: signed_in to be found by any signed-in player, private to be left out of every search, the player's own included. It hides nothing else: the display name still shows where it always does, and the player can still be named in a match by OPEN Code. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. */
 			search_visibility: components['schemas']['Visibility'];
@@ -9163,7 +9273,8 @@ export interface components {
 		 *     ``status`` is ``pending``, ``done``, or ``failed``. ``error`` is the
 		 *     code of a file that failed as a whole (``not_utf8``, ``malformed``,
 		 *     ``bad_header``, ``no_rows``, ``too_many_rows``, ``expired``, or
-		 *     ``voided``: a moderator voided the upload's matches), else null.
+		 *     ``voided``: the Event's organizer or a moderator voided the upload's
+		 *     matches while it was still pending), else null.
 		 *     ``rows`` holds the rows processed so far: a file that failed partway
 		 *     keeps them.
 		 */
@@ -9237,6 +9348,56 @@ export interface components {
 			status: components['schemas']['ResultsFileStatus'];
 		};
 		/**
+		 * ResultsFileVoidIn
+		 * @description Why the Organizer voids every match of its results file (#761). The
+		 *     reason is stored in the audit log of each match, which cannot be
+		 *     erased, so it should not name a player.
+		 */
+		ResultsFileVoidIn: {
+			/** Reason */
+			reason: string;
+		};
+		/**
+		 * ResultsFileVoidOut
+		 * @description How far an Organizer's void of one of its results files is (#761).
+		 *
+		 *     ``total`` is how many matches the file had recorded when the void was
+		 *     asked for. Each of them ends in one of the three counts: ``voided`` by
+		 *     this void, ``already_voided`` before it reached them, or ``refused``
+		 *     because the rules do not let this member void them. The counts grow
+		 *     while ``status`` is ``running``. ``corrected_matches`` holds the OPEN
+		 *     Codes of the matches that replaced a voided one of the file and were
+		 *     not voided with it. Neither the reason nor who asked is shown.
+		 */
+		ResultsFileVoidOut: {
+			/** Already Voided */
+			already_voided: number;
+			/** Corrected Matches */
+			corrected_matches: string[];
+			/**
+			 * Created At
+			 * Format: date-time
+			 */
+			created_at: string;
+			/** Finished At */
+			finished_at: string | null;
+			/** Refused */
+			refused: number;
+			/** Results File */
+			results_file: string;
+			status: components['schemas']['ResultsFileVoidStatus'];
+			/** Total */
+			total: number;
+			/** Voided */
+			voided: number;
+		};
+		/**
+		 * ResultsFileVoidStatus
+		 * @description Whether an Organizer's void of a results file is still going.
+		 * @enum {string}
+		 */
+		ResultsFileVoidStatus: 'running' | 'finished';
+		/**
 		 * ResultsIssueOut
 		 * @description One issue or warning on a row: the columns it concerns (canonical
 		 *     names such as ``playerB1Id``, empty for the whole row), a code, and a
@@ -9273,7 +9434,7 @@ export interface components {
 		};
 		/**
 		 * RoundedCountOut
-		 * @description A rounded number of matches. Exactly one of the two is set.
+		 * @description A rounded number of players or matches. Exactly one of the two is set.
 		 */
 		RoundedCountOut: {
 			/**
@@ -9680,7 +9841,7 @@ export interface components {
 			my_dispute: components['schemas']['MyVoidDispute'];
 			/**
 			 * Open
-			 * @description Whether a player's dispute waits for the organizer. The match stays voided meanwhile.
+			 * @description Whether a player's dispute of the void is open. The match stays voided meanwhile.
 			 */
 			open: boolean;
 			/** @description How the dispute ended, for every player: the organizer upheld the void, restored the match or corrected it (each as a new confirmed match), or nobody settled it in time. Null while it is open, when nobody disputed the void, and when every player withdrew. */
@@ -17482,6 +17643,159 @@ export interface operations {
 			};
 			/** @description Not Found */
 			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	get_results_file_void: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a results_file. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ResultsFileVoidOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	void_results_file: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a results_file. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ResultsFileVoidIn'];
+			};
+		};
+		responses: {
+			/** @description Accepted */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ResultsFileVoidOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `reauthentication_required` when the session's latest two-factor step (any sign-in step, without two-factor authentication) is older than a few minutes: confirm through `auth/2fa/reauthenticate` or `auth/webauthn/reauthenticate` (or `auth/reauthenticate` without two-factor authentication), then retry. It comes before any lookup, so an unknown code gets it too. Also a signed-in browser session request without a valid CSRF token. A caller who may not manage this file's Event gets 404, as for an unknown code. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Conflict. Code `change_window_closed`: the Event ended more than 30 days ago, so its matches cannot change. Code `conflict`: the match does not allow this change now. Its status can be the cause. So can a trial period: an application in one changes no match it sent with no Event. An application's vouch also gets it for a match its players decide. It never says which cause applied. */
+			409: {
 				headers: {
 					[name: string]: unknown;
 				};
