@@ -11,6 +11,9 @@ const sources = import.meta.glob('../lib/**/*.svelte', {
 
 // An inset ring where an outer one would be clipped by the tab bar edges.
 const insetAllowed = ['../lib/ui/app-shell/tab-bar.svelte'];
+// Toasts are inverted, so the app's ring color is their background, and Sonner turns the outline
+// off on its buttons. e2e/toasts.spec.ts checks that the ring shows.
+const invertedAllowed = ['../lib/ui/sonner/sonner.svelte'];
 
 describe('focus ring', () => {
 	it('is one global rule with a visible style, width and offset', () => {
@@ -22,7 +25,7 @@ describe('focus ring', () => {
 	it('is not overridden by component classes', () => {
 		const offenders: string[] = [];
 		for (const [path, source] of Object.entries(sources)) {
-			if (insetAllowed.includes(path)) continue;
+			if (insetAllowed.includes(path) || invertedAllowed.includes(path)) continue;
 			if (/focus-visible:(outline|border-secondary)/.test(source)) offenders.push(path);
 		}
 		expect(offenders).toEqual([]);
