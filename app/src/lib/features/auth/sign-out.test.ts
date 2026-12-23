@@ -54,6 +54,22 @@ describe('what the backend answered', () => {
 		await logout(apiThat(signedOut));
 		expect(session.status).toBe('signed_out');
 		expect(session.signOutUnconfirmed).toBe(false);
+		expect(session.signedOutHere).toBe(true);
+	});
+
+	it('is a sign out here only once a try is confirmed', async () => {
+		await expect(logout(apiThat(lost))).rejects.toBeDefined();
+		expect(session.signedOutHere).toBe(false);
+		await logout(apiThat(signedOut));
+		expect(session.signedOutHere).toBe(true);
+	});
+
+	it('is no sign out here when the session ended or the account was deleted', () => {
+		session.expire(session.mark());
+		expect(session.signedOutHere).toBe(false);
+		session.apply({ status: 'signed_in', email: EMAIL });
+		session.markDeleted();
+		expect(session.signedOutHere).toBe(false);
 	});
 
 	it.each([

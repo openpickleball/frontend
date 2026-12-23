@@ -13,6 +13,8 @@
  *   to the account's email, or redirects to sign in and back to `url` afterwards.
  *   Layout and page loads run in parallel, so call it first in a page load that calls
  *   the API: the layout's own guard may not have redirected yet.
+ * - `welcomeVisitor(url)`: the same for a player's profile, but a visitor who is plainly signed out
+ *   stays: true means to show `ProfileWelcome`, false that a player is signed in.
  * - `SignOutButton`: a sign out button. Settings, the agreements notice and the link pages (Log in
  *   with OPEN) show it, and the account menu opens its warning. One sign out
  *   runs at a time (`sign-out-flow.svelte.ts`): the press decides where it goes, Sign in or, not
@@ -217,6 +219,7 @@ export { watchSameAccount } from './same-account.js';
 export { default as AgreementsNotice } from './components/agreements-notice.svelte';
 export { default as DeleteAccountDialog } from './components/delete-account-dialog.svelte';
 export { default as LoginForm } from './components/login-form.svelte';
+export { default as ProfileWelcome } from './components/profile-welcome.svelte';
 export { default as ProviderCallback } from './components/provider-callback.svelte';
 export { default as SignupForm } from './components/signup-form.svelte';
 export { default as VerifyEmail } from './components/verify-email.svelte';
@@ -274,6 +277,30 @@ export async function requireSession(
 		redirect(307, loginUrl(url.pathname + url.search));
 	}
 	return session.email;
+}
+
+/**
+ * For a player's profile, which visitors open from a link (frontend#897). True when the visitor is
+ * plainly signed out: the page shows its welcome. False when a player is signed in. Anyone else goes to
+ * Sign in as with `requireSession`, because it has something to tell them: the session couldn't be read
+ * or has just ended, a sign in or sign up waits for its next step, or the account was deleted. So does
+ * a player who signed out here in this visit, who is no first-time visitor.
+ */
+export async function welcomeVisitor(
+	url: Pick<URL, 'pathname' | 'search'>,
+	options: ApiOption = {}
+): Promise<boolean> {
+	await bootstrap(options);
+	const plainlySignedOut =
+		session.status === 'signed_out' &&
+		!session.expired &&
+		!session.mfaTimedOut &&
+		!session.signOutUnconfirmed &&
+		!session.signedOutHere &&
+		session.accountDeleted === null;
+	if (plainlySignedOut) return true;
+	await requireSession(url, options);
+	return false;
 }
 
 /**

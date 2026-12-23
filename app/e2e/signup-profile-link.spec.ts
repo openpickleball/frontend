@@ -21,7 +21,7 @@ const h1 = (page: Page, name: string) => page.getByRole('heading', { level: 1, n
 /** From the link to Check your email. */
 async function signUpFrom(page: Page, address: string, next: string, email = EMAIL) {
 	await page.goto(address);
-	await expect(h1(page, 'Sign in')).toBeVisible();
+	await expect(h1(page, 'Welcome to OPEN')).toBeVisible();
 	await link(page, 'Create account').click();
 	await expect(page).toHaveURL(`/account/signup${next}`);
 	await fillSignup(page, email, PASSWORD);
@@ -131,6 +131,7 @@ test('an address on another site is not carried to Create account', async ({ pag
 
 test('a sign out on the profile leaves it behind for the next account', async ({ page }) => {
 	await page.goto(PROFILE);
+	await link(page, 'Sign in').click();
 	await submitSignIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	await expect(h1(page, 'Oren Quill')).toBeVisible();
 	await signOut(page);
@@ -142,6 +143,7 @@ test('a sign out on the profile leaves it behind for the next account', async ({
 
 test('after a session that ended on a profile, Create account starts afresh', async ({ page }) => {
 	await page.goto(PROFILE);
+	await link(page, 'Sign in').click();
 	await submitSignIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	await expect(h1(page, 'Oren Quill')).toBeVisible();
 	await page.evaluate(() => window.__openMock!.reset());

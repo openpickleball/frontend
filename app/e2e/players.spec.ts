@@ -33,6 +33,8 @@ const bea = byKey('bea');
 
 test('a signed-out visit goes to sign in, then back to the profile', async ({ page }) => {
 	await page.goto(`/players/${oren.code}`);
+	// The welcome comes first (frontend#897).
+	await page.getByRole('main').getByRole('link', { name: 'Sign in', exact: true }).click();
 	await expect(page).toHaveURL(/\/account\/login\?next=/);
 	await submitSignIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	await expect(page.getByRole('heading', { level: 1, name: 'Oren Quill' })).toBeVisible();
