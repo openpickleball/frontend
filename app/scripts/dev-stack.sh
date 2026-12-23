@@ -140,7 +140,7 @@ say "Running migrations"
 if [[ -n "$seed" ]]; then
 	say "Adding $seed made-up players"
 	(cd "$backend_dir" && uv run python manage.py seed_dev_data --players "$seed")
-	say "Verifying example.* accounts (email, OPEN code, name; password made-up-test-password)"
+	say "Verifying example.* accounts (email, OPEN Code, name; password made-up-test-password)"
 	(cd "$backend_dir" && uv run python manage.py shell -c "
 from allauth.account.models import EmailAddress
 from apps.players.models import Player

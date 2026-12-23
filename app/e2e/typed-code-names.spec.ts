@@ -18,10 +18,10 @@ test('names a typed code, notes one nobody has, and keeps both through a reload'
 	await page.goto('/record');
 	await expect(page.getByTestId('chip')).toHaveText(codeOf('tamsin'));
 
-	const partner = page.getByLabel('Your partner: name or OPEN code');
+	const partner = page.getByLabel('Your partner: name or OPEN Code');
 	await partner.fill(codeOf('oren').toLowerCase().replaceAll('-', ''));
 	await partner.press('Enter');
-	const opponent = page.getByLabel('First opponent: name or OPEN code');
+	const opponent = page.getByLabel('First opponent: name or OPEN Code');
 	await opponent.fill(NOBODY);
 	await opponent.press('Enter');
 

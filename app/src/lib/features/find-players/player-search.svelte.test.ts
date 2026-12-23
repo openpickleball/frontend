@@ -12,8 +12,8 @@ function code(raw: string): PlayerCode {
 const BEA = code(PLAYERS.find((p) => p.key === 'bea')!.code);
 const KIT = code(PLAYERS.find((p) => p.key === 'kit')!.code);
 
-const PARTIAL = 'Enter the whole OPEN code.';
-const NOT_FOUND = 'No player has that OPEN code.';
+const PARTIAL = 'Enter the whole OPEN Code.';
+const NOT_FOUND = 'No player has that OPEN Code.';
 
 /** A code lookup whose answers the test releases by hand, in any order. */
 function manualLookup() {
@@ -67,7 +67,7 @@ describe('PlayerSearch messages', () => {
 		const finder = new PlayerSearch({ search: async () => ({ ok: true, items: [] }) });
 		finder.query('zzz');
 		await vi.advanceTimersByTimeAsync(SEARCH_DELAY);
-		expect(finder.message).toBe('No players found. Check the spelling, or search by OPEN code.');
+		expect(finder.message).toBe('No players found. Check the spelling, or search by OPEN Code.');
 	});
 
 	it('waits 300ms by default', async () => {

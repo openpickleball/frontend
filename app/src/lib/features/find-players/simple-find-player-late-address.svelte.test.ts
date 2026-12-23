@@ -13,7 +13,7 @@ import Fixture from './simple-find-player-late-fixture.test.svelte';
 const KIT = buildCode('player', 'KQ3M7XW') as PlayerCode;
 
 async function press(text: string) {
-	await page.getByRole('searchbox', { name: 'Name or OPEN code' }).fill(text);
+	await page.getByRole('searchbox', { name: 'Name or OPEN Code' }).fill(text);
 	await page.getByRole('button', { name: 'Search', exact: true }).click();
 }
 
@@ -35,17 +35,17 @@ describe('Find a player in Simple view with a late address', () => {
 		await render(Fixture, { search });
 		await press('zzqx');
 		await expect
-			.element(page.getByText('No players found. Check the spelling, or search by OPEN code.'))
+			.element(page.getByText('No players found. Check the spelling, or search by OPEN Code.'))
 			.toBeVisible();
-		await expect.element(page.getByRole('searchbox', { name: 'Name or OPEN code' })).toHaveFocus();
+		await expect.element(page.getByRole('searchbox', { name: 'Name or OPEN Code' })).toHaveFocus();
 	});
 
 	it('moves focus to the field for part of a code', async () => {
 		await render(Fixture, { search: vi.fn<SearchFn>() });
 		await press('P-KQ3M');
 		await expect
-			.element(page.getByText('Enter the whole OPEN code, like P-XXXX-XXXX.'))
+			.element(page.getByText('Enter the whole OPEN Code, like P-XXXX-XXXX.'))
 			.toBeVisible();
-		await expect.element(page.getByRole('searchbox', { name: 'Name or OPEN code' })).toHaveFocus();
+		await expect.element(page.getByRole('searchbox', { name: 'Name or OPEN Code' })).toHaveFocus();
 	});
 });

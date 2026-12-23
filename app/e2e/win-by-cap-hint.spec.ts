@@ -15,7 +15,7 @@ test('a 15-14 score with no cap leads to the cap, by keyboard, at 320px', async 
 	await page.goto('/record');
 	await expect(page.getByTestId('chip')).toHaveText(codeOf('tamsin'));
 	await page.getByRole('radio', { name: 'Singles' }).click();
-	const opponent = page.getByLabel('Your opponent: name or OPEN code');
+	const opponent = page.getByLabel('Your opponent: name or OPEN Code');
 	await opponent.fill(codeOf('kit'));
 	await opponent.blur();
 	await page.getByLabel("Game 1, your team's points").fill('15');

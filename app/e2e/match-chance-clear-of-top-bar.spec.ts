@@ -12,10 +12,10 @@ import { signIn } from './helpers';
 const tamsin = PLAYERS.find((p) => p.key === 'tamsin')!;
 const [first, second, third] = RANKING_PLAYERS;
 
-const PARTNER = 'Your partner: name or OPEN code';
-const FIRST = 'First opponent: name or OPEN code';
-const SECOND = 'Second opponent: name or OPEN code';
-const OPPONENT = 'Your opponent: name or OPEN code';
+const PARTNER = 'Your partner: name or OPEN Code';
+const FIRST = 'First opponent: name or OPEN Code';
+const SECOND = 'Second opponent: name or OPEN Code';
+const OPPONENT = 'Your opponent: name or OPEN Code';
 
 const button = (page: Page) => page.getByRole('button', { name: 'Check your chance' });
 
@@ -139,7 +139,7 @@ for (const size of ['100%', '200%']) {
 		await presses.tap(page);
 		await expect(page.getByText('Pick your first opponent.')).toBeVisible();
 		await expect(page.getByLabel(PARTNER)).toBeFocused();
-		await expectClear(page, 'Your team', 'Pick a player from the list, or enter their OPEN code.', {
+		await expectClear(page, 'Your team', 'Pick a player from the list, or enter their OPEN Code.', {
 			// At 200% text it does not fit with them on so short a screen.
 			withTeam: size === '100%'
 		});

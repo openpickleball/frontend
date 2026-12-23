@@ -154,7 +154,7 @@ Open that link in the browser. It lands on the app's `/account/verify-email/[key
 
 ## Verified accounts and logins
 
-Sign-in needs a verified email. The seed command creates accounts that are not verified, so you cannot sign in with them yet. Until backend issue [#195](https://github.com/openpickleball/backend/issues/195) (seed logins) ships, run this in the backend. It marks every `example.com`, `example.org` and `example.net` account as verified, and prints each player's login and OPEN code:
+Sign-in needs a verified email. The seed command creates accounts that are not verified, so you cannot sign in with them yet. Until backend issue [#195](https://github.com/openpickleball/backend/issues/195) (seed logins) ships, run this in the backend. It marks every `example.com`, `example.org` and `example.net` account as verified, and prints each player's login and OPEN Code:
 
 ```sh
 uv run python manage.py shell -c "
@@ -168,13 +168,13 @@ for p in Player.objects.select_related('account').order_by('pk'):
 "
 ```
 
-It is safe to run again. Each line is the email, the OPEN code and the made-up name.
+It is safe to run again. Each line is the email, the OPEN Code and the made-up name.
 
 The seeded accounts all use the password `made-up-test-password`, which comes from the backend's test factories. It is for local development only. An account you sign up for yourself keeps the password you chose. To verify it, open its email link, which also creates its player. The snippet above only lists accounts that already have a player. Marking a new account's address verified any other way skips the backend's confirm step, so no player is made and the app asks you to check your signup details.
 
 The command prints no real data. Do not put real player names, emails or matches in your local database if you plan to share screenshots or logs.
 
-### Your own OPEN code
+### Your own OPEN Code
 
 The app reads your code from `GET /api/v1/me/player` (backend [#124](https://github.com/openpickleball/backend/issues/124)). The backend keeps the details you gave at signup with your account and creates your player when you confirm your email, on any device (backend ADR 0094). The app never creates a player from those details by itself. If your password changed before you confirmed your email, the backend keeps them waiting instead: the app reads them from `GET /api/v1/me/signup-details` and shows them under "Check your details", with "These are my details" (`POST /api/v1/me/player` with `{}`) and "Change details" (the details form, filled in, whose values replace them). If no details wait (an account from before the change, a signup from before the change held only in the browser session, a login address that is not verified, or more than 30 days after signup), the app asks for your first and last name, birth month and year and gender, then creates the player. In the mocks, `waiting@example.com` has details waiting. The app never asks you to type in your own code, and keeps nothing about it in the browser. If `me/player` fails or can't be reached, the screen shows an error with Try again. To look up the code of a player you created some other way, print it with:
 
@@ -309,6 +309,6 @@ pnpm e2e:live
 | -------------------- | ---------------------------------------- |
 | `LIVE_EMAIL`         | The email of a verified, seeded player.  |
 | `LIVE_PASSWORD`      | That player's password.                  |
-| `LIVE_OPPONENT_CODE` | The OPEN code of a second seeded player. |
+| `LIVE_OPPONENT_CODE` | The OPEN Code of a second seeded player. |
 
 The test skips, and says why, when the backend does not answer or `LIVE_EMAIL`, `LIVE_PASSWORD` or `LIVE_OPPONENT_CODE` is missing. It skips before `pnpm dev` starts when a value is missing. Each run adds one pending match to your local database. The scores come from the time of day. From the second run on one day, the app asks whether the same two played again, and the test answers Yes. The backend lets a match name at most 10 earlier ones, so after about ten runs on one day, use another opponent. It is not part of `pnpm e2e` or `pnpm test`.

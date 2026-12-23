@@ -174,7 +174,7 @@ describe('EventMatchCorrectPage', () => {
 		await expect
 			.element(
 				page.getByText(
-					"This match has a deleted or inactive player, so the app can't fill in their place. Enter their OPEN code if you have it, or go back and void the match instead."
+					"This match has a deleted or inactive player, so the app can't fill in their place. Enter their OPEN Code if you have it, or go back and void the match instead."
 				)
 			)
 			.toBeVisible();

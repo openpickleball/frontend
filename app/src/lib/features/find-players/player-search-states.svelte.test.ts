@@ -63,8 +63,8 @@ function setup(answer: SearchResult) {
 		code: {
 			looksLike: looksLikeCode,
 			lookup: async () => ({ ok: true, items: [] }),
-			partial: 'Enter the whole OPEN code.',
-			notFound: 'No player has that OPEN code.'
+			partial: 'Enter the whole OPEN Code.',
+			notFound: 'No player has that OPEN Code.'
 		}
 	});
 }

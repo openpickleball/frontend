@@ -213,9 +213,9 @@ async function addPlayer(page: Page, label: string, key: string) {
 }
 
 async function fillRecord(page: Page) {
-	await addPlayer(page, 'Your partner: name or OPEN code', 'oren');
-	await addPlayer(page, 'First opponent: name or OPEN code', 'kit');
-	await addPlayer(page, 'Second opponent: name or OPEN code', 'bea');
+	await addPlayer(page, 'Your partner: name or OPEN Code', 'oren');
+	await addPlayer(page, 'First opponent: name or OPEN Code', 'kit');
+	await addPlayer(page, 'Second opponent: name or OPEN Code', 'bea');
 	await page.getByLabel("Game 1, your team's points").fill('11');
 	await page.getByLabel("Game 1, opponents' points").fill('6');
 	await page.getByRole('button', { name: 'Add a game' }).click();
@@ -248,7 +248,7 @@ for (const scheme of ['light', 'dark'] as const) {
 			await page.locator('#win-by-and-cap').click();
 			await expectFits(page, 'errors and the score cap open');
 
-			const box = page.getByRole('combobox', { name: 'Your partner: name or OPEN code' });
+			const box = page.getByRole('combobox', { name: 'Your partner: name or OPEN Code' });
 			await box.fill('mar');
 			await expect(page.getByRole('option').first()).toBeVisible();
 			await expectFits(page, 'the player list open');

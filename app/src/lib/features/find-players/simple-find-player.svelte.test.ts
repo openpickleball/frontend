@@ -25,8 +25,8 @@ describe('Find a player in Simple view', () => {
 		await expect
 			.element(page.getByRole('heading', { level: 1, name: 'Find a player', exact: true }))
 			.toBeVisible();
-		await expect.element(page.getByText('Type part of a name, or an OPEN code.')).toBeVisible();
-		await expect.element(page.getByRole('searchbox', { name: 'Name or OPEN code' })).toBeVisible();
+		await expect.element(page.getByText('Type part of a name, or an OPEN Code.')).toBeVisible();
+		await expect.element(page.getByRole('searchbox', { name: 'Name or OPEN Code' })).toBeVisible();
 		const button = page.getByRole('button', { name: 'Search', exact: true });
 		await expect.element(button).toHaveAttribute('type', 'submit');
 		await expect.element(button).toHaveClass(/bg-secondary/);
@@ -66,7 +66,7 @@ describe('Find a player in Simple view', () => {
 		const { search, box, press, searched } = await openSearch(KIT_HIT);
 		await box.fill('ki');
 		await press();
-		const message = 'Type at least 3 letters of a name, or the whole OPEN code.';
+		const message = 'Type at least 3 letters of a name, or the whole OPEN Code.';
 		await expect.element(page.getByText(message)).toBeVisible();
 		await expect.element(box).toHaveAttribute('aria-invalid', 'true');
 		expect(description(box)).toContain(message);
@@ -79,7 +79,7 @@ describe('Find a player in Simple view', () => {
 		const { search, press } = await openSearch(KIT_HIT);
 		await press();
 		await expect
-			.element(page.getByText('Type at least 3 letters of a name, or the whole OPEN code.'))
+			.element(page.getByText('Type at least 3 letters of a name, or the whole OPEN Code.'))
 			.toBeVisible();
 		expect(search).not.toHaveBeenCalled();
 	});
@@ -92,7 +92,7 @@ describe('Find a player in Simple view', () => {
 		await press();
 		await expect.element(page.getByRole('link', { name: /Kit Arbel/ })).toBeVisible();
 		await expect
-			.element(page.getByText('Type at least 3 letters of a name, or the whole OPEN code.'))
+			.element(page.getByText('Type at least 3 letters of a name, or the whole OPEN Code.'))
 			.not.toBeInTheDocument();
 		await expect.element(box).not.toHaveAttribute('aria-invalid');
 	});

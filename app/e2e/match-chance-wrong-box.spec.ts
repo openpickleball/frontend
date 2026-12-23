@@ -11,10 +11,10 @@ const tamsin = PLAYERS.find((p) => p.key === 'tamsin')!;
 const [first, second, third] = RANKING_PLAYERS;
 const CHANCE = `/players/${tamsin.code}/insights/chance`;
 
-const PARTNER = 'Your partner: name or OPEN code';
-const FIRST = 'First opponent: name or OPEN code';
-const SECOND = 'Second opponent: name or OPEN code';
-const OPPONENT = 'Your opponent: name or OPEN code';
+const PARTNER = 'Your partner: name or OPEN Code';
+const FIRST = 'First opponent: name or OPEN Code';
+const SECOND = 'Second opponent: name or OPEN Code';
+const OPPONENT = 'Your opponent: name or OPEN Code';
 const TWICE = 'This player is already in the match.';
 
 type Player = { code: string; displayName: string };
@@ -171,7 +171,7 @@ for (const how of ['tap', 'mouse'] as const) {
 		await presses[how](page);
 		await expect(page.getByText('Pick your first opponent.')).toBeVisible();
 		await expect(page.getByLabel(PARTNER)).toBeFocused();
-		await seen(page, 'Pick a player from the list, or enter their OPEN code.');
+		await seen(page, 'Pick a player from the list, or enter their OPEN Code.');
 	});
 }
 

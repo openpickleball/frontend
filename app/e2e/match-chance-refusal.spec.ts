@@ -12,7 +12,7 @@ test('the whole message shows above the tab bar', async ({ page }) => {
 	await page.setViewportSize({ width: 375, height: 800 });
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	await page.goto(`/players/${tamsin.code}/insights/chance?format=singles`);
-	const box = page.getByLabel('Your opponent: name or OPEN code');
+	const box = page.getByLabel('Your opponent: name or OPEN Code');
 	await box.fill(buildCode('player', 'QQQQQQQ'));
 	await box.press('Enter');
 	await expect(page.getByText("We couldn't find a player with this code.").first()).toBeVisible();

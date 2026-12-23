@@ -40,4 +40,4 @@ These add to the [organization contributing guide](https://github.com/openpickle
 
 ## Writing style
 
-Docs, comments, and copy use plain, short sentences. No emojis and no em dashes. Say "player", "match", and "organizer", not generic words like "user" or "entity".
+Docs, comments, and copy use plain, short sentences. No emojis and no em dashes. Say "player", "match", and "organizer", not generic words like "user" or "entity". Write "OPEN Code", with a capital C, wherever a player can see or hear it.

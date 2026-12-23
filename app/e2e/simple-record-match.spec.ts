@@ -80,7 +80,7 @@ test('records a singles match with other rules and a player found by name', asyn
 
 	await slot(page, 'The other player').getByRole('button', { name: 'Someone else' }).click();
 	await expect(h1(page, 'Choose the other player')).toBeFocused();
-	await page.getByRole('textbox', { name: 'Name or OPEN code' }).fill('ashd');
+	await page.getByRole('textbox', { name: 'Name or OPEN Code' }).fill('ashd');
 	await page.getByRole('button', { name: /^Kit Ashdown/ }).click();
 	await expect(
 		slot(page, 'The other player').getByRole('button', { name: 'Change this player' })
@@ -151,7 +151,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
 			await slot(page, 'Your partner').getByRole('button', { name: 'Someone else' }).click();
 			await expect(h1(page, 'Choose your partner')).toBeVisible();
-			await page.getByRole('textbox', { name: 'Name or OPEN code' }).fill('ore');
+			await page.getByRole('textbox', { name: 'Name or OPEN Code' }).fill('ore');
 			const oren = page.getByRole('button', { name: /^Oren Quill/ });
 			await expect(oren).toBeVisible();
 			await expectReadable(page);

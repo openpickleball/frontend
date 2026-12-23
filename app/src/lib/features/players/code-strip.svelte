@@ -29,7 +29,7 @@
 
 <div class={['flex items-center gap-2', className]}>
 	<p class="flex min-w-0 flex-wrap items-baseline gap-x-2">
-		<span class="label">OPEN code</span>
+		<span class="label">OPEN Code</span>
 		<span class="open-code text-xl text-secondary" data-testid={testid}>
 			{code}
 		</span>

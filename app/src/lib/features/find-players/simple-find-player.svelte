@@ -125,8 +125,8 @@
 <SimplePage title="Find a player">
 	<form role="search" novalidate class="grid min-w-0 gap-4" onsubmit={submit}>
 		<SimpleTextField
-			label="Name or OPEN code"
-			hint="Type part of a name, or an OPEN code."
+			label="Name or OPEN Code"
+			hint="Type part of a name, or an OPEN Code."
 			type="search"
 			{error}
 			bind:value={text}

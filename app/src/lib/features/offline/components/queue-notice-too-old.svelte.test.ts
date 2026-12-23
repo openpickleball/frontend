@@ -75,7 +75,7 @@ describe('QueueNotice for a match that is too old', () => {
 	});
 
 	it('also says what else was wrong', async () => {
-		const other = 'No player has this OPEN code.';
+		const other = 'No player has this OPEN Code.';
 		const { screen } = await refusedWith([
 			{ field: 'body.team_b.0', code: 'unknown_player', message: other },
 			tooOld

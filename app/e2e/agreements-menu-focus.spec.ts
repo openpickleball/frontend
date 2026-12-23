@@ -26,9 +26,9 @@ test('a hold that starts while the Account sheet is open moves focus to the noti
 	await page.goto('/record');
 	await expect(page.getByTestId('chip')).toHaveText(codeOf('tamsin'));
 	await page.context().setOffline(true);
-	await addPlayer(page, 'Your partner: name or OPEN code', codeOf('oren'));
-	await addPlayer(page, 'First opponent: name or OPEN code', codeOf('kit'));
-	await addPlayer(page, 'Second opponent: name or OPEN code', codeOf('bea'));
+	await addPlayer(page, 'Your partner: name or OPEN Code', codeOf('oren'));
+	await addPlayer(page, 'First opponent: name or OPEN Code', codeOf('kit'));
+	await addPlayer(page, 'Second opponent: name or OPEN Code', codeOf('bea'));
 	await page.getByLabel("Game 1, your team's points").fill('11');
 	await page.getByLabel("Game 1, opponents' points").fill('4');
 	await page.getByRole('button', { name: 'Record and confirm score' }).click();

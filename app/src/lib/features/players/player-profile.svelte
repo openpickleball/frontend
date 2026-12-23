@@ -314,7 +314,7 @@
 			{@render codeRow(profile)}
 		{:else}
 			<p class="mt-8 grid gap-1 border-t border-line pt-4">
-				<span class="label">OPEN code</span>
+				<span class="label">OPEN Code</span>
 				<span class="open-code text-xl break-all text-secondary">{profile.code}</span>
 			</p>
 		{/if}

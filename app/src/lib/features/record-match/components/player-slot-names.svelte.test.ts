@@ -15,7 +15,7 @@ const NOTE = "We couldn't find a player with this code. Check it with them.";
 async function setup(props: { name?: string; notFound?: boolean; error?: string } = {}) {
 	const screen = await render(PlayerSlot, {
 		id: 'partner',
-		label: 'Your partner: name or OPEN code',
+		label: 'Your partner: name or OPEN Code',
 		code: bea,
 		oncommit: () => {},
 		onremove: () => {},

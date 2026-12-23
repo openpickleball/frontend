@@ -61,7 +61,7 @@ test('a player does every Simple view task, then goes back to the standard view'
 	// Find a player by name and open their page.
 	await link(page, 'Find a player').click();
 	await expect(h1(page, 'Find a player')).toBeFocused();
-	await page.getByRole('searchbox', { name: 'Name or OPEN code' }).fill('quill');
+	await page.getByRole('searchbox', { name: 'Name or OPEN Code' }).fill('quill');
 	await button(page, 'Search').click();
 	await expect(page.getByRole('heading', { level: 2, name: '1 player found' })).toBeFocused();
 	await page

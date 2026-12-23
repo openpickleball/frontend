@@ -12,10 +12,10 @@ const oren = PLAYERS.find((p) => p.key === 'oren')!;
 const [first, second] = RANKING_PLAYERS;
 const CHANCE = `/players/${tamsin.code}/insights/chance`;
 
-const PARTNER = 'Your partner: name or OPEN code';
-const FIRST = 'First opponent: name or OPEN code';
-const SECOND = 'Second opponent: name or OPEN code';
-const OPPONENT = 'Your opponent: name or OPEN code';
+const PARTNER = 'Your partner: name or OPEN Code';
+const FIRST = 'First opponent: name or OPEN Code';
+const SECOND = 'Second opponent: name or OPEN Code';
+const OPPONENT = 'Your opponent: name or OPEN Code';
 
 const button = (page: Page) => page.getByRole('button', { name: 'Check your chance' });
 

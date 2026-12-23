@@ -9,7 +9,7 @@ import { page } from 'vitest/browser';
 import type { SearchResult } from './search.js';
 import { KIT, openSearch } from './testing/simple-find.js';
 
-const SHORT = 'Type at least 3 letters of a name, or the whole OPEN code.';
+const SHORT = 'Type at least 3 letters of a name, or the whole OPEN Code.';
 
 afterEach(() => {
 	vi.useRealTimers();

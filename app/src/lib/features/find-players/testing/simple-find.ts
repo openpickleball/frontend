@@ -29,7 +29,7 @@ export async function openSearch(
 		.mockImplementation(async () => more.found ?? { ok: true, items: [] });
 	const searched: string[] = [];
 	const screen = await render(Fixture, { search, lookup, searched, query: more.query ?? '' });
-	const box = page.getByRole('searchbox', { name: 'Name or OPEN code' });
+	const box = page.getByRole('searchbox', { name: 'Name or OPEN Code' });
 	const press = () => page.getByRole('button', { name: 'Search', exact: true }).click();
 	return { screen, search, lookup, searched, box, press };
 }
