@@ -14,7 +14,7 @@
 		CardTitle
 	} from '#lib/ui/card/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
-	import { inviteNext, loginUrl } from '../guard.js';
+	import { inviteNext, loginUrl, profileNext } from '../guard.js';
 	import { goAfterSignIn } from '../navigation.js';
 	import { callbackProblem, signedInProblem } from '../provider-errors.js';
 	import { session } from '../session.svelte.js';
@@ -97,7 +97,12 @@
 			onother={toLogin}
 		/>
 	{:else if view === 'email'}
-		<CheckEmail loginHref={login} invited={inviteNext(search.get('next')) !== null} provider />
+		<CheckEmail
+			loginHref={login}
+			invited={inviteNext(search.get('next')) !== null}
+			toProfile={profileNext(search.get('next')) !== null}
+			provider
+		/>
 	{:else}
 		<Card aria-labelledby="callback-title">
 			{#if view === 'unread'}

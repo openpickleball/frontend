@@ -3,7 +3,7 @@
  * so they are easy to test. The layout load applies them.
  */
 
-import { ROUTES } from '#lib/domain/index.js';
+import { ROUTES, parsePlayerCode } from '#lib/domain/index.js';
 
 export const LOGIN_PATH = ROUTES.login;
 
@@ -167,6 +167,33 @@ export function inviteNext(raw: string | null | undefined): string | null {
  */
 export function keepAuthorizeNext(path: string, search: Pick<URLSearchParams, 'get'>): string {
 	return withNext(path, keptNext(search));
+}
+
+const PROFILE_PATH = ROUTES.player.replace('[code]', '');
+
+/**
+ * `next`, only if it is a player's profile, `/players/{code}`, with a code that reads as one. The
+ * address is built again from the code, so nothing else in `next` is carried: no query, no hash and
+ * no other spelling. Null for everything else, the pages under a profile included.
+ */
+export function profileNext(raw: string | null | undefined): string | null {
+	const path = safeNext(raw)?.split(/[?#]/, 1)[0];
+	if (!path?.startsWith(PROFILE_PATH)) return null;
+	const code = parsePlayerCode(path.slice(PROFILE_PATH.length));
+	return code.ok ? PROFILE_PATH + code.value : null;
+}
+
+/**
+ * The links between Sign in and Create account: `keepAuthorizeNext`, and a player's profile too
+ * (frontend#896), so a new player reaches the profile whose link they opened. Only these links carry
+ * a profile. A sign out never does. `profile: false` leaves it out.
+ */
+export function keepNext(
+	path: string,
+	search: Pick<URLSearchParams, 'get'>,
+	{ profile = true }: { profile?: boolean } = {}
+): string {
+	return withNext(path, keptNext(search) ?? (profile ? profileNext(search.get('next')) : null));
 }
 
 function keptNext(search: Pick<URLSearchParams, 'get'>): string | null {
