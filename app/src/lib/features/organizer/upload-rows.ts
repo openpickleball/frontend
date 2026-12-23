@@ -7,10 +7,7 @@ import {
 	type MatchStatus
 } from '#lib/domain/index.js';
 import { STATUS_LABELS, formatDate, scoreLine, teamNames } from '#lib/features/matches/index.js';
-import type { MatchTableGroup, MatchTableRow } from './match-table.js';
-
-/** The heading of the matches without a label, when others have one. */
-export const NO_LABEL = 'No label';
+import { groupByLabel, type MatchTableGroup, type MatchTableRow } from './match-table.js';
 
 const STATUS_ORDER = ['confirmed', 'pending', 'disputed', 'voided'] as const;
 
@@ -31,20 +28,8 @@ function toRow(event: string, match: EventMatch): MatchTableRow {
 }
 
 /** The rows in the order given, under each label in the order it first comes up. */
-export function uploadGroups(event: string, matches: readonly EventMatch[]): MatchTableGroup[] {
-	const rows = new Map<string, MatchTableRow[]>();
-	for (const match of matches) {
-		const row = toRow(event, match);
-		const group = rows.get(match.eventLabel);
-		if (group) group.push(row);
-		else rows.set(match.eventLabel, [row]);
-	}
-	const labelled = [...rows.keys()].some((label) => label !== '');
-	return [...rows].map(([label, items]) => ({
-		label: label || (labelled ? NO_LABEL : null),
-		rows: items
-	}));
-}
+export const uploadGroups = (event: string, matches: readonly EventMatch[]): MatchTableGroup[] =>
+	groupByLabel(matches.map((match) => [match.eventLabel, toRow(event, match)]));
 
 export type StatusCount = { status: MatchStatus; label: string; count: number };
 
