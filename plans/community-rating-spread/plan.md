@@ -39,12 +39,12 @@ Merge hold: the pull request waits for a backend release whose `get_community_in
 - **The section reads the own code itself, on each load.** `ownPlayerCode(null)` asks the backend, whose session says whose code it is, and never creates a player. The section doesn't use the page's code for the trail, nor `myCode`: when the account changes on the open page, `myCode` still holds the player before at that moment. The cost is one more `GET me/player`.
 - **The ratings belong to who was signed in when they were asked for.** The own read takes `session.mark()` first. Once the code is there, it asks for the ratings only if the section is still mounted, somebody is signed in, the mark is current and nobody is leaving (a sign out or an account deletion). It keeps the mark with the ratings, and a place shows only while it is current.
 - **Leaving is waiting, not a failure.** While the player is leaving, or nobody is signed in, the section asks for nothing about them and has no alert. The chart shows as soon as the charts are read. If the ratings for the current mark are loaded already, the place stays. If not, "Loading your rating…" is in its spot, and the ratings are read by themselves when the sign out or deletion fails, or somebody signs in. The same player signing in again has a new mark.
-- **A histogram drawn by the bands' ends.** Across: the rating, 2.0 to 8.0 (the first and last ends as sent). Up: the rounded count as sent, on an axis from 0. A bar's width is its band, so a merged band is a wide bar. The height is the count, not a count per unit of rating: that would be a number the API doesn't send, and the axis would no longer match the table. Because a wide bar can then look like more players than it is, one line under the chart says how to read it.
+- **A histogram drawn by the bands' ends.** Across: the rating, 2.0 to 8.0 (the first and last ends as sent). Up: the rounded count as sent, on an axis from 0. A bar's width is its band, so a merged band is a wide bar. The height is the count, not a count per unit of rating: that would be a number the API doesn't send, and the axis would no longer match the table. Because a wide bar can then look like more players than it is, one line says how to read it, right above the chart since frontend#893.
 - **Bars in the `subtle` tone, the marker in `neutral`,** as in Where you stand: a 4px `ChartBar` at the player's exact place, as high as the plot, with "You are here" above it, lined up with the marker near an edge so that it stays inside. The words carry it, not the tone.
 - **Axis labels.** Whole ratings across ("2.0", "3.0", up to "8.0"), every second one when they don't fit. Room follows the root font size, read from an invisible one rem wide element, as in the other charts. The count axis uses `valueAxis` with whole steps. Two short lines say what each direction is: "Up: players, rounded down" and "Across: doubles rating", hidden from screen readers.
 - **No tooltip and no tab stops on the bars,** as in the other charts on this page: the drawing is hidden behind a caption, and the table one key press away has every value.
 - **Words.** `{format}` is "doubles" or "singles".
-  - Summary: "The most common range of doubles ratings is 3.0 to 3.5, with 120 or more OPEN players." A tie: "The most common ranges of doubles ratings are 3.0 to 3.5 and 3.5 to 4.0, with 90 or more OPEN players each." All the same: "Each range of doubles ratings has 20 or more OPEN players."
+  - Summary (replaced by frontend#893, see the end): "The most common range of doubles ratings is 3.0 to 3.5, with 120 or more OPEN players." A tie: "The most common ranges of doubles ratings are 3.0 to 3.5 and 3.5 to 4.0, with 90 or more OPEN players each." All the same: "Each range of doubles ratings has 20 or more OPEN players."
   - Your place, a second sentence of its own right under the summary: "Your doubles rating is in the 3.5 to 4.0 range, which has 80 or more OPEN players. Only you see where you are on this chart." The rating's own number is not printed, because 3.496 would read as "3.50" in "3.0 to 3.5".
   - How to read: "A taller bar has more players. A wider bar covers a wider range of ratings, because a range with too few players is joined with the one next to it."
   - Note: "As of 21 Dec 2026. Numbers are rounded down and updated once a week. The chart counts players aged 18 or older who appear in rankings and have a settled rating. A rating that just changed may not be counted until a later update."
@@ -62,7 +62,7 @@ Merge hold: the pull request waits for a backend release whose `get_community_in
   - Error: `StatsAlert`, "How ratings are spread didn't load." and "How ratings are spread needs a connection.", with Try again, which reads both again, then focus to the section. Focus stays where it is if the player went on to something else meanwhile, such as the format switcher.
   - Missing for the picked format: `ChartUnlock`, "This chart isn't available right now." Never "too few players". No notes.
   - Sparse: "There aren't enough OPEN players with a settled doubles rating for this chart yet.", "It opens at 50 players." from `minimum`, and `progressText` ("30 or more so far.", or "We're just getting started."). With `progress: null`: "There isn't enough variety in doubles ratings to show this chart yet." only.
-  - Full: the summary, your place, the chart, how to read it, See the numbers, the note.
+  - Full: the summary, your place, how to read it, the chart, See the numbers, the note.
 - **Exactly one Demonstration label,** by the section title, when the shown spread is published and the API says `demonstration`. A sparse or missing chart shows no rating, so it has none.
 - **A broken answer is an error,** never a guess: a spread with no `rating_format`, a group with no `rating_from` or `rating_to`, or a count with neither value or both. A published spread with no groups is taken as one that was not sent. A broken match chart must not break this section, nor the reverse.
 - **Texts that are no longer true:**
@@ -137,3 +137,62 @@ All under `app/` unless named.
 - Baseline on `main` at 7685bff3: `pnpm test`, 991 files and 9292 tests passed (Node 26.13.1).
 - No planned test says that two inputs behave alike or that a phrase is absent on `main`, so there is nothing to measure there first.
 - API snapshot taken from backend commit: 068417e1d748f46f36984d241aafca3ddaeab197 (`origin/main`, 2026-12-22).
+
+## Change: don't call a wide range the most common one (issue #893)
+
+Risk tier: Low. It changes the words of one pure function and the order of two elements, which tests cover fully. No read, state, contract or number changes.
+
+Domain skills: superpowers:test-driven-development, invoke. humanizer, invoke on the new sentences only, without changing the approved ones. Others: not applicable, because no visual language, library use or backend code changes.
+
+Approval: Brad approved the first two sentences of the first two cases below, and the move of the how to read line. The other sentences are open to his review on the pull request.
+
+### Why
+
+The API joins a range that has too few players with its neighbor, so ranges differ in width. The summary compared only the counts, so a range could be "the most common" only because it is wide. With 20 players from 2.0 to 3.5, 20 from 3.5 to 4.0 and 30 from 4.0 to 8.0 (made-up numbers), it named 4.0 to 8.0.
+
+### Decisions
+
+- The summary says which bar is tallest, which is true of the drawing, and adds a sentence when a tallest bar is wider than another bar or the tied bars differ in width. "Tallest" is the highest count as sent.
+
+| Tallest bars | Summary |
+| --- | --- |
+| One, wider than every other | "The tallest bar is 4.0 to 8.0, with 30 or more OPEN players. It covers a wider range than the others." |
+| One, wider than no other | "The tallest bar is 3.0 to 3.5, with 120 or more OPEN players." |
+| One, wider than some but not all | "The tallest bar is 3.0 to 4.0, with 90 or more OPEN players. It covers a wider range than some of the others." |
+| Several, not all, of different widths | "The tallest bars are 3.0 to 3.5 and 3.5 to 8.0, with 90 or more OPEN players each. These ranges are not equally wide." |
+| Several, not all, equally wide, wider than every other | "The tallest bars are 3.0 to 4.0 and 4.0 to 5.0, with 90 or more OPEN players each. They cover wider ranges than the others." With one other bar: "than the other one." |
+| Several, not all, equally wide, wider than some but not all | "The tallest bars are ..., with 90 or more OPEN players each. They cover wider ranges than some of the others." |
+| Several, not all, equally wide, wider than no other | "The tallest bars are ..., with 90 or more OPEN players each." |
+| All, equally wide | "Each range of doubles ratings has 20 or more OPEN players." (as before) |
+| All, of different widths | "Each range of doubles ratings has 20 or more OPEN players. These ranges are not equally wide." |
+
+- Widths come from `from` and `to`, and are compared in whole hundredths, so floating point never makes two equal ranges differ. No width is shown. No share, total or density is worked out from the counts (hard rule 2).
+- `SPREAD_HOW_TO_READ` keeps its words and moves to right above the chart, after the summary and the player's place.
+- The drawing, its height by count, the title and the format switcher stay.
+
+### Acceptance criteria
+
+1. No sentence calls a range the most common one.
+2. Tests cover a tallest bar that is wide, one that is narrow, one between, each kind of tie, and all bars the same height, with equal and different widths, and widths whose floating point difference is not exact.
+3. The how to read line comes before the chart, on screen and in the document's order.
+4. The section still fits at 320px with 200% text, in both themes, with the longest of the new summaries.
+
+### Files that change
+
+`app/src/lib/features/community/rating-spread.ts`, `rating-spread.svelte`, `rating-spread.test.ts`, `rating-spread.svelte.test.ts`, `app/e2e/community.spec.ts`, and this plan. `app/AGENTS.md` says nothing about the summary's words or where the how to read line is, so it stays.
+
+### Order of work
+
+1. The failing unit tests for each row of the table, and a failing component test that the how to read line precedes the chart. Update the old summary sentence in the component test and in `e2e/community.spec.ts`.
+2. `spreadSummary`, then the move in `rating-spread.svelte`.
+3. The full gate and the live drive.
+
+### Risks
+
+- A second sentence that is false for some mix of widths. Each case has a test.
+- "Tallest bar" says little to a screen reader, which gets no drawing. The caption and the table carry the values. Raised in the pull request.
+
+### Proof
+
+- Criteria 1 and 2: `rating-spread.test.ts`. Criterion 3: `rating-spread.svelte.test.ts`.
+- Criterion 4: `e2e/large-text.spec.ts` for the page, and a live drive with the wide tallest bar at 320px and 200% text in both themes.
