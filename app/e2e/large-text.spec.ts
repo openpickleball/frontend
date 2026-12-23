@@ -101,8 +101,10 @@ for (const layout of ['standard', 'simple'] as const) {
 						await expect(page.getByRole('link', { name: 'See your recap' })).toBeVisible();
 					}
 					if (name === 'Community') {
-						// Matches in OPEN (frontend#793) loads after the page too.
+						// Matches in OPEN (frontend#793) and the rating spread (frontend#792) load after the
+						// page too.
 						await expect(page.getByTestId('count-row')).toHaveCount(21);
+						await expect(page.getByTestId('spread-marker')).toHaveCount(1);
 					}
 					expect(
 						await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)

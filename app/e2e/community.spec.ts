@@ -64,6 +64,52 @@ test.describe('signed in', () => {
 		await expect(page).toHaveURL(COMMUNITY);
 	});
 
+	test('shows how ratings are spread, with your place in words, chart and table', async ({
+		page
+	}) => {
+		await page.goto(COMMUNITY);
+		const spread = page.getByRole('region', { name: 'How ratings are spread' });
+		await expect(spread.getByTestId('chart-summary')).toHaveText(
+			'The most common range of doubles ratings is 3.0 to 3.5, with 120 or more OPEN players.'
+		);
+		await expect(
+			spread.getByText(
+				'Your doubles rating is in the 3.0 to 3.5 range, which has 120 or more OPEN players. Only you see this.'
+			)
+		).toBeVisible();
+		await expect(spread.getByText('You are here', { exact: true })).toBeVisible();
+		await expect(spread.getByRole('button', { name: /^Demonstration/ })).toHaveCount(1);
+		await spread.locator('summary').click();
+		await expect(
+			spread.getByRole('row', { name: '3.0 to 3.5 (you are here) 120 or more' })
+		).toBeVisible();
+	});
+
+	test('keeps the format pick in the address, over a reload and on the way back', async ({
+		page
+	}) => {
+		await page.goto(COMMUNITY);
+		const spread = page.getByRole('region', { name: 'How ratings are spread' });
+		await expect(spread.getByTestId('rating-spread')).toBeVisible();
+		await page.getByTestId('format-picker').getByText('Singles').click();
+		await expect(page).toHaveURL(`${COMMUNITY}?format=singles`);
+		const sparse = spread.getByText(
+			"There aren't enough OPEN players with a settled singles rating for this chart yet."
+		);
+		await expect(sparse).toBeVisible();
+		await expect(spread.getByText('30 or more so far.')).toBeVisible();
+		await expect(spread.getByText("You don't have a singles rating yet.")).toBeVisible();
+		await expect(spread.getByRole('button', { name: /^Demonstration/ })).toHaveCount(0);
+		await page.reload();
+		await expect(sparse).toBeVisible();
+		await expect(
+			page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Insights' })
+		).toHaveAttribute('href', `${mine}?format=singles`);
+		await page.getByTestId('format-picker').getByText('Doubles').click();
+		await expect(page).toHaveURL(COMMUNITY);
+		await expect(spread.getByTestId('rating-spread')).toBeVisible();
+	});
+
 	test('shows the matches played in OPEN, in the words of the API', async ({ page }) => {
 		await page.goto(COMMUNITY);
 		const matches = page.getByRole('region', { name: 'Matches in OPEN' });
@@ -76,35 +122,42 @@ test.describe('signed in', () => {
 		await expect(matches.getByRole('button', { name: /^Demonstration/ })).toHaveCount(0);
 	});
 
-	for (const [failing, shown] of [
-		['predictions', 'Matches in OPEN'],
-		['community', 'How our predictions turned out']
-	]) {
-		test(`a failure of ${failing} leaves the other stat, and Try again brings it back`, async ({
+	// Which read fails, how many tables are left, and how many Try again there are. The spread and
+	// the matches read the same address, each for itself.
+	for (const [failing, path, left, retries] of [
+		['the predictions', '/insights/predictions', 4, 1],
+		['the community charts', '/insights/community', 1, 2],
+		['your own ratings', `/players/${byKey('tamsin').code}/ratings`, 5, 1]
+	] as const) {
+		test(`a failure of ${failing} leaves the rest, and Try again brings it back`, async ({
 			page
 		}) => {
 			// The mock worker answers in the page, so fail the read there.
-			await page.addInitScript((name) => {
+			await page.addInitScript((path) => {
 				const real = window.fetch;
 				(window as unknown as { failStat: boolean }).failStat = true;
 				window.fetch = (input, init) => {
 					const url = input instanceof Request ? input.url : String(input);
-					return url.includes(`/insights/${name}`) &&
+					return url.includes(`/api/v1${path}`) &&
 						(window as unknown as { failStat: boolean }).failStat
 						? Promise.resolve(new Response('{}', { status: 500 }))
 						: real(input, init);
 				};
-			}, failing);
+			}, path);
 			await page.goto(COMMUNITY);
-			await expect(
-				page.getByRole('region', { name: shown }).getByTestId('chart-summary').first()
-			).toBeVisible();
-			await expect(page.getByTestId('chart-numbers')).toHaveCount(failing === 'community' ? 1 : 3);
+			const again = page.getByRole('button', { name: 'Try again' });
+			await expect(again).toHaveCount(retries);
+			await expect(page.getByTestId('chart-numbers')).toHaveCount(left);
+			await expect(page.getByTestId('spread-marker')).toHaveCount(left === 4 ? 1 : 0);
 			await page.evaluate(() => {
 				(window as unknown as { failStat: boolean }).failStat = false;
 			});
-			await page.getByRole('button', { name: 'Try again' }).click();
-			await expect(page.getByTestId('chart-numbers')).toHaveCount(4);
+			for (let rest = retries; rest > 0; rest--) {
+				await again.first().click();
+				await expect(again).toHaveCount(rest - 1);
+			}
+			await expect(page.getByTestId('chart-numbers')).toHaveCount(5);
+			await expect(page.getByTestId('spread-marker')).toHaveCount(1);
 		});
 	}
 
@@ -119,9 +172,12 @@ test.describe('signed in', () => {
 				await expect(page.getByTestId('prediction-group')).toHaveCount(9);
 				await expect(page.getByTestId('prediction-limits').getByRole('listitem')).toHaveCount(6);
 				await expect(page.getByTestId('count-row')).toHaveCount(21);
-				// Every table on the page: the predictions, then the matches by month, day and format.
+				await expect(page.getByTestId('spread-band')).toHaveCount(5);
+				await expect(page.getByTestId('spread-marker')).toHaveCount(1);
+				// Every table on the page: the ratings, the predictions, then the matches by month, day
+				// and format.
 				const tables = page.getByTestId('chart-numbers');
-				await expect(tables).toHaveCount(4);
+				await expect(tables).toHaveCount(5);
 				for (const table of await tables.all()) {
 					await tabTo(page, table.locator('summary'));
 					await page.keyboard.press('Enter');
