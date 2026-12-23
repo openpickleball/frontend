@@ -117,6 +117,11 @@
   margin-inline: auto;
   max-width: calc(1240px + 2 * var(--spacing-gutter));
   padding-inline: var(--spacing-gutter);
+
+  /* Inner page headers: a smaller gap than their gap-6, so 200% text fits a 320px phone. */
+  header > & {
+    column-gap: 1rem;
+  }
 }
 
 /* Small spaced capitals in the body face: footer headings. */
@@ -134,6 +139,7 @@
 */
 @utility legal {
   max-width: 42rem;
+  overflow-wrap: break-word; /* long addresses, with large text on a phone */
   line-height: 1.65;
   color: var(--color-muted);
 
