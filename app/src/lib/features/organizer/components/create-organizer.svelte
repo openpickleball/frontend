@@ -64,7 +64,7 @@
 		</Alert>
 	{/if}
 
-	<div>
+	<div class="@container">
 		<Button type="submit" aria-disabled={form.submitting} aria-busy={form.submitting}>
 			{#if form.submitting}<Spinner />{/if}
 			{CREATE_ORGANIZER}

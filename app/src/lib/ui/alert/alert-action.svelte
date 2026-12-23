@@ -14,7 +14,11 @@
 <div
 	bind:this={ref}
 	data-slot="alert-action"
-	class={cn('mt-1 justify-self-start group-has-[>svg]/alert:col-start-2', className)}
+	class={cn(
+		'mt-1 justify-self-start group-has-[>svg]/alert:col-start-2',
+		'@max-3xs:group-has-[>svg]/alert:col-span-full @max-3xs:group-has-[>svg]/alert:col-start-1',
+		className
+	)}
 	{...restProps}
 >
 	{@render children?.()}

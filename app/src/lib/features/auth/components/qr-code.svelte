@@ -25,7 +25,7 @@
 	aria-label={label}
 	viewBox="0 0 {qr.size} {qr.size}"
 	shape-rendering="crispEdges"
-	class="size-48"
+	class="h-auto w-48 max-w-full"
 >
 	<rect width={qr.size} height={qr.size} class="fill-white" />
 	<path d={path} class="fill-black" />

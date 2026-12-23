@@ -73,7 +73,7 @@
 				{#snippet plain()}
 					{@render plainRow(change)}
 				{/snippet}
-				<li>
+				<li class="@container">
 					{#if row}
 						{@render row(change, plain)}
 					{:else}
@@ -92,8 +92,9 @@
      (frontend#791), except on a removal, whose rating no longer applies. A recount or a removal
      ends in its icon where a match row has its chevron. -->
 {#snippet plainRow(change: RatingChange)}
-	<div class="flex items-center gap-2 py-4" data-testid="history-plain-row">
-		<div class="grid min-w-0 flex-1 gap-1">
+	<!-- With large text on a phone the level goes under the words (frontend#862). -->
+	<div class="flex items-center gap-2 py-4 @max-3xs:flex-wrap" data-testid="history-plain-row">
+		<div class="grid min-w-0 flex-1 gap-1 @max-3xs:basis-full">
 			<span class="flex flex-wrap items-center gap-3">
 				<span class="font-medium text-secondary">{CHANGE_KINDS[change.kind].title}</span>
 			</span>
@@ -143,7 +144,7 @@
 			<span class="text-base text-muted" aria-live="polite" data-testid="rating-history-range">
 				{historyRangeLabel(history.offset, history.items.length, history.count)}
 			</span>
-			<div class="flex gap-2">
+			<div class="flex flex-wrap gap-2">
 				<Button
 					variant="outline"
 					size="sm"

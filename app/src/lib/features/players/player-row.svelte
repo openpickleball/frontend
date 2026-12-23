@@ -51,7 +51,10 @@
 {#snippet content()}
 	{#if rank !== undefined}
 		<!-- The rank stands where the avatar does, so a 320px row keeps room for the meter. -->
-		<span class="w-10 shrink-0 text-right text-lg font-semibold tabular-nums" data-testid="rank">
+		<span
+			class="w-10 shrink-0 text-right text-lg font-semibold tabular-nums @max-3xs:w-full @max-3xs:text-left"
+			data-testid="rank"
+		>
 			{rank}
 		</span>
 	{:else}
@@ -104,8 +107,10 @@
 	{#if code}<ItemActions><ChevronRightIcon aria-hidden="true" /></ItemActions>{/if}
 {/snippet}
 
-<li>
-	<Item>
+<!-- With large text on a phone the rank goes above the player, who then has room for the rating
+     (frontend#862). -->
+<li class="@container">
+	<Item class="@max-3xs:flex-wrap @max-3xs:gap-y-1">
 		{#snippet child({ props })}
 			{#if code}
 				<a {id} href={resolve(ROUTES.player, { code })} {...props}>

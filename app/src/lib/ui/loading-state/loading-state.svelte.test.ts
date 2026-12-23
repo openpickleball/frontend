@@ -80,4 +80,22 @@ describe('LoadingState', () => {
 			await expect.poll(() => status.element().querySelector('svg')).not.toBeNull();
 		});
 	});
+
+	// The skeleton has fixed widths, so it is checked in the narrow column of a 320px phone with the
+	// text at 200% (frontend#862).
+	it.each(['list', 'detail'] as const)(
+		'keeps the %s skeleton in its column with large text',
+		async (variant) => {
+			const root = document.documentElement;
+			root.style.fontSize = '200%';
+			try {
+				const screen = await render(LoadingState, { label: 'Loading things…', variant });
+				screen.container.style.width = '288px';
+				const status = screen.getByRole('status').element();
+				expect(status.scrollWidth).toBeLessThanOrEqual(288);
+			} finally {
+				root.style.fontSize = '';
+			}
+		}
+	);
 });

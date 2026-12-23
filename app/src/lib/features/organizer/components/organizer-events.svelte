@@ -159,7 +159,8 @@
 <Section title={EVENTS_TITLE}>
 	<div class="grid gap-8">
 		{#if waiting.length > 0 || inTrial.length > 0 || session.mfaEnrolled === false}
-			<div class="grid gap-4">
+			<!-- With large text on a phone a notice's words go under its icon (frontend#862). -->
+			<div class="@container grid gap-4">
 				{#each waiting as membership (membership.organizer)}
 					<Alert>
 						<ClockIcon aria-hidden="true" />
@@ -220,7 +221,7 @@
 		{/if}
 
 		{#if canCreate}
-			<div>
+			<div class="@container">
 				<Button onclick={openNew}>
 					<PlusIcon aria-hidden="true" />
 					{NEW_EVENT}
@@ -277,7 +278,7 @@
 							<p class="text-base text-muted">
 								{organizerName(event.organizer)} · {dates(event)}
 							</p>
-							<div class="flex flex-wrap gap-3">
+							<div class="@container flex flex-wrap gap-3">
 								<Button
 									variant="outline"
 									size="sm"
@@ -310,7 +311,7 @@
 					<span class="text-base text-muted" data-testid="range">
 						{rangeLabel(offset, items.length, count)}
 					</span>
-					<div class="flex gap-2">
+					<div class="flex flex-wrap gap-2">
 						<Button variant="outline" size="sm" href={pageHref(current - 1)} disabled={!hasNewer}>
 							Newer
 						</Button>

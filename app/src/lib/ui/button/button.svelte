@@ -3,8 +3,11 @@
 	import { cn, tv, type WithElementRef } from '#lib/ui/utils.js';
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
 
+	// A label wraps rather than running past the screen edge with large text (frontend#862). In a
+	// narrow `@container`, as large text on a phone makes one, a button gets a smaller radius and
+	// less side padding, so a label on several lines draws a rounded box, not a tall oval.
 	export const buttonVariants = tv({
-		base: "inline-flex shrink-0 items-center justify-center gap-2.5 rounded-full border border-transparent font-semibold whitespace-nowrap transition-colors select-none disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+		base: "inline-flex max-w-full shrink-0 items-center justify-center gap-2.5 rounded-full border border-transparent text-center font-semibold transition-colors select-none disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
 		variants: {
 			variant: {
 				// The site call to action: solid text color on the page color.
@@ -19,9 +22,10 @@
 				link: 'px-0 font-semibold text-secondary underline underline-offset-4 hover:text-muted'
 			},
 			size: {
-				default: 'min-h-12 px-7 py-3 text-base',
-				sm: 'min-h-10 px-4 py-2 text-base',
-				icon: 'size-9 p-0',
+				default: 'min-h-12 px-7 py-3 text-base @max-3xs:rounded-3xl @max-3xs:px-4',
+				sm: 'min-h-10 px-4 py-2 text-base @max-3xs:rounded-3xl',
+				// Never clamped to its wrapper, which may be sized by this button alone.
+				icon: 'size-9 max-w-none p-0',
 				// A link inside a sentence: wraps with the text and takes its size.
 				inline: 'inline min-h-0 p-0 text-base whitespace-normal',
 				// Simple view's large button (frontend#758): full width, 64px or more at the default
@@ -35,7 +39,11 @@
 			}
 		},
 		compoundVariants: [
-			{ variant: ['ghost', 'link'], size: ['default', 'sm'], class: 'min-h-0 px-1 py-1' },
+			{
+				variant: ['ghost', 'link'],
+				size: ['default', 'sm'],
+				class: 'min-h-0 px-1 py-1 @max-3xs:px-1'
+			},
 			// Large buttons have a border in the text color, filled or not.
 			{ variant: 'default', size: 'large', class: 'border-secondary' },
 			{ variant: 'outline', size: 'large', class: 'border-secondary hover:bg-surface' }
