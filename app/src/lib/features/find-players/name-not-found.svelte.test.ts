@@ -102,11 +102,33 @@ describe('nameNotFound', () => {
 		expect(finder.nameNotFound).toBe(false);
 	});
 
-	it('stays in the record form while the next search waits, as its message does', async () => {
-		const finder = setup(async () => NOBODY, true);
-		await ask(finder, 'zzqx');
-		finder.query('zzqxy');
-		expect(finder.message).toBe('No players found. Check the spelling, or search by OPEN Code.');
-		expect(finder.nameNotFound).toBe(true);
+	// Text with a digit may be a code the player is still typing, so it gets no invite.
+	describe.each([
+		['the Players page', false],
+		['the record form', true]
+	])('on %s', (_, slot) => {
+		it.each(['P-7K3M QX9', '7K3M QX9', '4RWN 8T', '4RWO8T', 'P T6BZ ONQ', '4RWN-OTQ', 'zzqx 7'])(
+			'is never true for "%s"',
+			async (text) => {
+				const finder = setup(async () => NOBODY, slot);
+				await ask(finder, text);
+				expect(finder.pending).toBe(false);
+				expect(finder.nameNotFound).toBe(false);
+			}
+		);
+
+		it.each(['P Smith', 'P-J Harvey', 'Kimberly'])('is true for the name "%s"', async (text) => {
+			const finder = setup(async () => NOBODY, slot);
+			await ask(finder, text);
+			expect(finder.nameNotFound).toBe(true);
+		});
+
+		it('goes at once for new text, before its search is sent', async () => {
+			const finder = setup(async () => NOBODY, slot);
+			await ask(finder, 'zzqx');
+			expect(finder.nameNotFound).toBe(true);
+			finder.query('Bea Marlowe');
+			expect(finder.nameNotFound).toBe(false);
+		});
 	});
 });

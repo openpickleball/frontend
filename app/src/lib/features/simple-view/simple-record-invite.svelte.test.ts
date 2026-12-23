@@ -13,6 +13,7 @@ import {
 	nameOf,
 	openRecord
 } from './simple-record-testing.js';
+import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
 
 // The router and the page state are stand-ins: `simple-record-history` keeps a made-up history.
 vi.mock('$app/navigation', async () => ({
@@ -30,6 +31,8 @@ afterEach(() => session.reset());
 const EMPTY = 'No players found. Check the spelling or enter their OPEN Code.';
 const HELP =
 	"Not on OPEN yet? They need an account before you can add them. The players and scores you've entered stay here until you close the app or sign out, so you can come back and finish.";
+const FIXING =
+	"Not on OPEN yet? They need an account before you can add them. The match as you first entered it stays on this device, so you can come back to fix it. Changes you make here aren't kept.";
 const field = () => page.getByRole('textbox', { name: 'Name or OPEN Code' });
 const invite = () => button('Invite them to OPEN');
 
@@ -45,6 +48,25 @@ describe('the invite in Someone else', () => {
 		await look('zzqx');
 		await expect.element(invite()).toBeVisible();
 		await expect.element(page.getByRole('status')).toHaveTextContent(`${EMPTY} ${HELP}`);
+	});
+
+	// A return to a fix starts from the refused copy again, over anything changed here.
+	it('promises less while a refused match is fixed', async () => {
+		const form = fullDraft({ partner: { code: null, name: '' } });
+		await look('zzqx', { fixing: { id: 'refused-1', form, fields: {} } });
+		await expect.element(invite()).toBeVisible();
+		await expect.element(page.getByRole('status')).toHaveTextContent(`${EMPTY} ${FIXING}`);
+	});
+
+	it('leaves no gap for the status while there is none, though it is in the page', async () => {
+		await look('');
+		const status = page.getByRole('status');
+		await expect.element(status).toBeInTheDocument();
+		const back = button('Go back without choosing').element().getBoundingClientRect();
+		const input = field().element().getBoundingClientRect();
+		const gap = Number.parseFloat(getComputedStyle(status.element().parentElement!).rowGap);
+		expect(gap).toBeGreaterThan(0);
+		expect(Math.round(back.top - input.bottom)).toBe(Math.round(gap));
 	});
 
 	it('leaves the match as it was', async () => {

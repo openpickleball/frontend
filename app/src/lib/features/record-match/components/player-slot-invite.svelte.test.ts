@@ -28,7 +28,7 @@ afterEach(() => {
 
 async function setup(
 	answer: SearchResult | SearchFn = NOBODY,
-	more: { invite?: boolean; exclude?: string[]; error?: string } = {}
+	more: { invite?: string; exclude?: string[]; error?: string } = {}
 ) {
 	const oncommit = vi.fn();
 	const share = vi.fn(async (data: ShareData) => void data);
@@ -38,7 +38,7 @@ async function setup(
 		id: 'partner',
 		label: 'Your partner',
 		code: null,
-		invite: true,
+		invite: HELP,
 		search: typeof answer === 'function' ? answer : async () => answer,
 		oncommit,
 		onremove: () => {},
@@ -141,36 +141,19 @@ describe('the invite in a player slot', () => {
 		await expect.element(invite()).toBeVisible();
 	});
 
-	// A new search can be out when the player leaves the box for the button.
-	it('checks the box when a late answer closes it after the player left', async () => {
-		let answer: (result: SearchResult) => void = () => {};
-		const { oncommit } = await setup((text) =>
-			text === 'zzqx' ? Promise.resolve(NOBODY) : new Promise((done) => (answer = done))
-		);
+	it('goes at once for new text, and the box says that it is searching', async () => {
+		const search: SearchFn = (text) =>
+			text === 'zzqx' ? Promise.resolve(NOBODY) : new Promise(() => {});
+		const { oncommit } = await setup(search);
 		await box().fill('zzqx');
 		await expect.element(invite()).toBeVisible();
-		await box().fill('bea');
-		await vi.waitFor(() => expect(status().element().textContent.trim()).toBe(''));
+		await box().fill('Bea Marlowe');
+		await expect.element(note()).toHaveTextContent('Searching…');
+		expect(invite().elements()).toHaveLength(0);
+		expect(page.getByText(EMPTY).elements()).toHaveLength(0);
+		// So leaving the box checks it, as it does with no invite.
 		await leave();
-		expect(oncommit).not.toHaveBeenCalled();
-		answer(BEA);
-		await expect.element(invite()).not.toBeInTheDocument();
 		expect(oncommit).toHaveBeenCalledTimes(1);
-	});
-
-	it('gives focus back to the box when a late answer closes it under the player', async () => {
-		let answer: (result: SearchResult) => void = () => {};
-		await setup((text) =>
-			text === 'zzqx' ? Promise.resolve(NOBODY) : new Promise((done) => (answer = done))
-		);
-		await box().fill('zzqx');
-		await expect.element(invite()).toBeVisible();
-		await box().fill('bea');
-		await vi.waitFor(() => expect(status().element().textContent.trim()).toBe(''));
-		(invite().element() as HTMLElement).focus();
-		answer(BEA);
-		await expect.element(box()).toHaveFocus();
-		await expect.element(page.getByRole('option', { name: /Bea Marlowe/ })).toBeVisible();
 	});
 
 	it('shows an error of the box as before', async () => {
@@ -201,7 +184,7 @@ describe('the invite in a player slot', () => {
 	});
 
 	it('is only for a slot that asks for it', async () => {
-		const { oncommit } = await setup(NOBODY, { invite: false });
+		const { oncommit } = await setup(NOBODY, { invite: '' });
 		await box().fill('zzqx');
 		await expect.element(note()).toHaveTextContent(EMPTY);
 		await expect.element(status()).toHaveTextContent(EMPTY);

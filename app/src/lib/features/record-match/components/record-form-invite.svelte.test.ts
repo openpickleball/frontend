@@ -2,7 +2,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
-import { buildCode, todayLocal, type MatchCode, type PlayerCode } from '#lib/domain/index.js';
+import {
+	buildCode,
+	parsePlayerCode,
+	todayLocal,
+	type MatchCode,
+	type PlayerCode
+} from '#lib/domain/index.js';
 import { session } from '#lib/features/auth/index.js';
 import { PLAYERS } from '#lib/mocks/fixtures.js';
 import { blankOrganizerDraft, noDrafts } from '../draft.js';
@@ -12,6 +18,10 @@ import RecordForm from './record-form.svelte';
 const codeOf = (key: string) => PLAYERS.find((p) => p.key === key)!.code as PlayerCode;
 const onrecorded = () => {};
 const search = async () => ({ ok: true as const, items: [] });
+
+const KEPT = /The players and scores you've entered stay here/;
+const FIXING =
+	"Not on OPEN yet? They need an account before you can add them. The match as you first entered it stays on this device, so you can come back to fix it. Changes you make here aren't kept.";
 
 beforeEach(() => session.apply({ status: 'signed_in', email: 'player@example.com' }));
 afterEach(() => session.reset());
@@ -49,6 +59,53 @@ describe("a player's own new match", () => {
 		await expect.element(pickError().first()).toBeVisible();
 		await expect.element(invite()).toBeVisible();
 		expect(submit).not.toHaveBeenCalled();
+	});
+
+	it('replaces an error about the text before as it opens, and leaving changes nothing', async () => {
+		const code = codeOf('kit');
+		const wrong = `${code.slice(0, -1)}${code.endsWith('2') ? '3' : '2'}`;
+		const parsed = parsePlayerCode(wrong);
+		if (parsed.ok) throw new Error('the check character should be wrong');
+		const wrongCode = page.getByText(parsed.error.message, { exact: true });
+		await render(RecordForm, { own: codeOf('tamsin'), search, onrecorded, drafts: noDrafts });
+		const box = page.getByRole('combobox', { name: 'Your partner: name or OPEN Code' });
+		await box.fill(wrong);
+		(box.element() as HTMLElement).blur();
+		await expect.element(wrongCode).toBeVisible();
+		await box.fill('zzqx');
+		await expect.element(invite()).toBeVisible();
+		await expect.element(wrongCode).not.toBeInTheDocument();
+		await expect.element(pickError()).toBeVisible();
+		const before = invite().element().getBoundingClientRect().top;
+		(box.element() as HTMLElement).blur();
+		await expect.element(box).not.toHaveFocus();
+		await expect.element(pickError()).toBeVisible();
+		expect(invite().element().getBoundingClientRect().top).toBe(before);
+	});
+
+	it('promises to keep the players and scores', async () => {
+		await render(RecordForm, { own: codeOf('tamsin'), search, onrecorded, drafts: noDrafts });
+		await page.getByRole('combobox', { name: /^Your partner/ }).fill('zzqx');
+		await expect.element(invite()).toBeVisible();
+		await expect.element(page.getByRole('paragraph').getByText(KEPT)).toBeVisible();
+	});
+
+	// A return to a fix starts from the refused copy again, over anything changed here.
+	it('promises less while a refused match is fixed', async () => {
+		const { first, ...form } = blankOrganizerDraft(todayLocal());
+		expect(first.code).toBeNull();
+		const fixing = { form, fields: {} };
+		await render(RecordForm, {
+			own: codeOf('tamsin'),
+			fixing,
+			search,
+			onrecorded,
+			drafts: noDrafts
+		});
+		await page.getByRole('combobox', { name: /^Your partner/ }).fill('zzqx');
+		await expect.element(invite()).toBeVisible();
+		await expect.element(page.getByText(FIXING, { exact: true })).toBeVisible();
+		expect(page.getByText(KEPT).elements()).toHaveLength(0);
 	});
 });
 
