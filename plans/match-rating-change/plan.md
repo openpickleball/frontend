@@ -54,6 +54,10 @@ A number stays as it is: on the right, on the line of the Event or app name. The
 
 `act()` adopts the action's answer, which has no `rating_change`. When that answer is confirmed, the player played in it and the change is `undefined`, read the match with `getMatch(code, { remember: false })` without waiting for it, and adopt only its `ratingChange` onto the answer when the read is still confirmed. Drop the read when a newer read or action started (`run`), when the page left the match, or when the account changed. A failed read leaves the section out: the change is unknown. It moves no focus and shows no toast.
 
+The read starts after everything else the action does. A vouch reads the holds list first, and that read puts the match in the cache without its change, so an earlier read could be undone. The change goes onto the copy the page shows then, which is the answer or a newer copy of it.
+
+In `match-view.svelte.test.ts` three stand-ins for `getMatch` wrote to the cache by themselves, which the service doesn't do with `remember: false`. With one more read they brought an old copy back, so that write is gone. No assertion changed.
+
 ## Order of work
 
 1. `format.ts` with its tests, then the two rows and `match-extras`, then `match-rating-change`.

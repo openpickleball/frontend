@@ -514,6 +514,30 @@
 	}
 
 	/**
+	 * The answer to an action has no rating change, so read the match once more for it when the
+	 * match is confirmed now. Only the change is kept, and only while the page still shows what the
+	 * action left: not after a newer read or action, on another match or for another account. When
+	 * the read fails the change stays unknown, and the page leaves its section out.
+	 */
+	async function readRatingChange(acted: MatchCode, account: string | null) {
+		const wanted = () =>
+			code === acted &&
+			session.email === account &&
+			match?.status === 'confirmed' &&
+			match.viewerSide !== null &&
+			match.ratingChange === undefined;
+		if (!wanted()) return;
+		const token = run;
+		try {
+			const found = await getMatch(acted, { remember: false });
+			if (token !== run || !wanted() || !match || found.status !== 'confirmed') return;
+			adopt({ ...match, ratingChange: found.ratingChange });
+		} catch {
+			// The action went through, so there is nothing to say.
+		}
+	}
+
+	/**
 	 * Send an action for `acted`, the match the player acted on. The player may open another match
 	 * while the answer is on its way, so nothing after an `await` here reads the page's match, other
 	 * than to ask whether it is still this one.
@@ -623,6 +647,8 @@
 		} finally {
 			busy = null;
 		}
+		// After a vouch's read of the holds list, whose copy of the match has no rating change.
+		void readRatingChange(acted, sentBy);
 		// The reason and the focus are for the match the player acted on, not for another one.
 		if (code !== acted) return;
 		error = reason;

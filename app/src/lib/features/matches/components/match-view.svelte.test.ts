@@ -47,12 +47,9 @@ const conflict = new AppError({
 });
 
 // The fresh read of the match: by default it finds the cached copy still current, and no hold.
+// Like the service with `remember: false`, a read here writes nothing to the cache by itself.
 const freshRead = () => {
-	mocked.getMatch.mockImplementation(async () => {
-		const found = viewerMatch();
-		matchCache.remember(found);
-		return found;
-	});
+	mocked.getMatch.mockImplementation(async () => viewerMatch());
 	mocked.findHold.mockResolvedValue(null);
 	mocked.findOrganizerDispute.mockResolvedValue(null);
 };
@@ -658,10 +655,7 @@ describe('MatchView dispute of a confirmed match', () => {
 	/** The page opens on this match, and every read finds it so. */
 	function open(match: Match) {
 		matchCache.remember(match);
-		mocked.getMatch.mockImplementation(async () => {
-			matchCache.remember(match);
-			return match;
-		});
+		mocked.getMatch.mockResolvedValue(match);
 	}
 	const confirmed = (
 		viewer: Parameters<typeof viewerMatch>[0] = {},
@@ -1030,11 +1024,7 @@ describe('MatchView vouch', () => {
 	/** The page opens on a confirmed match the holds list has, not vouched for yet. */
 	function openHeld() {
 		matchCache.rememberHolds([{ match: confirmed(), vouched: false }]);
-		mocked.getMatch.mockImplementation(async () => {
-			const found = confirmed();
-			matchCache.remember(found);
-			return found;
-		});
+		mocked.getMatch.mockImplementation(async () => confirmed());
 		holdsSay(false);
 	}
 
