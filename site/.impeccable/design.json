@@ -74,11 +74,11 @@
       },
       "title": {
         "displayName": "List item title",
-        "purpose": "The title of each list item that has its title on its own line, including each How it works step and each item in Nothing to give up and Your data is yours, and the number before each promise. The two part titles in Who runs OPEN and the list headings Done and Next in Where we are (h3) use it too."
+        "purpose": "The title of each list item that has its title on its own line, including each How it works step and each item in Nothing to give up and Your data is yours, and the number before each promise. The two part titles in Who runs OPEN, Who can be listed in Partner platforms and the list headings Done and Next in Where we are (h3) use it too, and so does a partner's name."
       },
       "lead": {
         "displayName": "Lead",
-        "purpose": "The paragraph that opens What we promise, the intro under its title, the intro under Free, all of it, the intro under Nothing to give up, the line \"Send your matches. Pay nothing.\" (semibold, Ink) and the paragraph under it in For organizers and apps, the first paragraph under the Open-source title, the paragraphs in Who runs OPEN, and the intro under Where we are."
+        "purpose": "The paragraph that opens What we promise, the intro under its title, the intro under Free, all of it, the intro under Nothing to give up, the line \"Send your matches. Pay nothing.\" (semibold, Ink) and the paragraph under it in For organizers and apps, the first paragraph under the Open-source title, the paragraphs in Who runs OPEN, and the intros under Partner platforms and Where we are."
       },
       "lead-compact": {
         "displayName": "Lead compact",
@@ -263,6 +263,13 @@
       "css": ".ds-shot { display: block; max-width: 24rem; } .ds-shot img { display: block; width: 100%; height: auto; border: 1px solid var(--color-line); border-radius: 0.5rem; }"
     },
     {
+      "name": "Partner Entry",
+      "kind": "custom",
+      "description": "A partner in Partner platforms: the logo, 128px tall, over the name at Title size, both in one text link, then one Muted line on what it does and, when someone who helps run OPEN owns or runs it, a small Faint line that says so. Centered, at most 20rem wide, no box, rule or background. The logo keeps its own colors in both themes.",
+      "html": "<div class=\"ds-partner\"><a href=\"#\"><img src=\"assets/img/partners/picklemania.webp\" width=\"267\" height=\"256\" alt=\"\" />Picklemania</a><p>An app for organizers that runs a whole pickleball event offline. Players have no app to download.</p><p class=\"ds-partner-tie\">Picklemania is owned by someone who helps run OPEN.</p></div>",
+      "css": ".ds-partner { max-width: 20rem; text-align: center; } .ds-partner a { display: inline-block; color: var(--color-secondary); font-size: 1.25rem; font-weight: 600; line-height: 1.4; text-decoration: underline; text-underline-offset: 4px; } .ds-partner a:hover { color: var(--color-muted); } .ds-partner a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; } .ds-partner img { display: block; width: auto; height: 8rem; margin: 0 auto 1rem; } .ds-partner p { margin: 0.625rem 0 0; color: var(--color-muted); line-height: 1.5; } .ds-partner .ds-partner-tie { color: var(--color-faint); font-size: 0.875rem; line-height: 1.43; }"
+    },
+    {
       "name": "Note",
       "kind": "card",
       "refersTo": "note",
@@ -280,11 +287,11 @@
   ],
   "narrative": {
     "northStar": "The Horizon",
-    "overview": "The site opens on one image: the curved surface of a pickleball rising like a planet out of black, with the OPEN wordmark above it. The rest of the page is plain: text on a page color, thin rules between sections and almost no decoration. The image already says \"pickleball\", so the type and layout can stay simple.\n\nThe page is one long read. The teaser fills the first screen. Scrolling down, the wordmark lifts away and the ball sinks and dims into the page color, so the black above it carries straight on into the sections below. Those sections are text in a wide column, or columns side by side in Players and organizers, Your data is yours, Who runs OPEN and Where we are, with lists ruled at the top of each item, except the checklist in Free, all of it, which has no rules.\n\nThere are two themes, black and ivory, and both are complete. In ivory, the ball turns pickleball green on an ivory page. The system setting picks the theme until the visitor picks one with the toggle.",
+    "overview": "The site opens on one image: the curved surface of a pickleball rising like a planet out of black, with the OPEN wordmark above it. The rest of the page is plain: text on a page color, thin rules between sections and almost no decoration. The image already says \"pickleball\", so the type and layout can stay simple.\n\nThe page is one long read. The teaser fills the first screen. Scrolling down, the wordmark lifts away and the ball sinks and dims into the page color, so the black above it carries straight on into the sections below. Those sections are text in a wide column, or columns side by side in Players and organizers, Your data is yours, Who runs OPEN and Where we are, with lists ruled at the top of each item, except the checklist in Free, all of it and the entries in Partner platforms, which have no rules.\n\nThere are two themes, black and ivory, and both are complete. In ivory, the ball turns pickleball green on an ivory page. The system setting picks the theme until the visitor picks one with the toggle.",
     "keyCharacteristics": [
       "Two full themes, black and ivory, from one set of color tokens.",
       "One display face, Krona One, used only for the OPEN wordmark. Instrument Sans for everything else.",
-      "The site is flat, with no shadows and no cards on the home page. Thin rules split sections and list items, except the unruled checklist in Free, all of it.",
+      "The site is flat, with no shadows and no cards on the home page. Thin rules split sections and list items, except the unruled checklist in Free, all of it and the partner entries in Partner platforms.",
       "One filled button per screen. The only other button is an outline pill. Everything else is a text link.",
       "Only the teaser exit and the scroll reveal follow the scroll. With reduced motion the page stands still, except that the arrow still shifts 4px and the header still shows and hides, both without a transition."
     ],
@@ -296,7 +303,12 @@
       },
       {
         "name": "The Green Ball Rule",
-        "body": "Pickleball green appears only in the ivory theme's horizon image. The `#ball-green` SVG filter in `public/index.html` makes it: a gradient map from black to pickleball green. It is not a color token, and nothing else on the page is green.",
+        "body": "Pickleball green appears only in the ivory theme's horizon image. The `#ball-green` SVG filter in `public/index.html` makes it: a gradient map from black to pickleball green. It is not a color token, and nothing else that OPEN draws on the page is green.",
+        "section": "colors"
+      },
+      {
+        "name": "The Partner Logo Rule",
+        "body": "A partner's logo keeps its own colors in both themes. It is never recolored, filtered or put on a panel, and its colors are used nowhere else.",
         "section": "colors"
       },
       {
@@ -318,7 +330,7 @@
     "dos": [
       "**Do** take every color from a token, and check each change in both themes.",
       "**Do** use Instrument Sans for all text except the word OPEN.",
-      "**Do** split sections and list items with a 1px Line rule. The checklist in Free, all of it is the one list without rules.",
+      "**Do** split sections and list items with a 1px Line rule. Only the checklist in Free, all of it and the partner entries in Partner platforms have no rules.",
       "**Do** keep one filled button per screen. A second button is an outline pill, and every other action is a text link.",
       "**Do** give every new motion a reduced-motion fallback that shows the same content standing still.",
       "**Do** prefer Tailwind's default scales. Use a bracket value only where the \"Tailwind values\" section of `AGENTS.md` allows it: a value that needs `env()` or `calc()`, with a comment saying why, or one of the values it lists as left on purpose."
@@ -327,7 +339,7 @@
       "**Don't** use Krona One for headlines, labels or buttons.",
       "**Don't** add shadows, cards or boxed sections to the home page.",
       "**Don't** add a second filled button to a screen.",
-      "**Don't** add a color outside the six tokens. Pickleball green belongs to the ivory horizon only, and the app's own colors stay inside its screenshots.",
+      "**Don't** add a color outside the six tokens. Pickleball green belongs to the ivory horizon only, the app's own colors stay inside its screenshots, and a partner's logo keeps its own colors.",
       "**Don't** add graphics for ratings, data or a roadmap until they are published. Where we are is a plain list of what is done and what is next, with no dates, no method and no chart. The one exception is the app screenshots in In the app today, which show the app as it is, labeled Demonstration, with made-up players."
     ]
   }

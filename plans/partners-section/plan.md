@@ -1,6 +1,6 @@
 # Plan: Partner platforms on openpb.org (issue #890)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. It is static markup with no script, but it changes a live page with no automated tests, spans more than a few files, and makes public claims about a real platform and who runs it.
 
