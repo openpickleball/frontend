@@ -124,7 +124,7 @@
 	{@const text = placeText(from, place)}
 	{@const help = placeHelp(from, place)}
 	{#if text}
-		<div class="grid max-w-md gap-2">
+		<div class="grid max-w-md grid-cols-1 gap-2">
 			<p>{text}</p>
 			{#if help}<p class="text-muted">{help}</p>{/if}
 		</div>
@@ -142,7 +142,7 @@
 			onretry={() => retry(reload)}
 		/>
 	{:else if shown}
-		<div class="grid min-w-0 gap-4">
+		<div class="grid min-w-0 grid-cols-1 gap-4">
 			<ChartSummary text={spreadSummary(shown)} />
 			{#if ownStatus === 'loading'}
 				<LoadingState label="Loading your rating…" />
@@ -162,7 +162,7 @@
 			<p class="max-w-md text-sm text-muted">{spreadNote(shown)}</p>
 		</div>
 	{:else}
-		<div class="grid min-w-0 gap-4">
+		<div class="grid min-w-0 grid-cols-1 gap-4">
 			<ChartUnlock {...spreadUnlock(spread)} />
 			{#if spread}{@render yours(spread)}{/if}
 		</div>

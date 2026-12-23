@@ -66,7 +66,10 @@
 		{/if}
 		{#if onretry}
 			<AlertAction>
-				<Button variant="outline" size="sm" onclick={onretry}>Try again</Button>
+				<!-- With large text on a narrow phone the label wraps, so the alert stays in the column. -->
+				<Button variant="outline" size="sm" class="whitespace-normal" onclick={onretry}>
+					Try again
+				</Button>
 			</AlertAction>
 		{/if}
 	</Alert>

@@ -50,7 +50,7 @@ const spread = (
 });
 
 /**
- * The community charts, as `get_community_insights` sends them (backend#721 and #722, its
+ * The community charts, as `get_community_insights` sends them (backend#723 and #722, its
  * `apps/insights/community.py`). The counts are made up.
  */
 export const COMMUNITY_INSIGHTS: Schemas['CommunityInsightsOut'] = {

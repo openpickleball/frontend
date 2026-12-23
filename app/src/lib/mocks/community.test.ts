@@ -3,7 +3,7 @@ import { allauthParams, type Api } from '../api/client';
 import { MOCK_PASSWORD, VERIFIED_EMAIL } from './fixtures';
 import { cookieJarApi, useMockApi } from './node';
 
-// `GET insights/community` (`get_community_insights`, backend#721 and #722): made-up rounded
+// `GET insights/community` (`get_community_insights`, backend#723 and #722): made-up rounded
 // counts, the same for every signed-in account.
 
 useMockApi();

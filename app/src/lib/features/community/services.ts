@@ -29,7 +29,7 @@ export async function fetchCommunityCharts({ api = appApi }: ApiOption = {}): Pr
 
 /**
  * How ratings are spread among OPEN's players, one spread per format, from the same address
- * (backend#721). It is a read of its own, so a broken match chart never hides it, nor the reverse.
+ * (backend#723). It is a read of its own, so a broken match chart never hides it, nor the reverse.
  * A spread that has no release now is not in the list. Throws as `fetchCommunityCharts` does.
  */
 export async function fetchRatingSpreads({ api = appApi }: ApiOption = {}): Promise<
