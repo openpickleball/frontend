@@ -156,8 +156,8 @@
 			{:else}
 				{@render yours(shown)}
 			{/if}
-			<SpreadChart spread={shown} value={place?.kind === 'here' ? place.value : null} />
 			<p class="max-w-md">{SPREAD_HOW_TO_READ}</p>
+			<SpreadChart spread={shown} value={place?.kind === 'here' ? place.value : null} />
 			<ChartNumbers {...spreadTable(shown, place)} />
 			<p class="max-w-md text-sm text-muted">{spreadNote(shown)}</p>
 		</div>

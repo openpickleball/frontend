@@ -85,17 +85,34 @@ export function placeOf(spread: RatingSpread, ratings: OwnRatings): Place | null
 	return band ? { kind: 'here', value: rating.value, band } : null;
 }
 
-/** The chart's main point in one sentence. */
+/**
+ * What to know about the widths of the tallest bars, if anything: a wide bar can be tall only
+ * because it covers more ratings. Widths are in whole hundredths, so equal ones compare as equal.
+ */
+function widthNote(top: RatingBand[], others: RatingBand[]): string {
+	const width = ({ from, to }: RatingBand) => Math.round((to - from) * 100);
+	const size = width(top[0]);
+	if (top.some((band) => width(band) !== size)) return ' These ranges are not equally wide.';
+	const narrower = others.filter((band) => width(band) < size).length;
+	if (narrower === 0) return '';
+	const covers = top.length > 1 ? 'They cover wider ranges' : 'It covers a wider range';
+	if (narrower < others.length) return ` ${covers} than some of the others.`;
+	return ` ${covers} than the other${others.length > 1 ? 's' : ' one'}.`;
+}
+
+/** Which bars are tallest, by the count as sent, and whether they are wider than others. */
 export function spreadSummary({ format, bands }: RatingSpread): string {
 	const most = Math.max(...bands.map((band) => band.atLeast ?? 0));
 	const top = bands.filter((band) => (band.atLeast ?? 0) === most);
+	const others = bands.filter((band) => !top.includes(band));
 	const count = `${countWords(top[0])} OPEN players`;
-	if (top.length === bands.length) return `Each range of ${format} ratings has ${count}.`;
+	const note = widthNote(top, others);
+	if (others.length === 0) return `Each range of ${format} ratings has ${count}.${note}`;
 	if (top.length > 1) {
 		const names = list(top.map(({ name }) => name));
-		return `The most common ranges of ${format} ratings are ${names}, with ${count} each.`;
+		return `The tallest bars are ${names}, with ${count} each.${note}`;
 	}
-	return `The most common range of ${format} ratings is ${top[0].name}, with ${count}.`;
+	return `The tallest bar is ${top[0].name}, with ${count}.${note}`;
 }
 
 /**
