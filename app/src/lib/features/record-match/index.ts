@@ -60,6 +60,9 @@
  * `TOO_OLD_MESSAGE`, `DUPLICATE_MESSAGE`, and the `QueueFn` and `Slot` types. `PlayerSlot` is one
  * place for a player, found by name or OPEN code, for a page that needs only the players
  * (`features/match-chance`).
+ *
+ * `MATCH_THANKS` is the thanks for a match that was sent, null until OPEN's pilot opens, and
+ * `withThanks(text)` a toast's words with it (frontend#912).
  */
 export { default as RecordMatchForm } from './components/record-form.svelte';
 export { default as PlayerSlot } from './components/player-slot.svelte';
@@ -104,3 +107,4 @@ export {
 	type DraftStore,
 	type OrganizerDraft
 } from './draft.js';
+export { MATCH_THANKS, withThanks } from './thanks.js';
