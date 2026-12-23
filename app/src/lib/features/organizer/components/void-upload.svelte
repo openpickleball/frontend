@@ -10,6 +10,7 @@
 	} from '#lib/domain/index.js';
 	import { Alert, AlertAction, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
+	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import { inTrial, windowClosed } from '../change-window.js';
 	import { TRY_AGAIN, TWO_FACTOR_LINK } from '../copy.js';
@@ -18,6 +19,7 @@
 		OWN_DISPUTES_LEFT,
 		TRIAL_LEAVES_NONE,
 		UPLOADS_CLOSED,
+		VOID_CHECKING,
 		VOID_UNKNOWN,
 		VOID_UPLOAD,
 		VOID_UPLOAD_TEXT
@@ -28,7 +30,8 @@
 
 	/**
 	 * "Void this upload", while there is something left to void and no void runs, or a sentence why
-	 * it can't be. `poller` belongs to the page, which shows how far a void is.
+	 * it can't be. Also whether the void's state could not be read, with nothing left to void too.
+	 * `poller` decides that, and belongs to the page, which shows how far a void is.
 	 * Display only: the backend decides.
 	 */
 	let {
@@ -47,21 +50,23 @@
 	} = $props();
 
 	let open = $state(false);
+	/** A send of the dialog, open or just closed, may have started a void. */
+	let unclear = $state(false);
+	let button = $state<HTMLElement | null>(null);
 	/** Why the backend refused for good. The button would fail the same way. */
 	let refused = $state.raw<ChangeProblem | null>(null);
 	let refusedBox = $state<HTMLElement | null>(null);
 	/** Holds focus while the state is read. */
 	let box = $state<HTMLElement | null>(null);
-	/** Whether `box` took focus since the last running void. */
+	/** Whether `box` took focus since the section last went. */
 	let waiting = $state(false);
 
 	const running = $derived(poller.value?.status === 'running');
 	const left = $derived(
 		upload.status === 'pending' || matches.some((match) => match.status !== 'voided')
 	);
-	/** Not sure of the state, so another void may run. The button waits, also with an older one held. */
-	const unknown = $derived(!poller.sure);
-	const failed = $derived(unknown && ['error', 'not_found', 'mfa'].includes(poller.phase));
+	/** A failed read shows here, also with nothing left to void. A running void has its own words. */
+	const shown = $derived(!running && (left || poller.unread));
 	const blocked = $derived.by(() => {
 		if (windowClosed(event)) return UPLOADS_CLOSED;
 		const trial = inTrial(event);
@@ -69,15 +74,27 @@
 		return trial ? TRIAL_LEAVES_NONE : OWN_DISPUTES_LEFT;
 	});
 
+	function openDialog() {
+		unclear = false;
+		open = true;
+	}
+
 	function onrefused(problem: ChangeProblem) {
 		// Another void runs: read how far it is. The button comes back when it is over.
-		if (problem.kind === 'stale') poller.readOther();
+		if (problem.kind === 'stale') poller.readAfresh();
 		else refused = problem;
+	}
+
+	/** The void may have started. Reads it at once, whatever happens to the dialog. */
+	function onunclear() {
+		unclear = true;
+		poller.readAfresh();
 	}
 
 	function closed() {
 		if (refusedBox) refusedBox.focus();
-		else if (unknown && box) box.focus();
+		else if (!poller.sure && box) box.focus();
+		else if (unclear && button) button.focus();
 		else onclosed();
 	}
 
@@ -87,18 +104,38 @@
 		poller.checkAgain();
 	}
 
-	// The section goes when a running void is found, and the focus it had goes with it.
+	// The section can go after a read, and the focus it had goes with it.
 	$effect(() => {
-		if (!running || !untrack(() => waiting)) return;
+		if (shown || !untrack(() => waiting)) return;
 		waiting = false;
 		if (document.activeElement === document.body) onclosed();
 	});
 </script>
 
-{#if left && !running}
+{#if shown}
 	<Section title={VOID_UPLOAD}>
-		<div bind:this={box} tabindex="-1" class="outline-none" onfocus={() => (waiting = true)}>
-			{#if refused}
+		<div
+			bind:this={box}
+			tabindex="-1"
+			class="grid gap-4 outline-none"
+			onfocus={() => (waiting = true)}
+		>
+			{#if poller.unread}
+				{#if poller.phase === 'loading'}
+					<LoadingState label={VOID_CHECKING} />
+				{:else}
+					<Alert variant="destructive">
+						<CircleAlertIcon aria-hidden="true" />
+						<AlertTitle>{VOID_UNKNOWN}</AlertTitle>
+						<AlertAction>
+							<Button variant="outline" size="sm" onclick={tryAgain}>{TRY_AGAIN}</Button>
+						</AlertAction>
+					</Alert>
+				{/if}
+			{/if}
+			{#if !left}
+				<!-- Only the failed read above. -->
+			{:else if refused}
 				<div class="grid max-w-md justify-items-start gap-4">
 					<p bind:this={refusedBox} tabindex="-1" class="text-muted outline-none">{refused.text}</p>
 					{#if refused.twoFactorLink}
@@ -113,24 +150,15 @@
 				</div>
 			{:else if blocked}
 				<p class="max-w-md text-muted">{blocked}</p>
-			{:else if failed}
-				<Alert variant="destructive">
-					<CircleAlertIcon aria-hidden="true" />
-					<AlertTitle>{VOID_UNKNOWN}</AlertTitle>
-					<AlertAction>
-						<Button variant="outline" size="sm" onclick={tryAgain}>
-							{TRY_AGAIN}
-						</Button>
-					</AlertAction>
-				</Alert>
-			{:else}
+			{:else if !poller.unread}
 				<div class="grid justify-items-start gap-4">
 					<p class="max-w-md text-muted">{VOID_UPLOAD_TEXT}</p>
-					{#if !unknown}
+					{#if poller.sure}
 						<Button
 							variant="outline"
 							class="max-w-full whitespace-normal"
-							onclick={() => (open = true)}
+							bind:ref={button}
+							onclick={openDialog}
 						>
 							{VOID_UPLOAD}
 						</Button>
@@ -147,7 +175,10 @@
 	{event}
 	{upload}
 	{matches}
+	mayRun={unclear && !poller.sure}
+	moot={running || (poller.sure && !left)}
 	onstarted={(run) => poller.follow(run)}
 	{onrefused}
+	{onunclear}
 	onclosed={closed}
 />

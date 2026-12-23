@@ -64,6 +64,7 @@ export const TRIAL_LEAVES_NONE =
 	'Your organizer is in its trial, so only matches waiting for confirmation can be voided. This upload has none.';
 export const OWN_DISPUTES_LEFT =
 	'You played in the matches that are left and they are disputed, so another member of your organizer has to void them.';
+export const VOID_CHECKING = 'Checking whether this upload is being voided…';
 export const VOID_UNKNOWN = "We couldn't check whether this upload is being voided.";
 
 export const VOID_UPLOAD_TITLE = 'Void this upload?';

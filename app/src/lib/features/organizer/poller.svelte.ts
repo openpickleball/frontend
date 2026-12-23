@@ -44,6 +44,10 @@ export type PollerSource<T> = {
 	goesOn: (value: T) => boolean;
 	/** Called with each answer that is shown, after the poller has its new state. */
 	onread?: (value: T) => void;
+	/** Called when it stops because a read failed for good. Not when the account left. */
+	onfailed?: () => void;
+	/** Called once the account has left and the value is gone. */
+	onleave?: () => void;
 };
 
 export class Poller<T> {
@@ -110,6 +114,7 @@ export class Poller<T> {
 		this.value = null;
 		this.error = null;
 		this.phase = 'idle';
+		this.#source.onleave?.();
 	}
 
 	#clearTimer(): void {
@@ -176,5 +181,6 @@ export class Poller<T> {
 		else if (appError?.status === 403 && appError.code === MFA_REQUIRED) this.phase = 'mfa';
 		else this.phase = 'error';
 		this.stop();
+		this.#source.onfailed?.();
 	}
 }

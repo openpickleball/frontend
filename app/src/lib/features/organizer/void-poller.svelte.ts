@@ -19,10 +19,13 @@ export type VoidPollerOptions = {
 
 export class VoidPoller extends Poller<UploadVoid | null> {
 	/**
-	 * Whether `value` is the void's state as far as the app can tell: the last read worked, and
-	 * nothing has said since that another void runs. It stays true while an ordinary read is out.
+	 * Whether `value` is the void's state as far as the app can tell: the last read worked, and no
+	 * send since then may have started a void. It stays true while an ordinary read is out. This is
+	 * the one place that decides it.
 	 */
 	sure = $state(false);
+	/** A read failed for good, and none has worked since. It stays true while Try again reads. */
+	unread = $state(false);
 	/** The `createdAt` of the last finished void that was handled. */
 	#handled: string | null = null;
 	#reads = 0;
@@ -44,8 +47,13 @@ export class VoidPoller extends Poller<UploadVoid | null> {
 			},
 			goesOn: (run) => run?.status === 'running',
 			onread: (run) => {
-				this.sure = true;
+				this.#know();
 				this.#handle(run, this.#reads === 1);
+			},
+			onfailed: () => (this.unread = true),
+			onleave: () => {
+				this.sure = false;
+				this.unread = false;
 			}
 		});
 		this.#onfinished = onfinished;
@@ -55,20 +63,25 @@ export class VoidPoller extends Poller<UploadVoid | null> {
 	follow(run: UploadVoid): void {
 		this.stop();
 		this.value = run;
-		this.sure = true;
+		this.#know();
 		this.start();
 		// After a lost answer it can be over already.
 		this.#handle(run, false);
 	}
 
 	/**
-	 * The backend says that another void runs, so `value` is old. A read that is out can be from
-	 * before that, so it is dropped.
+	 * `value` may be old: a send had no clear answer, or the backend said that another void runs.
+	 * A read that is out can be from before that, so it is dropped.
 	 */
-	readOther(): void {
+	readAfresh(): void {
 		this.stop();
 		this.sure = false;
 		this.start();
+	}
+
+	#know(): void {
+		this.sure = true;
+		this.unread = false;
 	}
 
 	#handle(run: UploadVoid | null, silent: boolean): void {

@@ -42,6 +42,8 @@
 		problemOf,
 		ondone,
 		onrefused,
+		onunclear,
+		moot = false,
 		onclosed,
 		children
 	}: {
@@ -57,7 +59,11 @@
 		ondone: (answer: T) => void;
 		/** Sending again would fail the same way. The dialog stays open and says why. */
 		onrefused: (problem: ChangeProblem) => void;
-		/** The dialog closed after either, so the button that opened it may be gone. */
+		/** The send may have worked (`problem.unclear`). The dialog stays open. */
+		onunclear?: () => void;
+		/** After an unclear send, nothing is left to send. The dialog closes once no send is out. */
+		moot?: boolean;
+		/** The dialog closed after any of these, so the button that opened it may be gone. */
 		onclosed: () => void;
 		/** More about the change, above the reason. */
 		children?: Snippet;
@@ -71,6 +77,8 @@
 	let problem = $state<ChangeProblem | null>(null);
 	let problemBox = $state<HTMLDivElement | null>(null);
 	let done = false;
+	/** A send since the dialog opened may have worked. */
+	let unclear = $state(false);
 	let destroyed = false;
 	onDestroy(() => (destroyed = true));
 
@@ -86,6 +94,11 @@
 		reasonError = '';
 		problem = null;
 		done = false;
+		unclear = false;
+	});
+
+	$effect(() => {
+		if (open && moot && unclear && !busy && !over) open = false;
 	});
 
 	async function refuseReason(message: string) {
@@ -116,6 +129,10 @@
 			if (onReason) return await refuseReason(onReason);
 			problem = problemOf(cause);
 			if (over) onrefused(problem);
+			if (problem.unclear) {
+				unclear = true;
+				onunclear?.();
+			}
 			await tick();
 			problemBox?.focus();
 		} finally {
@@ -138,7 +155,7 @@
 	}
 
 	function afterClose(event: Event) {
-		if (!done && !over) return;
+		if (!done && !over && !unclear) return;
 		event.preventDefault();
 		onclosed();
 	}

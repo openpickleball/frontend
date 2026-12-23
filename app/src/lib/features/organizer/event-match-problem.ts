@@ -29,6 +29,8 @@ export type ChangeProblem = {
 	text: string;
 	/** Link to two-factor setup: the account has none. */
 	twoFactorLink: boolean;
+	/** Only for the void of an upload: it may have started, so its state must be read again. */
+	unclear?: true;
 };
 
 /**
@@ -67,19 +69,27 @@ export function changeProblem(cause: unknown, action: 'add' | 'change'): ChangeP
 	return problem('retry', cause.message);
 }
 
+/** The answer of a void is lost, or not one the app knows. */
+export const MAY_RUN: ChangeProblem = {
+	kind: 'retry',
+	text: MAYBE_STARTED,
+	twoFactorLink: false,
+	unclear: true
+};
+
 /** Why the void of a whole upload did not start. What a change of one match shares reads the same. */
 export function uploadVoidProblem(cause: unknown): ChangeProblem {
-	const problem = (kind: ChangeProblem['kind'], text: string) => ({
+	const problem = (kind: ChangeProblem['kind'], text: string): ChangeProblem => ({
 		kind,
 		text,
 		twoFactorLink: false
 	});
 	if (cause instanceof VoidNotSent) return problem('retry', VOID_NOT_SENT);
-	if (!isAppError(cause)) return problem('retry', MAYBE_STARTED);
+	if (!isAppError(cause)) return MAY_RUN;
 	switch (cause.kind) {
 		case 'network':
 		case 'server':
-			return problem('retry', MAYBE_STARTED);
+			return MAY_RUN;
 		case 'not_found':
 			return problem('final', VOID_NOT_FOUND);
 		case 'conflict':

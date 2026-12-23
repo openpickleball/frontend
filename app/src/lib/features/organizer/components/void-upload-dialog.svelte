@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { EventMatch, OrganizerEvent, UploadSummary, UploadVoid } from '#lib/domain/index.js';
 	import { inTrial } from '../change-window.js';
-	import { uploadVoidProblem, type ChangeProblem } from '../event-match-problem.js';
-	import { voidUpload } from '../services.js';
+	import { MAY_RUN, uploadVoidProblem, type ChangeProblem } from '../event-match-problem.js';
+	import { VoidNotSent, voidUpload } from '../services.js';
 	import {
 		VOID_IN_TRIAL,
 		VOID_THEN_UPLOAD,
@@ -26,16 +26,23 @@
 		event,
 		upload,
 		matches,
+		mayRun,
+		moot,
 		onstarted,
 		onrefused,
+		onunclear,
 		onclosed
 	}: {
 		open?: boolean;
 		event: OrganizerEvent;
 		upload: UploadSummary;
 		matches: readonly EventMatch[];
+		/** An earlier send of this dialog may have started a void, and nothing has said since. */
+		mayRun: boolean;
+		moot: boolean;
 		onstarted: (run: UploadVoid) => void;
 		onrefused: (problem: ChangeProblem) => void;
+		onunclear: () => void;
 		onclosed: () => void;
 	} = $props();
 
@@ -47,6 +54,9 @@
 		const when = formatWhen(upload.createdAt);
 		return checking ? voidSoFarMeans(when) : voidUploadMeans(going.length, when);
 	});
+	/** A second send that never went out says nothing about the first one. */
+	const problemOf = (cause: unknown) =>
+		mayRun && cause instanceof VoidNotSent ? MAY_RUN : uploadVoidProblem(cause);
 	const tooOld = $derived(tooOldToUpload(going));
 </script>
 
@@ -56,9 +66,11 @@
 	{means}
 	submitLabel={VOID_UPLOAD_SUBMIT}
 	send={(reason) => voidUpload(upload.code, reason)}
-	problemOf={uploadVoidProblem}
+	{problemOf}
+	{moot}
 	ondone={onstarted}
 	{onrefused}
+	{onunclear}
 	{onclosed}
 >
 	{#if checking}<p>{VOID_WHILE_CHECKING}</p>{/if}

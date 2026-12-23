@@ -76,7 +76,27 @@ It is the shared shadcn `Table`. From a container width of `@xl` (36rem) it is f
 
 **A final refusal** takes the button's place, with focus and the two-factor link when it has one. After a 409 `conflict` the button comes back once the other void is over.
 
-**Not sure of the state** (`VoidPoller.sure`): before the first answer, after a failed read, and from a 409 `conflict` until the next answer. The button waits then, also with an older finished void on screen, and after a failure the section says that it couldn't check, with Try again. The older result stays, since it is dated, without "You can upload the right file now." An ordinary read that is out changes nothing on screen.
+**Not sure of the state.** `VoidPoller` alone decides whether the void's state is known. `sure` is false before the first answer, after a failed read, after the account left, from a 409 `conflict` until the next answer, and from a send with no clear answer (a network or server error, or a cause the app doesn't know) until the next answer. Both of those sends call `readAfresh()`, which drops a read that is out and reads at once, whether the dialog is then sent again, cancelled or left open. `VoidNotSent` doesn't, because nothing started. `unread` is true once a read has failed for good and until one works.
+
+What the page shows, where "result" is the box of the void it holds. "Left" means that a match isn't voided yet or that the file is still being checked. A file that is done and one that failed show the same.
+
+| Void held | Read | Something left | Nothing left |
+| --- | --- | --- | --- |
+| none | first one out | the section, no button | nothing |
+| none | good | the button | nothing |
+| none | failed | couldn't check, Try again | couldn't check, Try again |
+| older, finished | ordinary one out | result, "upload the right file", the button | result, "upload the right file" |
+| older, finished | out after an unclear send or a 409 | result, the section, no button | result |
+| older, finished | good | result, "upload the right file", the button | result, "upload the right file" |
+| older, finished | failed | result, couldn't check, Try again | result, couldn't check, Try again |
+| running | out or good | how far it is | how far it is |
+| running | failed | how far it was, with Check again in that box | the same |
+
+A final refusal, a closed window, or nothing this member may void puts its sentence in the button's place, and "couldn't check" stands above it. After the window has closed, no result says "upload the right file". While Try again reads, "Checking whether this upload is being voided…" stands in for the message.
+
+After an unclear send the dialog stays open for another try, and a second try that never went out still says that the app can't tell. When the read finds a running void, or a finished one with nothing left, the dialog has nothing more to send, so it closes and focus goes to the result. On Cancel focus goes to the button, or to the section while the state isn't known.
+
+The limit: the backend stores the run in a transaction that ends before it answers the POST (`void_results_file` in `apps/matches/api.py` at `4103979c`), so one good read after any answer is enough. A request that is still on its way when the network fails can start a void after that read. The page then shows the old state until it is read again, and a second send gets the 409.
 
 **The count in the dialog** is "up to N", except for a file still being checked, whose matches the page may not all have: matches not voided yet, leaving out a disputed one the member played in, and in the trial only the pending ones. The backend can still refuse some, for example a match recorded in a trial that has ended, which the API doesn't show.
 
@@ -172,3 +192,4 @@ After the fix of a hidden failed read: format, lint, check, the 1008 tests of th
 - 2026-12-22: the finished void's title is "The void finished" and the date, not "This upload was voided", because some of its matches can be left as they are.
 - 2026-12-22: a refused upload to a closed Event shows `CHANGES_CLOSED`, the words the Matches section uses, and Back to Organize instead of Upload results. Before, it said to reload the page and try again, which can't work.
 - 2026-12-22: the notification of a disputed void goes to the players who didn't dispute it and to the members who may settle it. So it says "For some event matches, the event's organizer can settle the dispute.", which is true for both. The match page shows a member who may settle it how.
+- On 2026-12-22 Brad chose one more round to fix both defects, then a pull request on hold for the backend release (his answer is recorded on issue #838). He has not reviewed this plan or the wording.
