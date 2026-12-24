@@ -106,6 +106,8 @@ for (const layout of ['standard', 'simple'] as const) {
 						await expect(page.getByRole('button', { name: /^Share your/ })).toHaveCount(2);
 						// When you play (frontend#790) loads after the page, in both layouts.
 						await expect(page.getByTestId('activity-note')).toBeVisible();
+						// Opponents you meet most (frontend#917) loads after the page too: 5 of 6 rows.
+						await expect(page.getByRole('button', { name: 'Show all opponents' })).toBeVisible();
 						// The way to the season recap (frontend#807) loads after the page too.
 						await expect(page.getByRole('link', { name: 'See your recap' })).toBeVisible();
 					}

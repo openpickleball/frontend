@@ -204,6 +204,10 @@
  *   the signed-in player's own days, whichever page asks, so only your own Insights page asks.
  *   `ActivityView` loads them for one player and drops late answers. `ActivityCalendar` is the
  *   section.
+ * - Opponents you meet most (`frequent-opponents.ts`, frontend#917). `fetchMyOpponents()` reads `GET
+ *   me/insights/opponents`: the signed-in player's own record against each, whichever page asks, so
+ *   only your own Insights page asks. `null` on a 404. `FrequentOpponentsView` loads them for one
+ *   player and drops late answers. `FrequentOpponents` is the section, whose rows link to Compare.
  * - Season recap (`season-recap.ts`, frontend#807). `fetchMySeasonRecap(year)` reads `GET
  *   me/insights/recap`: one calendar year of the signed-in player's own matches, whichever page asks,
  *   so only your own pages ask. `SeasonRecapView` loads one year for one player and drops late
@@ -321,6 +325,8 @@ export { deltaClass, formatDelta } from './rating-history-chart.js';
 export { RANGE_PARAM, parseRange, withRange, type ChartRange } from './chart-range.js';
 export { ActivityView } from './activity-view.svelte.js';
 export { default as ActivityCalendar } from './activity-calendar.svelte';
+export { FrequentOpponentsView } from './frequent-opponents.svelte.js';
+export { default as FrequentOpponents } from './frequent-opponents.svelte';
 export { RecapOffer, SeasonRecapView } from './season-recap-view.svelte.js';
 export { default as SeasonRecap } from './season-recap.svelte';
 export { default as SeasonRecapLink } from './season-recap-link.svelte';

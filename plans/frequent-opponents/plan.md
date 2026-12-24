@@ -71,11 +71,11 @@ All under `app/` unless noted.
 - New `src/lib/mocks/handlers/opponents.ts`, registered in `handlers/index.ts`, with `src/lib/mocks/opponents.test.ts`: after `apps/insights/opponents.py` and `opponent_records` in `apps/ratings/records.py`. Its figures agree with the mock's head-to-head. A doubles match with two hidden opponents counts once.
 - New `src/lib/features/players/frequent-opponents.svelte.ts`: `fetchMyOpponents` and `FrequentOpponentsView` (idle, loading, ready, hidden, error; a later load wins; `retry`, `cancel`), after `activity-view.svelte.ts`. New `frequent-opponents.ts`: the words and the link's format. Tests for both.
 - New `src/lib/features/players/frequent-opponents.svelte` with a component test. Rename one of the three files if the names clash for imports.
-- `src/lib/features/players/types.ts`: the answer's types.
+- `src/lib/features/players/types.ts`: the answer's types. `partner-stats.ts` and `services.ts`: `toHeadToHead` takes an answer without the player's own code, and `nullOn404` is exported, so the read reuses both.
 - `src/lib/features/players/player-row.svelte`: an optional `href`, the player's profile without it, with a test.
 - `src/lib/features/players/index.ts`: the exports and the header comment.
 - `src/routes/players/[code]/insights/+page.svelte`: the view and the section.
-- New `e2e/frequent-opponents.spec.ts`. `e2e/large-text.spec.ts` only if its Insights check does not already wait for the section.
+- New `e2e/frequent-opponents.spec.ts`. `e2e/large-text.spec.ts`: its Insights check waits for the section. `e2e/insights.spec.ts` and `e2e/season-recap.spec.ts`: their lists of section titles get the new one.
 - `AGENTS.md`: the Insights bullet (and Compare's, on how it is reached).
 - This plan.
 
