@@ -76,16 +76,16 @@ Merge hold: the backend release. `get_my_month_recap` and `get_my_event_recap` a
 - `app/src/lib/api/schema/open.json` and `generated/open.d.ts`: refreshed from the backend's `main` at 1d596ee1. Besides the two operations it only changes four descriptions.
 - `app/src/lib/domain/routes.ts`: the two routes. `app/src/lib/ui/app-shell/nav.ts` with `app-shell.test.ts`: Home is current on them.
 - `app/src/lib/features/players/`:
-  - `types.ts`: a shared base for the counts, `MonthRecap` and `EventRecap`. `services.ts`, or a file of their own if Home would download them first (as `milestones-view.svelte.ts` does): `fetchMyMonthRecap`, and `fetchMyEventRecap`, which gives `null` on a 404.
+  - `types.ts`: a shared base for the counts, `MonthRecap` and `EventRecap`. New `recap-services.ts`, because Home downloads `services.ts` first: `fetchMyMonthRecap`, and `fetchMyEventRecap`, which gives `null` on a 404.
   - New `recap.ts`: the shared words. `season-recap.ts`: the season's span on top of it. New `month-recap.ts` and `event-recap.ts`.
-  - `season-recap-view.svelte.ts`: the view and the offer take what they load, so the three recaps share one of each.
+  - New `recap-view.svelte.ts`: `RecapView` and `FirstReady`, which the three recaps' views and offers extend. `season-recap-view.svelte.ts`: the season's, on top of them.
   - New `recap-body.svelte`: the figures, ratings and states, from `season-recap.svelte`, which keeps its switcher. New `month-recap.svelte`, `event-recap.svelte`, `month-recap-link.svelte`, `event-recap-link.svelte`.
   - `share-card.ts`: the optional event name on a card, the kicker cut to fit, and the period on the two-rating card. `share-card-dialog.svelte`: the second switch.
   - `own-page.ts`, `index.ts`, and the testing file for made-up recaps. Tests beside each.
 - `app/src/lib/features/matches/components/match-view.svelte`: the event recap section, with a test file of its own.
-- New routes `insights/recap/month/` and `insights/recap/events/[event]/` (`+page.svelte`, `+page.ts`, and the failed-read test the season page has). `insights/+page.svelte`: the way in. `routes.test.ts`.
+- New routes `insights/recap/month/` and `insights/recap/events/[event]/` (`+page.svelte`, `+page.ts`, and the failed-read test the season page has). New `insights/recap/own-recap-page.svelte`: the frame of the three recap pages (whose page it is, the trail, loading and errors), taken out of `insights/recap/+page.svelte`, which keeps its year. `insights/+page.svelte`: the way in. `routes.test.ts`.
 - `app/src/lib/mocks/handlers/season-recap.ts`: the counting and `yearRatings` take a period, and the two new handlers. Mock tests.
-- New `app/e2e/month-event-recaps.spec.ts`. `breadcrumbs.spec.ts`, `large-text.spec.ts` and `a11y.test.ts`: the new pages. The specs that list Insights' sections in order (`insights`, `season-recap`, `match-chance`, `milestones`, `frequent-opponents`): the new Month recap section, and nothing else.
+- New `app/e2e/month-event-recaps.spec.ts`. `breadcrumbs.spec.ts`, `large-text.spec.ts` and `a11y.test.ts`: the new pages. The specs that list Insights' sections in order stay as they are: on their clocks no month of the mock's is ready, so the Month recap section isn't there. The new spec checks its place.
 - `app/AGENTS.md`: a bullet for the two recaps, and the Season recap, Share card, Insights, Breadcrumbs, Large text and Demonstration bullets where they list pages, sections or cards.
 - This plan. `plans/season-recap/plan.md` stays as it is.
 
