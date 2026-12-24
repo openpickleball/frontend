@@ -401,14 +401,19 @@ async function mocksReady(page: Page) {
 	);
 }
 
-/** Turn the `dummy` provider on in the mocks (frontend#765). It is off everywhere else. */
-export async function turnOnProvider(page: Page) {
+/** Google, as the backend's config names it once it is on (frontend#766). */
+export const GOOGLE = { id: 'google', name: 'Google' };
+
+/** Turn a provider on in the mocks (frontend#765), `dummy` when none is named. None is on before. */
+export async function turnOnProvider(page: Page, provider = { id: 'dummy', name: 'Dummy' }) {
 	if (page.url() === 'about:blank') await page.goto('/account/login');
 	await mocksReady(page);
-	await page.evaluate(() =>
-		window.__openMock!.edit((state) => {
-			state.providers = [{ id: 'dummy', name: 'Dummy' }];
-		})
+	await page.evaluate(
+		(on) =>
+			window.__openMock!.edit((state) => {
+				state.providers = [on];
+			}),
+		provider
 	);
 }
 
@@ -484,6 +489,14 @@ export const PROVIDER_SCREENS: { name: string; open: (page: Page) => Promise<voi
 			await turnOnProvider(page);
 			await page.goto('/profile/security');
 			await expect(page.getByRole('button', { name: 'Connect Dummy' })).toBeVisible();
+		}
+	},
+	{
+		name: 'Sign in with the Google button',
+		open: async (page) => {
+			await turnOnProvider(page, GOOGLE);
+			await page.goto('/account/login');
+			await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
 		}
 	}
 ];

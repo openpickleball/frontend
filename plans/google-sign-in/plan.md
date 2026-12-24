@@ -71,7 +71,7 @@ Also `README.md` at the root, in License: the Google logo is Google's. `plans/pr
 2. [x] The words for a player with no password, and the delete dialog (6 and 7).
 3. [x] The logo, the tokens and the button (3).
 4. [x] The entry in `PROVIDERS`, last, with the tests that pin the list and the policy (1 and 2).
-5. [ ] e2e, docs.
+5. [x] e2e, docs.
 6. [ ] The gate, then the live drive.
 
 ## Decisions

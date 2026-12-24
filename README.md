@@ -53,4 +53,4 @@ See this repository's [contributing guide](CONTRIBUTING.md), which adds to the [
 
 This repository is licensed under [AGPL-3.0-or-later](LICENSE). See [how OPEN is licensed](https://github.com/openpickleball/.github/blob/main/LICENSING.md). Any hosted version must show users a visible link to its source code.
 
-Partner logos in `site/public/assets/img/partners/` belong to their owners. They are shown with permission and are not covered by this license.
+Partner logos in `site/public/assets/img/partners/` belong to their owners. They are shown with permission and are not covered by this license. The Google logo in `app/static/img/google-g.png` is Google's, shown on the sign-in button under [its branding guidelines](https://developers.google.com/identity/branding-guidelines), and is not covered either.

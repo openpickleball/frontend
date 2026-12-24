@@ -57,7 +57,8 @@
 </script>
 
 {#if providers.length > 0}
-	<div class="grid gap-4">
+	<!-- A container, so the buttons get less side padding with large text: the logo needs the room. -->
+	<div class="@container grid gap-4">
 		<p class="flex items-center gap-4 text-sm text-muted">
 			<span aria-hidden="true" class="h-px flex-1 bg-line"></span>
 			or
