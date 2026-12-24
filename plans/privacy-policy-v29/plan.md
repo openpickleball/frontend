@@ -63,7 +63,7 @@ New:
 
 **3. The same item, two new paragraphs after the one on the recap.** New:
 
-> OPEN can also work out the milestones you reached in your own matches, singles and doubles together, such as your tenth match or your fifth partner. Each has the date of the match that reached it. OPEN also works out which ones come next. It never says who your partners or opponents were. Only you can ask OPEN for your milestones.
+> OPEN can also work out the milestones you reached in your own matches, singles and doubles together, such as your tenth match or your fifth partner. Each has the date of the match that reached it. OPEN also works out which ones come next. Your milestones never say who your partners or opponents were. Only you can ask OPEN for your milestones.
 
 > OPEN can also list the opponents you have met most, with your record against each and the date you last met. It names them by display name and OPEN Code, as your matches do, whatever their settings. This includes players aged 13 to 17. Opponents whose accounts are inactive or deleted are added together, with no names and no date. Only you can ask OPEN for your list, but you can be on the list of someone you played.
 
@@ -77,7 +77,7 @@ New:
 
 **5. Who can see what, Your matches.** After "No setting hides them, because a rating can only be trusted if others can see the matches behind it.", new:
 
-> With most of these matches, they also see how the match changed your singles or doubles rating. No setting hides that either. They don't see it when another player in the match has an inactive or deleted account.
+> With most of these matches, they also see how the match changed your singles or doubles rating. No setting hides that either. They don't see the change when another player in the match has an inactive or deleted account.
 
 **6. Who can see what, Gender division.** After "Players aged 13 to 17 start with it hidden and can't show it before they turn 18.", new:
 
