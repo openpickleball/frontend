@@ -1,5 +1,6 @@
-import { api as appApi, isAppError, unwrap } from '#lib/api/index.js';
-import type { ApiOption, AppErrorKind } from '#lib/api/index.js';
+import { api as appApi, unwrap } from '#lib/api/index.js';
+import type { ApiOption } from '#lib/api/index.js';
+import { OwnInsightView } from './own-insight-view.svelte.js';
 import { toHeadToHead } from './partner-stats.js';
 import { nullOn404 } from './services.js';
 import type { FrequentOpponents } from './types.js';
@@ -27,65 +28,9 @@ export async function fetchMyOpponents({
 	});
 }
 
-export type FrequentOpponentsStatus = 'idle' | 'loading' | 'ready' | 'hidden' | 'error';
-
-/**
- * The opponents you met most, for your own Insights page (frontend#917). `hidden` is a 404. A newer
- * `load` wins, and an answer for an earlier player, or one that lands after `cancel()`, is dropped.
- */
-export class FrequentOpponentsView {
-	status = $state<FrequentOpponentsStatus>('idle');
-	/** Null unless `status` is `ready`. */
-	answer = $state.raw<FrequentOpponents | null>(null);
-	/** Why the load failed. Null unless `status` is `error`. */
-	errorKind = $state<AppErrorKind | null>(null);
-
-	#run = 0;
-	#fetch: () => Promise<FrequentOpponents | null>;
-	#player: string | null = null;
-
+/** The opponents you met most, for your own Insights page (frontend#917). */
+export class FrequentOpponentsView extends OwnInsightView<FrequentOpponents> {
 	constructor(fetch: () => Promise<FrequentOpponents | null> = fetchMyOpponents) {
-		this.#fetch = fetch;
-	}
-
-	/**
-	 * Load the opponents of `player`, the signed-in player's own code, or clear them for `null`. The
-	 * request names no player, so the caller passes a code only on that player's own page. Never
-	 * rejects. Resolves `true` when the answer was kept, and `false` when a later `load` or
-	 * `cancel()` dropped it.
-	 */
-	async load(player: string | null): Promise<boolean> {
-		const run = ++this.#run;
-		this.#player = player;
-		this.answer = null;
-		this.errorKind = null;
-		if (player === null) {
-			this.status = 'idle';
-			return true;
-		}
-		this.status = 'loading';
-		try {
-			const answer = await this.#fetch();
-			if (run !== this.#run) return false;
-			this.answer = answer;
-			this.status = answer === null ? 'hidden' : 'ready';
-			return true;
-		} catch (error) {
-			if (run !== this.#run) return false;
-			// Anything that is not an AppError (such as a response we could not read) is on our side.
-			this.errorKind = isAppError(error) ? error.kind : 'server';
-			this.status = 'error';
-			return true;
-		}
-	}
-
-	/** Load again, after a failure. Resolves as `load` does. */
-	async retry(): Promise<boolean> {
-		return this.#player !== null && (await this.load(this.#player));
-	}
-
-	/** Drop answers still in flight, such as when the page goes away. */
-	cancel(): void {
-		this.#run++;
+		super(fetch);
 	}
 }
