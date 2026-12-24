@@ -234,7 +234,9 @@ export class EmailChangeStore {
 			await this.#deps.reauth(() => this.#deps.cancel(address));
 			if (this.#changed(sentBy, mark)) return false;
 			this.pending = null;
-			this.notice = 'Change cancelled. You still sign in with the same address.';
+			this.notice = session.passwordless
+				? "Change cancelled. Your account's address is the same."
+				: 'Change cancelled. You still sign in with the same address.';
 			return true;
 		} catch (cause) {
 			if (this.#changed(sentBy, mark) || cause instanceof ReauthCancelled) return false;

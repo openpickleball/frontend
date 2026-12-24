@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
+	import { session } from '#lib/features/auth/index.js';
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { FieldLegend, FieldSet, TextField } from '#lib/ui/field/index.js';
@@ -20,6 +21,12 @@
 	} = $props();
 
 	const FIELD_ID = 'change-email-new';
+	/** A player with no password signs in with a connected account, not with the address. */
+	const effect = $derived(
+		session.passwordless
+			? 'Your account keeps its current address until you open it. When you do, we email your current address to say it changed, and your other devices stay signed in.'
+			: 'You keep signing in with your current address until you open it. When you do, we email your current address to say your login changed, and your other devices stay signed in.'
+	);
 	let address = $state('');
 
 	// Open: start with an empty field, and put the cursor in it.
@@ -56,9 +63,7 @@
 			<FieldLegend>Change email</FieldLegend>
 			<div class="grid max-w-md gap-4">
 				<p class="text-base text-muted">
-					We'll send a link to the new address. You keep signing in with your current address until
-					you open it. When you do, we email your current address to say your login changed, and
-					your other devices stay signed in. We may ask you to confirm it's you first.
+					We'll send a link to the new address. {effect} We may ask you to confirm it's you first.
 				</p>
 				<TextField
 					id={FIELD_ID}

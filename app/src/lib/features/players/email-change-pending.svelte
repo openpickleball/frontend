@@ -42,7 +42,12 @@
 			<Alert>
 				<AlertTitle class="wrap-anywhere">Waiting for you to confirm {store.pending}</AlertTitle>
 				<AlertDescription>
-					We sent a link to that address. Open it to finish. Until then you still sign in with {session.email}.
+					We sent a link to that address. Open it to finish.
+					{#if session.passwordless}
+						Until then your account's address is still {session.email}.
+					{:else}
+						Until then you still sign in with {session.email}.
+					{/if}
 				</AlertDescription>
 			</Alert>
 		</div>

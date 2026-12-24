@@ -33,6 +33,7 @@
 		type AddedPasskey
 	} from '../passkeys.js';
 	import { ReauthCancelled } from '../reauth.svelte.js';
+	import { session } from '../session.svelte.js';
 	import type { Passkey } from '../two-factor.js';
 	import { PASSKEY_CANCELLED, passkeyErrorMessage } from '../webauthn.js';
 
@@ -363,7 +364,12 @@
 			<AlertDialogDescription>
 				{#if lastMethod}
 					It's your last two-factor method, so this turns two-factor authentication off and your
-					recovery codes stop working. You can still sign in with your password.
+					recovery codes stop working.
+					{#if session.passwordless}
+						You can still sign in with an account you connected.
+					{:else}
+						You can still sign in with your password.
+					{/if}
 				{:else}
 					You won't be able to sign in with it any more.
 				{/if}
