@@ -100,7 +100,7 @@ describe('Milestones', () => {
 		await show({ ...MILESTONES, upcoming: [] });
 		await expect.element(rows().first()).toBeVisible();
 		await expect.element(next()).not.toBeInTheDocument();
-		await expect.element(section()).not.toHaveTextContent(/to go/);
+		expect(section().element().textContent).not.toContain('to go');
 	});
 
 	it('says None yet with a next one and none reached', async () => {
