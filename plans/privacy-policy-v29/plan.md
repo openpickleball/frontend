@@ -41,7 +41,7 @@ The Terms need no change: they don't describe who sees a rating change, stats, s
 ### Where the text differs from what was collected
 
 - **Rating change.** The collected text left out only matches with a player whose account is inactive. The backend's check (`rating_shown_to`) leaves out deleted accounts too. The text also says that no setting hides the change.
-- **Gender division.** The collected text said that someone could work it out from how a match changed "your rating". ADR 0156 says that it takes the change and the ratings of the player who shows their division, so the text says that.
+- **Gender division.** The collected text gave one way to work it out, from how a match changed "your rating". ADR 0156 says that it takes the ratings of the player who shows their division, and in a mixed match that gives only that player's partner. ADR 0073 says that the players in the match can tell without that, from their own rating history. The text says both, with "often" and "may". The sentence on staff after it names the gender division, because "it" is now too far from it.
 - **Summary.** The collected sentence left out what each count means. The text keeps the explanation of a close game and adds one for comebacks and deciding games. The sentence it replaces began "Once the app has them", so it moves to the present. The matches per day are in the same sentence, and the app on `main` shows them too (#790).
 - **Opponents.** Added: whatever their settings, and players aged 13 to 17, as the policy says elsewhere.
 - **Profile link.** Added: anyone who gets the link can see the OPEN Code in it, and players aged 13 to 17 can share one too.
@@ -59,7 +59,7 @@ The Terms need no change: they don't describe who sees a rating change, stats, s
 
 New:
 
-> OPEN can also work out how many of your matches you played on each day, for up to a year at a time, and a summary of your matches in singles or doubles. The summary has your record in close games (games decided by 2 points or fewer), your comebacks (matches you won after losing the first game), your record in deciding games (the last game of a best of 3 or best of 5 match, when both teams had won as many games before it), your share of the points in each match, your current and best streaks, and how many different partners and opponents you have played. The app shows you all of this. Only you can ask OPEN for the stats in this paragraph.
+> OPEN can also work out how many of your matches you played on each day, for up to a year at a time, and a summary of your matches in singles or doubles. The summary has your record in close games (games decided by 2 points or fewer), your comebacks (matches you won after losing the first game), your record in deciding games (the last game of a best of 3 or best of 5 match, when both teams had won as many games before it), your share of the points in each match, your current and best streaks, and how many different partners and opponents you have played. The app shows you these stats on your Insights page. Only you can ask OPEN for the stats in this paragraph.
 
 **3. The same item, two new paragraphs after the one on the recap.** New:
 
@@ -81,7 +81,11 @@ New:
 
 **6. Who can see what, Gender division.** After "Players aged 13 to 17 start with it hidden and can't show it before they turn 18.", new:
 
-> Hiding your gender division doesn't always keep it secret. Other players can see how a doubles match changed each player's rating. If one player in the match shows their gender division, someone could work out from that player's ratings whether it was a mixed, men's or women's match, and from that the gender division of the others. This includes players aged 13 to 17.
+> Hiding your gender division doesn't always keep it secret. Someone who knows whether a doubles match was a mixed, men's or women's match can often tell the gender division of its players. The players in the match can find that out from their own rating history. Others may be able to work it out if one player in the match shows their gender division, because they can see how the match changed that player's rating. All of this is also true for players aged 13 to 17.
+
+Old, right after it: "Staff with access to personal data can see it, and each time they look, OPEN records it." New:
+
+> Staff with access to personal data can see your gender division, and each time they look, OPEN records it.
 
 **7. Who can see what, Ratings.** At the end, new:
 
