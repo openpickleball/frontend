@@ -108,6 +108,7 @@ function newReport(
  * the form as the player filled it, so a match the backend refuses can be put back to fix.
  * `separateFrom` goes with the match, so every later send names the same earlier reports. The
  * same checks as `submitMatch` run first, so only a match the backend could take is queued.
+ * Resolves to the kept match, whose `id` follows it in the queue.
  * Rejects when the device can't store it: the match was not saved then.
  */
 export async function queueMatch(
@@ -116,9 +117,9 @@ export async function queueMatch(
 	form: unknown,
 	separateFrom: readonly MatchCode[] = [],
 	queue: Pick<typeof offlineQueue, 'add'> = offlineQueue
-): Promise<void> {
+): Promise<{ id: string }> {
 	const body = newReport(draft, myCode, separateFrom);
-	await queue.add({ own: myCode, body, form });
+	return queue.add({ own: myCode, body, form });
 }
 
 /**

@@ -16,7 +16,7 @@ it('names a club with no city by its name alone', async () => {
 	vi.mocked(services).listClubGrants.mockResolvedValue([
 		{ club: 'C-JNPR-4CRT', name: 'Juniper Court Club', city: '', region: '' }
 	]);
-	await render(ClubField, { organizer: 'G-K7MQ-2RD4', admin: true });
+	await render(ClubField, { organizer: 'G-K7MQ-2RD4' });
 	const select = page.getByRole('combobox', { name: 'Club' });
 	await expect
 		.element(select.getByRole('option', { name: 'Juniper Court Club' }))

@@ -32,6 +32,13 @@ export function waitingText(
 	return `We're sending ${it} now.`;
 }
 
+/** The title on a match the backend refused. */
+export function refusedTitle(problem: QueuedMatch['problem']): string {
+	return problem?.kind === 'duplicate'
+		? 'This match is already recorded'
+		: "This match wasn't recorded";
+}
+
 /** What a match that needs an answer asks. The notice shows the whole question. */
 export const AGAIN_MESSAGE = 'Did you play these teams again?';
 

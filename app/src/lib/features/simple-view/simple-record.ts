@@ -23,7 +23,8 @@ export type SimpleRecordStep =
 	| { step: 'ask' }
 	| { step: 'same' }
 	| { step: 'sent'; code: MatchCode }
-	| { step: 'queued' };
+	/** `id` is the match's id in the offline queue, so the ending can follow it. */
+	| { step: 'queued'; id?: string };
 
 const MONTHS = [
 	'January',

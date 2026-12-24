@@ -2,7 +2,8 @@
  * The mock's Event rules, through the real client. They follow the backend's
  * `apps/events/api.py` and `apps/clubs/api.py` (`list_organizer_club_grants`): authority is a
  * verified organizer, membership and two-factor (403 on create, 404 on change and delete), a
- * match locks the name and dates, and only an admin with two-factor reads the club grants.
+ * match locks the name and dates, and any member with two-factor who is not on the new member
+ * hold reads the club grants.
  */
 import { describe, expect, it } from 'vitest';
 import { allauthParams, createApi } from '../api';
@@ -297,25 +298,53 @@ describe('DELETE organizer/events/{code}', () => {
 });
 
 describe('GET organizer/organizers/{code}/club-grants', () => {
-	it('lists the granted clubs to an admin with two-factor', async () => {
-		mockStore.turnOnTwoFactor(ORGANIZER_EMAIL);
-		const api = await signIn(ORGANIZER_EMAIL);
+	const ROLES = ['admin', 'match_manager'] as const;
+
+	/** `manager@example.com` in this role at the organizer. The account has two-factor. */
+	function memberAs(role: (typeof ROLES)[number], code: string) {
+		const account = mockStore.accountByEmail(MANAGER_EMAIL);
+		const membership = account?.organizers?.find((m) => m.organizer === code);
+		if (!account || !membership) throw new Error('the fixtures changed');
+		membership.role = role;
+		return account;
+	}
+
+	it.each(ROLES)('lists the granted clubs to a member with two-factor: %s', async (role) => {
+		memberAs(role, LARKSPUR);
+		const api = await signIn(MANAGER_EMAIL);
 		const result = await grants(api, LARKSPUR);
 		expect(result.response.status).toBe(200);
 		expect(result.data).toEqual([
-			expect.objectContaining({ club: GRANTED_CLUB, name: expect.any(String) })
+			expect.objectContaining({ club: GRANTED_CLUB, name: 'Juniper Court Club' })
 		]);
 	});
 
-	it('answers mfa_required to an admin without two-factor', async () => {
+	it.each(ROLES)('gives the empty list of an unverified organizer: %s', async (role) => {
+		memberAs(role, THISTLE_BAY);
+		const api = await signIn(MANAGER_EMAIL);
+		const result = await grants(api, THISTLE_BAY);
+		expect(result.response.status).toBe(200);
+		expect(result.data).toEqual([]);
+	});
+
+	it.each(ROLES)('answers 404 to a member on the new member hold: %s', async (role) => {
+		const account = memberAs(role, LARKSPUR);
+		account.organizerHolds = { [LARKSPUR]: new Date(Date.now() + 60_000).toISOString() };
+		const api = await signIn(MANAGER_EMAIL);
+		expect((await grants(api, LARKSPUR)).response.status).toBe(404);
+	});
+
+	it.each([
+		['a member', LARKSPUR],
+		['an unknown organizer', 'G-ZZZZ-ZZZZ']
+	])('answers mfa_required without two-factor, before any lookup: %s', async (_, code) => {
 		const api = await signIn(ORGANIZER_EMAIL);
-		const result = await grants(api, LARKSPUR);
+		const result = await grants(api, code);
 		expect(result.response.status).toBe(403);
 		expect(result.error).toMatchObject({ code: 'mfa_required' });
 	});
 
 	it.each([
-		['a match manager', MANAGER_EMAIL, LARKSPUR],
 		['an account that is not a member', TWO_FACTOR_EMAIL, LARKSPUR],
 		['an unknown organizer', MANAGER_EMAIL, 'G-ZZZZ-ZZZZ']
 	])('answers 404 to %s', async (_, email, code) => {

@@ -2,7 +2,7 @@
  * Setup for the Simple record form's component tests (frontend#761). Each test file mocks the
  * router with `simple-record-history.svelte.ts`. Made-up players from the mock fixtures only.
  */
-import { vi } from 'vitest';
+import { expect, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import {
@@ -13,6 +13,12 @@ import {
 	type PlayerCode
 } from '#lib/domain/index.js';
 import { session } from '#lib/features/auth/index.js';
+import {
+	createOfflineQueue,
+	memoryStore,
+	type OfflineQueue,
+	type QueueDeps
+} from '#lib/features/offline/index.js';
 import type { PlayerHit, SearchFn, SearchResult } from '#lib/features/find-players/index.js';
 import {
 	createDraftStore,
@@ -87,13 +93,50 @@ export function fullDraft(overrides: Partial<Draft> = {}): Draft {
 	};
 }
 
+type Outcome = Awaited<ReturnType<QueueDeps['send']>>;
+
+/**
+ * A real offline queue over a memory store, signed in and offline. `setOnline` is the browser's
+ * `online` or `offline` event, and `answer` is what the backend answers the send under way.
+ */
+export async function testQueue() {
+	let online = false;
+	const events = new EventTarget();
+	const waiting: ((outcome: Outcome) => void)[] = [];
+	const send = vi.fn<QueueDeps['send']>(() => new Promise((done) => waiting.push(done)));
+	const queue = createOfflineQueue({
+		store: memoryStore(),
+		send,
+		accountKey: async (email) => email,
+		online: () => online,
+		exclusive: (work) => work()
+	});
+	queue.start(events as unknown as Window);
+	await queue.setAccount('player@example.com');
+	return {
+		queue,
+		send,
+		setOnline(value: boolean) {
+			online = value;
+			events.dispatchEvent(new Event(value ? 'online' : 'offline'));
+		},
+		async answer(outcome: Outcome) {
+			await vi.waitFor(() => expect(waiting.length).toBeGreaterThan(0));
+			waiting.shift()!(outcome);
+		}
+	};
+}
+
 export type Options = {
 	draft?: Draft;
 	answers?: SubmitAnswer[];
 	recent?: () => Promise<Match[]>;
 	search?: SearchFn;
 	lookup?: (code: PlayerCode) => Promise<SearchResult>;
+	/** A stand-in for keeping a match. Without one, it goes into `outbox`. */
 	queue?: QueueFn;
+	/** The offline queue the page keeps matches in and follows. An offline one by default. */
+	outbox?: OfflineQueue;
 	fixing?: { id: string; form: unknown; fields: Record<string, string[]> } | null;
 	path?: string;
 };
@@ -118,7 +161,8 @@ export async function openRecord(options: Options = {}) {
 		own: ME,
 		fixing: options.fixing ?? null,
 		submit,
-		queue: options.queue ?? vi.fn<QueueFn>(async () => {}),
+		...(options.queue ? { queue: options.queue } : {}),
+		outbox: options.outbox ?? (await testQueue()).queue,
 		search: options.search ?? (async () => ({ ok: true, items: [] })),
 		lookup: options.lookup ?? (async () => ({ ok: true, items: [] })),
 		drafts: drafts.store,

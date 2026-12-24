@@ -4,9 +4,11 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { ROUTES, type Match, type MatchCode, type PlayerCode } from '#lib/domain/index.js';
+	import { offlineQueue, type OfflineQueue } from '#lib/features/offline/index.js';
 	import type { SearchFn, SearchResult } from '#lib/features/find-players/index.js';
 	import {
 		MATCH_THANKS,
+		queueMatch,
 		type DraftStore,
 		type QueueFn,
 		type SubmitFn,
@@ -15,6 +17,7 @@
 	import { SimpleButton, SimpleDone } from '#lib/ui/simple/index.js';
 	import type { SimpleRecordStep } from './simple-record.js';
 	import { leavingRecord } from './leaving.js';
+	import SimpleRecordQueued from './simple-record-queued.svelte';
 	import SimpleRecordVisit from './simple-record-visit.svelte';
 
 	let {
@@ -23,6 +26,9 @@
 		onrecorded,
 		onqueued,
 		onsame,
+		outbox = offlineQueue,
+		queue = (input, mine, form, separateFrom) =>
+			queueMatch(input, mine, form, separateFrom, outbox),
 		...services
 	}: {
 		/** The signed-in player's own OPEN code. The route mounts this again for another one. */
@@ -38,6 +44,8 @@
 		onqueued: (fixId?: string) => void;
 		/** The player said it is the match already there. Nothing was sent. */
 		onsame: (code: MatchCode, fixId?: string) => unknown;
+		/** The offline queue a kept match goes into, and that its ending follows. */
+		outbox?: OfflineQueue;
 		/** Stand-ins for tests. */
 		submit?: SubmitFn;
 		queue?: QueueFn;
@@ -110,13 +118,7 @@
 		{/snippet}
 	</SimpleDone>
 {:else if ending?.step === 'queued'}
-	<SimpleDone title="Match saved on this device">
-		<p>There is no connection right now. We'll send the match when this device is back online.</p>
-		<p>
-			{ending.doubles ? 'The other team is' : 'The other player is'} asked to check the score once it
-			is sent.
-		</p>
-	</SimpleDone>
+	<SimpleRecordQueued id={ending.id} doubles={ending.doubles} queue={outbox} />
 {:else}
 	{#key formKey}
 		<SimpleRecordVisit
@@ -125,6 +127,7 @@
 			{onrecorded}
 			{onqueued}
 			{onsame}
+			{queue}
 			onended={end}
 			{...services}
 		/>

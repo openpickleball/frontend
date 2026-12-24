@@ -1,6 +1,6 @@
 # Show how each match changed your rating (issue #921)
 
-**Status:** done. The pull request for step 2 waits for the backend release with backend#793 to be live.
+**Status:** done. The backend release with backend#793 goes to production before the app release that has step 2.
 
 Risk tier: High. It alters what every match row and the match page say, adds a small read after an action (async), and touches more than a few files. The code itself is small.
 
@@ -103,7 +103,7 @@ Risk tier: High. The API contract changes, existing rows say something new about
 
 Domain skills: none apply (Svelte UI text, TypeScript mocks). Follow `app/AGENTS.md`.
 
-backend#787 is merged to backend `main` (backend PR #793, 3ae5e638), and is in no backend release yet. Each item of `GET players/{code}/matches` is now a `PlayerMatchOut`: a `MatchOut` plus `rating_change`, the listed player's change, never the viewer's. **The pull request must not merge until the backend release with it is live in production.**
+backend#787 is merged to backend `main` (backend PR #793, 3ae5e638), and is in no backend release yet. Each item of `GET players/{code}/matches` is now a `PlayerMatchOut`: a `MatchOut` plus `rating_change`, the listed player's change, never the viewer's. The backend release with it goes to production before the app release that has this step (see Decisions).
 
 ## Acceptance criteria (step 2)
 
@@ -112,7 +112,7 @@ backend#787 is merged to backend `main` (backend PR #793, 3ae5e638), and is in n
 3. An answer without the field (`undefined`, today's production) shows no line and no label on those rows.
 4. The "Matches" section there has one Demonstration label after its title, only when a row shown carries a change the backend marks as a demonstration. It is the shared `DemonstrationBadge` without `yours`, so with the pilot setting on it says what the label means for any player. "Recent matches" on Home keeps `yours`. The label also comes when only a page read with Show more has such a change.
 5. Organizer's lists, the match page and your own lists stay as step 1 left them.
-6. The API snapshot is the backend's `openapi/openapi.json` at 3ae5e638, by the procedure in `app/src/lib/api/README.md`, with the generated types. The mocks answer `GET players/{code}/matches` as ADR 0156 says: the listed player's change; null for a match that does not count now; null for anyone but the player when another player in the match has an inactive account, where the viewer's own player counts as shown; and `view_as=signed_in` as another signed-in player gets it.
+6. The API snapshot is the backend's `openapi/openapi.json` at 3ae5e638 (at 99343606 after the merge of `main`, which has frontend#895's newer one), by the procedure in `app/src/lib/api/README.md`, with the generated types. The mocks answer `GET players/{code}/matches` as ADR 0156 says: the listed player's change; null for a match that does not count now; null for anyone but the player when another player in the match has an inactive account, where the viewer's own player counts as shown; and `view_as=signed_in` as another signed-in player gets it.
 7. What else the snapshot brings is limited to what the types need, with nothing new on any screen (list below).
 8. At 320px with 200% text the profile doesn't scroll sideways, and at 320px the title, the label and the count of "Matches" don't overlap.
 9. `app/AGENTS.md` says the above and no longer says that those rows have no line. #778 gets the wording note. The policy pages don't change.
@@ -168,5 +168,6 @@ AssertionError: expected [ 0.05, 0.05 ] to not include 0.05
 
 - 2026-12-23, maintainer: other players' profiles show the change for singles and doubles, also with what a doubles change can reveal about gender division (backend ADR 0156). The note for the Privacy Policy goes to #778.
 - 2026-12-23, maintainer: the pull request is held until the backend release is live.
+- 2026-12-24, maintainer: the hold on the pull request is lifted. A merge to `main` doesn't deploy the app, only a `v*` tag or a deploy of the backend's app does. The backend release goes to production first, then the app release on 2026-12-26.
 - 2026-12-23, maintainer: the frozen test `app/src/lib/mocks/my-rating-change.test.ts` may be corrected, only in its `signedIn` helper. It signed Oren in while Tamsin was signed in, which the mock refuses with a 409, so it read Tamsin's data twice and no fix could make it pass. The helper now signs out first and checks for a 200. The assertions are the same.
 - 2026-12-23, maintainer: the Gender switch on Profile visibility keeps its text. That a hidden gender division can sometimes be worked out goes only into the note on #778.
