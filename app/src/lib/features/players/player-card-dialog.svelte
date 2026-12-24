@@ -6,13 +6,14 @@
 	import { Label } from '#lib/ui/label/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Switch } from '#lib/ui/switch/index.js';
+	import { fetchMyInsights } from './fetch-my-insights.js';
 	import {
 		hasCardStats,
 		playerCard,
 		type CardPicture,
 		type PlayerCardStats
 	} from './player-card.js';
-	import { fetchMyInsights, fetchPlayerStats } from './services.js';
+	import { fetchPlayerStats } from './services.js';
 	import ShareCardDialog from './share-card-dialog.svelte';
 	import { nameOrNull } from './share-card.js';
 	import { PlayerStatsView, type StatsFetcher } from './stats.svelte.js';

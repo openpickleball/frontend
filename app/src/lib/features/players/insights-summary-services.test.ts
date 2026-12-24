@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { AppError, allauthParams, type Api } from '#lib/api/index.js';
 import { MOCK_PASSWORD, VERIFIED_EMAIL } from '#lib/mocks/fixtures.js';
 import { cookieJarApi, server, useMockApi } from '#lib/mocks/node.js';
-import { fetchMyInsights } from './services.js';
+import { fetchMyInsights } from './fetch-my-insights.js';
 
 useMockApi();
 
@@ -91,6 +91,65 @@ describe('fetchMyInsights', () => {
 			variety: { state: 'sparse', minimum: 3, needed: 1, partners: null, opponents: 2 }
 		});
 		expect(asked).toBe('?format=singles');
+	});
+
+	const PART = { state: 'ready', minimum: 5, needed: 0, won: 3, lost: 2, share: 0.6 };
+	const RUNS = {
+		state: 'ready',
+		minimum: 3,
+		needed: 0,
+		current_result: 'win',
+		current_length: 1,
+		best_win: 1
+	};
+	const VARIETY = { state: 'ready', minimum: 3, needed: 0, partners: 2, opponents: 2 };
+	/** What the backend sent before comebacks and deciding games (frontend#918). */
+	const EARLIER = {
+		format: 'doubles',
+		matches: [],
+		close_games: PART,
+		points: PART,
+		streaks: RUNS,
+		variety: VARIETY
+	};
+	const answer = (more: object) => {
+		server.use(http.get(PATH, () => HttpResponse.json({ ...EARLIER, ...more })));
+		return fetchMyInsights('doubles', { api });
+	};
+
+	it('maps comebacks and deciding games as sent', async () => {
+		// Made-up figures that don't agree with each other: nothing is worked out again.
+		const summary = await answer({
+			comebacks: { state: 'ready', minimum: 5, needed: 0, won: 4, matches_count: 9, share: 0.25 },
+			deciding_games: { state: 'sparse', minimum: 6, needed: 2, won: 1, lost: 3, share: null }
+		});
+		expect(summary.comebacks).toEqual({
+			state: 'ready',
+			minimum: 5,
+			needed: 0,
+			won: 4,
+			matchesCount: 9,
+			share: 0.25
+		});
+		expect(summary.decidingGames).toEqual({
+			state: 'sparse',
+			minimum: 6,
+			needed: 2,
+			won: 1,
+			lost: 3,
+			share: null
+		});
+	});
+
+	it.each([
+		['not sent', {}],
+		['null', { comebacks: null, deciding_games: null }]
+	])('keeps the rest when comebacks and deciding games are %s', async (_, parts) => {
+		const summary = await answer(parts);
+		expect(summary.comebacks).toBeUndefined();
+		expect(summary.decidingGames).toBeUndefined();
+		expect(summary.closeGames).toEqual(PART);
+		expect(summary.variety).toEqual(VARIETY);
 	});
 
 	it.each([404, 500])('throws an AppError on a %i', async (status) => {

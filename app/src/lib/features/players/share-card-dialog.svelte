@@ -174,7 +174,8 @@
 		class="max-h-svh grid-cols-1 overflow-y-auto"
 		data-testid="share-dialog"
 	>
-		<DialogHeader class="relative pr-12">
+		<!-- grid-cols-1: a long word can't widen the title, which would put it under Close. -->
+		<DialogHeader class="relative grid-cols-1 pr-12">
 			<DialogTitle>{card.title}</DialogTitle>
 			<DialogDescription>This is the exact picture you'll share.</DialogDescription>
 			<DialogClose

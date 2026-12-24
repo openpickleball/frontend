@@ -6,6 +6,8 @@
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import CloseGames from './close-games.svelte';
+	import Comebacks from './comebacks.svelte';
+	import DecidingGames from './deciding-games.svelte';
 	import FormatSplit from './format-split.svelte';
 	import { HOW_YOU_PLAY_NOTE, HOW_YOU_PLAY_TITLE, noMatches } from './how-you-play.js';
 	import type { InsightsSummaryView } from './insights-summary.svelte.js';
@@ -17,8 +19,8 @@
 	import Variety from './variety.svelte';
 
 	/**
-	 * "How you play" on your own Insights page (frontend#788, #789): a group per question about
-	 * your matches in the picked format, then one with both formats. Plain counts and shares of
+	 * "How you play" on your own Insights page (frontend#788, #789, #918): a group per question
+	 * about your matches in the picked format, then one with both formats. Plain counts and shares of
 	 * points with no rating, so it has no Demonstration label.
 	 */
 	let {
@@ -64,11 +66,14 @@
 				action={{ href: resolve(ROUTES.record), label: 'Record a match' }}
 			/>
 		{:else}
-			{const { format, matches, closeGames, points, streaks, variety } = $derived(view.summary)}
+			{const { format, matches, closeGames, comebacks, decidingGames, points, streaks, variety } =
+				$derived(view.summary)}
 			<div class="relative grid min-w-0 gap-8">
 				<!-- One rem wide, to read the text size from. -->
 				<span class="invisible absolute w-4" aria-hidden="true" bind:clientWidth={rem}></span>
 				<CloseGames part={closeGames} {format} {rem} {sharer} />
+				{#if comebacks}<Comebacks part={comebacks} {format} {rem} {sharer} />{/if}
+				{#if decidingGames}<DecidingGames part={decidingGames} {format} {rem} {sharer} />{/if}
 				<PointsWon part={points} {matches} {format} {rem} />
 				<Streaks part={streaks} {matches} {format} {sharer} />
 				<Variety part={variety} />

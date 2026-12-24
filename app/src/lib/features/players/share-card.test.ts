@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { ageOn, canShareCard } from './share-age.js';
 import { SHARE_URL, cardFileName, cardSpec, shareText } from './share-card.js';
-import { STREAK_CARD_MINIMUM, bestRunCard, closeGamesCard, ratingCard } from './share-card.js';
-import type { Rating, Streaks, WonAndLost } from './types.js';
+import {
+	STREAK_CARD_MINIMUM,
+	bestRunCard,
+	closeGamesCard,
+	comebacksCard,
+	decidingGamesCard,
+	ratingCard
+} from './share-card.js';
+import type { Comebacks, Rating, Streaks, WonAndLost } from './types.js';
 
 const on = (iso: string) => new Date(`${iso}T12:00:00Z`);
 
@@ -162,6 +169,63 @@ describe('closeGamesCard', () => {
 	});
 });
 
+const comebacks = (won: number, matchesCount: number): Comebacks => ({
+	state: 'ready',
+	minimum: 5,
+	needed: 0,
+	won,
+	matchesCount,
+	share: won / matchesCount
+});
+
+describe('comebacksCard', () => {
+	it('says the numbers as sent, in the picked format', () => {
+		const card = comebacksCard(comebacks(4, 5), 'doubles');
+		expect(card.title).toBe('Share your comebacks');
+		expect(card.fileName).toBe('open-doubles-comebacks.png');
+		expect(card.text).toBe(
+			'After losing game 1 in a best of 3 or 5, I won 4 of 5 Doubles matches on OPEN.'
+		);
+		expect(card.spec(null)).toMatchObject({
+			kicker: 'Doubles',
+			figure: '4 of 5',
+			caption: 'best of 3 or 5 matches won after losing game 1',
+			description: 'Doubles. 4 of 5 best of 3 or 5 matches won after losing game 1. openpb.org'
+		});
+	});
+
+	it('follows the format', () => {
+		const card = comebacksCard(comebacks(0, 6), 'singles');
+		expect(card.fileName).toBe('open-singles-comebacks.png');
+		expect(card.text).toBe(
+			'After losing game 1 in a best of 3 or 5, I won 0 of 6 Singles matches on OPEN.'
+		);
+		expect(card.spec(null)).toMatchObject({ kicker: 'Singles', figure: '0 of 6' });
+	});
+});
+
+describe('decidingGamesCard', () => {
+	it('says the numbers as sent, in the picked format', () => {
+		const card = decidingGamesCard(closeGames(3, 2), 'doubles');
+		expect(card.title).toBe('Share your deciding games');
+		expect(card.fileName).toBe('open-doubles-deciding-games.png');
+		expect(card.text).toBe('I won 3 of 5 deciding games in my Doubles matches on OPEN.');
+		expect(card.spec(null)).toMatchObject({
+			kicker: 'Doubles',
+			figure: '3 of 5',
+			caption: 'deciding games won',
+			description: 'Doubles. 3 of 5 deciding games won. openpb.org'
+		});
+	});
+
+	it('follows the format', () => {
+		const card = decidingGamesCard(closeGames(0, 5), 'singles');
+		expect(card.fileName).toBe('open-singles-deciding-games.png');
+		expect(card.text).toBe('I won 0 of 5 deciding games in my Singles matches on OPEN.');
+		expect(card.spec(null)).toMatchObject({ kicker: 'Singles', figure: '0 of 5' });
+	});
+});
+
 describe('bestRunCard', () => {
 	it('says the best run as sent, in the picked format', () => {
 		const card = bestRunCard(run({ bestWin: 4 }), 'doubles')!;
@@ -198,6 +262,8 @@ describe('bestRunCard', () => {
 
 describe.each([
 	['close games', closeGamesCard(closeGames(5, 3), 'doubles')],
+	['comebacks', comebacksCard(comebacks(4, 5), 'doubles')],
+	['deciding games', decidingGamesCard(closeGames(3, 2), 'doubles')],
 	['best run', bestRunCard(run({}), 'doubles')!]
 ])('the %s card', (_, card) => {
 	it('has the name only when one is given, and never outside the picture', () => {

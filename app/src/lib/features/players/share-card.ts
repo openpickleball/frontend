@@ -3,7 +3,7 @@ import { RATING_KIND, RATING_KIND_LABEL } from '#lib/ui/demonstration-badge/inde
 import type { ReliabilityLevel } from '#lib/ui/reliability-meter/index.js';
 import markSvg from '#lib/assets/mark.svg?raw';
 import { FORMAT_LABELS, formatRating } from './ratings.js';
-import type { Rating, RatingFormat, Streaks, WonAndLost } from './types.js';
+import type { Comebacks, Rating, RatingFormat, Streaks, WonAndLost } from './types.js';
 
 /** The picture's size: 4:5, which fits feeds and stories. */
 export const CARD_WIDTH = 1080;
@@ -222,6 +222,38 @@ export function closeGamesCard({ won, lost }: WonAndLost, format: MatchFormat): 
 		fileName: `open-${format}-close-games.png`,
 		text: `I won ${figure} close games in my ${label} matches on OPEN.`,
 		spec: (name) => statSpec(name, { kicker: label, figure, caption: 'close games won' })
+	};
+}
+
+/**
+ * Matches won after losing game 1 (frontend#918). Offered when their `state` is `ready`. The words
+ * name best of 3 and 5, because best of 1 matches aren't counted and no note goes with the picture.
+ */
+export function comebacksCard({ won, matchesCount }: Comebacks, format: MatchFormat): ShareCard {
+	const label = FORMAT_LABELS[format];
+	const figure = `${won} of ${matchesCount}`;
+	return {
+		title: 'Share your comebacks',
+		fileName: `open-${format}-comebacks.png`,
+		text: `After losing game 1 in a best of 3 or 5, I won ${figure} ${label} matches on OPEN.`,
+		spec: (name) =>
+			statSpec(name, {
+				kicker: label,
+				figure,
+				caption: 'best of 3 or 5 matches won after losing game 1'
+			})
+	};
+}
+
+/** Deciding games (frontend#918). Offered when their `state` is `ready`. */
+export function decidingGamesCard({ won, lost }: WonAndLost, format: MatchFormat): ShareCard {
+	const label = FORMAT_LABELS[format];
+	const figure = `${won} of ${won + lost}`;
+	return {
+		title: 'Share your deciding games',
+		fileName: `open-${format}-deciding-games.png`,
+		text: `I won ${figure} deciding games in my ${label} matches on OPEN.`,
+		spec: (name) => statSpec(name, { kicker: label, figure, caption: 'deciding games won' })
 	};
 }
 
