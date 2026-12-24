@@ -72,8 +72,8 @@
 				<!-- One rem wide, to read the text size from. -->
 				<span class="invisible absolute w-4" aria-hidden="true" bind:clientWidth={rem}></span>
 				<CloseGames part={closeGames} {format} {rem} {sharer} />
-				{#if comebacks}<Comebacks part={comebacks} {format} {rem} />{/if}
-				{#if decidingGames}<DecidingGames part={decidingGames} {format} {rem} />{/if}
+				{#if comebacks}<Comebacks part={comebacks} {format} {rem} {sharer} />{/if}
+				{#if decidingGames}<DecidingGames part={decidingGames} {format} {rem} {sharer} />{/if}
 				<PointsWon part={points} {matches} {format} {rem} />
 				<Streaks part={streaks} {matches} {format} {sharer} />
 				<Variety part={variety} />

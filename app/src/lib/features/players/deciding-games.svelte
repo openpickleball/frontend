@@ -10,36 +10,53 @@
 		decidingGamesSummary,
 		decidingGamesUnlock
 	} from './how-you-play.js';
+	import ShareCardDialog from './share-card-dialog.svelte';
+	import { decidingGamesCard } from './share-card.js';
 	import TwoPartBar from './two-part-bar.svelte';
-	import type { WonAndLost } from './types.js';
+	import type { Sharer, WonAndLost } from './types.js';
 
 	/**
-	 * "Deciding games" in "How you play" (frontend#918): the last games of the matches that were
-	 * level before it, won and lost.
+	 * "Deciding games" in "How you play" (frontend#918): the last games, won and lost, of the
+	 * matches that were level before them. With enough games, a player who may share gets a card for
+	 * them.
 	 */
 	let {
 		part,
 		format,
-		rem
+		rem,
+		sharer
 	}: {
 		part: WonAndLost;
 		format: MatchFormat;
 		/** The root font size in pixels, which the labels grow with. */
 		rem: number;
+		sharer?: Sharer;
 	} = $props();
 
+	const ready = $derived(part.state === 'ready');
 	const summary = $derived(decidingGamesSummary(part));
 </script>
 
+{#snippet share()}
+	{#if sharer}
+		<ShareCardDialog
+			card={decidingGamesCard(part, format)}
+			name={sharer.name}
+			testid="share-deciding-games"
+		/>
+	{/if}
+{/snippet}
+
 <ChartGroup
 	title={DECIDING_GAMES_TITLE}
-	state={part.state === 'ready' ? 'full' : 'empty'}
+	state={ready ? 'full' : 'empty'}
 	{summary}
 	caption={decidingGamesCaption(format)}
 	columns={DECIDING_GAMES_COLUMNS}
 	rows={decidingGamesRows(part)}
 	unlock={decidingGamesUnlock(part, format)}
 	note={DECIDING_GAMES_NOTE}
+	action={sharer && ready ? share : undefined}
 >
 	<TwoPartBar
 		won={part.won}

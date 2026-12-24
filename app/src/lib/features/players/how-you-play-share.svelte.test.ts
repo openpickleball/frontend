@@ -5,9 +5,9 @@ import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependenc
 import type { MatchFormat } from '#lib/domain/index.js';
 import HowYouPlay from './how-you-play.svelte';
 import { InsightsSummaryView } from './insights-summary.svelte.js';
-import type { InsightsSummary, Streaks, WonAndLost } from './types.js';
+import type { Comebacks, InsightsSummary, Streaks, WonAndLost } from './types.js';
 
-// The share buttons in "How you play" (frontend#805). Made-up matches, codes and names.
+// The share buttons in "How you play" (frontend#805, #918). Made-up matches, codes and names.
 
 const PLAYER = 'P-AAAA-AAAA';
 const RILEY = { name: 'Riley Marsh' };
@@ -25,10 +25,15 @@ const counts = (more: Partial<WonAndLost>): WonAndLost => ({
 function summary({
 	format = 'doubles',
 	closeGames = {},
+	comebacks,
+	decidingGames,
 	streaks = {}
 }: {
 	format?: MatchFormat;
 	closeGames?: Partial<WonAndLost>;
+	/** Left out without it, as from a backend that doesn't send it. */
+	comebacks?: Partial<Comebacks>;
+	decidingGames?: Partial<WonAndLost>;
 	streaks?: Partial<Streaks>;
 }): InsightsSummary {
 	return {
@@ -41,6 +46,16 @@ function summary({
 			pointsLost: 9
 		})),
 		closeGames: counts(closeGames),
+		comebacks: comebacks && {
+			state: 'ready',
+			minimum: 5,
+			needed: 0,
+			won: 4,
+			matchesCount: 5,
+			share: 0.8,
+			...comebacks
+		},
+		decidingGames: decidingGames && counts({ won: 3, lost: 2, share: 0.6, ...decidingGames }),
 		points: counts({ won: 55, lost: 45, share: 0.55 }),
 		streaks: {
 			state: 'ready',
@@ -152,6 +167,77 @@ describe('the share buttons in How you play', () => {
 					right <= box.left || left >= box.right || bottom <= box.top || top >= box.bottom;
 				expect(apart, `${name}: ${other.textContent?.trim()}`).toBe(true);
 			}
+		}
+	});
+});
+
+describe('the share buttons on Comebacks and Deciding games', () => {
+	const button = (name: string) => group(name).getByRole('button', { name: /^Share/ });
+	const BOTH = { comebacks: {}, decidingGames: {} };
+
+	it('are in their own groups, for a player who may share', async () => {
+		await show(summary(BOTH), RILEY);
+		const share = page.getByRole('button', { name: /^Share/ });
+		expect(share.elements().map((one) => one.getAttribute('aria-label'))).toEqual([
+			'Share your close games',
+			'Share your comebacks',
+			'Share your deciding games',
+			'Share your best run'
+		]);
+		await expect.element(button('Comebacks')).toHaveAccessibleName('Share your comebacks');
+		await expect
+			.element(button('Deciding games'))
+			.toHaveAccessibleName('Share your deciding games');
+	});
+
+	it('are not there for a player who may not', async () => {
+		await show(summary(BOTH));
+		await expect.element(group('Comebacks')).toBeVisible();
+		expect(page.getByRole('button', { name: /^Share/ }).elements()).toHaveLength(0);
+	});
+
+	it.each([
+		['Comebacks', 'Deciding games', { ...BOTH, comebacks: { state: 'sparse' } }],
+		['Deciding games', 'Comebacks', { ...BOTH, decidingGames: { state: 'sparse' } }]
+	] as const)('leave %s out below the number the backend asks for', async (out, there, parts) => {
+		await show(summary(parts), RILEY);
+		expect(button(out).elements()).toHaveLength(0);
+		expect(button(there).elements()).toHaveLength(1);
+	});
+
+	it.each([
+		[
+			'Comebacks',
+			{ comebacks: { won: 0, share: 0 } },
+			'Singles. 0 of 5 matches won after losing game 1. openpb.org'
+		],
+		[
+			'Deciding games',
+			{ decidingGames: { won: 0, lost: 5, share: 0 } },
+			'Singles. 0 of 5 deciding games won. openpb.org'
+		]
+	])('are there with none won, in the picked format: %s', async (name, parts, words) => {
+		await show(summary({ format: 'singles', ...BOTH, ...parts }), RILEY);
+		await button(name).click();
+		await expect.element(page.getByTestId('share-card')).toHaveAccessibleName(words);
+		await page.getByRole('switch', { name: 'Show my name' }).click();
+		await expect
+			.element(page.getByTestId('share-card'))
+			.toHaveAccessibleName(`Riley Marsh. ${words}`);
+	});
+
+	it('are 44px, stay in the column, and leave the groups their height', async () => {
+		const names = ['Comebacks', 'Deciding games'];
+		const heights = () => names.map((name) => group(name).element().getBoundingClientRect().height);
+		await show(summary(BOTH));
+		const without = heights();
+		await cleanup();
+		await show(summary(BOTH), RILEY);
+		expect(heights()).toEqual(without);
+		for (const name of names) {
+			const box = button(name).element().getBoundingClientRect();
+			expect([box.width, box.height]).toEqual([44, 44]);
+			expect(box.right).toBeLessThanOrEqual(288);
 		}
 	});
 });

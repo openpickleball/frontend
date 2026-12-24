@@ -88,7 +88,7 @@ All under `app/` unless noted.
 - New `src/lib/features/players/fetch-my-insights.ts`. `services.ts` loses `fetchMyInsights`. The imports in `insights-summary.svelte.ts`, `player-card-dialog.svelte` and `insights-summary-services.test.ts` follow.
 - `src/lib/features/players/how-you-play.ts`: the words above. Tests in `how-you-play.test.ts`.
 - New `two-part-bar.svelte`, `comebacks.svelte`, `deciding-games.svelte` in the same folder. `close-games.svelte` and `how-you-play.svelte` use them.
-- `src/lib/features/players/share-card.ts`: `comebacksCard`, `decidingGamesCard`. Tests in `share-card.test.ts` and `share-card-dialog.svelte.test.ts` (the drawn picture too: up to three-digit counts with a long name, and the comebacks caption on two lines).
+- `src/lib/features/players/share-card.ts`: `comebacksCard`, `decidingGamesCard`. Tests in `share-card.test.ts` and `share-card-dialog.svelte.test.ts` (the drawn picture too: up to three-digit counts with a long name, with the comebacks caption on one line).
 - New `how-you-play-comebacks.svelte.test.ts`: the states and a missing part. `how-you-play-share.svelte.test.ts`: the two buttons.
 - `src/lib/features/players/index.ts`: the header comment.
 - `e2e/insights.spec.ts` and `e2e/share-stats.spec.ts`: see Proof. `e2e/large-text.spec.ts`: wait for the two groups.
