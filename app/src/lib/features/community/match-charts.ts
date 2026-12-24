@@ -54,8 +54,8 @@ export const MATCH_CHARTS: readonly {
 
 /**
  * A rounded count, as sent. Throws for one with neither or both of its values, and for none at all:
- * only the charts of ratings by age and by division have groups with no count, and the app doesn't
- * show those.
+ * only the charts of ratings by age and by division have groups with no count, and those are read in
+ * `rating-groups.ts`.
  */
 export function toRoundedCount(
 	dto: { at_least: number | null; fewer_than: number | null } | null

@@ -36,10 +36,10 @@ export type PredictionResults = {
 };
 
 export type CommunityInsightsOut = OpenComponents['schemas']['CommunityInsightsOut'];
-/** The charts of matches. `rating_spread` counts players and has its own section. */
+/** The charts of matches. The charts of ratings count players and have their own sections. */
 export type MatchChartName = Exclude<
 	CommunityInsightsOut['charts'][number]['chart'],
-	'rating_spread'
+	'rating_spread' | 'ratings_by_age' | 'ratings_by_division'
 >;
 
 /**
@@ -79,6 +79,32 @@ export type RatingSpread = {
 	progress: { soFar: RoundedCount; minimum: number } | null;
 	/** Lowest ratings first. They differ in width, because a small one joins its neighbor. */
 	bands: readonly RatingBand[];
+};
+
+/** One group of players, such as an age group, and how they are rated, as the API rounds it. */
+export type RatingGroup = {
+	/** An age group's name is as sent, and a division has the name a player reads. */
+	name: string;
+	/** How many players, as a range: "20 to 49". */
+	size: string;
+	median: number;
+	/** The ends of the middle half of the group's players. */
+	low: number;
+	high: number;
+};
+
+/** The ratings of one format by age or by gender, as of the chart's last release. */
+export type RatingGroups = {
+	by: 'age' | 'gender';
+	format: 'singles' | 'doubles';
+	/** Too few players in some group, so it has no groups. The API doesn't say which. */
+	sparse: boolean;
+	/** The UTC date of the release, `YYYY-MM-DD`. */
+	releasedOn: string;
+	demonstration: boolean;
+	/** A sentence of the API's to show with the chart. */
+	note: string | null;
+	groups: readonly RatingGroup[];
 };
 
 /** The player's own ratings, or null when there are none to show. */

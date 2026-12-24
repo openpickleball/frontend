@@ -1,8 +1,9 @@
 import { api as appApi, unwrap, type ApiOption } from '#lib/api/index.js';
 import { toMatchCharts } from './match-charts.js';
 import { toPredictionResults } from './predictions.js';
+import { toRatingGroups } from './rating-groups.js';
 import { toRatingSpreads } from './rating-spread.js';
-import type { MatchChart, PredictionResults, RatingSpread } from './types.js';
+import type { MatchChart, PredictionResults, RatingGroups, RatingSpread } from './types.js';
 
 /**
  * How the engine's predictions turned out, from `GET insights/predictions`
@@ -36,4 +37,13 @@ export async function fetchRatingSpreads({ api = appApi }: ApiOption = {}): Prom
 	RatingSpread[]
 > {
 	return toRatingSpreads(await unwrap(api.open.GET('/api/v1/insights/community')));
+}
+
+/**
+ * Ratings by age and by gender, each once per format, from the same address (backend#733). It is a
+ * read of its own, like `fetchRatingSpreads`. They are made once a month. A chart that has no
+ * release now is not in the list. Throws as `fetchCommunityCharts` does.
+ */
+export async function fetchRatingGroups({ api = appApi }: ApiOption = {}): Promise<RatingGroups[]> {
+	return toRatingGroups(await unwrap(api.open.GET('/api/v1/insights/community')));
 }
