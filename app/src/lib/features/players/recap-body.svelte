@@ -84,7 +84,7 @@
 		{title}
 		aside={ready ? aside : undefined}
 		tabindex={-1}
-		class="outline-none"
+		class="wrap-anywhere outline-none"
 	>
 		{#if view.status === 'error'}
 			<StatsAlert
