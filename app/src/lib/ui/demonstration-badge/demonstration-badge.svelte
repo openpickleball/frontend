@@ -41,13 +41,12 @@
 	>
 		{label}
 	</PopoverTrigger>
-	<!-- With large text it is no wider than the screen. A text taller than its room scrolls, by keyboard
-	     too, because the popover takes the focus. -->
+	<!-- A text taller than its room scrolls, by keyboard too, because the popover takes the focus. -->
 	<PopoverContent
 		role="dialog"
 		aria-label={name}
 		side="bottom"
-		class="max-h-(--bits-popover-content-available-height) max-w-(--bits-popover-content-available-width) overflow-y-auto overscroll-contain"
+		class="max-h-(--bits-popover-content-available-height) overflow-y-auto overscroll-contain"
 	>
 		<p class="text-muted">{text}</p>
 	</PopoverContent>
