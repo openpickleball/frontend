@@ -468,7 +468,8 @@ export function drawCard(ctx: CanvasRenderingContext2D, spec: CardSpec, colors: 
 	ctx.fillStyle = colors.muted;
 	ctx.font = `600 36px ${BODY}`;
 	setSpacing(ctx, 5);
-	ctx.fillText(kicker.toUpperCase(), PAD, y + 34);
+	// An event's name can be longer than the picture is wide.
+	ctx.fillText(fit(ctx, kicker.toUpperCase(), W - PAD * 2), PAD, y + 34);
 	setSpacing(ctx, 0);
 	y += kickH;
 
