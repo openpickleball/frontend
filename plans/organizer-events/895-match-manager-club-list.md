@@ -1,6 +1,6 @@
 # Plan: Let match managers pick an Event's club from a list (issue #895)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. It changes what one role sees in an existing dialog, and it depends on a read that production refuses until the next backend release. The backend still decides who may read the list and checks the club when the Event is saved, so no permission rule moves into the app.
 
@@ -81,3 +81,4 @@ The live drive signs in as the made-up match manager on the mocks: the list with
 
 - 2026-12-23: the snapshot takes only the two descriptions of backend#794, not the backend's whole document. The whole document also has changes from other issues (`rating_change` on a player's matches, new community chart fields, the data export's version), which break 17 type checks here. #939 brings and handles all of them. The two edits touch different lines: merged together, they give the backend's document at 451b7432 exactly (checked with `git merge-file`). Whichever of the two pull requests merges second updates from `main` and runs `pnpm api:gen` again.
 - 2026-12-23: the field doesn't know the member's role at all. The backend decides who gets the list, so the app has no rule to keep in step.
+- 2026-12-23, while implementing: the late answer test passes on the old code for an admin, so it is cover. It fails when the check for the newest read is taken out. Five more component tests open the dialog as a match manager and gave the list no answer, because nothing read it: they now answer with an empty list (`event-dialog-hidden-field-error`, `event-dialog-memberships-refresh`, `organizer-events-created-toast`, `organizer-events-reload` and `organizer-events-reload-page`). No assertion changed in them.

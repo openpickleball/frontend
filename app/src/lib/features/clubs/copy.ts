@@ -99,9 +99,9 @@ export const CLUB = 'Club';
 export const CLUB_LOADING = 'Loading the club…';
 export const DETAILS_TITLE = 'Details';
 export const NO_PLACE = 'No city or region yet';
-/** An organizer's admin picks the club from a list. A match manager can't read it, so types the code. */
+/** An organizer's members pick the club from a list. The code is for when the app can't get it. */
 export const CLUB_CODE_USE =
-	'An organizer you allow may need this code to name the club on an Event. Its admins pick the club from a list, and its match managers enter the code.';
+	"When an organizer you allow creates an Event, it picks the club from a list. Someone who doesn't get the list can enter this code instead.";
 export const CLUB_TWO_FACTOR_TITLE = 'Turn on two-factor sign-in to manage this club.';
 export const CLUB_TWO_FACTOR_TEXT =
 	"Club admins need it, because they decide who can use the club's name.";
