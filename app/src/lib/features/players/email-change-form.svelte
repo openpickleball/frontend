@@ -22,7 +22,7 @@
 
 	const FIELD_ID = 'change-email-new';
 	/** A player with no password signs in with a connected account, not with the address. */
-	const effect = $derived(
+	const whatHappens = $derived(
 		session.passwordless
 			? 'Your account keeps its current address until you open it. When you do, we email your current address to say it changed, and your other devices stay signed in.'
 			: 'You keep signing in with your current address until you open it. When you do, we email your current address to say your login changed, and your other devices stay signed in.'
@@ -63,7 +63,7 @@
 			<FieldLegend>Change email</FieldLegend>
 			<div class="grid max-w-md gap-4">
 				<p class="text-base text-muted">
-					We'll send a link to the new address. {effect} We may ask you to confirm it's you first.
+					We'll send a link to the new address. {whatHappens} We may ask you to confirm it's you first.
 				</p>
 				<TextField
 					id={FIELD_ID}
