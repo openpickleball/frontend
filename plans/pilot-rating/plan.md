@@ -56,6 +56,7 @@ All in `app/src/lib/` unless a path says otherwise.
 - `features/simple-view/`: `simple-home.svelte` and `simple-help.svelte` use the own text, `simple-player-view.svelte` the default. `features/find-players/simple-find-player.svelte`: the default. All take the title from `DEMONSTRATION_LABEL`.
 - `features/find-players/invite.svelte.ts` and `features/auth/components/profile-welcome.svelte`.
 - Comments that say "Demonstration label" stay: they name the component and the field.
+- `ui/demonstration-badge/testing.ts`, for the tests only: the two approved explanations in full, and what a section's label says.
 - Tests, below. Docs: `app/AGENTS.md`, `site/AGENTS.md`, `app/README.md` if a line there becomes untrue.
 
 Not changed: `PILOT_NOTICE`, the mocks, the API types, the e2e specs, everything under `site/public/`, the policy pages.
@@ -96,7 +97,7 @@ Not changed: `PILOT_NOTICE`, the mocks, the API types, the e2e specs, everything
 
 ## Proof
 
-Tests with the setting on are in files of their own, with `vi.mock('#lib/pilot.js', () => ({ PILOT_OPEN: true }))`. They write the expected words out in full, never through the constants. Load heavy modules at the top of the file ("Tests on a busy machine" in `app/AGENTS.md`).
+Tests with the setting on are in files of their own, with `vi.mock('#lib/pilot.js', () => ({ PILOT_OPEN: true }))`. They write the expected words out in full, never through the app's constants. The two explanations are written once, in `demonstration-badge/testing.ts`. Load heavy modules at the top of the file ("Tests on a busy machine" in `app/AGENTS.md`).
 
 - Existing tests, unchanged: 1. A small test pins that with the setting off the own text equals the other one, and pins the predictions' label and text.
 - Badge on: label, names, popover text for `yours` and not, 320 x 568 with 200% text in both themes, a scroll with the keyboard to the end of the text: 4, 6, 7.
@@ -108,5 +109,12 @@ Tests with the setting on are in files of their own, with `vi.mock('#lib/pilot.j
 - Invite and welcome, on: 2.
 - Live drive with `PUBLIC_API_MOCK=all`, setting off and then on by an edit that is not committed and is put back: each place in the table, both views, 320px with 200% text in both themes.
 - With the setting on (not committed): `pnpm test` and `pnpm e2e` once each in full. Every failure must be a check of an old word. A `PUBLIC_API_MOCK=off` build passes `pnpm check:size`, and no script in it holds "demonstration" as shown text: 2, 9.
+
+### What the runs with the setting on showed (2026-12-23)
+
+- `pnpm test`: 71 of 10,754 tests failed, in 41 files. Each checks an old word, the pin, or the words before the pilot (frontend#912's three files and the two `*-before-pilot` files here).
+- `pnpm e2e`: 41 of 1,272 tests failed, in 14 specs: community, even-teams, insights, invite-friend, large-text, match-chance, matches, player-card, players, rankings, record, season-recap, share-rating and simple-find-player. Each stopped at an old word. `large-text` stops at Players there, so the live drive checked the pages with a label for sideways scroll.
+- The build passed `pnpm check:size` with Home at 227.0 of 228 KB and Sign in at 200.0 of 203 KB. No script in it shows "demonstration". `PILOT_NOTICE` is still in it, as decided.
+- Live drive: each place in the table has its words, in both views. At 320 x 568 with 200% text, in both themes, the popover stayed on screen and could be read to its end by mouse, touch and keyboard, with no sideways scroll. Its smallest height there was 238px. The arrow keys scroll it in WebKit too.
 
 Measured on `main` (fae450ce): `grep -rniE "pilot rating|test results" app/src app/e2e --include=*.ts --include=*.svelte` outside `api/` finds nothing, so no old text can be mistaken for a new one.
