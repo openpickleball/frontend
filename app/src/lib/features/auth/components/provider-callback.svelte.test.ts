@@ -86,8 +86,9 @@ describe('an error in the address', () => {
 });
 
 // A return sent twice: the second one ends in `unknown`, and can show before the first has signed in.
-// The backend sends that one with `error=unknown` alone (`_overtaken` in its `social_urls.py`). Other
-// failures can have `next`, which these tests check too.
+// The backend sends that one with no `next`, and with `error=unknown` alone (`_overtaken` in its
+// `social_urls.py`) or with `error_process=login`. Other failures can have `next`, which these tests
+// check too.
 describe('Go to sign in after unknown', () => {
 	/** Whether the link's own handler took the last press. The test page itself must never leave. */
 	let taken: boolean | null = null;
