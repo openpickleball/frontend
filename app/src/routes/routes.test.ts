@@ -47,6 +47,8 @@ const expected: Record<string, string> = {
 	'./players/[code]/insights/chance/+page.svelte': 'Check your chance',
 	'./players/[code]/insights/chance/teams/+page.svelte': 'Find even teams',
 	'./players/[code]/insights/recap/+page.svelte': 'Season recap',
+	'./players/[code]/insights/recap/month/+page.svelte': 'Month recap',
+	'./players/[code]/insights/recap/events/[event]/+page.svelte': 'Event recap',
 	'./organizer/+page.svelte': 'Organize',
 	'./organizer/new/+page.svelte': 'Become an organizer',
 	'./clubs/new/+page.svelte': 'Create a club',

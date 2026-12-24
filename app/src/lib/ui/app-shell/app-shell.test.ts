@@ -72,6 +72,14 @@ describe('isCurrent', () => {
 		expect(isCurrent(players, `/players/${own}/insights/chance/teams`, own)).toBe(false);
 		expect(isCurrent(home, `/players/${own}/insights/recap`, own)).toBe(true);
 		expect(isCurrent(players, `/players/${own}/insights/recap`, own)).toBe(false);
+		for (const page of ['month', 'events/E-SEED-0001']) {
+			const path = `/players/${own}/insights/recap/${page}`;
+			expect(isCurrent(home, path, own), path).toBe(true);
+			expect(isCurrent(players, path, own), path).toBe(false);
+			const other = `/players/P-4RWN-8TQX/insights/recap/${page}`;
+			expect(isCurrent(home, other, own), other).toBe(false);
+			expect(isCurrent(players, other, own), other).toBe(true);
+		}
 		expect(isCurrent(home, `/players/${own}/insights/history`, own)).toBe(true);
 		expect(isCurrent(players, `/players/${own}/insights/history`, own)).toBe(false);
 		expect(isCurrent(home, `/players/${own}/insights/partners`, own)).toBe(true);

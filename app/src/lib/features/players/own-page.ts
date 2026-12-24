@@ -5,7 +5,9 @@ const WHAT: Record<string, string> = {
 	Insights: 'Your insights',
 	'Rating history': 'Your rating history',
 	Partners: 'Your partners',
-	'Season recap': 'Your season recap'
+	'Season recap': 'Your season recap',
+	'Month recap': 'Your month recap',
+	'Event recap': 'Your event recap'
 };
 
 /**

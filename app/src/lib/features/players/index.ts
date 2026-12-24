@@ -221,6 +221,13 @@
  *   answers. `SeasonRecap` is the page's body: the year switcher, a tile for each figure, and the
  *   ratings around the year, each with its own card when `sharer` is given. `RecapOffer` finds the
  *   year your own Insights links to with `SeasonRecapLink`: the first ready one, or none.
+ * - Month and event recaps (`month-recap.ts`, `event-recap.ts`, frontend#915), on the same parts:
+ *   `recap.ts` has the words, `RecapView` and `FirstReady` load, and `recap-body.svelte` shows.
+ *   `fetchMyMonthRecap` and `fetchMyEventRecap` read `GET me/insights/recap/month` and `GET
+ *   me/insights/recap/events/{code}`, which answer for the signed-in player too. A month is its
+ *   address form, such as `2026-09`. An event's recap has no ratings, and is `missing` on a 404.
+ *   `MonthRecapOffer` finds the month for `MonthRecapLink`, and `EventRecapLink`, on the match page,
+ *   asks by itself.
  * - Partners and head-to-head (`partner-stats.ts`, backend#416, #368). `fetchPartnerStats(code)`
  *   reads `GET players/{code}/stats/partners` (`list_player_partner_stats`): a record per
  *   partner in counted doubles matches of every format, in the backend's order, with every
@@ -339,6 +346,19 @@ export { default as FrequentOpponents } from './frequent-opponents.svelte';
 export { RecapOffer, SeasonRecapView } from './season-recap-view.svelte.js';
 export { default as SeasonRecap } from './season-recap.svelte';
 export { default as SeasonRecapLink } from './season-recap-link.svelte';
+export { EventRecapView, MonthRecapOffer, MonthRecapView } from './recap-view.svelte.js';
+export { default as MonthRecap } from './month-recap.svelte';
+export { default as MonthRecapLink } from './month-recap-link.svelte';
+export {
+	MONTH_PAGE_NAME,
+	MONTH_PARAM,
+	monthQuery,
+	parseRecapMonth,
+	recapMonths
+} from './month-recap.js';
+export { default as EventRecap } from './event-recap.svelte';
+export { default as EventRecapLink } from './event-recap-link.svelte';
+export { EVENT_PAGE_NAME } from './event-recap.js';
 export {
 	RECAP_PAGE_NAME,
 	YEAR_PARAM,

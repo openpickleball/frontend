@@ -1,5 +1,5 @@
 <script lang="ts" generics="Recap extends RecapCounts & { ratings?: readonly YearRating[] }">
-	import { tick } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
 	import { CardContent } from '#lib/ui/card/index.js';
 	import { ChartUnlock, type ChartUnlockProps } from '#lib/ui/chart/index.js';
 	import { DemonstrationBadge } from '#lib/ui/demonstration-badge/index.js';
@@ -26,6 +26,8 @@
 		tiles,
 		unlock,
 		ratings,
+		missing,
+		aside,
 		sharer
 	}: {
 		/** The parent owns it and loads it. */
@@ -38,6 +40,10 @@
 		unlock: (recap: Recap) => ChartUnlockProps;
 		/** The section with the ratings of a ready recap. */
 		ratings?: { title: string; of: (recap: Recap) => RecapRating[] };
+		/** What the page says when the backend has no such recap. Only an event's can be missing. */
+		missing?: ChartUnlockProps;
+		/** Beside the title of a ready recap, such as a link. */
+		aside?: Snippet;
 		/** Given only when the player may share. */
 		sharer?: Sharer;
 	} = $props();
@@ -73,7 +79,13 @@
 {/snippet}
 
 {#if view.status !== 'idle'}
-	<Section bind:ref={root} {title} tabindex={-1} class="outline-none">
+	<Section
+		bind:ref={root}
+		{title}
+		aside={ready ? aside : undefined}
+		tabindex={-1}
+		class="outline-none"
+	>
 		{#if view.status === 'error'}
 			<StatsAlert
 				kind={view.errorKind}
@@ -81,6 +93,8 @@
 				offline="Your recap needs a connection."
 				onretry={retry}
 			/>
+		{:else if view.status === 'missing' && missing}
+			<ChartUnlock {...missing} />
 		{:else if !recap}
 			<LoadingState label="Loading your recap…" />
 		{:else if !ready}
