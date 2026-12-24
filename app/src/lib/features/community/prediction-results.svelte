@@ -13,6 +13,8 @@
 		HOW_TO_READ,
 		LIMITS_TITLE,
 		PREDICTIONS_EMPTY,
+		PREDICTIONS_LABEL,
+		PREDICTIONS_LABEL_TEXT,
 		PREDICTIONS_SPARSE,
 		PREDICTIONS_TABLE_CAPTION,
 		PREDICTIONS_TITLE,
@@ -60,7 +62,9 @@
 </script>
 
 {#snippet tag()}
-	{#if shown?.demonstration}<DemonstrationBadge />{/if}
+	{#if shown?.demonstration}
+		<DemonstrationBadge label={PREDICTIONS_LABEL} text={PREDICTIONS_LABEL_TEXT} />
+	{/if}
 {/snippet}
 
 <Section bind:ref={root} title={PREDICTIONS_TITLE} tabindex={-1} class="outline-none" {tag}>

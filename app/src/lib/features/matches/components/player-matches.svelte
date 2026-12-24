@@ -90,7 +90,7 @@
 {/snippet}
 
 {#snippet demoTag()}
-	<DemonstrationBadge />
+	<DemonstrationBadge yours />
 {/snippet}
 
 {#snippet allMatches()}

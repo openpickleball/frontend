@@ -1,4 +1,5 @@
 import type { MatchFormat } from '#lib/domain/index.js';
+import { RATING_KIND, RATING_KIND_LABEL } from '#lib/ui/demonstration-badge/index.js';
 import type { ReliabilityLevel } from '#lib/ui/reliability-meter/index.js';
 import { initials } from './player-profile.svelte.js';
 import { FORMAT_LABELS, formatRating } from './ratings.js';
@@ -135,7 +136,7 @@ export function playerCardSpec(input: PlayerCardInput): PlayerCardSpec {
 		label,
 		values: byColumn.map((all) => all.find((one) => one.label === label)?.value ?? null)
 	})).filter(({ values }) => values.some((value) => value !== null));
-	const label = columns.length === 1 ? 'Demonstration rating' : 'Demonstration ratings';
+	const label = columns.length === 1 ? RATING_KIND_LABEL : `${RATING_KIND_LABEL}s`;
 	return {
 		picture,
 		initials: name && initials(name),
@@ -170,8 +171,8 @@ export function playerCard(input: PlayerCardInput): ShareCard<PaintedSpec> {
 		fileName: 'open-player-card.png',
 		text:
 			spec.columns.length === 1
-				? 'My player card on OPEN. The rating is a demonstration rating.'
-				: 'My player card on OPEN. The ratings are demonstration ratings.',
+				? `My player card on OPEN. The rating is a ${RATING_KIND} rating.`
+				: `My player card on OPEN. The ratings are ${RATING_KIND} ratings.`,
 		spec: () => ({
 			description: spec.description,
 			paint: (ctx, colors) => paint(ctx, spec, colors)

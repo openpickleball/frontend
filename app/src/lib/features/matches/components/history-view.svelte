@@ -194,7 +194,7 @@
 {/if}
 
 {#snippet demoTag()}
-	<DemonstrationBadge />
+	<DemonstrationBadge yours />
 {/snippet}
 
 <CodeGate>

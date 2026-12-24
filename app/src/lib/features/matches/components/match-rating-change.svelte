@@ -20,7 +20,7 @@
 {#if line}
 	<Section title="Your rating">
 		{#snippet tag()}
-			{#if match.ratingChange?.demonstration}<DemonstrationBadge />{/if}
+			{#if match.ratingChange?.demonstration}<DemonstrationBadge yours />{/if}
 		{/snippet}
 		<p class={['tabular-nums', deltaClass(line.delta)]} data-testid="match-rating">
 			{line.text}

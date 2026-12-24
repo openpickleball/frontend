@@ -46,7 +46,7 @@
 
 {#snippet tag()}
 	{#if history.items.some((change) => change.demonstration)}
-		<DemonstrationBadge />
+		<DemonstrationBadge yours={linkMatches} />
 	{/if}
 {/snippet}
 

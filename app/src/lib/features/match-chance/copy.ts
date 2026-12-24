@@ -4,6 +4,7 @@
  */
 import { AGREEMENTS_REQUIRED, MFA_REQUIRED, waitText, type AppError } from '#lib/api/index.js';
 import { FORMAT_LABELS } from '#lib/features/players/index.js';
+import { RATING_KIND } from '#lib/ui/demonstration-badge/index.js';
 import type { ChanceFormat, MatchChance } from './services.js';
 import type { Pairing } from './even-teams.js';
 
@@ -55,8 +56,7 @@ export function gameSentence({
 	return `For ${games} to ${gameTarget}, win by ${winBy}, with side-out scoring.`;
 }
 
-const NOTE =
-	'This is an estimate from demonstration ratings, not a promise. It can change when ratings do.';
+const NOTE = `This is an estimate from ${RATING_KIND} ratings, not a promise. It can change when ratings do.`;
 const SINGLES_NOTE = "It hasn't been checked on singles matches yet.";
 
 export function noteSentences(format: ChanceFormat): string {

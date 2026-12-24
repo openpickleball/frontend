@@ -1,4 +1,5 @@
 import type { MatchFormat } from '#lib/domain/index.js';
+import { RATING_KIND, RATING_KIND_LABEL } from '#lib/ui/demonstration-badge/index.js';
 import type { ReliabilityLevel } from '#lib/ui/reliability-meter/index.js';
 import markSvg from '#lib/assets/mark.svg?raw';
 import { FORMAT_LABELS, formatRating } from './ratings.js';
@@ -104,8 +105,6 @@ const FOOTER = ['Free, open-source pickleball', 'ratings. Join in the app.'] as 
 /** The name to draw: null for none, or for a blank one. */
 export const nameOrNull = (name: string | null) => name?.trim() || null;
 
-const PILL = 'Demonstration rating';
-
 export const LEVEL_WORDS: Readonly<Record<ReliabilityLevel, string>> = {
 	new: 'New',
 	building: 'Building',
@@ -122,14 +121,14 @@ export function cardSpec({ format, value, level, name }: CardInput): RatingCardS
 		rating,
 		level,
 		levelLabel: LEVEL_WORDS[level],
-		pill: PILL,
+		pill: RATING_KIND_LABEL,
 		footer: FOOTER,
 		host: SHARE_HOST,
 		description: [
 			trimmed,
 			`${formatLabel} rating ${rating}`,
 			`Reliability: ${LEVEL_WORDS[level]}`,
-			PILL,
+			RATING_KIND_LABEL,
 			SHARE_HOST
 		]
 			.filter(Boolean)
@@ -144,7 +143,7 @@ export function cardFileName(format: RatingFormat): string {
 
 /** The text that goes with the picture in a share sheet. No link in it: `url` carries that. */
 export function shareText(format: RatingFormat): string {
-	return `My ${FORMAT_LABELS[format]} rating on OPEN. It is a demonstration rating.`;
+	return `My ${FORMAT_LABELS[format]} rating on OPEN. It is a ${RATING_KIND} rating.`;
 }
 
 export function ratingCard(rating: Rating): ShareCard {
@@ -175,14 +174,14 @@ export function recapRatingSpec(
 		name: trimmed,
 		format: label,
 		ratings: drawn,
-		pill: PILL,
+		pill: RATING_KIND_LABEL,
 		footer: FOOTER,
 		host: SHARE_HOST,
 		description: [
 			trimmed,
 			`${label} rating`,
 			...drawn.map((one) => `${one.label}: ${one.rating}, Reliability: ${one.levelLabel}`),
-			PILL,
+			RATING_KIND_LABEL,
 			SHARE_HOST
 		]
 			.filter(Boolean)
@@ -305,7 +304,7 @@ export function resolveColors<Key extends string>(
 export async function loadCardFonts(words = ''): Promise<void> {
 	await Promise.all([
 		document.fonts.load('400 100px "Krona One"', 'OPEN 3.62 openpb.org'),
-		document.fonts.load('600 40px "Instrument Sans"', `Demonstration rating${words}`),
+		document.fonts.load('600 40px "Instrument Sans"', `${RATING_KIND_LABEL}${words}`),
 		document.fonts.load('400 40px "Instrument Sans"', `Free, open-source${words}`)
 	]);
 }

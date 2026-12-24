@@ -1,3 +1,5 @@
+import { PILOT_OPEN } from '#lib/pilot.js';
+import { DEMONSTRATION_LABEL, DEMONSTRATION_TEXT } from '#lib/ui/demonstration-badge/index.js';
 import type { ChartColumn, ChartRow, ChartState } from '#lib/ui/chart/index.js';
 import type { PredictionGroup, PredictionResults, PredictionResultsOut } from './types.js';
 
@@ -14,6 +16,15 @@ export const PREDICTIONS_SPARSE = 'Every group here is small, so these results s
 export const HOW_TO_READ =
 	'A dot on the dashed line means teams won as often as the engine predicted, above it more often, and below it less often.';
 export const LIMITS_TITLE = "What these results don't show";
+
+/**
+ * The section's label and what it means. These numbers are no ratings and their matches were not
+ * recorded in OPEN, so the words for a pilot rating would be false here (frontend#911).
+ */
+export const PREDICTIONS_LABEL = PILOT_OPEN ? 'Test results' : DEMONSTRATION_LABEL;
+export const PREDICTIONS_LABEL_TEXT = PILOT_OPEN
+	? "These numbers show how the method behind pilot ratings did in a published test. They aren't ratings, and they may change as we refine the system."
+	: DEMONSTRATION_TEXT;
 
 export function toPredictionResults(dto: PredictionResultsOut): PredictionResults {
 	return {

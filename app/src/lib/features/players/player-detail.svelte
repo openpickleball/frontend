@@ -18,6 +18,7 @@
 	let {
 		profile,
 		ratings,
+		yours,
 		pick,
 		fixedPick,
 		fixedHint,
@@ -30,6 +31,8 @@
 	}: {
 		profile: PlayerProfile;
 		ratings: PlayerProfileView['ratings'];
+		/** The page is the signed-in player's own, as they see it. */
+		yours: boolean;
 		pick?: FormatPick;
 		fixedPick: boolean;
 		fixedHint?: string;
@@ -55,7 +58,13 @@
 {#if stats}
 	<!-- Singles and Doubles only, and reliability shows once, on the tile on the profile
 	     (maintainer rules, 2026-11-29). -->
-	<FormatStats view={stats} name={profile.displayName} format={pick?.format} aside={statsAside} />
+	<FormatStats
+		view={stats}
+		{yours}
+		name={profile.displayName}
+		format={pick?.format}
+		aside={statsAside}
+	/>
 {/if}
 {#if headToHead}
 	<HeadToHead view={headToHead} {partners} name={profile.displayName} format={pick?.format} />

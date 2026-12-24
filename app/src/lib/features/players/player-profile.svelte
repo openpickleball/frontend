@@ -212,6 +212,8 @@
 
 	const held = $derived(owner?.held ?? 'ready');
 	const preview = $derived(owner?.preview ?? false);
+	// The labels may say "your" only here: never in the preview, or before it is known whose page it is.
+	const yours = $derived(owner?.yours ?? own);
 
 	const status = $derived(held === 'failed' ? 'error' : held === 'ready' ? view.status : 'loading');
 	const errorCode = $derived(held === 'failed' ? (owner?.errorCode ?? null) : view.errorCode);
@@ -357,6 +359,7 @@
 		<Detail
 			{profile}
 			ratings={view.ratings}
+			{yours}
 			{pick}
 			{fixedPick}
 			{fixedHint}
@@ -371,6 +374,7 @@
 		{#if showRatings}
 			<RatingsCard
 				title="Current ratings"
+				{yours}
 				name={profile.displayName}
 				ratings={view.ratings}
 				loading={view.ratingsLoading}
