@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { ALPHABET, buildCode, type MatchCode } from './codes';
 import { MAX_SEPARATE_FROM, sameScores, sameTeams, withNamed, type Report } from './repeat-match';
 
@@ -26,8 +26,8 @@ const matchCode = fc
 	.map((random) => buildCode('match', random) as MatchCode);
 
 describe('sameTeams', () => {
-	it('gives one answer whichever match comes first, and however each is written', () => {
-		fc.assert(
+	it('gives one answer whichever match comes first, and however each is written', async () => {
+		await fc.assert(
 			fc.property(report, report, (one, other) => {
 				const answer = sameTeams(one, other);
 				expect(sameTeams(other, one)).toBe(answer);
@@ -44,8 +44,8 @@ describe('sameTeams', () => {
 });
 
 describe('sameScores', () => {
-	it('is true for a match and the same one written by the other team', () => {
-		fc.assert(
+	it('is true for a match and the same one written by the other team', async () => {
+		await fc.assert(
 			fc.property(report, (one) => {
 				expect(sameScores(one, turned(one))).toBe(true);
 			})
@@ -54,8 +54,8 @@ describe('sameScores', () => {
 });
 
 describe('withNamed', () => {
-	it('keeps every named code in its place, adds none twice, and never passes the limit', () => {
-		fc.assert(
+	it('keeps every named code in its place, adds none twice, and never passes the limit', async () => {
+		await fc.assert(
 			fc.property(
 				fc.uniqueArray(matchCode, { maxLength: MAX_SEPARATE_FROM }),
 				fc.array(matchCode, { maxLength: 30 }),

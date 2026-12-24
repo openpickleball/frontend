@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { components } from '../api/generated/open';
 import { MappingError, toResultsFile } from './mappers';
 import { RESULT_ROWS, RESULTS_FILE_STATUSES } from './results-file';
@@ -66,8 +66,8 @@ function throwsMappingError(run: () => unknown): boolean {
 }
 
 describe('toResultsFile', () => {
-	it('maps any file with a known status and known row results, keeping every field', () => {
-		fc.assert(
+	it('maps any file with a known status and known row results, keeping every field', async () => {
+		await fc.assert(
 			fc.property(file(knownStatus, knownRows), (dto) => {
 				expect(toResultsFile(dto)).toEqual({
 					code: dto.code,
@@ -94,19 +94,19 @@ describe('toResultsFile', () => {
 		);
 	});
 
-	it('throws a MappingError, and nothing else, for an unknown status', () => {
-		fc.assert(
+	it('throws a MappingError, and nothing else, for an unknown status', async () => {
+		await fc.assert(
 			fc.property(file(unknown(RESULTS_FILE_STATUSES), knownRows), (dto) => {
 				expect(throwsMappingError(() => toResultsFile(dto))).toBe(true);
 			})
 		);
 	});
 
-	it('throws a MappingError, and nothing else, for any unknown row result', () => {
+	it('throws a MappingError, and nothing else, for any unknown row result', async () => {
 		const rows = fc
 			.tuple(knownRows, row(unknown(RESULT_ROWS)), knownRows)
 			.map(([before, bad, after]) => [...before, bad, ...after]);
-		fc.assert(
+		await fc.assert(
 			fc.property(file(knownStatus, rows), (dto) => {
 				expect(throwsMappingError(() => toResultsFile(dto))).toBe(true);
 			})
