@@ -72,7 +72,7 @@ Also `README.md` at the root, in License: the Google logo is Google's. `plans/pr
 3. [x] The logo, the tokens and the button (3).
 4. [x] The entry in `PROVIDERS`, last, with the tests that pin the list and the policy (1 and 2).
 5. [x] e2e, docs.
-6. [ ] The gate, then the live drive.
+6. [x] The gate, then the live drive.
 
 ## Decisions
 
@@ -100,3 +100,12 @@ Also `README.md` at the root, in License: the Google logo is Google's. `plans/pr
 - 9: the comment's address in the pull request.
 
 The live drive, against a local backend from its `main` with a throwaway database and a made-up Google client: the config lists `google`, the button shows, and the real form reaches `accounts.google.com` from the built app with no policy error in the console, in Chromium, and in Firefox and WebKit where Playwright has them. Google answers with its own error page, because the client is made up. Then with Google off: nothing shows. The rest of the flow runs with the mocks and allauth's `dummy` provider.
+
+What the live drive showed (2026-12-24, backend `main` at 23d22638, a throwaway database, a made-up client, the built app with the mocks off):
+
+- The config lists `google`. The button and its logo show on Sign in and Create account. A press posts the form, and the browser reaches `accounts.google.com` with `openid email`, PKCE and only the app's origin as Referer. No policy error comes from the app, in Chromium or in an older WebKit build (2388). Google answers "The OAuth client was not found." Firefox is not installed for Playwright, so it was not tried.
+- With the flag off, nothing new shows on Sign in, Create account or Password and security.
+- The backend's own callback gave `unknown` for a lost state and `rate_limited` after about 30 returns in a minute, and each showed its words, signed out and signed in. It sends `rate_limited` with no `error_process` and no `next`, for a connect too, so the words for a connect are there only in case that changes.
+- Go to sign in went on to `next` in Chromium once the session was there. The session was put in by hand, in place of the first return.
+- The words for a player with no password showed on Profile details and Your data, and the delete dialog names the connected accounts. The page after an email change and the email change form were not driven live (component tests).
+- At 200% text on a 320px phone, the whole form is 11px wider than its column, inside the page's own padding, with no sideways scroll. The passkey button does that with or without Google, so it is not changed here.
