@@ -87,7 +87,7 @@ Measured on the default branch (e906e28f), for "stays as today" (criteria 4 and 
 ## Steps
 
 - [x] Your own matches and the match page (#929)
-- [ ] Other players' profiles and the preview, after backend#787 (step 2 below)
+- [x] Other players' profiles and the preview, after backend#787 (step 2 below)
 
 ## Decisions
 
@@ -152,6 +152,8 @@ backend#787 is merged to backend `main` (backend PR #793, 3ae5e638), and is in n
 - Live drive: another profile, your public profile, Home, Matches, a match page and an organizer's Event at 320px and desktop, both themes; the same with `rating_change` taken out of the answers.
 
 Measured on the default branch (63f34259): with the snapshot alone, `pnpm check` has 17 errors in 10 files, all in mocks, tests, `match-charts.ts` and `rating-spread.ts`, listed above by cause.
+
+Run on 2026-12-23: the full gate passed, and the live drive covered the pages above with and without `rating_change`, and a failed read of the matches. Two tests changed beyond the ones in Risks. The test of the 8px above a row's tags uses an organizer's row now, because a disputed row on a profile has a "Not rated" line between the two. The test in `e2e/players.spec.ts` that counts Oren's Demonstration labels expects two, one per section.
 
 The defect in the mock's `myMatchOut`, with the corrected test on the mock before the fix: both sign-ins answer 200, then the check on Oren's read fails, because he gets Tamsin's change.
 
