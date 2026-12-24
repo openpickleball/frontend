@@ -221,8 +221,8 @@ export function statSpec(
 }
 
 /**
- * The fewest close games that get a card on the season recap (frontend#807), which sends no `state`
- * for them. It is the backend's own minimum for close games on Insights.
+ * The fewest close games that get a card on a season, month or event recap (frontend#807,
+ * frontend#915), which send no `state` for them. It is the backend's own minimum for close games on Insights.
  */
 export const CLOSE_GAMES_CARD_MINIMUM = 5;
 

@@ -85,7 +85,7 @@ Merge hold: the backend release. `get_my_month_recap` and `get_my_event_recap` a
 - `app/src/lib/features/matches/components/match-view.svelte`: the event recap section, with a test file of its own.
 - New routes `insights/recap/month/` and `insights/recap/events/[event]/` (`+page.svelte`, `+page.ts`, and the failed-read test the season page has). New `insights/recap/own-recap-page.svelte`: the frame of the three recap pages (whose page it is, the trail, loading and errors), taken out of `insights/recap/+page.svelte`, which keeps its year. `insights/+page.svelte`: the way in. `routes.test.ts`.
 - `app/src/lib/mocks/handlers/season-recap.ts`: the counting and `yearRatings` take a period, and the two new handlers. Mock tests.
-- New `app/e2e/month-event-recaps.spec.ts`. `breadcrumbs.spec.ts`, `large-text.spec.ts` and `a11y.test.ts`: the new pages. The specs that list Insights' sections in order stay as they are: on their clocks no month of the mock's is ready, so the Month recap section isn't there. The new spec checks its place.
+- New `app/e2e/month-event-recaps.spec.ts`. `breadcrumbs.spec.ts`, `large-text.spec.ts` and `a11y.test.ts`: the new pages. `read-once.spec.ts`: the new pages, and the season recap, which it didn't have. The specs that list Insights' sections in order stay as they are: on their clocks no month of the mock's is ready, so the Month recap section isn't there. The new spec checks its place.
 - `app/AGENTS.md`: a bullet for the two recaps, and the Season recap, Share card, Insights, Breadcrumbs, Large text and Demonstration bullets where they list pages, sections or cards.
 - This plan. `plans/season-recap/plan.md` stays as it is.
 

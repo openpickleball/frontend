@@ -76,6 +76,10 @@ const MY_PLAYER = '/api/v1/me/player';
 const AUTHENTICATORS = '/_allauth/browser/v1/account/authenticators';
 const own = `/players/${tamsin.code}`;
 
+// A recap's answer: its figures, or what it still needs. So no test here depends on the clock.
+const recapShown = (page: Page) =>
+	page.getByTestId('recap-figures').or(page.getByTestId('chart-unlock'));
+
 // The page, its address, and something that shows once it is ready.
 const opened: [string, string, (page: Page) => Locator][] = [
 	['Players', '/players', (page) => page.getByRole('heading', { name: /rankings/i })],
@@ -87,6 +91,9 @@ const opened: [string, string, (page: Page) => Locator][] = [
 		(page) => page.getByRole('heading', { name: 'All changes' })
 	],
 	['Partners', `${own}/insights/partners`, (page) => page.getByTestId('partner-records')],
+	['Season recap', `${own}/insights/recap`, recapShown],
+	['Month recap', `${own}/insights/recap/month`, recapShown],
+	['Event recap', `${own}/insights/recap/events/E-SEED-0001`, recapShown],
 	['the preview of your profile', own, (page) => page.getByTestId('own-profile-note')],
 	['another player', `/players/${oren.code}`, (page) => page.getByTestId('ratings')],
 	['Compare', `/players/${oren.code}/compare`, (page) => page.getByTestId('your-record')],
@@ -106,6 +113,9 @@ for (const [name, address, ready] of opened) {
 		await expect.poll(() => reads).toContain(MY_PLAYER);
 		await expect.poll(() => reads).toContain(AUTHENTICATORS);
 		await page.waitForLoadState('networkidle');
+		if (ready === recapShown) {
+			expect(reads.filter((read) => read.includes('/me/insights/recap'))).toHaveLength(1);
+		}
 		expect(reads.filter((read, index) => reads.indexOf(read) !== index)).toEqual([]);
 		if (name === 'Matches') expect(reads.filter((read) => read.includes('/ratings'))).toEqual([]);
 	});
