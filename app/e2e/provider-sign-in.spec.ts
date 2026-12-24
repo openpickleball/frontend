@@ -130,23 +130,44 @@ test('a return sent twice: Go to sign in finds the player signed in by then', as
 			}),
 		[VERIFIED_EMAIL, DUMMY_ANSWER.uid]
 	);
-	const back = `${CALLBACK}?error=unknown&error_process=login&next=%2Fplayers`;
+	// As the backend sends it: with no `next`, so the page the player was going to is lost.
+	const back = `${CALLBACK}?error=unknown`;
 	const toLogin = page.getByRole('link', { name: 'Go to sign in' });
 	// Nobody signed in: Sign in opens.
 	await page.goto(back);
 	await toLogin.click();
-	await expect(page).toHaveURL(/\/account\/login\?next=%2Fplayers$/);
+	await expect(page).toHaveURL(/\/account\/login$/);
 	// The first return signs the player in while this page already shows.
 	await page.goto(back);
 	await expect(h1(page, "We couldn't finish the sign-in.")).toBeFocused();
 	expect(await answerProvider(page)).toBeNull();
 	await toLogin.click();
-	await expect(page).toHaveURL(/\/players$/);
+	await expect(page).toHaveURL((url) => url.pathname === '/');
 	expect((await entries(page)).filter((url) => url.includes(CALLBACK))).toEqual([]);
 	// The same address again, now signed in.
 	await page.goto(back);
 	await expect(h1(page, "You're signed in to OPEN.")).toBeFocused();
 });
+
+for (const next of ['', '&next=%2Fplayers']) {
+	test(`a return sent twice: Go to sign in shows the sign-up that waits${next && ', with next'}`, async ({
+		page
+	}) => {
+		await turnOnProvider(page);
+		await page.goto(`${CALLBACK}?error=unknown${next}`);
+		await expect(h1(page, "We couldn't finish the sign-in.")).toBeFocused();
+		await answerProvider(page);
+		await page.getByRole('link', { name: 'Go to sign in' }).click();
+		await expect(h1(page, 'Finish creating your account')).toBeVisible();
+		await expect(page).toHaveURL(new RegExp(`${CALLBACK}${next && '\\?next=%2Fplayers'}$`));
+		expect((await entries(page)).filter((url) => url.includes('error='))).toEqual([]);
+		await submitAgeCheck(page);
+		await fillSignupDetails(page);
+		await page.getByRole('button', { name: 'Create account' }).click();
+		await expect(page).toHaveURL((url) => url.pathname === (next ? '/players' : '/'));
+		expect((await entries(page)).filter((url) => url.includes(CALLBACK))).toEqual([]);
+	});
+}
 
 test('an address the provider did not verify gets a link', async ({ page }) => {
 	await turnOnProvider(page);

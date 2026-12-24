@@ -86,6 +86,8 @@ describe('an error in the address', () => {
 });
 
 // A return sent twice: the second one ends in `unknown`, and can show before the first has signed in.
+// The backend sends that one with `error=unknown` alone (`_overtaken` in its `social_urls.py`). Other
+// failures can have `next`, which these tests check too.
 describe('Go to sign in after unknown', () => {
 	/** Whether the link's own handler took the last press. The test page itself must never leave. */
 	let taken: boolean | null = null;
@@ -115,6 +117,19 @@ describe('Go to sign in after unknown', () => {
 		});
 		await press(await late());
 		await vi.waitFor(() => expect(vi.mocked(goto).mock.calls).toEqual([['/matches', inPlace]]));
+	});
+
+	it.each<[string, SessionState, string]>([
+		['Home when signed in by then', { status: 'signed_in', email: EMAIL }, '/'],
+		['plain Sign in when still signed out', { status: 'signed_out' }, '/account/login']
+	])('goes to %s, for the address the backend sends', async (_, state, to) => {
+		session.apply({ status: 'signed_out' });
+		vi.mocked(refreshSession).mockImplementation(async () => {
+			session.apply(state);
+			return state;
+		});
+		await press(await open({ error: 'unknown' }));
+		await vi.waitFor(() => expect(vi.mocked(goto).mock.calls).toEqual([[to, inPlace]]));
 	});
 
 	it.each([
