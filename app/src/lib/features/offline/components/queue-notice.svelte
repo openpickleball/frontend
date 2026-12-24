@@ -15,6 +15,7 @@
 		expiredText,
 		matchSummary,
 		problemLines,
+		refusedTitle,
 		waitingText,
 		waitingTitle
 	} from '../copy.js';
@@ -266,9 +267,7 @@
 			<Alert variant="destructive" data-testid="queue-refused">
 				<CircleAlertIcon aria-hidden="true" />
 				<AlertTitle>
-					{item.problem?.kind === 'duplicate'
-						? 'This match is already recorded'
-						: "This match wasn't recorded"}
+					{refusedTitle(item.problem)}
 				</AlertTitle>
 				<AlertDescription class="grid gap-2">
 					<p id={summaryId} class="text-secondary">{matchSummary(item)}</p>

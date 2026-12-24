@@ -1,3 +1,4 @@
+import { SvelteMap } from 'svelte/reactivity';
 import { askCap, askNow, withNamed, type Match, type MatchCode } from '#lib/domain/index.js';
 import { accountKey } from './account.js';
 import { AGAIN_MESSAGE } from './copy.js';
@@ -96,6 +97,12 @@ export class OfflineQueue {
 	sending = $state(false);
 	/** What the browser says about the connection. Kept current by `start()`. */
 	online = $state(true);
+	/**
+	 * The matches the backend took while this account was shown, by their id in the queue, with each
+	 * match's code when known. In memory only. A page follows its match here (frontend#936): a match
+	 * that is just not in `items` may have been deleted, so that alone never means it was sent.
+	 */
+	readonly sent = new SvelteMap<string, MatchCode | null>();
 
 	#deps: QueueDeps;
 	#account: string | null = null;
@@ -148,6 +155,7 @@ export class OfflineQueue {
 		this.#account = account;
 		this.#email = account ? email : null;
 		this.items = [];
+		this.sent.clear();
 		this.reason = 'idle';
 		this.expired = 0;
 		if (!account) return;
@@ -263,7 +271,9 @@ export class OfflineQueue {
 		const current = run === this.#run;
 		switch (outcome.kind) {
 			case 'sent': {
-				// The backend has it, whoever is signed in now.
+				// The backend has it, whoever is signed in now. Say so before the delete, so a read of the
+				// store never shows it as gone for no reason.
+				if (current) this.sent.set(item.id, outcome.match?.code ?? null);
 				await this.#deps.store.remove(item.id);
 				if (current) this.items = this.items.filter((i) => i.id !== item.id);
 				return { code: outcome.match?.code ?? null, match: outcome.match };
@@ -485,6 +495,7 @@ export class OfflineQueue {
 		this.#account = null;
 		this.#email = null;
 		this.items = [];
+		this.sent.clear();
 		this.reason = 'idle';
 		this.expired = 0;
 		this.sending = false;

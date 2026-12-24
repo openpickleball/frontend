@@ -46,8 +46,10 @@ export {
 	type WaitReason
 } from './queue.svelte.js';
 export {
+	GONE_TITLE,
 	expiredText,
 	oldCopyNotDeletedText,
+	refusedTitle,
 	signOutWarning,
 	waitingText,
 	waitingTitle

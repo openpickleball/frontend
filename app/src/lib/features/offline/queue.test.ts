@@ -612,3 +612,55 @@ describe('OfflineQueue: age limit', () => {
 		expect(store.counts()).not.toHaveProperty(await accountKey(AVERY));
 	});
 });
+
+describe('OfflineQueue: what was sent', () => {
+	it('keeps the code by the queued id, from before the match leaves the store', async () => {
+		const store = memoryStore();
+		const removing = Promise.withResolvers<void>();
+		const remove = store.remove;
+		const { queue, setOnline } = setup({
+			store: {
+				...store,
+				remove: async (id: string) => {
+					await removing.promise;
+					await remove(id);
+				}
+			}
+		});
+		setOnline(false);
+		await queue.setAccount(AVERY);
+		const { id } = await queue.add({ own: OWN, body: body(), form });
+		await queue.flush();
+		expect(queue.sent.has(id)).toBe(false);
+
+		setOnline(true);
+		const flushed = queue.flush();
+		await vi.waitFor(() => expect(queue.sent.get(id)).toBe(CODE));
+		expect(queue.items.map((item) => item.id)).toEqual([id]);
+		removing.resolve();
+		await flushed;
+		expect(queue.items).toEqual([]);
+
+		await queue.setAccount(ROWAN);
+		expect(queue.sent.size).toBe(0);
+	});
+
+	it('keeps nothing for an answer that lands after another account took over', async () => {
+		const { queue, send, setOnline } = setup();
+		const answer = Promise.withResolvers<SendOutcome>();
+		send.mockReturnValueOnce(answer.promise);
+		setOnline(false);
+		await queue.setAccount(AVERY);
+		await queue.add({ own: OWN, body: body(), form });
+		await queue.flush();
+		setOnline(true);
+		const flushed = queue.flush();
+		await vi.waitFor(() => expect(send).toHaveBeenCalledOnce());
+		const switched = queue.setAccount(ROWAN);
+		// The other account is shown before the answer lands.
+		await vi.waitFor(() => expect(queue.items).toEqual([]));
+		answer.resolve({ kind: 'sent', match: { code: CODE } as Match });
+		await Promise.all([flushed, switched]);
+		expect(queue.sent.size).toBe(0);
+	});
+});

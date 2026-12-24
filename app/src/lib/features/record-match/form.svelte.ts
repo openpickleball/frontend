@@ -33,14 +33,14 @@ import { duplicateMatchCode, submitMatch, type SubmitFn, type SubmitResult } fro
 
 /**
  * Keeps a match on the device to send later, with the earlier reports the player said it is not.
- * Rejects when it can't.
+ * Resolves to the kept match's id in the queue. Rejects when it can't.
  */
 export type QueueFn = (
 	input: MatchInput,
 	own: PlayerCode,
 	form: Draft,
 	separateFrom?: readonly MatchCode[]
-) => Promise<void>;
+) => Promise<{ id: string } | undefined>;
 
 /** One place for a player's OPEN code: a chip once it checks out, a text box until then. */
 export type Slot = {

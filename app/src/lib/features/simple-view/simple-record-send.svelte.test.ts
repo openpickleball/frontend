@@ -106,7 +106,7 @@ describe('Send this match?', () => {
 		expect(opened.onqueued).toHaveBeenCalledOnce();
 		expect(opened.onrecorded).not.toHaveBeenCalled();
 		expect(opened.drafts.items.size).toBe(0);
-		expect(fakePage.state.simpleRecord).toEqual({ step: 'queued' });
+		expect(fakePage.state.simpleRecord).toMatchObject({ step: 'queued' });
 		await expect
 			.element(page.getByText(/no connection/))
 			.toHaveTextContent(
