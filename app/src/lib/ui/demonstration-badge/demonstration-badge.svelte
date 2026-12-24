@@ -15,7 +15,7 @@
 	}: {
 		/**
 		 * The label is beside the signed-in player's own ratings, so the popover may say "your". Leave
-		 * it out for another player's, a list, a chart, the preview, or a page not known to be yours.
+		 * it out where other players' ratings show, in the preview, or on a page not known to be yours.
 		 */
 		yours?: boolean;
 		/** The word on the badge, also in both names. */

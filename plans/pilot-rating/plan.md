@@ -1,6 +1,6 @@
 # Call ratings "Pilot rating" once the pilot opens
 
-**Status:** in progress. The app's words are done and off: they change with `PILOT_OPEN`, which stays `false`. Turning it on, openpb.org and the other repositories are later changes (see "Left for the pilot opening").
+**Status:** active. The app's words are done and off: they change with `PILOT_OPEN`, which stays `false`. Turning it on, openpb.org and the other repositories are later changes (see "Left for the pilot opening").
 
 Plan for issue #911. Risk tier: Medium. It touches nearly every section that shows a rating, and one popover gets a much longer text. With the setting off nothing changes, and component tests in a real browser cover the setting on.
 
@@ -95,7 +95,7 @@ Not changed: `PILOT_NOTICE`, the mocks, the API types, the e2e specs, everything
 ## Left for the pilot opening
 
 - Turn `PILOT_OPEN` on, with its pin and the tests of the old words, and change `PILOT_NOTICE` (see "The pilot setting" in `app/AGENTS.md`).
-- openpb.org: the copy, and new app screenshots with their alt texts (see `site/AGENTS.md`).
+- openpb.org: the copy, new app screenshots with their alt texts, and the site's design record (see `site/AGENTS.md`).
 - `openpickleball/.github`, the backend, the partner docs and the developer site, and the policy pages through #778.
 
 ## Proof

@@ -15,7 +15,7 @@ openpb.org shows players and organizers what the app does today, with screenshot
 
 ## Replacing a screenshot
 
-No script or seed is kept. To replace a shot, capture the app with made-up data at the size above, in both themes, with no loading state, toast, open menu, focus ring or visible email address, and with the app's Demonstration labels in view. A capture taken with the pilot setting on (`PILOT_OPEN`, `plans/pilot-rating/`) shows "Pilot rating" labels instead, and "Test results" if the predictions show. Export it in the formats and widths above under the same file names, so the page needs no change. Check every image in both themes.
+No script or seed is kept. To replace a shot, capture the app with made-up data at the size above, in both themes, with no loading state, toast, open menu, focus ring or visible email address, and with the app's Demonstration labels in view. A capture taken with the pilot setting on (`PILOT_OPEN`, `plans/pilot-rating/`) shows "Pilot rating" labels instead, and "Test results" if the predictions show. Then the page does need a change: its alt texts and the section's intro say demonstration (see Screenshots in `site/AGENTS.md`). Export it in the formats and widths above under the same file names, so the page needs no change. Check every image in both themes.
 
 ## Decisions
 
