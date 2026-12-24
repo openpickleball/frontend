@@ -380,7 +380,6 @@ const signedIn: PrivacyOut = {
 	ranking_visibility: 'signed_in',
 	area_ranking_visibility: 'signed_in',
 	picture_visibility: 'signed_in',
-	public_card: false,
 	name_format: 'full'
 };
 
@@ -517,7 +516,6 @@ export const MINOR_PLAYER: FixturePlayer = {
 		ranking_visibility: 'private',
 		area_ranking_visibility: 'private',
 		picture_visibility: 'private',
-		public_card: false,
 		name_format: 'first_last_initial'
 	}
 };

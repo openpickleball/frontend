@@ -60,7 +60,7 @@ describe('GET insights/community', () => {
 		bands.forEach((band, index) => {
 			expect(band.name).toBe(`${band.rating_from!.toFixed(1)} to ${band.rating_to!.toFixed(1)}`);
 			if (index > 0) expect(band.rating_from).toBe(bands[index - 1].rating_to);
-			expect(band.count.at_least).toBeGreaterThanOrEqual(10);
+			expect(band.count!.at_least).toBeGreaterThanOrEqual(10);
 		});
 		const widths = bands.map((band) => band.rating_to! - band.rating_from!);
 		expect(widths[0]).toBeGreaterThan(0.5);
@@ -97,7 +97,7 @@ describe('GET insights/community', () => {
 
 	it('rounds each count as the backend does, in one of the two forms', async () => {
 		const counts = (await signedInCharts()).flatMap((chart) =>
-			chart.groups.map((group) => group.count)
+			chart.groups.map((group) => group.count!)
 		);
 		for (const { at_least, fewer_than } of counts) {
 			if (at_least === null) expect(fewer_than).toBe(10);

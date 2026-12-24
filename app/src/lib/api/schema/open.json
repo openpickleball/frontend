@@ -208,6 +208,22 @@
 				"title": "BulkSucceededOut",
 				"type": "object"
 			},
+			"CardOriginsIn": {
+				"additionalProperties": false,
+				"description": "The sites that may show your application's rating cards, replacing\nthe whole list: up to 10 exact https origins, such as\n``https://club.example.org`` (a port is allowed, a path or a wildcard is\nnot). An empty list lets no site show them.",
+				"properties": {
+					"card_origins": {
+						"items": {
+							"type": "string"
+						},
+						"title": "Card Origins",
+						"type": "array"
+					}
+				},
+				"required": ["card_origins"],
+				"title": "CardOriginsIn",
+				"type": "object"
+			},
 			"CheckState": {
 				"description": "Where an automated check on a Verification Request stands (#373).",
 				"enum": ["not_run", "passed", "failed"],
@@ -528,6 +544,8 @@
 					"chart": {
 						"enum": [
 							"rating_spread",
+							"ratings_by_age",
+							"ratings_by_division",
 							"matches_by_month",
 							"matches_by_weekday",
 							"matches_by_format"
@@ -553,6 +571,18 @@
 						"title": "Methods Version",
 						"type": "string"
 					},
+					"note": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "A sentence to show with the chart. Set on a published ratings_by_division, whether or not anyone hides their division, and null otherwise.",
+						"title": "Note"
+					},
 					"progress": {
 						"anyOf": [
 							{
@@ -562,7 +592,7 @@
 								"type": "null"
 							}
 						],
-						"description": "Set only on a sparse chart. Null there once the minimum is met: a rating_spread stays sparse while its players are in fewer than three bands."
+						"description": "Set only on a sparse rating_spread or chart of matches. Null there once the minimum is met: a rating_spread stays sparse while its players are in fewer than three bands. Always null for ratings_by_age and ratings_by_division."
 					},
 					"rating_format": {
 						"anyOf": [
@@ -573,7 +603,7 @@
 								"type": "null"
 							}
 						],
-						"description": "Which rating a rating_spread is about, singles or doubles: show the one the viewer picks. Null for a chart of matches, which covers both together."
+						"description": "Which rating a chart of ratings is about, singles or doubles: show the one the viewer picks. Null for a chart of matches, which covers both together."
 					},
 					"released_on": {
 						"description": "The UTC date the chart was made. The numbers do not change until the next release.",
@@ -596,19 +626,64 @@
 					"methods_version",
 					"demonstration",
 					"progress",
+					"note",
 					"groups"
 				],
 				"title": "CommunityChartOut",
 				"type": "object"
 			},
 			"CommunityGroupOut": {
-				"description": "One group of a chart, and how many players or matches it has.",
+				"description": "One group of a chart: a rounded count, or a size range and how its\nplayers are rated.",
 				"properties": {
 					"count": {
-						"$ref": "#/components/schemas/RoundedCountOut"
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/RoundedCountOut"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "How many players or matches the group has, rounded. Null in ratings_by_age and ratings_by_division, which give a size."
+					},
+					"median": {
+						"anyOf": [
+							{
+								"type": "number"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The middle rating of the group, rounded to 0.1: about half of its players are rated at or under it. Set only in ratings_by_age and ratings_by_division.",
+						"title": "Median"
+					},
+					"middle_high": {
+						"anyOf": [
+							{
+								"type": "number"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The high end of the middle half: about three quarters of the group's players are rated at or under it. Rounded to 0.1. Set only in ratings_by_age and ratings_by_division.",
+						"title": "Middle High"
+					},
+					"middle_low": {
+						"anyOf": [
+							{
+								"type": "number"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The low end of the middle half: about a quarter of the group's players are rated at or under it. Rounded to 0.1. Set only in ratings_by_age and ratings_by_division.",
+						"title": "Middle Low"
 					},
 					"name": {
-						"description": "A rating band such as 3.0 to 3.5, a month as YYYY-MM, a weekday in English from monday to sunday, or singles or doubles.",
+						"description": "A rating band such as 3.0 to 3.5, an age band such as 18 to 29, or 70 and over, a division (mens or womens), a month as YYYY-MM, a weekday in English from monday to sunday, or singles or doubles. Age bands merge like rating bands, so show the name as it is, never a fixed list.",
 						"title": "Name",
 						"type": "string"
 					},
@@ -621,7 +696,7 @@
 								"type": "null"
 							}
 						],
-						"description": "The lower end of a rating band, which the band holds. Null in a chart of matches.",
+						"description": "The lower end of a rating band, which the band holds. Null in every chart but rating_spread.",
 						"title": "Rating From"
 					},
 					"rating_to": {
@@ -633,11 +708,31 @@
 								"type": "null"
 							}
 						],
-						"description": "The upper end of a rating band. A rating of exactly this is in the next band, except that the last band also holds 8.0. Null in a chart of matches.",
+						"description": "The upper end of a rating band. A rating of exactly this is in the next band, except that the last band also holds 8.0. Null in every chart but rating_spread.",
 						"title": "Rating To"
+					},
+					"size": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/SizeRange"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "About how many players the group has, as a range. Set only in ratings_by_age and ratings_by_division."
 					}
 				},
-				"required": ["name", "rating_from", "rating_to", "count"],
+				"required": [
+					"name",
+					"rating_from",
+					"rating_to",
+					"count",
+					"size",
+					"median",
+					"middle_low",
+					"middle_high"
+				],
 				"title": "CommunityGroupOut",
 				"type": "object"
 			},
@@ -753,7 +848,7 @@
 						"type": "array"
 					},
 					"format_version": {
-						"const": "6",
+						"const": "7",
 						"title": "Format Version",
 						"type": "string"
 					},
@@ -2231,6 +2326,11 @@
 						"title": "Authorization Grant Type",
 						"type": "string"
 					},
+					"card_origins": {
+						"description": "The sites that may show its rating cards, space separated.",
+						"title": "Card Origins",
+						"type": "string"
+					},
 					"client_id": {
 						"title": "Client Id",
 						"type": "string"
@@ -2356,6 +2456,7 @@
 					"redirect_uris",
 					"post_logout_redirect_uris",
 					"allowed_origins",
+					"card_origins",
 					"client_type",
 					"authorization_grant_type",
 					"skip_authorization",
@@ -4460,10 +4561,10 @@
 				"type": "object"
 			},
 			"MatchRatingChangeOut": {
-				"description": "The change one match made to the viewer's own rating (issue #465).\n\nIt is the live update row of the viewer's rating history for that\nmatch, in ``singles`` or overall ``doubles``: the stored engine ``delta``\nand the row's ``provisional`` label, never computed here (hard rule 2).\nEvery rating is a demonstration rating while the engine is a\ndemonstration package.",
+				"description": "The change one match made to a player's rating (issue #465).\n\nOn a player's match list it is the listed player's change, and on the\nsigned-in player's own matches it is theirs. It is the live update row\nof that player's rating history for the match, in ``singles`` or overall\n``doubles``: the stored engine ``delta`` and the row's ``provisional``\nlabel, never computed here (hard rule 2). Every rating is a\ndemonstration rating while the engine is a demonstration package.",
 				"properties": {
 					"delta": {
-						"description": "The change the match made to your rating, in singles or overall doubles, as the engine gave it: the delta your rating history shows for this match in that rating format.",
+						"description": "The change the match made to the player's rating, in singles or overall doubles, as the engine gave it: the delta stored in their rating history for this match in that rating format. 0 when the match left the rating the same.",
 						"title": "Delta",
 						"type": "number"
 					},
@@ -4474,7 +4575,7 @@
 						"type": "boolean"
 					},
 					"provisional": {
-						"description": "The provisional label of the rating this change produced, as your rating history shows it: true when that rating held live updates not yet confirmed by a replay of the ledger, or was never replayed. A provisional rating can change at the next replay.",
+						"description": "The provisional label of the rating this change produced, as the player's rating history shows it: true when that rating held live updates not yet confirmed by a replay of the ledger, or was never replayed. A provisional rating can change at the next replay.",
 						"title": "Provisional",
 						"type": "boolean"
 					}
@@ -4786,7 +4887,7 @@
 				"type": "string"
 			},
 			"MyMatchOut": {
-				"description": "A match you played in, with the change it made to your rating.\n\n``rating_change`` is the change your rating history shows for this\nmatch, in singles or in overall doubles, with the rating's provisional\nlabel and the demonstration label. It is null when the match did not\nchange your rating.",
+				"description": "A match you played in, with the change it made to your rating.\n\n``rating_change`` is the change your rating history shows for this\nmatch, in singles or in overall doubles, with the rating's provisional\nlabel and the demonstration label. It is null when no change can be\nshown, which does not mean that your rating stayed the same: a match\nthat left it the same has a delta of 0.",
 				"properties": {
 					"another_match": {
 						"description": "The player who reported this match said it is another match than one already reported for the same teams and date (separate_from). Show it to the other team before they confirm. Always false for a match an organizer or an app sent.",
@@ -5065,7 +5166,7 @@
 						"type": "string"
 					},
 					"name_format_locked": {
-						"description": "True while the player is 13 to 17: privacy.name_format cannot be changed to full, and privacy.city_region_visibility, privacy.search_visibility, privacy.ranking_visibility, privacy.gender_division_visibility, and privacy.picture_visibility cannot be changed to signed_in, and privacy.public_card cannot be turned on. Judged at the time of the request, so the app never works out an age.",
+						"description": "True while the player is 13 to 17: privacy.name_format cannot be changed to full, and privacy.city_region_visibility, privacy.search_visibility, privacy.ranking_visibility, privacy.gender_division_visibility, and privacy.picture_visibility cannot be changed to signed_in. Judged at the time of the request, so the app never works out an age.",
 						"title": "Name Format Locked",
 						"type": "boolean"
 					},
@@ -6160,6 +6261,24 @@
 				"title": "PagedPartnerRatingHistoryItemOut",
 				"type": "object"
 			},
+			"PagedPlayerMatchOut": {
+				"properties": {
+					"count": {
+						"title": "Count",
+						"type": "integer"
+					},
+					"items": {
+						"items": {
+							"$ref": "#/components/schemas/PlayerMatchOut"
+						},
+						"title": "Items",
+						"type": "array"
+					}
+				},
+				"required": ["items", "count"],
+				"title": "PagedPlayerMatchOut",
+				"type": "object"
+			},
 			"PagedRatingHistoryItemOut": {
 				"properties": {
 					"count": {
@@ -6238,7 +6357,7 @@
 				"type": "object"
 			},
 			"PartnerApplicationOut": {
-				"description": "One of your Partner Applications. Never its secret, who reviewed\nit, or a pending first approval.\n\n``organizer`` is the owning Organizer's OPEN Code, or null for a\nplatform. ``scope_set`` is the Scope Set it holds while approved\n(empty before). ``approved`` is true while it may get tokens:\napproved, not suspended, and not revoked. ``production_requested_at``\nis when you asked for production access, while that request is open\n(null otherwise). Tokens are issued only once a moderator approves it.\n``previous_secret_expires_at`` is when the previous client secret\nstops working after you rotated the secret, or null when there is\nnone or its overlap has ended.",
+				"description": "One of your Partner Applications. Never its secret, who reviewed\nit, or a pending first approval.\n\n``organizer`` is the owning Organizer's OPEN Code, or null for a\nplatform. ``scope_set`` is the Scope Set it holds while approved\n(empty before). ``approved`` is true while it may get tokens:\napproved, not suspended, and not revoked. ``production_requested_at``\nis when you asked for production access, while that request is open\n(null otherwise). Tokens are issued only once a moderator approves it.\n``previous_secret_expires_at`` is when the previous client secret\nstops working after you rotated the secret, or null when there is\nnone or its overlap has ended. ``card_origins`` are the sites that may\nshow its rating cards.",
 				"properties": {
 					"approved": {
 						"title": "Approved",
@@ -6255,6 +6374,13 @@
 							}
 						],
 						"title": "Approved At"
+					},
+					"card_origins": {
+						"items": {
+							"type": "string"
+						},
+						"title": "Card Origins",
+						"type": "array"
 					},
 					"client_id": {
 						"title": "Client Id",
@@ -6373,6 +6499,7 @@
 					"purpose",
 					"security_contact_email",
 					"redirect_uris",
+					"card_origins",
 					"requested_scope_set",
 					"scope_set",
 					"approved",
@@ -6390,8 +6517,15 @@
 			},
 			"PartnerApplicationRegisterIn": {
 				"additionalProperties": false,
-				"description": "A new Partner Application, owned by the signed-in Account.\n\n- ``name``: 1 to 255 characters after trimming, no control characters.\n  Shown to OPEN staff, to you, and to members of an Organizer that\n  owns or grants the application. Players see it when the\n  application asks to link their account (the Log in with OPEN\n  consent page), in their list of linked apps, and in their own data\n  export. If the application submits matches with no Event, every\n  signed-in player who can see one of them sees the name too. Do not\n  use a person's name.\n- ``purpose``: what the application is for, 1 to 1000 characters,\n  line breaks and tabs allowed. Moderators read it.\n- ``requested_scope_set``: ``read_only`` (read ratings, manage\n  webhooks), ``results_only`` (submit matches and read them back), or\n  ``submitter`` (both, and more). Approval grants it or a narrower\n  one.\n- ``security_contact_email``: where OPEN writes about a security\n  problem with the application.\n- ``redirect_uris``: optional, up to 10 https links with no fragment.\n  Client credentials need none. Log in with OPEN needs at least one\n  at its approval, every one https, and sends the player's browser\n  only to one of them, matched as the exact string.\n- ``organizer``: optional, the OPEN Code of a verified Organizer you\n  are an admin of, which then owns the application. Without one the\n  application is a platform, which acts only for Organizers that\n  grant it, and needs two moderators to approve it.\n- ``sharing_rules_accepted``: must be ``true``: you accept OPEN's\n  partner sharing rules (OPEN never shares a player's birth year and\n  month, city or region, or picture, and never a player whose data was\n  removed or whose Account is inactive. It shares a player's age and\n  gender division only when that player allowed your application to see\n  them through Log in with OPEN, to check event eligibility).",
+				"description": "A new Partner Application, owned by the signed-in Account.\n\n- ``name``: 1 to 255 characters after trimming, no control characters.\n  Shown to OPEN staff, to you, and to members of an Organizer that\n  owns or grants the application. Players see it when the\n  application asks to link their account (the Log in with OPEN\n  consent page), in their list of linked apps, and in their own data\n  export. If the application submits matches with no Event, every\n  signed-in player who can see one of them sees the name too. Do not\n  use a person's name.\n- ``purpose``: what the application is for, 1 to 1000 characters,\n  line breaks and tabs allowed. Moderators read it.\n- ``requested_scope_set``: ``read_only`` (read ratings, manage\n  webhooks), ``results_only`` (submit matches and read them back), or\n  ``submitter`` (both, and more). Approval grants it or a narrower\n  one.\n- ``security_contact_email``: where OPEN writes about a security\n  problem with the application.\n- ``redirect_uris``: optional, up to 10 https links with no fragment.\n  Client credentials need none. Log in with OPEN needs at least one\n  at its approval, every one https, and sends the player's browser\n  only to one of them, matched as the exact string.\n- ``card_origins``: optional, the sites that may show your\n  application's rating cards, up to 10 exact https origins such as\n  ``https://club.example.org`` (a port is allowed, a path or a wildcard\n  is not). You can change them later with ``set_partner_card_origins``.\n- ``organizer``: optional, the OPEN Code of a verified Organizer you\n  are an admin of, which then owns the application. Without one the\n  application is a platform, which acts only for Organizers that\n  grant it, and needs two moderators to approve it.\n- ``sharing_rules_accepted``: must be ``true``: you accept OPEN's\n  partner sharing rules (OPEN never shares a player's birth year and\n  month, city or region, or picture, and never a player whose data was\n  removed or whose Account is inactive. It shares a player's age and\n  gender division only when that player allowed your application to see\n  them through Log in with OPEN, to check event eligibility).",
 				"properties": {
+					"card_origins": {
+						"items": {
+							"type": "string"
+						},
+						"title": "Card Origins",
+						"type": "array"
+					},
 					"name": {
 						"maxLength": 255,
 						"title": "Name",
@@ -6461,6 +6595,13 @@
 							}
 						],
 						"title": "Approved At"
+					},
+					"card_origins": {
+						"items": {
+							"type": "string"
+						},
+						"title": "Card Origins",
+						"type": "array"
 					},
 					"client_id": {
 						"title": "Client Id",
@@ -6583,6 +6724,7 @@
 					"purpose",
 					"security_contact_email",
 					"redirect_uris",
+					"card_origins",
 					"requested_scope_set",
 					"scope_set",
 					"approved",
@@ -7481,6 +7623,205 @@
 				"title": "PlayerEligibilityOut",
 				"type": "object"
 			},
+			"PlayerMatchOut": {
+				"description": "A match on a player's match list, with the change it made to that\nplayer's rating.\n\n``rating_change`` is the listed player's change, never the viewer's. It\nis null when no change can be shown, which does not mean that the\nrating stayed the same: a match that left it the same has a delta of 0.",
+				"properties": {
+					"another_match": {
+						"description": "The player who reported this match said it is another match than one already reported for the same teams and date (separate_from). Show it to the other team before they confirm. Always false for a match an organizer or an app sent.",
+						"title": "Another Match",
+						"type": "boolean"
+					},
+					"best_of": {
+						"$ref": "#/components/schemas/BestOf"
+					},
+					"can_dispute": {
+						"description": "Whether you can dispute this match now (dispute_match). False when you did not play in it, when it is voided, and when you disputed it before: each player can dispute a match once, and a dispute you withdrew or the organizer settled counts. It does not cover disputing an organizer's void: for that, read void_dispute.",
+						"title": "Can Dispute",
+						"type": "boolean"
+					},
+					"can_withdraw_dispute": {
+						"description": "Whether you have an open dispute of this match that you can withdraw now (withdraw_match_dispute). False when you did not play in it, when you have not disputed it, and when your dispute was withdrawn or settled, even while another player's dispute is open.",
+						"title": "Can Withdraw Dispute",
+						"type": "boolean"
+					},
+					"club": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/MatchClubOut"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"code": {
+						"title": "Code",
+						"type": "string"
+					},
+					"confirmed_by_team": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/TeamConfirmationsOut"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"created_at": {
+						"format": "date-time",
+						"title": "Created At",
+						"type": "string"
+					},
+					"event": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/MatchEventOut"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"format": {
+						"$ref": "#/components/schemas/MatchFormat"
+					},
+					"game_target": {
+						"$ref": "#/components/schemas/GameTarget"
+					},
+					"games": {
+						"items": {
+							"$ref": "#/components/schemas/GameOut"
+						},
+						"title": "Games",
+						"type": "array"
+					},
+					"my_decision": {
+						"$ref": "#/components/schemas/MyDecision"
+					},
+					"my_team": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/Team"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"played_on": {
+						"format": "date",
+						"title": "Played On",
+						"type": "string"
+					},
+					"rating_change": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/MatchRatingChangeOut"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The change this match made to the rating of the player whose list this is, never your own unless the list is yours: in singles for a singles match, and in overall doubles for every doubles match (plain, mixed, men's, or women's). It is the delta stored in the player's rating history for this match's live update in that rating format, never worked out again, and it is 0 when the match left the rating the same. Null when no change can be shown: the match does not count now (pending, disputed, voided, or on hold), no live update of the player's rating in that format names it (not applied yet, or rated only by a replay of the ledger, whose changes name no match for now), or, for anyone but the player, another player in the match has an inactive Account. Null never means that the rating did not change."
+					},
+					"score_cap": {
+						"anyOf": [
+							{
+								"type": "integer"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"title": "Score Cap"
+					},
+					"scoring_type": {
+						"$ref": "#/components/schemas/ScoringType"
+					},
+					"sent_by_app": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/MatchAppOut"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"status": {
+						"$ref": "#/components/schemas/MatchStatus"
+					},
+					"team_a": {
+						"items": {
+							"$ref": "#/components/schemas/ParticipantOut"
+						},
+						"title": "Team A",
+						"type": "array"
+					},
+					"team_b": {
+						"items": {
+							"$ref": "#/components/schemas/ParticipantOut"
+						},
+						"title": "Team B",
+						"type": "array"
+					},
+					"viewer_state": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/MyMatchState"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The match's one state from your side, null when you did not play in it. When the match is in several states, the first of these wins: voided, disputed, needs-you (pending, or a confirmed self-reported match that is rated only once each team has confirmed it, and nobody on your team has confirmed it, or held as a possible duplicate and nobody on your team has vouched for it), on-hold (held, and your team or the app that sent it has vouched, or your team cannot vouch), waiting (pending, your team confirmed it, the other team has not), confirmed. list_my_matches' show filter lists a match only under this value."
+					},
+					"void_dispute": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/VoidDisputeOut"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The dispute of the organizer's void, for a match the event's organizer voided itself. Null for any other match, and when you neither played in it nor can settle the dispute."
+					},
+					"win_by": {
+						"$ref": "#/components/schemas/WinBy"
+					}
+				},
+				"required": [
+					"code",
+					"status",
+					"format",
+					"played_on",
+					"best_of",
+					"scoring_type",
+					"game_target",
+					"win_by",
+					"score_cap",
+					"team_a",
+					"team_b",
+					"games",
+					"my_team",
+					"my_decision",
+					"confirmed_by_team",
+					"event",
+					"club",
+					"sent_by_app",
+					"created_at",
+					"another_match",
+					"viewer_state",
+					"void_dispute",
+					"can_dispute",
+					"can_withdraw_dispute",
+					"rating_change"
+				],
+				"title": "PlayerMatchOut",
+				"type": "object"
+			},
 			"PlayerPartnerStatsOut": {
 				"description": "A player's record with each partner in counted doubles matches.",
 				"properties": {
@@ -8188,7 +8529,7 @@
 								"type": "null"
 							}
 						],
-						"description": "Who may see the player's age and age group on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. Neither is shown to anyone before 18, whatever this setting. It does not cover a partner application the player allowed to see their age through Log in with OPEN."
+						"description": "Who may see the player's age and age group on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. Neither is shown to anyone before 18, whatever this setting. It also decides the ratings_by_age chart (GET /api/v1/insights/community): private leaves the player out of it from its next release. It does not cover a partner application the player allowed to see their age through Log in with OPEN."
 					},
 					"area_ranking_visibility": {
 						"anyOf": [
@@ -8221,7 +8562,7 @@
 								"type": "null"
 							}
 						],
-						"description": "Who may see the player's gender division on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. Private also hides the player's mixed, men's, and women's doubles category stats, and their rows in the rating history, from other players (ADR 0097). Rankings exist only for singles and doubles, and follow their own settings. It does not cover a partner application the player allowed to see their gender division through Log in with OPEN."
+						"description": "Who may see the player's gender division on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. Private also hides the player's mixed, men's, and women's doubles category stats, and their rows in the rating history, from other players (ADR 0097). Private does not stop another player from working the division out from a doubles match when another player in it shows theirs: a player's match list shows the rating change of each match, which can give away whether the match was mixed, men's, or women's doubles (ADR 0156). Rankings exist only for singles and doubles, and follow their own settings. It also decides the ratings_by_division chart (GET /api/v1/insights/community): private leaves the player out of it from its next release. It does not cover a partner application the player allowed to see their gender division through Log in with OPEN."
 					},
 					"home_club_visibility": {
 						"anyOf": [
@@ -8255,18 +8596,6 @@
 							}
 						],
 						"description": "Who sees the player's profile picture: signed_in for every signed-in player, private for only the player. An adult starts with signed_in, a player aged 13 to 17 with private. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted."
-					},
-					"public_card": {
-						"anyOf": [
-							{
-								"type": "boolean"
-							},
-							{
-								"type": "null"
-							}
-						],
-						"description": "Whether anyone on the internet, with no sign-in, can see the player's rating card, which any website can show: the OPEN Code and the singles and doubles ratings with their reliability, never the name. Off for every player until they turn it on. Only the player can change it, and only from age 18: turning it on before that, or while the birth year and month are not known, gets a 422. Turning it off is always accepted; a browser that already loaded the card may show it for up to five more minutes.",
-						"title": "Public Card"
 					},
 					"ranking_visibility": {
 						"anyOf": [
@@ -8309,7 +8638,7 @@
 				"properties": {
 					"age_group_visibility": {
 						"$ref": "#/components/schemas/Visibility",
-						"description": "Who may see the player's age and age group on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. Neither is shown to anyone before 18, whatever this setting. It does not cover a partner application the player allowed to see their age through Log in with OPEN."
+						"description": "Who may see the player's age and age group on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. Neither is shown to anyone before 18, whatever this setting. It also decides the ratings_by_age chart (GET /api/v1/insights/community): private leaves the player out of it from its next release. It does not cover a partner application the player allowed to see their age through Log in with OPEN."
 					},
 					"area_ranking_visibility": {
 						"$ref": "#/components/schemas/Visibility",
@@ -8321,7 +8650,7 @@
 					},
 					"gender_division_visibility": {
 						"$ref": "#/components/schemas/Visibility",
-						"description": "Who may see the player's gender division on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. Private also hides the player's mixed, men's, and women's doubles category stats, and their rows in the rating history, from other players (ADR 0097). Rankings exist only for singles and doubles, and follow their own settings. It does not cover a partner application the player allowed to see their gender division through Log in with OPEN."
+						"description": "Who may see the player's gender division on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. Private also hides the player's mixed, men's, and women's doubles category stats, and their rows in the rating history, from other players (ADR 0097). Private does not stop another player from working the division out from a doubles match when another player in it shows theirs: a player's match list shows the rating change of each match, which can give away whether the match was mixed, men's, or women's doubles (ADR 0156). Rankings exist only for singles and doubles, and follow their own settings. It also decides the ratings_by_division chart (GET /api/v1/insights/community): private leaves the player out of it from its next release. It does not cover a partner application the player allowed to see their gender division through Log in with OPEN."
 					},
 					"home_club_visibility": {
 						"$ref": "#/components/schemas/Visibility",
@@ -8334,11 +8663,6 @@
 					"picture_visibility": {
 						"$ref": "#/components/schemas/Visibility",
 						"description": "Who sees the player's profile picture: signed_in for every signed-in player, private for only the player. An adult starts with signed_in, a player aged 13 to 17 with private. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted."
-					},
-					"public_card": {
-						"description": "Whether anyone on the internet, with no sign-in, can see the player's rating card, which any website can show: the OPEN Code and the singles and doubles ratings with their reliability, never the name. Off for every player until they turn it on. Only the player can change it, and only from age 18: turning it on before that, or while the birth year and month are not known, gets a 422. Turning it off is always accepted; a browser that already loaded the card may show it for up to five more minutes.",
-						"title": "Public Card",
-						"type": "boolean"
 					},
 					"ranking_visibility": {
 						"$ref": "#/components/schemas/Visibility",
@@ -8362,7 +8686,6 @@
 					"ranking_visibility",
 					"area_ranking_visibility",
 					"picture_visibility",
-					"public_card",
 					"name_format"
 				],
 				"title": "PrivacyOut",
@@ -8670,6 +8993,69 @@
 				},
 				"required": ["rating_format"],
 				"title": "RankingQuery",
+				"type": "object"
+			},
+			"RatingCardOut": {
+				"description": "One player's rating card for your application.",
+				"properties": {
+					"card": {
+						"description": "The signed card token, for the `card` attribute of `<open-rating-card>`. Treat it as opaque text.",
+						"title": "Card",
+						"type": "string"
+					},
+					"player": {
+						"description": "The player's OPEN Code, in its standard form.",
+						"title": "Player",
+						"type": "string"
+					},
+					"url": {
+						"description": "The card's address, for the `src` of an iframe. You may add `?theme=` (`auto`, `light`, or `dark`) and `size=` (`compact` or `full`).",
+						"title": "Url",
+						"type": "string"
+					}
+				},
+				"required": ["player", "card", "url"],
+				"title": "RatingCardOut",
+				"type": "object"
+			},
+			"RatingCardsIn": {
+				"additionalProperties": false,
+				"description": "The players to make card addresses for. No message repeats a value.",
+				"properties": {
+					"players": {
+						"description": "The players' OPEN Codes, 1 to 100. A repeated code gets an address each time.",
+						"items": {
+							"type": "string"
+						},
+						"maxItems": 100,
+						"minItems": 1,
+						"title": "Players",
+						"type": "array"
+					}
+				},
+				"required": ["players"],
+				"title": "RatingCardsIn",
+				"type": "object"
+			},
+			"RatingCardsOut": {
+				"description": "The card addresses, in the order you sent the codes.",
+				"properties": {
+					"cards": {
+						"items": {
+							"$ref": "#/components/schemas/RatingCardOut"
+						},
+						"title": "Cards",
+						"type": "array"
+					},
+					"expires_at": {
+						"description": "When these addresses stop showing a rating, one hour from now.",
+						"format": "date-time",
+						"title": "Expires At",
+						"type": "string"
+					}
+				},
+				"required": ["expires_at", "cards"],
+				"title": "RatingCardsOut",
 				"type": "object"
 			},
 			"RatingChangeKind": {
@@ -9619,6 +10005,12 @@
 				],
 				"title": "SignupDetailsOut",
 				"type": "object"
+			},
+			"SizeRange": {
+				"description": "About how many players a group has, instead of a count.",
+				"enum": ["20 to 49", "50 to 99", "100 to 249", "250 to 499", "500 to 999", "1,000 or more"],
+				"title": "SizeRange",
+				"type": "string"
 			},
 			"StoredRatingOut": {
 				"description": "A player's rating as it was stored at one time, with its reliability.\n\nThe OPEN standard requires any app that shows an OPEN rating to show\nits reliability next to it.",
@@ -12525,7 +12917,7 @@
 		},
 		"/api/v1/insights/community": {
 			"get": {
-				"description": "Charts about OPEN as a whole: how ratings are spread, and matches played.\n\nThe same for everyone signed in, and no chart names anybody.\n\nrating_spread comes twice, for singles and for doubles (rating_format),\nand counts players by rating in bands. Only players in the rankings with\nan established rating that is up to date count: a rating that changed\nsince the last full recalculation is left out until the next one. A\nplayer leaves the chart by setting ranking_visibility to private, from\nthe next release on. Players aged 13 to 17 are never in it. These are\ndemonstration ratings, so label them.\n\nA band holds its lower end, and the last one also holds 8.0. A band with\ntoo few players is merged with its neighbor, so bands can differ in width\nand change from one release to the next: read rating_from and rating_to.\nUse them to mark where the viewer's own rating falls. Compare the rating\nas the API gives it, before rounding it for display: a rating of 3.496\nis in 3.0 to 3.5, even when the app shows it as 3.50.\n\nThe other charts count every match that counts toward ratings, singles\nand doubles together. matches_by_month covers 12 calendar months. The\nlast one was not over on released_on, so mark it as so far. The other\ntwo match charts cover every match so far. Each match goes by the date\nplayed as recorded with it.\n\nEvery count is rounded, and comes in one of two forms: at_least 30 means\n\"30 or more\", and fewer_than 10 means \"fewer than 10\", which can be\nnone. Do not show it as zero, and do not add the counts up: the total\nwould be wrong.\n\nThe charts are made at most once a week and never live, so a new match\nor rating shows up with the next release. A chart is sparse until OPEN\nhas enough players or matches for it. A chart that is missing from the\nlist has no release now, because none was made yet or because it was\nwithdrawn: say that it is not available, not that there are too few\nplayers or matches. The list can be empty. Not stored by clients: the\nanswer is sent with Cache-Control: no-store.",
+				"description": "Charts about OPEN as a whole: how players are rated, and matches played.\n\nThe same for everyone signed in, and no chart names anybody.\n\nrating_spread comes twice, for singles and for doubles (rating_format),\nand counts players by rating in bands. Only players in the rankings with\nan established rating that is up to date count: a rating that changed\nsince the last full recalculation is left out until the next one. A\nplayer leaves the chart by setting ranking_visibility to private, from\nthe next release on. Players aged 13 to 17 are never in it. These are\ndemonstration ratings, so label them.\n\nA band holds its lower end, and the last one also holds 8.0. A band with\ntoo few players is merged with its neighbor, so bands can differ in width\nand change from one release to the next: read rating_from and rating_to.\nUse them to mark where the viewer's own rating falls. Compare the rating\nas the API gives it, before rounding it for display: a rating of 3.496\nis in 3.0 to 3.5, even when the app shows it as 3.50.\n\nratings_by_age and ratings_by_division also come twice, and show how the\nplayers of each group are rated: the median and the middle half, rounded\nto 0.1, and a size range. They count the players of rating_spread who\nalso show that detail and are 18 or older. A player leaves ratings_by_age\nby setting age_group_visibility to private, and ratings_by_division by\nsetting gender_division_visibility to private, from the next release on.\nSetting ranking_visibility to private leaves both.\n\nAge is the age on January 1 of the year of released_on, so a birthday\nmoves nobody during the year. Age bands with too few players are merged\nwith a neighbor, so they can change from one release to the next.\nratings_by_division shows both groups or neither. Show its note.\n\nA player who turns 18 can first be counted in ratings_by_division from\nthe next release, and in ratings_by_age from the year after. Neither\nhappens by itself: a player who joined at 13 to 17 starts with these\nsettings private, and is counted only once they set ranking_visibility\nand the setting for that detail to signed_in.\n\nWhen one of these two is sparse, there is no progress. Say only that\nthere is not enough data yet, and do not say which group is too small:\nthe answer does not tell. A difference between groups does not mean that\nage or division causes it, so do not say that it does.\n\nThe other charts count every match that counts toward ratings, singles\nand doubles together. matches_by_month covers 12 calendar months. The\nlast one was not over on released_on, so mark it as so far. The other\ntwo match charts cover every match so far. Each match goes by the date\nplayed as recorded with it.\n\nEvery count is rounded, and comes in one of two forms: at_least 30 means\n\"30 or more\", and fewer_than 10 means \"fewer than 10\", which can be\nnone. Do not show it as zero, and do not add the counts up: the total\nwould be wrong.\n\nratings_by_age and ratings_by_division are made at most once a month, and\nthe others at most once a week. They are never live, so a new match,\nrating, or setting shows up with the next release. A chart is sparse\nuntil OPEN has enough players or matches for it. A chart that is missing\nfrom the list has no release now, because none was made yet or because it\nwas withdrawn: say that it is not available, not that there are too few\nplayers or matches. The list can be empty. Not stored by clients: the\nanswer is sent with Cache-Control: no-store.",
 				"operationId": "get_community_insights",
 				"parameters": [],
 				"responses": {
@@ -16834,6 +17226,125 @@
 					}
 				],
 				"summary": "Get My Partner Application",
+				"tags": ["partner applications"]
+			}
+		},
+		"/api/v1/me/partner-applications/{client_id}/card-origins": {
+			"put": {
+				"description": "Set the sites that may show your application's rating cards.\n\nReplaces the whole list with up to 10 exact https origins. A browser\nrefuses to show one of your cards on any other site, and on every site\nwhile the list is empty. The next card a browser asks OPEN for\nfollows the new list, but a browser may use a card it saved for up to\nfive minutes. Needs two-factor authentication on your Account (403\n`mfa_required` otherwise, before the application is looked up). No\nmoderator reviews the list, and you can set it before your application\nis approved. 409 for a revoked application. Another Account's\napplication, or an unknown client ID, is a 404.",
+				"operationId": "set_partner_card_origins",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "client_id",
+						"required": true,
+						"schema": {
+							"title": "Client Id",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/CardOriginsIn"
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PartnerApplicationOut"
+								}
+							}
+						},
+						"description": "OK"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not authenticated."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Forbidden. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload or its preview a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry."
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Conflict. Code `application_revoked`: the application is revoked.",
+						"x-error-codes": ["application_revoked"]
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not valid."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Too many requests. Retry after the seconds in Retry-After.",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets.",
+								"schema": {
+									"minimum": 1,
+									"type": "integer"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"SessionTokenAuth": []
+					},
+					{
+						"SessionAuth": []
+					}
+				],
+				"summary": "Set Partner Card Origins",
 				"tags": ["partner applications"]
 			}
 		},
@@ -25408,7 +25919,7 @@
 		},
 		"/api/v1/players/{code}/matches": {
 			"get": {
-				"description": "The matches a player played, newest first.\n\nThe player sees every status. Anyone else signed in sees confirmed\nmatches only, and gets 404, as for an unknown code, when the player's\nAccount is inactive. With ``view_as=signed_in``, the player sees their\nown list as another signed-in player sees it.",
+				"description": "The matches a player played, newest first.\n\nThe player sees every status. Anyone else signed in sees confirmed\nmatches only, and gets 404, as for an unknown code, when the player's\nAccount is inactive. With ``view_as=signed_in``, the player sees their\nown list as another signed-in player sees it.\n\nEach match's rating_change is the change it made to the rating of the\nplayer whose list this is, not to yours: the change stored in their\nsingles rating for a singles match, and in their overall doubles rating\nfor every doubles match. A match that left the rating the same has a\ndelta of 0. Null never means that: it means no change can be shown. It\nis null while the match does not count (pending, disputed, voided, or on\nhold), and until a live update has rated it. A match rated only by a\nreplay of the ledger sends null for now, since a replay does not record\nthe change of each match. For anyone but the player, it is also null\nwhile another player in the match has an inactive Account. Every rating\nis a demonstration rating while the engine is a demonstration package.",
 				"operationId": "list_player_matches",
 				"parameters": [
 					{
@@ -25475,7 +25986,7 @@
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/PagedMatchOut"
+									"$ref": "#/components/schemas/PagedPlayerMatchOut"
 								}
 							}
 						},
@@ -26706,6 +27217,107 @@
 				"tags": ["rankings"]
 			}
 		},
+		"/api/v1/rating-cards": {
+			"post": {
+				"description": "Card addresses for up to 100 players, to show their rating cards on\nyour website.\n\nCall it from your server with a client credentials token that has\n`ratings:read`, and put each `url` in an iframe, or each `card` in the\n`<open-rating-card>` element. An address works for one hour, so ask again\nwhen you build the page. Browsers show the card only on the sites in your\napplication's `card_origins`.\n\nEvery well-formed OPEN Code gets an address, whether or not a player has\nit: the answer never says who linked your application. The card shows a\nrating only while the player has your application linked with\n`ratings:read`. Otherwise it says \"Rating not available\".\n\nA malformed code is a 422 on its field. A player's token gets a 403.",
+				"operationId": "create_rating_cards",
+				"parameters": [],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/RatingCardsIn"
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/RatingCardsOut"
+								}
+							}
+						},
+						"description": "OK"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not authenticated.",
+						"headers": {
+							"WWW-Authenticate": {
+								"description": "The Bearer challenge (RFC 6750), on a refusal of the access token: `error=\"invalid_token\"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error=\"insufficient_scope\"` with `scope` on a 403.",
+								"schema": {
+									"type": "string"
+								}
+							}
+						}
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Forbidden. Code `insufficient_scope`: the access token is valid but does not hold every scope the operation lists. `WWW-Authenticate` names them.",
+						"headers": {
+							"WWW-Authenticate": {
+								"description": "The Bearer challenge (RFC 6750), on a refusal of the access token: `error=\"invalid_token\"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error=\"insufficient_scope\"` with `scope` on a 403.",
+								"schema": {
+									"type": "string"
+								}
+							}
+						}
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not valid."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Too many requests. Retry after the seconds in Retry-After.",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets.",
+								"schema": {
+									"minimum": 1,
+									"type": "integer"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"PartnerAuth": ["ratings:read"]
+					}
+				],
+				"summary": "Create Rating Cards",
+				"tags": ["partner"]
+			}
+		},
 		"/api/v1/status/email": {
 			"get": {
 				"description": "Whether OPEN is sending its emails.\n\nPublic, for the status page. ``delayed`` means an email OPEN queued\n(a sign-up code, a password reset, a match notice) has waited longer\nthan the threshold to be sent. Nothing waiting is ``ok``.",
@@ -26887,7 +27499,7 @@
 	],
 	"tags": [
 		{
-			"description": "The partner contract (ADR 0121): submit, correct, void, and read the application's own matches, read shared players' ratings, list the Organizers it acts for, and register its webhook endpoints. Every operation takes PartnerAuth.",
+			"description": "The partner contract (ADR 0121): submit, correct, void, and read the application's own matches, read shared players' ratings, make rating card addresses, list the Organizers it acts for, and register its webhook endpoints. Every operation takes PartnerAuth.",
 			"name": "partner"
 		},
 		{
@@ -26907,7 +27519,7 @@
 			"name": "ratings"
 		},
 		{
-			"description": "The signed-in player's own matches per day, for an activity calendar, their summary of close games, points, streaks, and variety of play, their recap of one calendar year, how the engine's published predictions turned out, and weekly charts of how ratings are spread and of the matches played across OPEN. Used by the OPEN app. Not part of the partner contract; may change without notice.",
+			"description": "The signed-in player's own matches per day, for an activity calendar, their summary of close games, points, streaks, and variety of play, their recap of one calendar year, how the engine's published predictions turned out, weekly charts of how ratings are spread and of the matches played across OPEN, and monthly charts of the ratings by age and by division. Used by the OPEN app. Not part of the partner contract; may change without notice.",
 			"name": "insights"
 		},
 		{
