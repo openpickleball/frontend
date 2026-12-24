@@ -41,8 +41,10 @@ export const PAGE_SIZE = 20;
 
 /**
  * One page of the player's matches, newest first. The owner sees every status. Every match on the
- * page goes into the cache, unless another account signed in while it was on its way. `offset` is
- * how many matches to skip.
+ * page goes into the cache, unless another account signed in while it was on its way. So pass only
+ * the signed-in player's own code: for another player each match carries that player's
+ * `ratingChange`, which the cache would show as your own (`listPlayerMatches` never caches).
+ * `offset` is how many matches to skip.
  */
 export async function listMatches(
 	player: PlayerCode,

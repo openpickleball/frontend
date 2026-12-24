@@ -1,6 +1,6 @@
 # Show how each match changed your rating (issue #921)
 
-**Status:** active
+**Status:** done. The pull request for step 2 waits for the backend release with backend#793 to be live.
 
 Risk tier: High. It alters what every match row and the match page say, adds a small read after an action (async), and touches more than a few files. The code itself is small.
 
@@ -8,7 +8,7 @@ Domain skills: none apply (Svelte UI text; no Django, API, auth, payments or ema
 
 ## Goal
 
-A player sees on each of their own matches how it changed their rating, also when it did not. This is step 1. Step 2, other players' profiles and the preview, waits for openpickleball/backend#787, so issue #921 stays open.
+A player sees on each of their own matches how it changed their rating, also when it did not. Step 1 is your own matches and the match page (#929). Step 2, other players' profiles and the preview, has its own part below.
 
 ## Acceptance criteria
 
