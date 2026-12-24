@@ -81,8 +81,8 @@
 	/**
 	 * A return sent twice ends in `unknown`, and this page can open before the first one has signed the
 	 * player in, or left a sign-up that waits for its details. So look again before Sign in opens, which
-	 * has no way to that sign-up. A press for a new tab is the browser's: the app reads the session there
-	 * anyway.
+	 * has no way to that sign-up. A press for a new tab is the browser's: that tab reads the session
+	 * itself, but it opens Sign in, so it doesn't show a sign-up that waits.
 	 */
 	async function checkFirst(event: MouseEvent) {
 		if (code !== 'unknown' || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
