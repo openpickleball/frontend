@@ -3,6 +3,14 @@ import {
 	closeGamesRows,
 	closeGamesSummary,
 	closeGamesUnlock,
+	comebacksCaption,
+	comebacksRows,
+	comebacksSummary,
+	comebacksUnlock,
+	decidingGamesCaption,
+	decidingGamesRows,
+	decidingGamesSummary,
+	decidingGamesUnlock,
 	pointsRows,
 	pointsSummary,
 	pointsTrend,
@@ -14,7 +22,7 @@ import {
 	type PointsTrend
 } from './how-you-play.js';
 import { formatPlayedOn } from './ratings.js';
-import type { InsightsMatch, WonAndLost } from './types.js';
+import type { Comebacks, InsightsMatch, WonAndLost } from './types.js';
 
 // The words and numbers of "How you play" (frontend#788). Made-up matches.
 
@@ -82,6 +90,104 @@ describe('close games', () => {
 	it('has a row for each side, a side with none included', () => {
 		expect(closeGamesRows(part({ lost: 0 })).map((row) => row.cells)).toEqual([
 			['Won', '9'],
+			['Lost', '0']
+		]);
+	});
+});
+
+const behind = (more: Partial<Comebacks> = {}): Comebacks => ({
+	state: 'ready',
+	minimum: 5,
+	needed: 0,
+	won: 4,
+	matchesCount: 5,
+	share: 0.8,
+	...more
+});
+
+describe('comebacks', () => {
+	it('sums up a ready part, with the share as sent', () => {
+		expect(comebacksSummary(behind())).toBe(
+			'You won 4 of 5 matches where you lost game 1 (80.0%).'
+		);
+		expect(comebacksSummary(behind({ won: 0, matchesCount: 6, share: 0 }))).toBe(
+			'You won 0 of 6 matches where you lost game 1 (0.0%).'
+		);
+		expect(comebacksSummary(behind({ share: null }))).toBe(
+			'You won 4 of 5 matches where you lost game 1.'
+		);
+	});
+
+	it('says what there is and how many more it takes when sparse', () => {
+		const sparse = (won: number, matchesCount: number, needed: number) =>
+			comebacksUnlock(
+				behind({ state: 'sparse', won, matchesCount, needed, share: null }),
+				'doubles'
+			);
+		expect(sparse(2, 3, 2)).toEqual({
+			text: 'You have won 2 of 3 matches where you lost game 1.',
+			unlock: 'Your record shows here after 2 more.'
+		});
+		expect(sparse(0, 3, 2).text).toBe('You have won 0 of 3 matches where you lost game 1.');
+		expect(sparse(0, 1, 4).text).toBe('You have won 0 of 1 match where you lost game 1.');
+	});
+
+	it('says there is none so far in the format when empty', () => {
+		const empty = behind({ state: 'empty', won: 0, matchesCount: 0, needed: 5, share: null });
+		expect(comebacksUnlock(empty, 'doubles')).toEqual({
+			text: 'So far, you have no best of 3 or best of 5 Doubles matches where you lost game 1.',
+			unlock: 'Your record shows here after 5 of them.'
+		});
+		expect(comebacksUnlock(empty, 'singles').text).toContain('best of 5 Singles matches');
+	});
+
+	it('has a row for the won and one for all, and never one for lost', () => {
+		expect(comebacksCaption('singles')).toBe('Singles matches where you lost game 1');
+		expect(comebacksRows(behind()).map((row) => row.cells)).toEqual([
+			['Won', '4'],
+			['In all', '5']
+		]);
+	});
+});
+
+describe('deciding games', () => {
+	it('sums up a ready part, with the share as sent', () => {
+		expect(decidingGamesSummary(part({ won: 3, lost: 2, share: 0.6 }))).toBe(
+			'You won 3 of 5 deciding games (60.0%).'
+		);
+		expect(decidingGamesSummary(part({ won: 0, lost: 5, share: 0 }))).toBe(
+			'You won 0 of 5 deciding games (0.0%).'
+		);
+		expect(decidingGamesSummary(part({ won: 3, lost: 2, share: null }))).toBe(
+			'You won 3 of 5 deciding games.'
+		);
+	});
+
+	it('says what there is and how many more it takes when sparse', () => {
+		const sparse = (won: number, lost: number, needed: number) =>
+			decidingGamesUnlock(part({ state: 'sparse', won, lost, needed, share: null }), 'doubles');
+		expect(sparse(2, 1, 2)).toEqual({
+			text: 'You have played 3 deciding games and won 2.',
+			unlock: 'Your record shows here after 2 more.'
+		});
+		expect(sparse(0, 1, 4).text).toBe('You have played 1 deciding game and won none.');
+	});
+
+	it('says there is none yet in the format when empty', () => {
+		const empty = part({ state: 'empty', won: 0, lost: 0, needed: 5, share: null });
+		expect(decidingGamesUnlock(empty, 'doubles')).toEqual({
+			text: 'You have no deciding Doubles games yet.',
+			unlock: 'Your record shows here after 5 deciding games.'
+		});
+		expect(decidingGamesUnlock(empty, 'singles').text).toBe(
+			'You have no deciding Singles games yet.'
+		);
+	});
+
+	it('has a row for each side, a side with none included', () => {
+		expect(decidingGamesCaption('doubles')).toBe('Deciding games in your Doubles matches');
+		expect(decidingGamesRows(part({ won: 3, lost: 0 })).map((row) => row.cells)).toEqual([
+			['Won', '3'],
 			['Lost', '0']
 		]);
 	});

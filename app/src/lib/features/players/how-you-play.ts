@@ -1,6 +1,6 @@
 /**
  * The words and numbers of "How you play" on your own Insights page (frontend#788): your close
- * games and your share of points, in the picked format. The backend says how much there is to show
+ * games, comebacks, deciding games and share of points, in the picked format. The backend says how much there is to show
  * (`state` and `needed`) and nothing here compares a count with a minimum. The shares are of the
  * player's own points as sent. They are not ratings.
  */
@@ -14,7 +14,7 @@ import {
 } from '#lib/ui/chart/index.js';
 import { FORMAT_LABELS, formatMatchesPlayed, formatPlayedOn } from './ratings.js';
 import { formatPercentage } from './stats.js';
-import type { InsightsMatch, WonAndLost } from './types.js';
+import type { Comebacks, InsightsMatch, WonAndLost } from './types.js';
 
 export const HOW_YOU_PLAY_TITLE = 'How you play';
 export const HOW_YOU_PLAY_NOTE = 'Pending, disputed, voided and on hold matches are left out.';
@@ -47,10 +47,11 @@ export const closeGamesCaption = (format: MatchFormat) =>
 
 const closeGames = (count: number) => `${count} close ${count === 1 ? 'game' : 'games'}`;
 
-export function closeGamesSummary({ won, lost, share }: WonAndLost): string {
-	const figure = share === null ? '' : ` (${shareText(share)})`;
-	return `You won ${won} of ${closeGames(won + lost)}${figure}.`;
-}
+/** " (64.3%)" after a count, or nothing without a share. */
+const shareAfter = (share: number | null) => (share === null ? '' : ` (${shareText(share)})`);
+
+export const closeGamesSummary = ({ won, lost, share }: WonAndLost) =>
+	`You won ${won} of ${closeGames(won + lost)}${shareAfter(share)}.`;
 
 export function closeGamesUnlock(
 	{ state, needed, won, lost }: WonAndLost,
@@ -72,6 +73,78 @@ export const closeGamesRows = ({ won, lost }: WonAndLost): ChartRow[] => [
 	{ key: 'won', cells: ['Won', String(won)] },
 	{ key: 'lost', cells: ['Lost', String(lost)] }
 ];
+
+// Comebacks (frontend#918)
+
+export const COMEBACKS_TITLE = 'Comebacks';
+export const COMEBACKS_NOTE =
+	"A comeback is a best of 3 or best of 5 match you won after losing game 1. Best of 1 matches don't count here.";
+export const COMEBACKS_COLUMNS: readonly ChartColumn[] = [
+	{ key: 'result', label: 'Result' },
+	{ key: 'matches', label: 'Matches', align: 'end' }
+];
+
+export const comebacksCaption = (format: MatchFormat) =>
+	`${FORMAT_LABELS[format]} matches where you lost game 1`;
+
+/** "4 of 5 matches where you lost game 1", for the summary and the plain count. */
+const wonAfterLosing = ({ won, matchesCount }: Comebacks) =>
+	`${won} of ${matchesCount} ${matchesCount === 1 ? 'match' : 'matches'} where you lost game 1`;
+
+export const comebacksSummary = (part: Comebacks) =>
+	`You won ${wonAfterLosing(part)}${shareAfter(part.share)}.`;
+
+export function comebacksUnlock(part: Comebacks, format: MatchFormat): ChartUnlockProps {
+	if (part.state === 'empty') {
+		return {
+			text: `So far, you have no best of 3 or best of 5 ${FORMAT_LABELS[format]} matches where you lost game 1.`,
+			unlock: `Your record shows here after ${part.needed} of them.`
+		};
+	}
+	return {
+		text: `You have won ${wonAfterLosing(part)}.`,
+		unlock: `Your record shows here after ${part.needed} more.`
+	};
+}
+
+/** Won, then all of them. The rest are not all lost, so no row says so. */
+export const comebacksRows = ({ won, matchesCount }: Comebacks): ChartRow[] => [
+	{ key: 'won', cells: ['Won', String(won)] },
+	{ key: 'all', cells: ['In all', String(matchesCount)] }
+];
+
+// Deciding games (frontend#918)
+
+export const DECIDING_GAMES_TITLE = 'Deciding games';
+export const DECIDING_GAMES_NOTE =
+	"A deciding game is game 3 in a best of 3, or game 5 in a best of 5, when the games were level before it. Best of 1 matches don't have one.";
+export const DECIDING_GAMES_COLUMNS = CLOSE_GAMES_COLUMNS;
+
+export const decidingGamesCaption = (format: MatchFormat) =>
+	`Deciding games in your ${FORMAT_LABELS[format]} matches`;
+
+const decidingGames = (count: number) => `${count} deciding ${count === 1 ? 'game' : 'games'}`;
+
+export const decidingGamesSummary = ({ won, lost, share }: WonAndLost) =>
+	`You won ${won} of ${decidingGames(won + lost)}${shareAfter(share)}.`;
+
+export function decidingGamesUnlock(
+	{ state, needed, won, lost }: WonAndLost,
+	format: MatchFormat
+): ChartUnlockProps {
+	if (state === 'empty') {
+		return {
+			text: `You have no deciding ${FORMAT_LABELS[format]} games yet.`,
+			unlock: `Your record shows here after ${decidingGames(needed)}.`
+		};
+	}
+	return {
+		text: `You have played ${decidingGames(won + lost)} and won ${won === 0 ? 'none' : won}.`,
+		unlock: `Your record shows here after ${needed} more.`
+	};
+}
+
+export const decidingGamesRows = closeGamesRows;
 
 // Points won
 
