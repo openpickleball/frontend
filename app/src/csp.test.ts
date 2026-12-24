@@ -25,11 +25,14 @@ describe('directives', () => {
 		expect(directives['frame-src']).toEqual(['self', 'https://tally.so']);
 	});
 
-	it('locks down workers, plugins, the base URL and form targets', () => {
+	it('locks down workers, plugins, and the base URL', () => {
 		expect(directives['worker-src']).toEqual(['self']);
 		expect(directives['object-src']).toEqual(['none']);
 		expect(directives['base-uri']).toEqual(['none']);
-		expect(directives['form-action']).toEqual(['self']);
+	});
+
+	it('sends forms to this origin and on to Google, and nothing else', () => {
+		expect(directives['form-action']).toEqual(['self', 'https://accounts.google.com']);
 	});
 
 	it("adds each provider's origins to the form targets, and only those", () => {

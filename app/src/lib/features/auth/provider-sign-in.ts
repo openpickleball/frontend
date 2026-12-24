@@ -8,9 +8,8 @@
  * session says what comes next: signed in, a code, an email to verify, or details to finish a
  * sign-up (`session.providerSignup`).
  *
- * Nothing shows until a provider is live. It has to be in the app's own list (`providers.ts`, whose
- * origins the page's `form-action` allows) and in the backend's config. The list is empty now, so no
- * call is made either.
+ * A provider shows only when it is in the app's own list (`providers.ts`, whose origins the page's
+ * `form-action` allows) and in the backend's config, which is where it is turned on.
  *
  * What the provider says about the person is never read, except the address it suggests. The app
  * stores nothing: the backend keeps the address to come back to.

@@ -73,8 +73,9 @@
  *   another account signed in here meanwhile. Profile renders its row as the `trigger`, and Profile
  *   details renders the "delete your account" words in its lines as inline link triggers.
  * - `ProviderCallback`, `ConnectedAccounts` and `PasswordSection`: sign-in with a provider (frontend#765),
- *   for the page a provider sends the player back to and for Password and security. All of it is off
- *   until a provider is live (`providers.ts`). `session.passwordless` is an account with no password.
+ *   for the page a provider sends the player back to and for Password and security. It shows only while
+ *   the backend offers a known provider (`providers.ts`). `session.passwordless` is an account with no
+ *   password.
  * - `goAfterSignIn(searchParams)`: go to `next`, or home, once signed in. The sign-in and
  *   sign-up pages call it. `next` at the backend's authorize address (Log in with OPEN) is loaded
  *   from the server.
