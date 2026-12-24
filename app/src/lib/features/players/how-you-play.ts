@@ -1,8 +1,8 @@
 /**
  * The words and numbers of "How you play" on your own Insights page (frontend#788): your close
- * games, comebacks, deciding games and share of points, in the picked format. The backend says how much there is to show
- * (`state` and `needed`) and nothing here compares a count with a minimum. The shares are of the
- * player's own points as sent. They are not ratings.
+ * games, comebacks, deciding games and share of points, in the picked format. The backend says how
+ * much there is to show (`state` and `needed`) and nothing here compares a count with a minimum.
+ * The shares are of the player's own games, matches and points as sent. They are not ratings.
  */
 import type { MatchFormat } from '#lib/domain/index.js';
 import {
