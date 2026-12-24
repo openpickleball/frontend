@@ -79,14 +79,13 @@
 			<p class="max-w-md text-muted">{opponentsIntro(opponents)}</p>
 			<ul class="mt-4 grid">
 				{#each shown as item, index (item.opponent.code ?? 'hidden')}
-					{@const { code, displayName } = item.opponent}
 					<PlayerRow
 						id="{rowId}-{index}"
-						{code}
-						name={displayName}
-						href={code === null
+						code={item.opponent.code}
+						name={item.opponent.displayName}
+						href={item.opponent.code === null
 							? undefined
-							: `${resolve(ROUTES.playerCompare, { code })}${compareQuery(item, format)}`}
+							: `${resolve(ROUTES.playerCompare, { code: item.opponent.code })}${compareQuery(item, format)}`}
 						note={opponentNote(item)}
 						record={item.overall}
 					/>
