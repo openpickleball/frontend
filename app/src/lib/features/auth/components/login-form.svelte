@@ -16,6 +16,7 @@
 		CardTitle
 	} from '#lib/ui/card/index.js';
 	import { TextField } from '#lib/ui/field/index.js';
+	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import { INVITE_IN_EMAIL, PASSKEY_SIGN_IN_LIMIT, isThrottled, lockoutMessage } from '../forms.js';
 	import { createAuthForm } from '../form.svelte.js';
@@ -172,6 +173,12 @@
 {#if session.status === 'pending_mfa'}
 	<!-- The password was right and the account has two-factor: the code comes next. -->
 	<MfaCodeForm {onsuccess} />
+{:else if session.isSignedIn}
+	<!--
+		The page still reads the account and opens the next page. Without this, the sign-in card came
+		back after the two-factor step, as if the sign-in had failed (frontend#957).
+	-->
+	<LoadingState label="Signing you in…" variant="page" />
 {:else}
 	<Card aria-labelledby="login-title">
 		<CardHeader>
