@@ -20,7 +20,7 @@
 		<SectionLink href={`${resolve(ROUTES.community)}${query}`}>Community page</SectionLink>
 	{/snippet}
 	<p class="max-w-md text-muted">
-		See how ratings are spread among OPEN players, how many matches are played, and how OPEN's
-		predictions turned out in a published test.
+		See how ratings are spread among OPEN players, how they vary by age and gender, how many matches
+		are played, and how OPEN's predictions turned out in a published test.
 	</p>
 </Section>

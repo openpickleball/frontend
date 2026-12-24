@@ -13,19 +13,27 @@
 	import { SectionLink } from '#lib/ui/section/index.js';
 	import MatchChartsSection from './match-charts.svelte';
 	import PredictionResultsSection from './prediction-results.svelte';
+	import RatingGroupsSection from './rating-groups.svelte';
 	import RatingSpreadSection from './rating-spread.svelte';
-	import type { MatchChart, OwnRatings, PredictionResults, RatingSpread } from './types.js';
+	import type {
+		MatchChart,
+		OwnRatings,
+		PredictionResults,
+		RatingGroups,
+		RatingSpread
+	} from './types.js';
 
 	/**
 	 * The Community page (frontend#794): charts about OPEN as a whole. See `index.ts` for how to add
-	 * one. The format switcher changes the rating spread, and the trail goes back to your own Insights
-	 * on the same pick. The other stats say themselves which format they cover.
+	 * one. The format switcher changes the charts of ratings, and the trail goes back to your own
+	 * Insights on the same pick. The other stats say themselves which format they cover.
 	 */
 	let {
 		pick,
 		fetchSpreads,
 		fetchOwnCode,
 		fetchOwnRatings,
+		fetchGroups,
 		fetchPredictions,
 		fetchCharts,
 		readCode = ownPlayerCode
@@ -36,6 +44,7 @@
 		fetchSpreads?: () => Promise<RatingSpread[]>;
 		fetchOwnCode?: () => Promise<string | null>;
 		fetchOwnRatings?: (code: string) => Promise<OwnRatings>;
+		fetchGroups?: () => Promise<RatingGroups[]>;
 		fetchPredictions?: () => Promise<PredictionResults>;
 		fetchCharts?: () => Promise<MatchChart[]>;
 		readCode?: (known: string | null) => Promise<string | null>;
@@ -101,6 +110,7 @@
 		readCode={fetchOwnCode}
 		readRatings={fetchOwnRatings}
 	/>
+	<RatingGroupsSection format={pick.group} fetch={fetchGroups} />
 	<PredictionResultsSection fetch={fetchPredictions} />
 	<MatchChartsSection fetch={fetchCharts} />
 </div>

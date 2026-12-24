@@ -11,11 +11,12 @@ import type { MySettings, MySettingsChange, Visibility } from './types.js';
 
 const DIVISION_NOTE =
 	"Man or woman. Hiding it also hides your mixed, men's and women's doubles ratings on your profile. Rankings follow your ranking settings.";
-const BY_GENDER = 'While this is hidden, the community chart by gender will leave you out.';
+const BY_GENDER =
+	'While this is hidden, the community chart by gender leaves you out, from its next update.';
 const DIVISION_LOCKED_NOTE =
 	"Man or woman. You can show it from age 18. While it is hidden, so are your mixed, men's and women's doubles ratings.";
 const AGE_NOTE =
-	'Your age in years, never your birth month or year. While this is hidden, the community chart by age will leave you out.';
+	'Your age in years, never your birth month or year. While this is hidden, the community chart by age leaves you out, from its next update.';
 const UNDER_18_NOTE =
 	"Other players can't see your age until you turn 18. This choice applies from then.";
 

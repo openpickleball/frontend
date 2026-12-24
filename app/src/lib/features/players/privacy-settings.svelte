@@ -79,7 +79,8 @@
 				under 18.
 			{:else}
 				Some of these settings also decide whether community stats count you. Those are charts about
-				OPEN as a whole. One counts players so far: how ratings are spread.
+				OPEN as a whole. Three count players so far: how ratings are spread, ratings by age and
+				ratings by gender.
 			{/if}
 		</p>
 		<div>

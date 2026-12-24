@@ -9,6 +9,7 @@ import { PREDICTION_RESULTS } from '#lib/mocks/predictions.js';
 import CommunityPage from './community-page.svelte';
 import { toMatchCharts } from './match-charts.js';
 import { toPredictionResults } from './predictions.js';
+import { toRatingGroups } from './rating-groups.js';
 import { toRatingSpreads } from './rating-spread.js';
 import type { OwnRatings } from './types.js';
 
@@ -17,6 +18,7 @@ const trail = () => page.getByRole('navigation', { name: 'Breadcrumb' });
 const never = () => new Promise<never>(() => {});
 const pickOf = (format: string | null) => new FormatPick({ format });
 const spreads = async () => toRatingSpreads(COMMUNITY_INSIGHTS);
+const groups = async () => toRatingGroups(COMMUNITY_INSIGHTS);
 const spread = () => page.getByRole('region', { name: 'How ratings are spread' });
 const YOURS = 'Your doubles rating is in the 3.0 to 3.5 range';
 const RATINGS: OwnRatings = {
@@ -54,6 +56,7 @@ describe('CommunityPage', () => {
 			pick: pickOf(null),
 			fetchSpreads: never,
 			fetchOwnCode: never,
+			fetchGroups: never,
 			fetchPredictions: never,
 			fetchCharts: never,
 			readCode: never
@@ -74,7 +77,12 @@ describe('CommunityPage', () => {
 				.getByRole('heading', { level: 2 })
 				.elements()
 				.map((heading) => heading.textContent)
-		).toEqual(['How ratings are spread', 'How our predictions turned out', 'Matches in OPEN']);
+		).toEqual([
+			'How ratings are spread',
+			'Ratings by age and gender',
+			'How our predictions turned out',
+			'Matches in OPEN'
+		]);
 	});
 
 	it.each([
@@ -88,6 +96,7 @@ describe('CommunityPage', () => {
 			pick: pickOf(format),
 			fetchSpreads: never,
 			fetchOwnCode: never,
+			fetchGroups: never,
 			fetchPredictions: never,
 			fetchCharts: never,
 			readCode: never
@@ -107,6 +116,7 @@ describe('CommunityPage', () => {
 			pick: pickOf(null),
 			fetchSpreads: never,
 			fetchOwnCode: never,
+			fetchGroups: never,
 			fetchPredictions: never,
 			fetchCharts: never,
 			readCode: () => read.promise
@@ -125,6 +135,7 @@ describe('CommunityPage', () => {
 			pick: pickOf(null),
 			fetchSpreads: never,
 			fetchOwnCode: never,
+			fetchGroups: never,
 			fetchPredictions: never,
 			fetchCharts: never,
 			readCode: async () => null
@@ -145,12 +156,14 @@ describe('CommunityPage', () => {
 			fetchSpreads: spreads,
 			fetchOwnCode: async () => CODE,
 			fetchOwnRatings: async () => RATINGS,
+			fetchGroups: groups,
 			fetchPredictions: async () => toPredictionResults(PREDICTION_RESULTS),
 			fetchCharts: async () => toMatchCharts(COMMUNITY_INSIGHTS),
 			readCode: async () => CODE
 		};
 		const shown = [
 			['fetchSpreads', "How ratings are spread didn't load.", 'rating-spread'],
+			['fetchGroups', "Ratings by age and gender didn't load.", 'rating-groups'],
 			['fetchPredictions', "The prediction results didn't load.", 'prediction-chart'],
 			['fetchCharts', "The match charts didn't load.", 'count-bars']
 		];
@@ -165,18 +178,38 @@ describe('CommunityPage', () => {
 		}
 	});
 
-	it('has one switcher, which only the spread and the way back follow', async () => {
+	it('keeps the rest when the API sends no chart by age or by gender', async () => {
+		await render(CommunityPage, {
+			pick: pickOf(null),
+			fetchSpreads: spreads,
+			fetchOwnCode: async () => CODE,
+			fetchOwnRatings: async () => RATINGS,
+			fetchGroups: async () => [],
+			fetchPredictions: async () => toPredictionResults(PREDICTION_RESULTS),
+			fetchCharts: async () => toMatchCharts(COMMUNITY_INSIGHTS),
+			readCode: async () => CODE
+		});
+		await expect.element(page.getByText("These charts aren't available right now.")).toBeVisible();
+		for (const chart of ['rating-spread', 'prediction-chart', 'count-bars']) {
+			await expect.element(page.getByTestId(chart).first()).toBeVisible();
+		}
+		expect(page.getByRole('button', { name: 'Try again' }).elements()).toHaveLength(0);
+	});
+
+	it('has one switcher, which only the charts of ratings and the way back follow', async () => {
 		const pick = pickOf(null);
 		await render(CommunityPage, {
 			pick,
 			fetchSpreads: spreads,
 			fetchOwnCode: async () => CODE,
 			fetchOwnRatings: async () => RATINGS,
+			fetchGroups: groups,
 			fetchPredictions: async () => toPredictionResults(PREDICTION_RESULTS),
 			fetchCharts: async () => toMatchCharts(COMMUNITY_INSIGHTS),
 			readCode: async () => CODE
 		});
 		await expect.element(spread().getByText(YOURS, { exact: false })).toBeVisible();
+		await expect.element(page.getByTestId('rating-groups').first()).toBeVisible();
 		await expect.element(page.getByTestId('count-bars').first()).toBeVisible();
 		await expect.element(page.getByTestId('prediction-chart')).toBeVisible();
 		const others = () =>
@@ -189,6 +222,14 @@ describe('CommunityPage', () => {
 		await picker.getByText('Singles').click();
 		await expect
 			.element(spread().getByText("You don't have a singles rating yet.", { exact: true }))
+			.toBeVisible();
+		await expect
+			.element(
+				page
+					.getByRole('region', { name: 'Ratings by age and gender' })
+					.getByText('Not enough players yet', { exact: false })
+					.first()
+			)
 			.toBeVisible();
 		expect(pick.format).toBe('singles');
 		expect(others()).toEqual(before);
@@ -208,6 +249,7 @@ describe('CommunityPage', () => {
 			fetchSpreads: spreads,
 			fetchOwnCode: async () => CODE,
 			fetchOwnRatings,
+			fetchGroups: never,
 			fetchPredictions: never,
 			fetchCharts: never,
 			readCode

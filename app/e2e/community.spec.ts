@@ -85,6 +85,56 @@ test.describe('signed in', () => {
 		).toBeVisible();
 	});
 
+	test('shows ratings by age and by gender, each with a summary, a chart and a table', async ({
+		page
+	}) => {
+		await page.goto(COMMUNITY);
+		const groups = page.getByRole('region', { name: 'Ratings by age and gender' });
+		await expect(groups.getByTestId('chart-summary')).toHaveText([
+			'The median doubles rating runs from 3.1 (60 and over) to 3.6 (30 to 39).',
+			"The median doubles rating is 3.6 in the men's division and 3.3 in the women's division."
+		]);
+		await expect(groups.getByText('Players who hide their age are left out.')).toBeVisible();
+		await expect(
+			groups.getByText('Players who hide their gender division are left out.')
+		).toBeVisible();
+		await expect(
+			groups.getByText("doesn't mean that age or gender causes it.", { exact: false })
+		).toBeVisible();
+		await expect(groups.getByRole('button', { name: /^Demonstration/ })).toHaveCount(1);
+		await groups.locator('summary').first().click();
+		await expect(
+			groups.getByRole('row', { name: '60 and over 20 to 49 3.1 2.7 to 3.5' })
+		).toBeVisible();
+		await page.getByTestId('format-picker').getByText('Singles').click();
+		await expect(groups.getByText('Not enough players yet', { exact: false })).toHaveCount(2);
+		await expect(groups.getByRole('button', { name: /^Demonstration/ })).toHaveCount(0);
+	});
+
+	test('keeps the rest of the page when the API sends no chart by age or by gender', async ({
+		page
+	}) => {
+		// The mock worker answers in the page, so take the charts out there.
+		await page.addInitScript(() => {
+			const real = window.fetch;
+			window.fetch = async (input, init) => {
+				const url = input instanceof Request ? input.url : String(input);
+				const answer = await real(input, init);
+				if (!url.endsWith('/insights/community')) return answer;
+				const { charts } = (await answer.json()) as { charts: { chart: string }[] };
+				return Response.json({
+					charts: charts.filter(({ chart }) => !/^ratings_by_(age|division)$/.test(chart))
+				});
+			};
+		});
+		await page.goto(COMMUNITY);
+		const groups = page.getByRole('region', { name: 'Ratings by age and gender' });
+		await expect(groups.getByText("These charts aren't available right now.")).toBeVisible();
+		await expect(groups.getByRole('group')).toHaveCount(0);
+		await expect(page.getByTestId('chart-numbers')).toHaveCount(5);
+		await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+	});
+
 	test('keeps the format pick in the address, over a reload and on the way back', async ({
 		page
 	}) => {
@@ -122,12 +172,12 @@ test.describe('signed in', () => {
 		await expect(matches.getByRole('button', { name: /^Demonstration/ })).toHaveCount(0);
 	});
 
-	// Which read fails, how many tables are left, and how many Try again there are. The spread and
-	// the matches read the same address, each for itself.
+	// Which read fails, how many tables are left, and how many Try again there are. The spread, the
+	// charts by age and gender and the matches read the same address, each for itself.
 	for (const [failing, path, left, retries] of [
-		['the predictions', '/insights/predictions', 4, 1],
-		['the community charts', '/insights/community', 1, 2],
-		['your own ratings', `/players/${byKey('tamsin').code}/ratings`, 5, 1]
+		['the predictions', '/insights/predictions', 6, 1],
+		['the community charts', '/insights/community', 1, 3],
+		['your own ratings', `/players/${byKey('tamsin').code}/ratings`, 7, 1]
 	] as const) {
 		test(`a failure of ${failing} leaves the rest, and Try again brings it back`, async ({
 			page
@@ -148,7 +198,7 @@ test.describe('signed in', () => {
 			const again = page.getByRole('button', { name: 'Try again' });
 			await expect(again).toHaveCount(retries);
 			await expect(page.getByTestId('chart-numbers')).toHaveCount(left);
-			await expect(page.getByTestId('spread-marker')).toHaveCount(left === 4 ? 1 : 0);
+			await expect(page.getByTestId('spread-marker')).toHaveCount(left === 6 ? 1 : 0);
 			await page.evaluate(() => {
 				(window as unknown as { failStat: boolean }).failStat = false;
 			});
@@ -156,7 +206,7 @@ test.describe('signed in', () => {
 				await again.first().click();
 				await expect(again).toHaveCount(rest - 1);
 			}
-			await expect(page.getByTestId('chart-numbers')).toHaveCount(5);
+			await expect(page.getByTestId('chart-numbers')).toHaveCount(7);
 			await expect(page.getByTestId('spread-marker')).toHaveCount(1);
 		});
 	}
@@ -174,10 +224,11 @@ test.describe('signed in', () => {
 				await expect(page.getByTestId('count-row')).toHaveCount(21);
 				await expect(page.getByTestId('spread-band')).toHaveCount(5);
 				await expect(page.getByTestId('spread-marker')).toHaveCount(1);
-				// Every table on the page: the ratings, the predictions, then the matches by month, day
-				// and format.
+				await expect(page.getByTestId('group-row')).toHaveCount(7);
+				// Every table on the page: the ratings, the ratings by age and by gender, the
+				// predictions, then the matches by month, day and format.
 				const tables = page.getByTestId('chart-numbers');
-				await expect(tables).toHaveCount(5);
+				await expect(tables).toHaveCount(7);
 				for (const table of await tables.all()) {
 					await tabTo(page, table.locator('summary'));
 					await page.keyboard.press('Enter');

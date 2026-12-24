@@ -18,10 +18,10 @@
 	/**
 	 * How community stats work (frontend#795): who is counted, how to opt out and when it takes
 	 * effect. The rules are the backend's (ADR 0153, and ADR 0143 for the public totals), and the
-	 * Privacy Policy covers the same rules. The Community page has one chart that counts players, how
-	 * ratings are spread (frontend#792), so what it does is in the present tense. The charts by age,
-	 * gender and state and the totals that anyone can see are not shown yet, so those say "will".
-	 * Change that as each one shows.
+	 * Privacy Policy covers the same rules. The Community page has three charts that count players,
+	 * how ratings are spread (frontend#792) and ratings by age and by gender (frontend#801), so what
+	 * they do is in the present tense. The chart by state and the totals that anyone can see are not
+	 * shown yet, so those say "will". Change that as each one shows.
 	 */
 
 	/** The settings that leave a player out, the widest first. Each row opens its switch. */
@@ -58,15 +58,16 @@
 
 <div class={['mt-4', text]}>
 	<p class="font-semibold text-secondary">
-		One chart counts OPEN's players today: how ratings are spread. Charts by age, gender and state
-		will come later. This page says how all of them work, so you can choose now.
+		Three charts count OPEN's players today: how ratings are spread, ratings by age and ratings by
+		gender. A chart by state will come later. This page says how all of them work, so you can choose
+		now.
 	</p>
 	<p data-testid="community-today">
 		The <Button variant="link" size="inline" href={resolve(ROUTES.community)}>
 			Community page
 		</Button>
-		shows how ratings are spread, how many matches are played in OPEN, and how OPEN's predictions turned
-		out in a published test. Only the first counts players.
+		shows how ratings are spread, how they vary by age and gender, how many matches are played in OPEN,
+		and how OPEN's predictions turned out in a published test. Only the charts of ratings count players.
 	</p>
 	<p>
 		Community stats are charts about OPEN as a whole. Every signed-in player can see them, counted
@@ -86,12 +87,12 @@
 			</li>
 		</ul>
 		<p>
-			Players under 18 are never counted in a chart about players. The chart by age will use your
-			age on January 1, so it will first count you the year after you turn 18.
+			Players under 18 are never counted in a chart about players. The chart by age uses your age on
+			January 1, so it first counts you the year after you turn 18.
 		</p>
 		<p>
-			A chart by age, gender or state will count you only while other signed-in players can see that
-			detail about you.
+			A chart by age or gender counts you only while other signed-in players can see that detail
+			about you. A chart by state will work the same way.
 		</p>
 	</div>
 </Section>
@@ -128,7 +129,7 @@
 		</p>
 		<ul class={list}>
 			<li>How ratings are spread: updated once a week.</li>
-			<li>Charts by age, gender or state: these will be updated once a month.</li>
+			<li>Charts by age and by gender: updated once a month. A chart by state will be too.</li>
 		</ul>
 		<p>If an update fails, it can take longer.</p>
 	</div>
@@ -137,8 +138,8 @@
 <Section title="How small groups are protected">
 	<div class={text}>
 		<p>
-			A range of ratings shows only with at least 10 players. A group by age, gender or state will
-			show only with at least 20. Numbers are rounded.
+			A range of ratings shows only with at least 10 players. A group by age or gender shows only
+			with at least 20, and a group by state will need at least 20 too. Numbers are rounded.
 		</p>
 		<p>
 			This lowers the risk that a chart says something about one person. It doesn't remove it.
