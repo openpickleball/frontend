@@ -17,7 +17,7 @@
 	} from '#lib/domain/index.js';
 	import { session } from '#lib/features/auth/index.js';
 	import { ReportOrganizer } from '#lib/features/organizer-reports/index.js';
-	import { myCode } from '#lib/features/players/index.js';
+	import { EventRecapLink, myCode } from '#lib/features/players/index.js';
 	import { findEarlierReports, ownScores } from '#lib/features/same-teams/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
@@ -733,6 +733,11 @@
 		{:else if match.viewerSide && (listed === false || (session.organizers !== null && !session.isMemberOf(match.event.organizer)))}
 			<ReportOrganizer event={match.event} matchCode={match.code} />
 		{/if}
+	{/if}
+
+	<!-- Last, because it shows only once its own read says that the recap is ready. -->
+	{#if match.event && match.viewerSide && match.status === 'confirmed'}
+		<EventRecapLink player={you} event={match.event} />
 	{/if}
 
 	<DisputeDialog
