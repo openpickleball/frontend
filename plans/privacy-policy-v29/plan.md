@@ -126,9 +126,9 @@ New, with the second paragraph right before the list that is there:
 
 > **Checking how well ratings predict matches**
 >
-> OPEN will also test its ratings on real matches and publish the results as totals and averages. For this, the person who runs OPEN will keep private files of match results. These files are different from the volunteers' copies above: they will hold OPEN Codes and real dates, so they can be linked to you. No file has been made yet.
+> OPEN will also test its ratings on real matches and publish the results as totals and averages. For this, the person who runs OPEN will keep private files of match results. These files are different from the volunteers' copies above: they will hold OPEN Codes and real dates, so they can be linked to you. No file has been made yet, and none will be made before the reset (see "One reset before the pilot opens" below).
 >
-> - **What they will hold:** every match that counts, with its code, its date and its order on that day, whether it was singles or doubles, the kind of match, how it was scored (side-out or rally, the points to win, the margin, any score cap and the number of games), the event and club, who played on which team, the scores, which teams confirmed it, and who or which app submitted it. Some files will also hold the number of matches that do not count, and why.
+> - **What they will hold:** every confirmed match that isn't disputed or held as a possible repeat, with its code, its date and its order on that day, whether it was singles or doubles, the kind of match, how it was scored (side-out or rally, the points to win, the margin, any score cap and the number of games), the event and club, who played on which team, the scores, which teams confirmed it, and who or which app submitted it. Some files will also hold the number of other matches, such as disputed or voided ones, and why they are left out.
 > - **Notes made from them:** private lists for checking the results, such as which players' ratings would change most and how many matches each player or app sent in. They will follow the same rules as the files.
 > - **What they will leave out:** names, email addresses, birth months and years, gender divisions, cities, places and times of day.
 > - **Who will have them:** only the person who runs OPEN, on an encrypted disk with one encrypted backup. They will never be shared or published.
@@ -136,7 +136,7 @@ New, with the second paragraph right before the list that is there:
 > - **Deleted accounts:** their matches will be in the files under the same OPEN Code.
 > - **Players removed for being under 13:** their matches will be left out of every file made after the removal. If someone deleted their own account first, we can't tell.
 > - **How long:** a file made only for a weekly count of matches will be deleted after the next count. The others will be deleted 90 days after the results they were used for are published, and none will be kept longer than 18 months, the backup included. If you delete your account, files made before that will stay until their own date.
-> - **What we will publish:** totals and averages only, never a name or a code, and nothing about a single player.
+> - **What we will publish:** totals and averages. So that others can check them, we will also publish a digital fingerprint of the files and the dates of their first and last match. We will never publish a name or a code, or anything about a single player.
 > - **You can't opt out yet.**
 
 **13. Ages, a player under 13.** Old:
@@ -149,19 +149,23 @@ New:
 
 **14. Deleting your account, What stays.** After "Matches that stay can also be used to improve the rating engine (see "Improving the rating engine" above).", new:
 
-> Private files already made for testing the ratings, which hold your OPEN Code, will be kept until their own date, with their backup (see the same section).
+> Private files for testing the ratings will hold these matches under your OPEN Code. Files made before you delete your account will be kept until their own date, with their backup (see the same section).
 
 ### Changes to the approved export text
 
 The approved text is under "Suggested Privacy Policy text" in the backend's `docs/privacy/evaluation-export-review.md`, at 350408cd. What differs:
 
-- **Tense.** Every sentence about the files says "will", and "No file has been made yet." is new. The approved text is in the present ("keeps private files", "They hold"), and no export has run. The volunteers' part of the section uses "will" too.
-- **"They also hold the number of matches that do not count, and why"** became "Some files will also hold ...". Only a file for scoring has these numbers (`window_counts.json`). The files for the weekly count and for a lock don't.
+- **Tense.** Every sentence about the files says "will". The approved text is in the present ("keeps private files", "They hold"), and no export has run. The volunteers' part of the section uses "will" too.
+- **"No file has been made yet, and none will be made before the reset"** is new. The reset section says that the reset erases everything recorded before it, and that copies in backups are gone within 30 days. The backend's runbook says that OPEN is reset before the first export, and that nothing from before the reset is ever exported.
+- **"Every match that counts"** became "every confirmed match that isn't disputed or held as a possible repeat", the words that Community stats use. The policy says elsewhere that a match a player reported "doesn't count toward ratings" until a player on each team has confirmed it. The files can hold such a match once an organizer or an app has confirmed it (ADR 0157, "Not decided").
+- **"They also hold the number of matches that do not count, and why"** became "Some files will also hold the number of other matches, such as disputed or voided ones, and why they are left out." Only a file for scoring has these numbers (`window_counts.json`). The files for the weekly count and for a lock don't. The rest follows from the change before this one.
+- **"Their matches stay in the files"** (deleted accounts) became "their matches will be in the files", because files made after the deletion hold them too.
+- **"The weekly count ... the next one"** became "a weekly count of matches ... the next count", because nothing on the page says what is counted.
+- **"Totals and averages only"** (what we publish) became two sentences that also name a digital fingerprint of the files and the dates of their first and last match. The review says that each lock publishes sha256 hashes, counts, and those two dates.
 - **"No copy has been made yet."** became "None of these copies has been made yet." The review says that it has to be about the volunteers' copies only, and gives no words.
 - **"The volunteers' copies:"** is the lead-in that the review suggests.
-- **"The weekly count ... the next one"** became "a weekly count of matches ... the next count", because nothing on the page says what is counted.
 - **Ages** (item 13). The review asks for the old sentence to mean the volunteers' copies, and gives no words. The new sentence also says that the private files leave these matches out. Without it, Ages would name one difference where there are two.
-- **Deleting your account** (item 14). The review says what to add, and gives no words. "Which hold your OPEN Code" is new, because it says why this matters to the player. So is "with their backup", because "Backups" in the same list says that deleted data ages out of OPEN's backups within 30 days.
+- **Deleting your account** (item 14). The review says to add that files already made are kept until their own date, and gives no words. Also new: later files hold these matches under the OPEN Code too, and the backup is kept as long as its file. "Backups" in the same list says that deleted data ages out of OPEN's backups within 30 days.
 
 ## Files that change
 
@@ -181,7 +185,7 @@ The approved text is under "Suggested Privacy Policy text" in the backend's `doc
 - A false public promise is the main one, so each line is checked against its source.
 - **The date.** Version 28 takes effect on January 9, 2027, so January 16, 2027 is the earliest effective date by the rule that version 28 used. The exception under Sign-off is about the day of publishing, so the effective date stays. It has to be right on the day this merges.
 - **What has to be in production first:** a backend release from `main` at 08419641 or later that asks for 29 and 9, and an app release from `main` at f4e7b095 or later. `open-sites` is deployed right after the merge. The pull request has the order for Saturday.
-- **The pilot notice** (`PILOT.md` in openpickleball/.github) still says that the work is done on copies without OPEN Codes and with moved dates. The review has its new text. Until it changes, it says less than this version does.
+- **The pilot notice** (`PILOT.md` in openpickleball/.github) still says that the work is done on copies without OPEN Codes and with moved dates. The review has its new text. Until it changes, it contradicts this version. The runbook asks for the corrected notice before the first export, so it doesn't hold up this pull request.
 - The policy promises an email before a change that matters to a player takes effect, and nothing sends one. The steward confirms at sign-off that OPEN has no real players, or emails them first.
 
 ## Not done
