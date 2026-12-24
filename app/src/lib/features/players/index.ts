@@ -206,6 +206,11 @@
  *   the signed-in player's own days, whichever page asks, so only your own Insights page asks.
  *   `ActivityView` loads them for one player and drops late answers. `ActivityCalendar` is the
  *   section.
+ * - Milestones (`milestones.ts`, frontend#919). `fetchMyMilestones()` reads `GET
+ *   me/insights/milestones`: the steps the signed-in player reached, and the next one of each kind,
+ *   whichever page asks, so only your own Insights page asks. `null` on a 404. `MilestonesView` loads
+ *   them for one player and drops late answers. `Milestones` is the section, with a share card for
+ *   each one reached when `sharer` is given.
  * - Opponents you meet most (`frequent-opponents.ts`, frontend#917). `fetchMyOpponents()` reads `GET
  *   me/insights/opponents`: the signed-in player's own record against each, whichever page asks, so
  *   only your own Insights page asks. `null` on a 404. `FrequentOpponentsView` loads them for one
@@ -327,6 +332,8 @@ export { deltaClass, formatDelta } from './rating-history-chart.js';
 export { RANGE_PARAM, parseRange, withRange, type ChartRange } from './chart-range.js';
 export { ActivityView } from './activity-view.svelte.js';
 export { default as ActivityCalendar } from './activity-calendar.svelte';
+export { MilestonesView } from './milestones-view.svelte.js';
+export { default as Milestones } from './milestones.svelte';
 export { FrequentOpponentsView } from './frequent-opponents.svelte.js';
 export { default as FrequentOpponents } from './frequent-opponents.svelte';
 export { RecapOffer, SeasonRecapView } from './season-recap-view.svelte.js';

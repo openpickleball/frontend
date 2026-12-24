@@ -12,6 +12,8 @@
 		ActivityView,
 		FrequentOpponents,
 		FrequentOpponentsView,
+		Milestones,
+		MilestonesView,
 		PartnerStatsView,
 		PlayerDetail,
 		PlayerProfile,
@@ -99,6 +101,15 @@
 		canShareCard(myCode.birthYear, myCode.birthMonth) ? { name: myCode.displayName } : undefined
 	);
 
+	// Your milestones (frontend#919), on your own view only, for the reason above. Singles and doubles
+	// are counted together, so a format pick doesn't load them again.
+	const milestones = new MilestonesView();
+	$effect(() => {
+		const mine = you;
+		untrack(() => void milestones.load(mine));
+		return () => milestones.cancel();
+	});
+
 	// The opponents you met most (frontend#917), on your own view only, for the reason above. Singles
 	// and doubles are counted together, so a format pick doesn't load them again.
 	const opponents = new FrequentOpponentsView();
@@ -184,6 +195,7 @@
 	{/snippet}
 	{#if owner.yours}<HowYouPlay view={insights} {stats} {sharer} />{/if}
 	{#if owner.yours}<ActivityCalendar view={activity} />{/if}
+	{#if owner.yours}<Milestones view={milestones} {sharer} />{/if}
 	{#if owner.yours}<FrequentOpponents view={opponents} format={pick.group} />{/if}
 	{#if owner.yours && recap.year !== null}
 		<SeasonRecapLink {code} year={recap.year} thisYear={years[0]} query={pick.query} />

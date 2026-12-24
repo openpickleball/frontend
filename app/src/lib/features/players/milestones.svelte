@@ -97,7 +97,8 @@
 						<ItemGroup>
 							{#each shown as milestone, index (`${milestone.kind} ${milestone.target}`)}
 								<li>
-									<Item id="{rowId}-{index}" tabindex={-1}>
+									<!-- gap-2: beside the button, "opponents" keeps to one line on a phone with large text. -->
+									<Item id="{rowId}-{index}" tabindex={-1} class="gap-2">
 										<ItemContent>
 											<ItemTitle>{milestoneName(milestone)}</ItemTitle>
 											<ItemDescription>{formatPlayedOn(milestone.reachedOn)}</ItemDescription>

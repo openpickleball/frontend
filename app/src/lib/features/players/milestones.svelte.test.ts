@@ -229,4 +229,18 @@ describe('the share buttons', () => {
 			document.documentElement.clientWidth
 		);
 	});
+
+	it('leaves room for the longest word on one line at 200% text on a 320px phone', async () => {
+		// The page column there: 320px less the gutter on each side.
+		await page.viewport(280, 800);
+		document.documentElement.style.fontSize = '200%';
+		await show(MILESTONES, RILEY);
+		const name = latest().getByText('10 different opponents');
+		await expect.element(name).toBeVisible();
+		const words = name.element().firstChild!;
+		const range = document.createRange();
+		range.setStart(words, words.textContent!.indexOf('opponents'));
+		range.setEnd(words, words.textContent!.indexOf('opponents') + 'opponents'.length);
+		expect(range.getClientRects()).toHaveLength(1);
+	});
 });

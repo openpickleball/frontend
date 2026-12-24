@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import { expectNoAxeViolations, expectNoSidewaysScroll, signIn } from './helpers';
@@ -105,7 +105,7 @@ const shared = (page: Page) =>
 	page.evaluate(() => (window as unknown as { __shared: Shared[] }).__shared);
 
 const entry = (page: Page, title: string) => page.getByRole('button', { name: title, exact: true });
-const anyShare = (page: Page) => page.getByRole('button', { name: /^Share your/ });
+const anyShare = (within: Page | Locator) => within.getByRole('button', { name: /^Share your/ });
 const howYouPlay = (page: Page) => page.getByRole('region', { name: 'How you play', exact: true });
 
 for (const { set, cards, seed } of SETS) {
@@ -262,14 +262,14 @@ test('has no card for comebacks and deciding games below the number they need', 
 	await page.goto(INSIGHTS);
 	await expect(howYouPlay(page).getByRole('group', { name: 'Comebacks' })).toBeVisible();
 	await expect(howYouPlay(page).getByRole('group', { name: 'Deciding games' })).toBeVisible();
-	await expect(anyShare(page)).toHaveCount(2);
+	await expect(anyShare(howYouPlay(page))).toHaveCount(2);
 });
 
 test('has no card in the preview or on another player', async ({ page }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	await seedThreeGameMatches(page);
 	await page.goto(INSIGHTS);
-	await expect(anyShare(page)).toHaveCount(4);
+	await expect(anyShare(howYouPlay(page))).toHaveCount(4);
 	for (const path of [`${INSIGHTS}?preview=1`, `/players/${oren.code}/insights`]) {
 		await page.goto(path);
 		await expect(page.getByRole('region', { name: 'Stats' })).toBeVisible();
@@ -286,7 +286,7 @@ for (const [who, age] of [
 		await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 		await seedThreeGameMatches(page);
 		await page.goto(INSIGHTS);
-		await expect(anyShare(page)).toHaveCount(4);
+		await expect(anyShare(howYouPlay(page))).toHaveCount(4);
 		await page.evaluate(
 			([code, years]) =>
 				window.__openMock!.edit((state) => {
