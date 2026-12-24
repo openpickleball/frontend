@@ -331,14 +331,22 @@ function prototype() {
   $('proto').hidden = false;
   let s = read();
   const form = $('controls');
+  const inputs = [];
+  const choose = (key, value) => {
+    s = fit({ ...s, [key]: value });
+    update();
+  };
   for (const [key, [legend, options]] of Object.entries(CONTROLS)) {
     const set = document.createElement('fieldset');
     set.className = 'seg';
     set.append(Object.assign(document.createElement('legend'), { textContent: legend }));
     for (const [value, text] of Object.entries(options)) {
       const label = document.createElement('label');
+      const input = Object.assign(document.createElement('input'), { type: 'radio', name: key, value });
+      input.addEventListener('change', () => choose(key, value));
+      inputs.push({ input, label, key, value });
       label.append(
-        Object.assign(document.createElement('input'), { type: 'radio', name: key, value }),
+        input,
         Object.assign(document.createElement('span'), { textContent: text })
       );
       set.append(label);
@@ -349,9 +357,9 @@ function prototype() {
   const update = (load = true) => {
     setTheme(s);
     history.replaceState(null, '', hashOf(s));
-    for (const input of form.querySelectorAll('input')) {
-      input.checked = s[input.name] === input.value;
-      if (input.name === 'member') input.parentElement.hidden = !MEMBERS[s.page].includes(input.value);
+    for (const { input, label, key, value } of inputs) {
+      input.checked = s[key] === value;
+      if (key === 'member') label.hidden = !MEMBERS[s.page].includes(value);
     }
     $('order').textContent = ORDER[s.page][s.v];
     $('note').textContent = s.page === 'event' ? "A waiting organizer can't create Events, so it has no Event page." : '';
@@ -362,10 +370,6 @@ function prototype() {
     if (view.isConnected) view.contentWindow.location.replace(url);
     else { view.src = url; $('stage').append(view); }
   };
-  form.addEventListener('change', (event) => {
-    s = fit({ ...s, [event.target.name]: event.target.value });
-    update();
-  });
   form.addEventListener('submit', (event) => event.preventDefault());
   addEventListener('hashchange', () => { s = read(); update(); });
   addEventListener('message', (event) => {
