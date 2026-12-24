@@ -91,7 +91,7 @@
 				</Sidebar.MenuButton>
 			</Sidebar.MenuItem>
 			{#if account.simpleView}
-				{@const turnOn = account.simpleView}
+				{const turnOn = $derived(account.simpleView)}
 				<Sidebar.MenuItem>
 					<Sidebar.MenuButton onclick={() => then(turnOn)}>
 						<ALargeSmallIcon aria-hidden="true" />

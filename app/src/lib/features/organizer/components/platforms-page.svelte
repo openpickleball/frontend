@@ -242,9 +242,9 @@
 				<ItemGroup class="mt-8" aria-label={PLATFORMS_TITLE}>
 					<!-- One that is owned and granted is listed twice, once for each. -->
 					{#each page.rows as row (`${row.relation} ${row.application}`)}
-						{@const status = Object.hasOwn(PLATFORM_STATUS, row.status)
-							? PLATFORM_STATUS[row.status]
-							: null}
+						{const status = $derived(
+							Object.hasOwn(PLATFORM_STATUS, row.status) ? PLATFORM_STATUS[row.status] : null
+						)}
 						<li data-testid="platform">
 							<Item>
 								<ItemContent class="gap-4 wrap-anywhere">

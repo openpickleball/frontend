@@ -117,13 +117,13 @@
 			/>
 		</li>
 		{#each privacyRows(pictureRelevant) as row (row.key)}
-			{@const shown = privacy[row.key] === 'signed_in'}
+			{const shown = $derived(privacy[row.key] === 'signed_in')}
 			<!--
 				The name lock is the backend's own "13 to 17" answer, so the app never works out an age.
 				The backend refuses widening a locked setting anyway: the disabled switch is only a
 				convenience.
 			-->
-			{@const note = privacyNote(row.key, shown, nameLocked)}
+			{const note = $derived(privacyNote(row.key, shown, nameLocked))}
 			<li tabindex="-1" class="flex items-center justify-between gap-4 py-3">
 				<Field class="gap-0.5">
 					<FieldLabel for="privacy-{row.key}" class="font-semibold">{row.label}</FieldLabel>
@@ -170,16 +170,18 @@
 		-->
 		<ul class="mt-4 grid divide-y divide-line border-b border-line">
 			{#each RANKING_ROWS as row (row.key)}
-				{@const saved = privacy[row.key] === 'signed_in'}
-				{@const inheritsOff = row.key !== 'ranking' && privacy.ranking === 'private'}
-				{@const areaNeedsPlace = row.key === 'area_ranking' && privacy.city_region === 'private'}
+				{const saved = $derived(privacy[row.key] === 'signed_in')}
+				{const inheritsOff = $derived(row.key !== 'ranking' && privacy.ranking === 'private')}
+				{const areaNeedsPlace = $derived(
+					row.key === 'area_ranking' && privacy.city_region === 'private'
+				)}
 				<!--
 					The status says whether the backend lists the player, so it is "Left out" whenever the
 					player is in no such ranking: the main switch is off, City and region is private for an
 					area ranking, or the player is 13 to 17. The switch keeps the saved setting.
 				-->
-				{@const listed = saved && !inheritsOff && !areaNeedsPlace && !nameLocked}
-				{@const locked = lockedOff(row.key, saved, nameLocked)}
+				{const listed = $derived(saved && !inheritsOff && !areaNeedsPlace && !nameLocked)}
+				{const locked = $derived(lockedOff(row.key, saved, nameLocked))}
 				<li tabindex="-1" class="flex items-center justify-between gap-4 py-3">
 					<Field class="gap-0.5">
 						<FieldLabel for="privacy-{row.key}" class="font-semibold">{row.label}</FieldLabel>

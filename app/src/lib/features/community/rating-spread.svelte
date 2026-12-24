@@ -121,8 +121,8 @@
 {/snippet}
 
 {#snippet yours(from: RatingSpread)}
-	{@const text = placeText(from, place)}
-	{@const help = placeHelp(from, place)}
+	{const text = $derived(placeText(from, place))}
+	{const help = $derived(placeHelp(from, place))}
 	{#if text}
 		<div class="grid max-w-md grid-cols-1 gap-2">
 			<p>{text}</p>

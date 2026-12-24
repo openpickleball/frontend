@@ -59,7 +59,7 @@
 		{#if clubs && clubs.length > 0}
 			<ItemGroup>
 				{#each clubs as club (club.club)}
-					{@const place = placeOf(club)}
+					{const place = $derived(placeOf(club))}
 					<li>
 						<Item>
 							{#snippet child({ props })}

@@ -152,7 +152,7 @@
 	<h3 id="{uid}-players" class="mt-8 text-base font-semibold text-secondary">{EVEN_PLAYERS}</h3>
 	<ItemGroup aria-labelledby="{uid}-players">
 		{#each [own, ...question.others] as code (code)}
-			{@const rating = answer.players.find((player) => player.code === code)?.rating}
+			{const rating = $derived(answer.players.find((player) => player.code === code)?.rating)}
 			<PlayerRow
 				{code}
 				name={nameOf(code)}
@@ -191,7 +191,7 @@
 	{#if check.status === 'checking'}
 		<LoadingState label={CHECKING} class="mt-8" />
 	{:else if check.error}
-		{@const problem = problemText(check.error)}
+		{const problem = $derived(problemText(check.error))}
 		<!-- An alert puts its text under its icon with large text, in a container. -->
 		<div class="@container mt-8" bind:this={answerBox}>
 			<Alert variant="destructive">
@@ -206,8 +206,8 @@
 			{@render cannotCompare(CHANGED_TITLE, null)}
 		</div>
 	{:else if check.chance}
-		{@const teams = check.chance}
-		{@const answer = teams.answer}
+		{const teams = $derived(check.chance)}
+		{const answer = $derived(teams.answer)}
 		<Section title={teams.kind === 'unrated' ? SPARSE_TITLE : EVEN_TITLE} bind:ref={answerBox}>
 			{#snippet tag()}
 				{#if answer.demonstration && answer.players.some((player) => player.rating)}

@@ -50,8 +50,8 @@
 		data-testid="prediction-chart"
 	>
 		{#snippet children(plot)}
-			{@const x = scaleLinear([0, 1], [plot.left, plot.right])}
-			{@const y = scaleLinear([0, 1], [plot.bottom, plot.top])}
+			{const x = $derived(scaleLinear([0, 1], [plot.left, plot.right]))}
+			{const y = $derived(scaleLinear([0, 1], [plot.bottom, plot.top]))}
 			<ChartValueAxis {plot} ticks={[0, 0.25, 0.5, 0.75, 1]} {y} format={percentText} />
 			<ChartXLabels
 				{plot}

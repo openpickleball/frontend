@@ -262,8 +262,8 @@
 			/>
 		{/each}
 		{#each queue.refused as item (item.id)}
-			{@const existing = item.problem?.code}
-			{@const summaryId = `queued-${item.id}`}
+			{const existing = $derived(item.problem?.code)}
+			{const summaryId = $derived(`queued-${item.id}`)}
 			<Alert variant="destructive" data-testid="queue-refused">
 				<CircleAlertIcon aria-hidden="true" />
 				<AlertTitle>

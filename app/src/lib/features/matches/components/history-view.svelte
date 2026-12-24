@@ -227,7 +227,7 @@
 								aria-labelledby="match-states-label"
 							>
 								{#each STATE_FILTERS as option (option.value)}
-									{@const count = option.value === 'needs-you' ? needsCount : undefined}
+									{const count = $derived(option.value === 'needs-you' ? needsCount : undefined)}
 									<!-- With large text a pill shrinks to the panel and its parts wrap (frontend#937). -->
 									<ToggleGroupItem
 										class="max-w-full min-w-0 shrink flex-wrap rounded-3xl py-2 text-center whitespace-normal"

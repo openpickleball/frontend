@@ -212,7 +212,7 @@
 		replace the spinner (frontend#866). -->
 	<div class="flow-root" data-testid="profile-details">
 		{#if store.status === 'ready' && store.profile}
-			{@const profile = store.profile}
+			{const profile = $derived(store.profile)}
 			<ProfilePictureSection {store} />
 
 			<Section title="Your details">

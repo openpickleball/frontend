@@ -219,8 +219,8 @@
 				{places}
 			/>
 			{#each AGREEMENTS as agreement (agreement.name)}
-				{@const id = `signup-${agreement.name}`}
-				{@const a11y = fieldA11y({ id, error: errors[agreement.name] })}
+				{const id = $derived(`signup-${agreement.name}`)}
+				{const a11y = $derived(fieldA11y({ id, error: errors[agreement.name] }))}
 				<div class="grid gap-2">
 					<label class="flex min-h-11 items-center gap-3 text-secondary">
 						<input

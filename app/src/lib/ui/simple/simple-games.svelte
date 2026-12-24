@@ -37,8 +37,8 @@
 	game" after the last one. The caller owns the rules and the limits.
 -->
 {#each games as game, index (index)}
-	{@const gameError = errorOf(index)}
-	{@const errorId = gameError ? `game-${index}-error` : undefined}
+	{const gameError = $derived(errorOf(index))}
+	{const errorId = $derived(gameError ? `game-${index}-error` : undefined)}
 	<fieldset class="grid min-w-0 gap-4">
 		<legend class="mb-4 font-semibold">Game {index + 1}</legend>
 		{#if gameError}<SimpleError id="game-{index}-error" text={gameError} />{/if}

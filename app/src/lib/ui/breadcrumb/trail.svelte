@@ -44,7 +44,7 @@
 							{item.label}
 						</BreadcrumbPage>
 					{:else}
-						{@const [head, tail] = split(item.label)}
+						{const [head, tail] = $derived(split(item.label))}
 						<!-- eslint-disable svelte/no-navigation-without-resolve -- every href is resolved by the page that builds the trail -->
 						<!-- prettier-ignore -->
 						<a href={item.href} class="inline-block max-w-full rounded-sm py-2 underline-offset-4 hover:text-secondary hover:underline focus-visible:focus-ring">{head}<span class="whitespace-nowrap">{tail}<ChevronRightIcon class="ml-0.5 inline-block size-4 align-text-bottom" aria-hidden="true" data-separator /></span></a>

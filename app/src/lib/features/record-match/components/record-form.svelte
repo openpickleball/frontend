@@ -396,7 +396,7 @@
 						{#each summary as entry (entry.key)}
 							<li>
 								{#if entry.target}
-									{@const target = entry.target}
+									{const target = $derived(entry.target)}
 									<Button
 										variant="link"
 										size="inline"
@@ -795,8 +795,8 @@
 				</span>
 			</div>
 			{#each form.games as game, index (index)}
-				{@const gameError = errors[`games.${index}`]?.[0] ?? ''}
-				{@const a11y = gameA11y(index)}
+				{const gameError = $derived(errors[`games.${index}`]?.[0] ?? '')}
+				{const a11y = $derived(gameA11y(index))}
 				<!-- A row's error waits for submit. Shown on blur, it would push the submit button down
 				     before the click lands, and the first click would miss. -->
 				<div

@@ -97,7 +97,7 @@
 </script>
 
 {#snippet rating(format: 'doubles' | 'singles')}
-	{@const one = format === 'doubles' ? doubles : singles}
+	{const one = $derived(format === 'doubles' ? doubles : singles)}
 	{#if one}
 		<div class="grid gap-2">
 			<p class="font-semibold">Your {FORMAT_LABELS[format].toLowerCase()} rating</p>

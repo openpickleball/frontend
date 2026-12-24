@@ -708,7 +708,7 @@
 		<SimpleButton variant="filled" icon={CheckIcon} onclick={goBack}>Done</SimpleButton>
 	</SimplePage>
 {:else if view === 'pick' && step?.step === 'pick'}
-	{@const key = step.slot}
+	{const key = $derived(step.slot)}
 	<SimplePlayerPicker
 		title={words(key).title}
 		exclude={form.taken}
@@ -757,7 +757,7 @@
 		</div>
 	</SimplePage>
 {:else if view === 'same' && (shown ?? holding?.question)}
-	{@const earlier = (shown ?? holding?.question)!}
+	{const earlier = $derived((shown ?? holding?.question)!)}
 	<SimplePage title={QUESTION} bind:heading={sameHeading}>
 		<p>{alreadyThere(earlier.length)}</p>
 		{#each earlier as match (match.code)}
@@ -854,9 +854,9 @@
 				<legend class="mb-4 font-semibold">Who played?</legend>
 				<p class="text-muted">Tap a name, or Someone else to find a player.</p>
 				{#each slots as key (key)}
-					{@const slot = slotOf(key)}
-					{@const error = slotErrors[key]}
-					{@const errorId = error ? `slot-${key}-error` : undefined}
+					{const slot = $derived(slotOf(key))}
+					{const error = $derived(slotErrors[key])}
+					{const errorId = $derived(error ? `slot-${key}-error` : undefined)}
 					<div class="grid min-w-0 gap-4" role="group" aria-labelledby="slot-{key}-label">
 						<p id="slot-{key}-label" class="font-semibold">{words(key).label}</p>
 						{#if error}<SimpleError id="slot-{key}-error" text={error} />{/if}
@@ -877,7 +877,7 @@
 								Change this player
 							</SimpleButton>
 						{:else}
-							{@const hits = offered(key)}
+							{const hits = $derived(offered(key))}
 							{#each hits as hit, index (hit.code)}
 								<SimpleButton
 									id={index === 0 ? `slot-${key}-control` : undefined}

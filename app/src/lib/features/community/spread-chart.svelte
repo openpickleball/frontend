@@ -69,11 +69,13 @@
 		data-testid="rating-spread"
 	>
 		{#snippet children(plot)}
-			{@const x = scaleLinear(
-				[spread.bands[0].from, spread.bands[spread.bands.length - 1].to],
-				[plot.left, plot.right]
+			{const x = $derived(
+				scaleLinear(
+					[spread.bands[0].from, spread.bands[spread.bands.length - 1].to],
+					[plot.left, plot.right]
+				)
 			)}
-			{@const y = scaleLinear([axis.min, axis.max], [plot.bottom, plot.top])}
+			{const y = $derived(scaleLinear([axis.min, axis.max], [plot.bottom, plot.top]))}
 			<ChartValueAxis {plot} ticks={axis.ticks} {y} format={countText} />
 			<ChartXLabels
 				{plot}
@@ -93,8 +95,8 @@
 				{/if}
 			{/each}
 			{#if value !== null}
-				{@const at = x(value)}
-				{@const anchor = at < edge ? 'start' : width - at < edge ? 'end' : 'middle'}
+				{const at = $derived(x(value))}
+				{const anchor = $derived(at < edge ? 'start' : width - at < edge ? 'end' : 'middle')}
 				<g data-testid="spread-marker">
 					<ChartBar
 						x={at - MARKER / 2}

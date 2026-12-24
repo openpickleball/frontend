@@ -192,7 +192,7 @@
 		/>
 	{/key}
 {:else if answering && view.request.question}
-	{@const question = view.request.question}
+	{const question = $derived(view.request.question)}
 	<div class="mt-8">
 		<Alert class="border-warning">
 			<CircleQuestionMarkIcon aria-hidden="true" />
@@ -216,7 +216,7 @@
 		/>
 	{/key}
 {:else}
-	{@const request = view.request}
+	{const request = $derived(view.request)}
 	<p class="mt-4 max-w-md text-base text-muted">{sentOn(formatDay(request.createdAt))}</p>
 	<VerificationRequestView
 		organizer={code}

@@ -187,7 +187,7 @@
 					</Alert>
 				{/each}
 				{#each inTrial as membership (membership.organizer)}
-					{@const trial = membership.trial!}
+					{const trial = $derived(membership.trial!)}
 					<Alert>
 						<ClockIcon aria-hidden="true" />
 						<AlertTitle>{trialTitle(membership.name)}</AlertTitle>

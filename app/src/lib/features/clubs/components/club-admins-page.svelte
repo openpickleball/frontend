@@ -199,8 +199,8 @@
 			{/if}
 		</ItemContent>
 		{#if admin.player !== null}
-			{@const target = { ...admin, player: admin.player }}
-			{@const label = admin.you ? LEAVE : REMOVE}
+			{const target = $derived({ ...admin, player: admin.player })}
+			{const label = $derived(admin.you ? LEAVE : REMOVE)}
 			<ItemActions>
 				<Button
 					variant="destructive"

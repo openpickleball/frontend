@@ -200,8 +200,8 @@
 					<p>Read what changed, then accept to keep using OPEN.</p>
 					<form method="post" onsubmit={submit} novalidate class="grid gap-4">
 						{#each store.pending as name (name)}
-							{@const id = `agreements-${name}`}
-							{@const a11y = fieldA11y({ id, error: store.fieldErrors[name] })}
+							{const id = $derived(`agreements-${name}`)}
+							{const a11y = $derived(fieldA11y({ id, error: store.fieldErrors[name] }))}
 							<div class="grid gap-2">
 								<label class="flex min-h-11 items-center gap-3 text-secondary">
 									<input

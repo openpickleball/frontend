@@ -64,7 +64,7 @@
 				action={{ href: resolve(ROUTES.record), label: 'Record a match' }}
 			/>
 		{:else}
-			{@const { format, matches, closeGames, points, streaks, variety } = view.summary}
+			{const { format, matches, closeGames, points, streaks, variety } = $derived(view.summary)}
 			<div class="relative grid min-w-0 gap-8">
 				<!-- One rem wide, to read the text size from. -->
 				<span class="invisible absolute w-4" aria-hidden="true" bind:clientWidth={rem}></span>
