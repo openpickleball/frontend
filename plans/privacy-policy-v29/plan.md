@@ -135,7 +135,7 @@ New, with the second paragraph right before the list that is there:
 > - **Players aged 13 to 17:** their matches will be included, like everyone else's.
 > - **Deleted accounts:** their matches will be in the files under the same OPEN Code.
 > - **Players removed for being under 13:** their matches will be left out of every file made after the removal. If someone deleted their own account first, we can't tell.
-> - **How long:** a file made only for the weekly count will be deleted after the next one. The others will be deleted 90 days after the results they were used for are published, and none will be kept longer than 18 months, the backup included. If you delete your account, files made before that will stay until their own date.
+> - **How long:** a file made only for a weekly count of matches will be deleted after the next count. The others will be deleted 90 days after the results they were used for are published, and none will be kept longer than 18 months, the backup included. If you delete your account, files made before that will stay until their own date.
 > - **What we will publish:** totals and averages only, never a name or a code, and nothing about a single player.
 > - **You can't opt out yet.**
 
@@ -149,7 +149,7 @@ New:
 
 **14. Deleting your account, What stays.** After "Matches that stay can also be used to improve the rating engine (see "Improving the rating engine" above).", new:
 
-> Private files already made for testing the ratings, which hold your OPEN Code, will be kept until their own date (see the same section).
+> Private files already made for testing the ratings, which hold your OPEN Code, will be kept until their own date, with their backup (see the same section).
 
 ### Changes to the approved export text
 
@@ -159,8 +159,9 @@ The approved text is under "Suggested Privacy Policy text" in the backend's `doc
 - **"They also hold the number of matches that do not count, and why"** became "Some files will also hold ...". Only a file for scoring has these numbers (`window_counts.json`). The files for the weekly count and for a lock don't.
 - **"No copy has been made yet."** became "None of these copies has been made yet." The review says that it has to be about the volunteers' copies only, and gives no words.
 - **"The volunteers' copies:"** is the lead-in that the review suggests.
+- **"The weekly count ... the next one"** became "a weekly count of matches ... the next count", because nothing on the page says what is counted.
 - **Ages** (item 13). The review asks for the old sentence to mean the volunteers' copies, and gives no words. The new sentence also says that the private files leave these matches out. Without it, Ages would name one difference where there are two.
-- **Deleting your account** (item 14). The review says what to add, and gives no words. "Which hold your OPEN Code" is new, because it says why this matters to the player.
+- **Deleting your account** (item 14). The review says what to add, and gives no words. "Which hold your OPEN Code" is new, because it says why this matters to the player. So is "with their backup", because "Backups" in the same list says that deleted data ages out of OPEN's backups within 30 days.
 
 ## Files that change
 
