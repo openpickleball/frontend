@@ -226,18 +226,17 @@ export function deleteEvent(store: MockStore, email: string, code: string): Even
 }
 
 /**
- * `list_organizer_club_grants`, after the two-factor check: an admin member only, by club
- * code. Null for an unknown organizer or anyone else (404).
+ * `list_organizer_club_grants`, after the two-factor check: by club code, for a member in either
+ * role who is not on the new member hold, of an organizer verified or not. Null is a 404.
  */
 export function clubGrants(
 	store: MockStore,
 	email: string,
 	organizer: string
 ): OrganizerClubGrantOut[] | null {
-	const membership = store
-		.accountByEmail(email)
-		?.organizers?.find((m) => looseCode(m.organizer) === looseCode(organizer));
-	if (membership?.role !== 'admin') return null;
+	const account = store.accountByEmail(email);
+	const membership = membershipOf(account, organizer);
+	if (!membership || onHold(account, membership.organizer)) return null;
 	return clubGrantsOf(store)
 		.filter((grant) => grant.organizer === membership.organizer)
 		.map((grant) => {
