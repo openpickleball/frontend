@@ -1,6 +1,6 @@
 import { isAppError, type AppErrorKind } from '#lib/api/index.js';
 import type { MatchFormat } from '#lib/domain/index.js';
-import { fetchMyInsights } from './services.js';
+import { fetchMyInsights } from './fetch-my-insights.js';
 import type { InsightsSummary } from './types.js';
 
 export type InsightsSummaryStatus = 'idle' | 'loading' | 'ready' | 'error';

@@ -357,6 +357,23 @@ export type WonAndLost = {
 	share: number | null;
 };
 
+/**
+ * The best of 3 or 5 matches in which your team lost game 1, as sent. The ones not won are not all
+ * lost: a match can end with equal games won.
+ */
+export type Comebacks = {
+	/** Counts `matchesCount`, as `needed` does. */
+	state: ShownState;
+	minimum: number;
+	needed: number;
+	/** The ones your team won. */
+	won: number;
+	/** All of them, whatever the result. */
+	matchesCount: number;
+	/** `won` out of `matchesCount`, from 0 to 1. Null until the part is ready. */
+	share: number | null;
+};
+
 /** Your runs of wins and losses, as sent. Its state counts matches. A `neither` match ends a run. */
 export type Streaks = {
 	state: ShownState;
@@ -385,6 +402,10 @@ export type InsightsSummary = {
 	matches: InsightsMatch[];
 	/** Counts games: those won by 1 or 2 points. */
 	closeGames: WonAndLost;
+	/** Left out when the backend doesn't send it. */
+	comebacks?: Comebacks;
+	/** Counts deciding games. Left out when the backend doesn't send it. */
+	decidingGames?: WonAndLost;
 	/** Counts points, and its state counts matches. */
 	points: WonAndLost;
 	streaks: Streaks;
