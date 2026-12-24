@@ -183,19 +183,23 @@ describe('comebacksCard', () => {
 		const card = comebacksCard(comebacks(4, 5), 'doubles');
 		expect(card.title).toBe('Share your comebacks');
 		expect(card.fileName).toBe('open-doubles-comebacks.png');
-		expect(card.text).toBe('I won 4 of 5 Doubles matches on OPEN after losing game 1.');
+		expect(card.text).toBe(
+			'After losing game 1 in a best of 3 or 5, I won 4 of 5 Doubles matches on OPEN.'
+		);
 		expect(card.spec(null)).toMatchObject({
 			kicker: 'Doubles',
 			figure: '4 of 5',
-			caption: 'matches won after losing game 1',
-			description: 'Doubles. 4 of 5 matches won after losing game 1. openpb.org'
+			caption: 'best of 3 or 5 matches won after losing game 1',
+			description: 'Doubles. 4 of 5 best of 3 or 5 matches won after losing game 1. openpb.org'
 		});
 	});
 
 	it('follows the format', () => {
 		const card = comebacksCard(comebacks(0, 6), 'singles');
 		expect(card.fileName).toBe('open-singles-comebacks.png');
-		expect(card.text).toBe('I won 0 of 6 Singles matches on OPEN after losing game 1.');
+		expect(card.text).toBe(
+			'After losing game 1 in a best of 3 or 5, I won 0 of 6 Singles matches on OPEN.'
+		);
 		expect(card.spec(null)).toMatchObject({ kicker: 'Singles', figure: '0 of 6' });
 	});
 });

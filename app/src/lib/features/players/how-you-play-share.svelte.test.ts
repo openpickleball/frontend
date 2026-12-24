@@ -210,7 +210,7 @@ describe('the share buttons on Comebacks and Deciding games', () => {
 		[
 			'Comebacks',
 			{ comebacks: { won: 0, share: 0 } },
-			'Singles. 0 of 5 matches won after losing game 1. openpb.org'
+			'Singles. 0 of 5 best of 3 or 5 matches won after losing game 1. openpb.org'
 		],
 		[
 			'Deciding games',

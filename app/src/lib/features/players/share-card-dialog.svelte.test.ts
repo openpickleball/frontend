@@ -51,8 +51,8 @@ const CARDS = [
 	{
 		card: comebacks(4, 5),
 		title: 'Share your comebacks',
-		words: 'Doubles. 4 of 5 matches won after losing game 1. openpb.org',
-		text: 'I won 4 of 5 Doubles matches on OPEN after losing game 1.',
+		words: 'Doubles. 4 of 5 best of 3 or 5 matches won after losing game 1. openpb.org',
+		text: 'After losing game 1 in a best of 3 or 5, I won 4 of 5 Doubles matches on OPEN.',
 		file: 'open-doubles-comebacks.png'
 	},
 	{
@@ -178,8 +178,6 @@ describe('the drawn picture', () => {
 		['5 of 8 with no name', closeGames(5, 3).spec(null), 0],
 		['123 of 456 with a long name', closeGames(123, 333).spec(LONG), 1],
 		['456 of 456 with a long name', closeGames(456, 0).spec(LONG), 1],
-		['4 of 5 comebacks', comebacks(4, 5).spec(null), 0],
-		['456 of 456 comebacks with a long name', comebacks(456, 456).spec(LONG), 1],
 		['3 of 5 deciding games', decidingGames(3, 2).spec(null), 0],
 		['123 of 456 deciding games with a long name', decidingGames(123, 333).spec(LONG), 1],
 		['a run of 4', bestRun(4).spec(null), 0],
@@ -190,6 +188,17 @@ describe('the drawn picture', () => {
 		expect(right).toBeLessThanOrEqual(CARD_WIDTH - 76);
 		// The mark, (the name), the kicker, the figure and the caption.
 		expect(lines).toHaveLength(4 + names);
+	});
+
+	it.each([
+		['4 of 5', comebacks(4, 5).spec(null), 5],
+		['123 of 456 with a long name', comebacks(123, 456).spec(LONG), 6]
+	])('puts the comebacks caption on two lines, %s', (_, spec, count) => {
+		const { left, right, lines } = painted(draw(spec));
+		expect(left).toBeGreaterThanOrEqual(76);
+		expect(right).toBeLessThanOrEqual(CARD_WIDTH - 76);
+		// The mark, (the name), the kicker, the figure and the caption's two lines.
+		expect(lines).toHaveLength(count);
 	});
 
 	it.each([
