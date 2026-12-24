@@ -1,6 +1,6 @@
 # Call ratings "Pilot rating" once the pilot opens
 
-**Status:** in progress. The app's words change with `PILOT_OPEN`, which stays off. Turning it on, openpb.org and the other repositories are later changes (see "Left for the pilot opening").
+**Status:** in progress. The app's words are done and off: they change with `PILOT_OPEN`, which stays `false`. Turning it on, openpb.org and the other repositories are later changes (see "Left for the pilot opening").
 
 Plan for issue #911. Risk tier: Medium. It touches nearly every section that shows a rating, and one popover gets a much longer text. With the setting off nothing changes, and component tests in a real browser cover the setting on.
 
@@ -58,7 +58,7 @@ All in `app/src/lib/` unless a path says otherwise.
 - `features/find-players/invite.svelte.ts` and `features/auth/components/profile-welcome.svelte`.
 - Comments that say "Demonstration label" stay: they name the component and the field.
 - `ui/demonstration-badge/testing.ts`, for the tests only: the two approved explanations in full, and what a section's label says.
-- Tests, below. Docs: `app/AGENTS.md`, `site/AGENTS.md`, `app/README.md` if a line there becomes untrue.
+- Tests, below. Docs: `app/AGENTS.md`, `site/AGENTS.md`, `app/README.md` (the label in every mode) and "Replacing a screenshot" in `plans/app-screenshots/plan.md`.
 
 Not changed: `PILOT_NOTICE`, the mocks, the API types, the e2e specs, everything under `site/public/`, the policy pages.
 
@@ -89,6 +89,7 @@ Not changed: `PILOT_NOTICE`, the mocks, the API types, the e2e specs, everything
 - **The welcome drops the erasure notice with the setting on**, because it is false then. `PILOT_NOTICE` itself keeps its words: it also shows while signing up, the issue gives no new words for it, and what a new player is told about permanent matches is for the change that opens the pilot.
 - **The e2e specs and the tests of today's words stay as they are.** They prove that the setting off changes nothing. The change that turns it on updates them.
 - **The width cap is in the shared popover, not in the badge.** `InfoPopover` ("About these ratings" on Home) had the same fault without any new words: with 200% text at 320px it ended at 592px and the page scrolled 272px sideways. With the cap it ends at 304px and nothing scrolls sideways. `info-popover-large-text.svelte.test.ts` failed before the cap ("expected 592 to be less than or equal to 320").
+- **"Your confirmed matches will count when official ratings launch" is a deliberate exception** to the rule that copy says "a match that counts", and so are the version without "your" and the invite's "Confirmed matches will count when official ratings launch." The issue gives these words, and they say what the pilot notice says (`PILOT.md` in the organization's `.github` repository): "your confirmed pilot matches will count". They are about which matches go into the official calculation, not about today's rating.
 - **Component, folder, prop and field names keep "demonstration".** The issue keeps the API field, and the names follow it.
 
 ## Left for the pilot opening
