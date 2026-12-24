@@ -51,9 +51,9 @@ export type StatCardSpec = {
 	description: string;
 };
 
-/** One of the two ratings on a season recap's card, with its own reliability level. */
+/** One of the two ratings on a season or month recap's card, with its own reliability level. */
 export type RecapCardRating = {
-	/** When it is from, such as "Before 2026". */
+	/** When it is from, such as "Before 2026" or "Before September". */
 	label: string;
 	rating: string;
 	level: ReliabilityLevel;
@@ -61,11 +61,12 @@ export type RecapCardRating = {
 };
 
 /**
- * A card of the ratings around one year, side by side (frontend#807): one or two. OPEN sends no
- * difference between them, and the picture shows none.
+ * A card of the ratings around one year or month, side by side (frontend#807): one or two. OPEN
+ * sends no difference between them, and the picture shows none.
  */
 export type RecapRatingCardSpec = {
 	name: string | null;
+	/** The format, with the month's name and year on a month's card. */
 	format: string;
 	ratings: readonly RecapCardRating[];
 	pill: string;
@@ -96,8 +97,16 @@ export type ShareCard<Spec extends CardSpec | PaintedSpec = CardSpec> = {
 	fileName: string;
 	/** Goes with the picture in a share sheet. No link in it: `SHARE_URL` is sent beside it. */
 	text: string;
-	/** What the picture says. `name` is the display name, or null to leave it off. */
-	spec: (name: string | null) => Spec;
+	/**
+	 * The name of the event the card is about (frontend#915). It can show where the player was, so it
+	 * is on the picture only while the player has it on, and never in `text` or `fileName`.
+	 */
+	event?: string;
+	/**
+	 * What the picture says. `name` is the display name and `event` the event's name. Each is left off
+	 * when it is null.
+	 */
+	spec: (name: string | null, event?: string | null) => Spec;
 };
 
 const FOOTER = ['Free, open-source pickleball', 'ratings. Join in the app.'] as const;
@@ -156,11 +165,15 @@ export function ratingCard(rating: Rating): ShareCard {
 	};
 }
 
-/** What the picture of a year's ratings says (frontend#807). The ratings are drawn in order. */
+/**
+ * What the picture of the ratings around a year or a month says (frontend#807). The ratings are
+ * drawn in order. `period` goes beside the format, for a month, whose labels don't say the year.
+ */
 export function recapRatingSpec(
 	name: string | null,
 	format: RatingFormat,
-	ratings: readonly { label: string; value: number; level: ReliabilityLevel }[]
+	ratings: readonly { label: string; value: number; level: ReliabilityLevel }[],
+	period?: string
 ): RecapRatingCardSpec {
 	const trimmed = nameOrNull(name);
 	const label = FORMAT_LABELS[format];
@@ -172,14 +185,14 @@ export function recapRatingSpec(
 	}));
 	return {
 		name: trimmed,
-		format: label,
+		format: period ? `${label} · ${period}` : label,
 		ratings: drawn,
 		pill: RATING_KIND_LABEL,
 		footer: FOOTER,
 		host: SHARE_HOST,
 		description: [
 			trimmed,
-			`${label} rating`,
+			period ? `${label} rating, ${period}` : `${label} rating`,
 			...drawn.map((one) => `${one.label}: ${one.rating}, Reliability: ${one.levelLabel}`),
 			RATING_KIND_LABEL,
 			SHARE_HOST

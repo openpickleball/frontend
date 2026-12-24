@@ -7,7 +7,7 @@
 	import { ReliabilityMeter } from '#lib/ui/reliability-meter/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import { RECAP_NOTE, type RecapRating, type RecapTile } from './recap.js';
-	import type { RecapView } from './season-recap-view.svelte.js';
+	import type { RecapView } from './recap-view.svelte.js';
 	import ShareCardDialog from './share-card-dialog.svelte';
 	import type { ShareCard } from './share-card.js';
 	import StatsAlert from './stats-alert.svelte';

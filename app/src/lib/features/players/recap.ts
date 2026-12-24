@@ -31,6 +31,11 @@ export type RecapSpan = {
 	said: string;
 	/** In a file name: "2026". */
 	file: string;
+	/**
+	 * The event's name, for the event's recap only. It takes the kicker's place while the player has
+	 * it on, and is nowhere else: not in the share text or the file name.
+	 */
+	event?: string;
 };
 
 /** What a year's or a month's ratings need beside the span. */
@@ -39,6 +44,8 @@ export type RecapRatingSpan = RecapSpan & {
 	short: string;
 	/** In the card's title: "2026". */
 	full: string;
+	/** Goes beside the format on the picture, for a month, whose labels don't say the year. */
+	period?: string;
 };
 
 export type RecapTile = {
@@ -69,7 +76,9 @@ export function tilesOf(recap: RecapCounts, span: RecapSpan): RecapTile[] {
 		title,
 		fileName: `open-${span.file}-${file}.png`,
 		text,
-		spec: (name) => statSpec(name, { kicker: `${lead}${span.kicker}`, ...picture })
+		event: span.event,
+		spec: (name, event) =>
+			statSpec(name, { kicker: `${lead}${event?.trim() || span.kicker}`, ...picture })
 	});
 
 	const matches = {
@@ -177,7 +186,7 @@ export type RecapRating = {
 
 /** The ratings around a year or a month, one entry per format sent, Doubles first. */
 export function ratingsOf(ratings: readonly YearRating[], span: RecapRatingSpan): RecapRating[] {
-	const { short, full, said, file } = span;
+	const { short, full, period, said, file } = span;
 	return MAIN_FORMATS.flatMap((format) => ratings.filter((one) => one.format === format)).map(
 		({ format, firstRated, before, after }) => {
 			const label = FORMAT_LABELS[format];
@@ -197,7 +206,7 @@ export function ratingsOf(ratings: readonly YearRating[], span: RecapRatingSpan)
 					title: `Share your ${label} rating in ${full}`,
 					fileName: `open-${file}-${format}-rating.png`,
 					text: `My ${label} rating on OPEN ${said}. It is a ${RATING_KIND} rating.`,
-					spec: (name) => recapRatingSpec(name, format, shown)
+					spec: (name) => recapRatingSpec(name, format, shown, period)
 				}
 			};
 		}
