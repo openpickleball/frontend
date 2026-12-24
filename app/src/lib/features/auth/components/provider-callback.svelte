@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
@@ -14,9 +14,11 @@
 		CardTitle
 	} from '#lib/ui/card/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
+	import { Spinner } from '#lib/ui/spinner/index.js';
 	import { inviteNext, loginUrl, profileNext } from '../guard.js';
 	import { goAfterSignIn } from '../navigation.js';
 	import { callbackProblem, signedInProblem } from '../provider-errors.js';
+	import { refreshSession } from '../services.js';
 	import { session } from '../session.svelte.js';
 	import CheckEmail from './check-email.svelte';
 	import FinishSignup from './finish-signup.svelte';
@@ -33,6 +35,10 @@
 	let ended = $state<string | null>(null);
 	/** On the way to another page. */
 	let leaving = $state(false);
+	/** Asking the backend once more who is signed in, before Sign in opens. */
+	let checking = $state(false);
+	let mounted = true;
+	onDestroy(() => (mounted = false));
 
 	const code = $derived(search.get('error') ?? ended);
 	const connect = $derived(search.get('error_process') === 'connect');
@@ -44,8 +50,9 @@
 	const login = $derived(loginUrl(search.get('next') ?? ''));
 
 	const view = $derived.by(() => {
+		if (leaving) return 'leaving';
 		if (code !== null) return 'problem';
-		if (leaving || session.isSignedIn) return 'leaving';
+		if (session.isSignedIn) return 'leaving';
 		// Before an email or a code: those can be from an older sign-in in this browser.
 		if (session.providerSignup) return 'signup';
 		if (session.status === 'pending_mfa') return 'leaving';
@@ -68,6 +75,27 @@
 		leaving = true;
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- loginUrl() gives a path of the app
 		void goto(login, { replaceState: true });
+	}
+
+	/**
+	 * A return sent twice ends in `unknown`, and this page can open before the first one has signed the
+	 * player in. So look again before Sign in opens. A press for a new tab is the browser's: the app
+	 * reads the session there anyway.
+	 */
+	async function checkFirst(event: MouseEvent) {
+		if (code !== 'unknown' || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+			return;
+		}
+		event.preventDefault();
+		if (checking) return;
+		checking = true;
+		// Sign in says itself when there is no connection.
+		await refreshSession().catch(() => undefined);
+		if (!mounted) return;
+		if (session.isSignedIn) {
+			leaving = true;
+			void goAfterSignIn(search, { replace: true });
+		} else toLogin();
 	}
 
 	// Follow the session: signed in goes on, and a code is asked for on Sign in.
@@ -147,7 +175,11 @@
 						variant={view === 'unread' ? 'outline' : 'default'}
 						href={login}
 						class="w-full text-center whitespace-normal"
+						aria-busy={checking || undefined}
+						aria-disabled={checking || undefined}
+						onclick={checkFirst}
 					>
+						{#if checking}<Spinner />{/if}
 						Go to sign in
 					</Button>
 				{/if}

@@ -65,7 +65,7 @@ Also `README.md` at the root, in License: the Google logo is Google's. `plans/pr
 
 ## Order of work
 
-1. [ ] The errors and the callback page (criteria 4 and 5).
+1. [x] The errors and the callback page (criteria 4 and 5).
 2. [ ] The words for a player with no password, and the delete dialog (6 and 7).
 3. [ ] The logo, the tokens and the button (3).
 4. [ ] The entry in `PROVIDERS`, last, with the tests that pin the list and the policy (1 and 2).

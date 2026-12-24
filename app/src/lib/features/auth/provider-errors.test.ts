@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { callbackProblem } from './provider-errors';
+import { callbackProblem, signedInProblem } from './provider-errors';
 
 const CODES = [
 	'cancelled',
@@ -8,7 +8,8 @@ const CODES = [
 	'signup_closed',
 	'permission_denied',
 	'reauthentication_required',
-	'connected_other'
+	'connected_other',
+	'rate_limited'
 ];
 
 describe('callbackProblem', () => {
@@ -33,4 +34,34 @@ describe('callbackProblem', () => {
 			expect(callbackProblem(code, true)).toEqual(callbackProblem('unknown', true));
 		}
 	);
+
+	it('asks to wait a minute after too many tries', () => {
+		expect(callbackProblem('rate_limited', false)).toEqual({
+			title: 'Too many sign-ins right now.',
+			detail: 'Wait a minute, then try again. You can also sign in another way.'
+		});
+		expect(callbackProblem('rate_limited', true)).toEqual({
+			title: 'Nothing was connected.',
+			detail:
+				'There were too many tries. Wait a minute, then start again from Password and security.'
+		});
+	});
+});
+
+describe('signedInProblem', () => {
+	it('asks to wait a minute after too many tries', () => {
+		expect(signedInProblem('rate_limited')).toEqual({
+			title: 'Too many tries right now.',
+			detail: "You're still signed in to OPEN. Wait a minute, then try again."
+		});
+	});
+
+	// A return that is reloaded or sent twice ends in `unknown`, while the first one signed them in.
+	it.each(['unknown', 'made_up'])('says first that they are signed in, for %s', (code) => {
+		expect(signedInProblem(code)).toEqual({
+			title: "You're signed in to OPEN.",
+			detail:
+				'Something went wrong on the way back, or it took too long. If you were connecting an account, check in Password and security whether it worked.'
+		});
+	});
 });
