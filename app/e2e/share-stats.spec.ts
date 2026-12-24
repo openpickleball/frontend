@@ -47,13 +47,13 @@ const THREE_GAME_CARDS = [
 	{
 		title: 'Share your comebacks',
 		doubles: {
-			words: 'Doubles. 4 of 5 matches won after losing game 1. openpb.org',
-			text: 'I won 4 of 5 Doubles matches on OPEN after losing game 1.',
+			words: 'Doubles. 4 of 5 best of 3 or 5 matches won after losing game 1. openpb.org',
+			text: 'After losing game 1 in a best of 3 or 5, I won 4 of 5 Doubles matches on OPEN.',
 			file: 'open-doubles-comebacks.png'
 		},
 		singles: {
-			words: 'Singles. 3 of 5 matches won after losing game 1. openpb.org',
-			text: 'I won 3 of 5 Singles matches on OPEN after losing game 1.',
+			words: 'Singles. 3 of 5 best of 3 or 5 matches won after losing game 1. openpb.org',
+			text: 'After losing game 1 in a best of 3 or 5, I won 3 of 5 Singles matches on OPEN.',
 			file: 'open-singles-comebacks.png'
 		}
 	},

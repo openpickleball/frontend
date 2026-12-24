@@ -1,6 +1,6 @@
 # Plan: Show comeback wins and the record in deciding games (issue #918)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. Low, raised for layout, theme, keyboard and a drawn picture that a unit test cannot fully exercise. It mostly adds. It only reads, and it changes no auth, stored data or outward message.
 
@@ -56,10 +56,12 @@ Merge hold: none.
   | Button and dialog | Share your comebacks | Share your deciding games |
   | Kicker | {Format} | {Format} |
   | Figure | 4 of 5 | 3 of 5 |
-  | Caption | matches won after losing game 1 | deciding games won |
-  | Share text | I won 4 of 5 {Format} matches on OPEN after losing game 1. | I won 3 of 5 deciding games in my {Format} matches on OPEN. |
+  | Caption | best of 3 or 5 matches won after losing game 1 | deciding games won |
+  | Share text | After losing game 1 in a best of 3 or 5, I won 4 of 5 {Format} matches on OPEN. | I won 3 of 5 deciding games in my {Format} matches on OPEN. |
   | File | open-doubles-comebacks.png | open-doubles-deciding-games.png |
   | Button test id | share-comebacks | share-deciding-games |
+
+  The comebacks card names best of 3 and 5 because it leaves the app without the group's note. Without them, the card is false for a player who also lost a best of 1 match.
 
 - **The pattern for the next card** (frontend#919 follows it): a function in `share-card.ts` that returns a `ShareCard`, and a `ShareCardDialog` in the `action` of the part's own `ChartGroup`.
 - **`fetchMyInsights` moves out of `services.ts`** to its own `fetch-my-insights.ts`, with `toWonAndLost`, so the new mapping adds nothing to what Home and Sign in download first. The size limits don't change.
@@ -88,7 +90,7 @@ All under `app/` unless noted.
 - New `src/lib/features/players/fetch-my-insights.ts`. `services.ts` loses `fetchMyInsights`. The imports in `insights-summary.svelte.ts`, `player-card-dialog.svelte` and `insights-summary-services.test.ts` follow.
 - `src/lib/features/players/how-you-play.ts`: the words above. Tests in `how-you-play.test.ts`.
 - New `two-part-bar.svelte`, `comebacks.svelte`, `deciding-games.svelte` in the same folder. `close-games.svelte` and `how-you-play.svelte` use them.
-- `src/lib/features/players/share-card.ts`: `comebacksCard`, `decidingGamesCard`. Tests in `share-card.test.ts` and `share-card-dialog.svelte.test.ts` (the drawn picture too: up to three-digit counts with a long name, with the comebacks caption on one line).
+- `src/lib/features/players/share-card.ts`: `comebacksCard`, `decidingGamesCard`. Tests in `share-card.test.ts` and `share-card-dialog.svelte.test.ts` (the drawn picture too: up to three-digit counts with a long name, with the comebacks caption on two lines).
 - New `how-you-play-comebacks.svelte.test.ts`: the states and a missing part. `how-you-play-share.svelte.test.ts`: the two buttons.
 - `src/lib/features/players/index.ts`: the header comment.
 - `src/lib/ui/chart/chart-group.svelte`: one class, so a title beside its share button never widens the group. At 320px with 200% text, "Comebacks" did, by 1px of sideways scroll.
@@ -119,7 +121,7 @@ All under `app/` unless noted.
 - Criteria 5, 6: component tests. The service test sends an answer without the parts, and one with null.
 - Criterion 7: unit, component and e2e tests. The e2e makes both parts ready with `window.__openMock.edit`, on made-up matches, since the mock's own are sparse.
 - Criterion 8: e2e at the three widths in both themes with axe and the keyboard, and the large text spec, with both parts ready in at least one large text check.
-- Criterion 9: the existing tests, unedited but for an import path.
+- Criterion 9: the existing tests keep what they expect of Close games and its card. Two files changed around that. `share-stats.spec.ts` loops over two sets of cards, and its tests for no card start from four cards, not two. The helpers in `how-you-play-share.svelte.test.ts` can make the two new parts, and they reset the text size.
 - Criterion 10: `pnpm check:size` on `origin/main` (8d2d0ea6): Home 226.9 KB, Sign in 199.9 KB.
 - Live drive on the mock dev server: empty, sparse, ready, an answer without the parts, and a failure with Try again, at 320, 375 and 1280px in both themes and at 200% text, by keyboard, with each saved PNG opened and looked at.
 - Measured on `origin/main` (8d2d0ea6): `grep -rniE "comeback|deciding game" app/src/lib/features app/src/routes` finds only two helper names in tests of other features (`sendThenComeBack`, `comeBack`), so no player-facing text there has these words, and each "absent" test sits beside a "present" one that differs in one condition.

@@ -225,16 +225,23 @@ export function closeGamesCard({ won, lost }: WonAndLost, format: MatchFormat): 
 	};
 }
 
-/** Matches won after losing game 1 (frontend#918). Offered when their `state` is `ready`. */
+/**
+ * Matches won after losing game 1 (frontend#918). Offered when their `state` is `ready`. The words
+ * name best of 3 and 5, because best of 1 matches aren't counted and no note goes with the picture.
+ */
 export function comebacksCard({ won, matchesCount }: Comebacks, format: MatchFormat): ShareCard {
 	const label = FORMAT_LABELS[format];
 	const figure = `${won} of ${matchesCount}`;
 	return {
 		title: 'Share your comebacks',
 		fileName: `open-${format}-comebacks.png`,
-		text: `I won ${figure} ${label} matches on OPEN after losing game 1.`,
+		text: `After losing game 1 in a best of 3 or 5, I won ${figure} ${label} matches on OPEN.`,
 		spec: (name) =>
-			statSpec(name, { kicker: label, figure, caption: 'matches won after losing game 1' })
+			statSpec(name, {
+				kicker: label,
+				figure,
+				caption: 'best of 3 or 5 matches won after losing game 1'
+			})
 	};
 }
 
