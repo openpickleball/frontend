@@ -59,7 +59,7 @@ Alternative "B": Your organizers right after Events. It puts Members and Platfor
 
 Order (recommended, "A"): Matches, Upload results, Uploads.
 
-Alternative "B": Upload results, Uploads, Matches. The file field is then in the first screen with no press, and the matches are below the form and the uploads.
+Alternative "B": Upload results, Uploads, Matches. The file field is then in the first screen with no press, and the matches are below the form and the uploads. Matches then has no Upload results button, because the form is above it.
 
 - **Matches** starts with two buttons, Upload results (goes to the form) and Add a match. In the trial the note stays where Add a match was.
 - **Upload results** is a section with a title. From the top:
