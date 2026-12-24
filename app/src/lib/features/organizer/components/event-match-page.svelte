@@ -95,8 +95,10 @@
 <LookupGate {lookup} forMatch>
 	{#snippet children(event, match)}
 		{#if match}
-			{@const blocked = matchBlocked(event, match)}
-			{@const refusal = refused?.code === match.code ? refused.text : refusalOf(match.code)}
+			{const blocked = $derived(matchBlocked(event, match))}
+			{const refusal = $derived(
+				refused?.code === match.code ? refused.text : refusalOf(match.code)
+			)}
 			{#if match.status === 'voided'}
 				<p class="mt-4 max-w-md text-muted">{VOIDED_NOTE}</p>
 			{/if}
@@ -147,7 +149,7 @@
 <!-- Outside the gate, so a refusal stays on screen while the match is read again. One per account:
      what one member entered, and the answer to it, are not for the next. -->
 {#if found}
-	{@const code = found.code}
+	{const code = $derived(found.code)}
 	{#key session.email}
 		<VoidDialog
 			bind:open={voidOpen}

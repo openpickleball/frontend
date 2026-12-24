@@ -178,14 +178,14 @@
 	{#if check.status === 'checking'}
 		<LoadingState label={CHECKING} class="mt-8" />
 	{:else if check.error}
-		{@const problem = problemText(check.error)}
+		{const problem = $derived(problemText(check.error))}
 		<Alert variant="destructive" class="mt-8" bind:ref={answerBox}>
 			<CircleAlertIcon aria-hidden="true" />
 			<AlertTitle>{problem.title}</AlertTitle>
 			<AlertDescription>{problem.text}</AlertDescription>
 		</Alert>
 	{:else if check.chance}
-		{@const chance = check.chance}
+		{const chance = $derived(check.chance)}
 		<Section title={chance.winPercent === null ? SPARSE_TITLE : READY_TITLE} bind:ref={answerBox}>
 			{#snippet tag()}
 				{#if chance.demonstration && chance.players.some((player) => player.rating)}

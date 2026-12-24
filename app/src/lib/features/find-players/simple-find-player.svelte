@@ -168,8 +168,8 @@
 			{/if}
 			<ul class="grid gap-4">
 				{#each hits as hit (hit.code)}
-					{@const rating = doubles(hit)}
-					{@const place = placeText(hit)}
+					{const rating = $derived(doubles(hit))}
+					{const place = $derived(placeText(hit))}
 					<li>
 						<SimpleButton
 							icon={UserIcon}

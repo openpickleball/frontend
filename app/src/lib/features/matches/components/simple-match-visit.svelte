@@ -495,7 +495,7 @@
 				<LoadingState label="Loading the match…" variant="page" />
 			{:else if view === 'confirmed'}
 				<SimpleDone title={CONFIRMED_TITLE} actions={next ? nextMatch : undefined}>
-					{@const answered = ended?.match ?? shown}
+					{const answered = $derived(ended?.match ?? shown)}
 					<p>{confirmedText(answered, matchCache.holdOf(answered.code), countsNow(answered))}</p>
 				</SimpleDone>
 			{:else if view === 'disputed'}
@@ -508,7 +508,7 @@
 					<p>{fixSentText(shown)}</p>
 				</SimpleDone>
 			{:else if view === 'changed' && changed}
-				{@const copy = matchStatusCopy(shown, hold)}
+				{const copy = $derived(matchStatusCopy(shown, hold))}
 				<SimplePage title={CHANGED_TITLE}>
 					<SimpleNotice title={copy.title}><p>{copy.text}</p></SimpleNotice>
 					<SimpleError text={changed.reason} />
@@ -530,7 +530,7 @@
 					<SimpleButton icon={ArrowLeftIcon} onclick={goBack}>Go back to the score</SimpleButton>
 				</SimplePage>
 			{:else if view === 'dispute'}
-				{@const reason = cannotCorrectReason(shown)}
+				{const reason = $derived(cannotCorrectReason(shown))}
 				<SimplePage title={DISPUTE_TITLE}>
 					{#if reason}
 						<p>{reason}</p>
@@ -565,7 +565,7 @@
 					</div>
 				</SimplePage>
 			{:else if view === 'fix' && form}
-				{@const fixing = form}
+				{const fixing = $derived(form)}
 				<SimplePage title={FIX_TITLE}>
 					<p>Change the numbers that are wrong. Tap + 1 point or − 1 point, or type the number.</p>
 					{@render problem()}
@@ -617,12 +617,12 @@
 					</div>
 				</SimplePage>
 			{:else}
-				{@const noStep = simpleNoStep(shown)}
+				{const noStep = $derived(simpleNoStep(shown))}
 				<SimplePage title={CHECK_TITLE}>
 					<p>{matchStatusCopy(shown, hold).text}</p>
 					<!-- With no No, say why. The status sentence already does for a withdrawn dispute. -->
 					{#if !noStep && shown.viewerDecision !== 'withdraw'}
-						{@const why = cannotCorrectReason(shown)}
+						{const why = $derived(cannotCorrectReason(shown))}
 						{#if why}<p>{why}</p>{/if}
 					{/if}
 					<SimpleMatchSummary match={shown} {own} />

@@ -59,9 +59,9 @@
 <g data-testid="chart-strip">
 	<text x={left} y={top + 12} class={[CHART_CLASSES.label, 'text-xs']}>{label}</text>
 	{#each runs as run, index (index)}
-		{@const height = (BAR * Math.min(Math.max(run.step, 1), steps)) / steps}
-		{@const start = run.from + (index === 0 ? 0 : 1)}
-		{@const end = run.to - (index === runs.length - 1 ? 0 : 1)}
+		{const height = $derived((BAR * Math.min(Math.max(run.step, 1), steps)) / steps)}
+		{const start = $derived(run.from + (index === 0 ? 0 : 1))}
+		{const end = $derived(run.to - (index === runs.length - 1 ? 0 : 1))}
 		<rect
 			x={start}
 			y={barTop + BAR - height}
@@ -74,7 +74,7 @@
 		/>
 	{/each}
 	{#each runs as run, index (index)}
-		{@const word = words[index]}
+		{const word = $derived(words[index])}
 		{#if word}
 			<text
 				x={word.x}

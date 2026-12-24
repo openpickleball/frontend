@@ -319,7 +319,7 @@
 	{@render previewNote()}
 	<NotFound headingId={TITLE_ID} />
 {:else if status === 'ready' && view.profile}
-	{@const profile = view.profile}
+	{const profile = $derived(view.profile)}
 	{@render trail?.(profile)}
 	{@render previewNote()}
 	{@render lead?.()}

@@ -118,7 +118,7 @@
 					</TableRow>
 				{/if}
 				{#each group.rows as row (row.key)}
-					{@const noted = row.notes.length > 0}
+					{const noted = $derived(row.notes.length > 0)}
 					<TableRow role="row" class={['block py-2 @xl:table-row', noted && 'border-b-0 pb-0']}>
 						{#if numbered}{@render cell('Row', row)}{/if}
 						{#if row.decided}

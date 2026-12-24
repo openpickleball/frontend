@@ -73,7 +73,7 @@
 	{:else}
 		<div class="grid min-w-0 gap-8">
 			{#each MATCH_CHARTS as { name, title, caption } (name)}
-				{@const chart = charts.find((sent) => sent.name === name)}
+				{const chart = $derived(charts.find((sent) => sent.name === name))}
 				{#if chart}
 					<ChartGroup
 						{title}

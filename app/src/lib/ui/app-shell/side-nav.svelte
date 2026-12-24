@@ -46,7 +46,7 @@
 				<!-- Pulled left so the icons line up with the wordmark. -->
 				<Sidebar.Menu class="-ml-3.5 w-auto gap-1">
 					{#each items as item (item.href)}
-						{@const current = isCurrent(item, pathname, ownCode)}
+						{const current = $derived(isCurrent(item, pathname, ownCode))}
 						<Sidebar.MenuItem>
 							<Sidebar.MenuButton isActive={current}>
 								{#snippet child({ props })}

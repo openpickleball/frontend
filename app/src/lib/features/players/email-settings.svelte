@@ -38,7 +38,7 @@
 {#if settings.status !== 'unavailable'}
 	<Section title={COPY.section}>
 		{#if settings.status === 'ready' && settings.emails}
-			{@const emails = settings.emails}
+			{const emails = $derived(settings.emails)}
 			<div class="grid gap-4">
 				{#if settings.error}
 					<Alert variant="destructive" class="max-w-md">

@@ -73,7 +73,7 @@
 		>
 			{#snippet children(plot)}
 				{#each split as side, index (side.format)}
-					{@const top = row * index + text}
+					{const top = $derived(row * index + text)}
 					<text x={0} y={top - rem * 0.3} class={[CHART_CLASSES.label, 'text-sm']}>
 						{splitLabel(side)}
 					</text>

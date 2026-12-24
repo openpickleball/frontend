@@ -162,7 +162,7 @@
 </script>
 
 {#if request.question}
-	{@const question = request.question}
+	{const question = $derived(request.question)}
 	<div class="mt-8">
 		<Alert class="border-warning">
 			<CircleQuestionMarkIcon aria-hidden="true" />

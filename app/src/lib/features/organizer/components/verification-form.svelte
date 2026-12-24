@@ -164,10 +164,12 @@
 				<FieldDescription>{LINKS_HINT}</FieldDescription>
 				<div class="grid gap-2">
 					{#each form.links, index (index)}
-						{@const a11y = fieldA11y({
-							id: `${IDS.links}-${index}`,
-							error: form.errors[`event_links.${index}`] ?? (index === 0 ? linksError : '')
-						})}
+						{const a11y = $derived(
+							fieldA11y({
+								id: `${IDS.links}-${index}`,
+								error: form.errors[`event_links.${index}`] ?? (index === 0 ? linksError : '')
+							})
+						)}
 						<div class="grid gap-2">
 							<div class="flex items-center gap-2">
 								<Input

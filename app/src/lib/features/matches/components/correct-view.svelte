@@ -168,9 +168,9 @@
 				</Alert>
 			</div>
 		{:else}
-			{@const match = view.match}
-			{@const reason = blocked(match)}
-			{@const draft = reason === null ? correctionDraft(match, own) : null}
+			{const match = $derived(view.match)}
+			{const reason = $derived(blocked(match))}
+			{const draft = $derived(reason === null ? correctionDraft(match, own) : null)}
 			<p class="label mt-4">{formatName(match.format)} · {formatLongDate(match.playedOn)}</p>
 			<p class="mt-2 text-lg font-semibold">{matchHeadline(match, own)}</p>
 			{#if draft && code}

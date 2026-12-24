@@ -47,7 +47,7 @@
 </script>
 
 {#if rating && percentile !== null}
-	{@const summary = standingSummary(format, percentile)}
+	{const summary = $derived(standingSummary(format, percentile))}
 	<ChartSection
 		title={STANDING_TITLE}
 		state="full"
@@ -72,9 +72,11 @@
 			data-testid="player-standing"
 		>
 			{#snippet children(plot)}
-				{@const x = scaleLinear([0, 100], [plot.left, plot.right])(percentile)}
-				{@const middle = (plot.top + plot.bottom) / 2}
-				{@const anchor = x - plot.left < EDGE ? 'start' : plot.right - x < EDGE ? 'end' : 'middle'}
+				{const x = $derived(scaleLinear([0, 100], [plot.left, plot.right])(percentile))}
+				{const middle = $derived((plot.top + plot.bottom) / 2)}
+				{const anchor = $derived(
+					x - plot.left < EDGE ? 'start' : plot.right - x < EDGE ? 'end' : 'middle'
+				)}
 				<g data-testid="standing-track">
 					<ChartBar
 						x={plot.left}

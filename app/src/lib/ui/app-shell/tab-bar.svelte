@@ -39,7 +39,7 @@
 	]}
 >
 	{#each items as item (item.href)}
-		{@const current = isCurrent(item, pathname, ownCode)}
+		{const current = $derived(isCurrent(item, pathname, ownCode))}
 		<a
 			href={resolve(item.href)}
 			aria-current={current ? 'page' : undefined}

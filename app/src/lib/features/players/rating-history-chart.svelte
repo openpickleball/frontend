@@ -324,7 +324,7 @@
 								/>
 							</g>
 							{#each points as point, index (index)}
-								{@const code = linkedMatch(point.row)}
+								{const code = $derived(linkedMatch(point.row))}
 								{#if code}
 									<ChartLink
 										bind:element={roving.elements[index]}

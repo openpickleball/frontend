@@ -112,10 +112,12 @@
 					<TabsContent value={id}>
 						<!-- Only the rows of the tab that is on are in the page: there can be 1000. -->
 						{#if tab === id}
-							{@const all = rowsOf(id)}
-							{@const warned = all.filter((row) => row.warned)}
-							{@const filters = id === 'ready' && warned.length > 0 && warned.length < all.length}
-							{@const rows = filters && warnedOnly ? warned : all}
+							{const all = $derived(rowsOf(id))}
+							{const warned = $derived(all.filter((row) => row.warned))}
+							{const filters = $derived(
+								id === 'ready' && warned.length > 0 && warned.length < all.length
+							)}
+							{const rows = $derived(filters && warnedOnly ? warned : all)}
 							{#if filters}
 								<div class="mb-4 flex items-center gap-3">
 									<Switch id="review-warned" bind:checked={warnedOnly} />

@@ -250,9 +250,9 @@
 		</Alert>
 	</div>
 {:else}
-	{@const match = view.match}
-	{@const anchor = anchorOf(match)}
-	{@const draft = anchor ? correctionDraft(match, anchor.code) : null}
+	{const match = $derived(view.match)}
+	{const anchor = $derived(anchorOf(match))}
+	{const draft = $derived(anchor ? correctionDraft(match, anchor.code) : null)}
 	<p class="label mt-4">{formatName(match.format)} · {formatLongDate(match.playedOn)}</p>
 	{#if anchor && draft}
 		<p class="mt-4 max-w-md text-muted">

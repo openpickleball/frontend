@@ -100,7 +100,9 @@
 											<span>{RENAME}<span class="sr-only">{` ${membership.name}`}</span></span>
 										</Button>
 										{#if membership.verified || membership.listed}
-											{@const label = membership.listed ? TAKE_OFF_ORGANIZER : LIST_ORGANIZER}
+											{const label = $derived(
+												membership.listed ? TAKE_OFF_ORGANIZER : LIST_ORGANIZER
+											)}
 											<Button
 												variant="link"
 												class="min-h-10 px-0"

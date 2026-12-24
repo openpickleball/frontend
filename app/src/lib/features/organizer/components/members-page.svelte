@@ -253,8 +253,8 @@
 				{/if}
 			</div>
 			{#if member.player !== null}
-				{@const target = { ...member, player: member.player }}
-				{@const to = member.role === 'admin' ? 'match_manager' : 'admin'}
+				{const target = $derived({ ...member, player: member.player })}
+				{const to = $derived(member.role === 'admin' ? 'match_manager' : 'admin')}
 				<div class="flex flex-wrap gap-3">
 					{@render action(MAKE[to], target, to)}
 					{@render action(member.you ? LEAVE : REMOVE, target, 'removed')}

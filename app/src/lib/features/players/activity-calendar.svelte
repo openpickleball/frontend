@@ -89,7 +89,7 @@
 </script>
 
 {#snippet calendar(activity: Activity, caption: string)}
-	{@const drawn = layout(activity)}
+	{const drawn = $derived(layout(activity))}
 	<div class="relative grid min-w-0 gap-4">
 		<!-- One rem wide, to read the text size from. -->
 		<span class="invisible absolute w-4" aria-hidden="true" bind:clientWidth={rem}></span>
@@ -146,9 +146,9 @@
 {/snippet}
 
 {#if view.status === 'ready' && view.activity}
-	{@const activity = view.activity}
-	{@const only = activity.days.length === 1 ? sparseText(activity.days[0]) : null}
-	{@const summary = activitySummary(activity)}
+	{const activity = $derived(view.activity)}
+	{const only = $derived(activity.days.length === 1 ? sparseText(activity.days[0]) : null)}
+	{const summary = $derived(activitySummary(activity))}
 	<ChartSection
 		bind:ref={root}
 		title={ACTIVITY_TITLE}

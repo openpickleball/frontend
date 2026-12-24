@@ -165,7 +165,7 @@
 {#if status === 'missing'}
 	<p class="mt-8 max-w-md text-muted">{UPLOAD_NOT_FOUND}</p>
 {:else if found && recorded && now && groups}
-	{@const { upload, matches } = found}
+	{const { upload, matches } = $derived(found)}
 	<p class="mt-4 text-muted">{uploadedAt(formatWhen(upload.createdAt))}</p>
 	{#if poller.value}
 		<VoidProgress

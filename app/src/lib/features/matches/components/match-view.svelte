@@ -670,7 +670,7 @@
 </svelte:head>
 
 {#if match && myCode.code}
-	{@const you = myCode.code}
+	{const you = $derived(myCode.code)}
 	<Trail items={trail} />
 	{#if lookup === 'error' || retrying}
 		<div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-base text-muted">

@@ -178,9 +178,9 @@
 		aria-label="Notifications"
 	>
 		{#each view.items as notification (notification.handle)}
-			{@const copy = notificationCopy(notification.kind)}
-			{@const unread = notification.readAt === null}
-			{@const target = notificationTarget(notification)}
+			{const copy = $derived(notificationCopy(notification.kind))}
+			{const unread = $derived(notification.readAt === null)}
+			{const target = $derived(notificationTarget(notification))}
 			<!-- min-w-0: a grid item would otherwise keep its longest word as its smallest width. -->
 			<li class="min-w-0 border-line not-first:border-t">
 				<a

@@ -55,9 +55,9 @@
 		data-testid="count-bars"
 	>
 		{#each rows as row, index (row.key)}
-			{@const top = rowHeight * index}
-			{@const middle = top + rowHeight / 2}
-			{@const bar = row.value === null ? 0 : xOf(row.value)}
+			{const top = $derived(rowHeight * index)}
+			{const middle = $derived(top + rowHeight / 2)}
+			{const bar = $derived(row.value === null ? 0 : xOf(row.value))}
 			<g data-testid="count-row">
 				<text
 					x={0}
