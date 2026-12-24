@@ -1081,10 +1081,12 @@ export type FixtureMatch = {
 	/** The name of the app that sent a match with no Event. */
 	sentByApp?: string;
 	/**
-	 * The change the match made to Tamsin's rating, as `MyMatchOut.rating_change` sends it. Only
-	 * for a counted match she played in. Made-up numbers, as the backend's engine would send them.
+	 * The change the match made to Tamsin's rating, as `rating_change` sends it. Only for a counted
+	 * match she played in. Made-up numbers, as the backend's engine would send them.
 	 */
 	ratingDelta?: number;
+	/** The same for the other players in the match: each has a change of their own, or none. */
+	otherRatingDeltas?: Partial<Record<PlayerKey, number>>;
 };
 
 /**
@@ -1124,6 +1126,8 @@ type Short = {
 	partner?: PlayerKey;
 	/** The name of the app that sent it. */
 	app?: string;
+	/** The changes to other players' ratings (`FixtureMatch.otherRatingDeltas`). */
+	deltas?: FixtureMatch['otherRatingDeltas'];
 };
 
 /** A made-up app that sent one of the older matches, with no Event. */
@@ -1165,7 +1169,8 @@ const OLDER: readonly Short[] = [
 		games: [
 			[11, 4],
 			[11, 6]
-		]
+		],
+		deltas: { oren: 0.004 }
 	},
 	{ on: '2026-10-13', opp: ['kit'], games: [[15, 13]], target: 15, scoring: 'rally' },
 	{
@@ -1185,7 +1190,8 @@ const OLDER: readonly Short[] = [
 			[9, 11],
 			[11, 5],
 			[8, 11]
-		]
+		],
+		deltas: { oren: 0 }
 	},
 	{ on: '2026-10-07', opp: ['rosa'], games: [[11, 2]] },
 	{
@@ -1286,7 +1292,8 @@ function fromShort(short: Short, index: number): FixtureMatch {
 		games: short.games,
 		submittedBy: short.app === undefined ? 'tamsin' : null,
 		decisions,
-		...(short.app === undefined ? {} : { sentByApp: short.app })
+		...(short.app === undefined ? {} : { sentByApp: short.app }),
+		...(short.deltas === undefined ? {} : { otherRatingDeltas: short.deltas })
 	};
 }
 
@@ -1508,7 +1515,8 @@ export const MATCHES: readonly FixtureMatch[] = [
 		games: [[21, 19]],
 		submittedBy: 'bea',
 		decisions: [dec('bea'), dec('oren')],
-		ratingDelta: 0.04
+		ratingDelta: 0.04,
+		otherRatingDeltas: { oren: -0.02 }
 	},
 	{
 		random: COUNTED_EVENT_MATCH,
@@ -1546,7 +1554,8 @@ export const MATCHES: readonly FixtureMatch[] = [
 			[11, 5]
 		],
 		submittedBy: 'oren',
-		decisions: [dec('oren'), dec('bea')]
+		decisions: [dec('oren'), dec('bea')],
+		otherRatingDeltas: { oren: 0.03 }
 	},
 	{
 		random: 'K9SA3WGP7DB',

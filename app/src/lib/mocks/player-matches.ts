@@ -10,6 +10,7 @@ type MatchRatingChangeOut = Schemas['MatchRatingChangeOut'];
 type MyMatchOut = Schemas['MyMatchOut'];
 type MyMatchState = Schemas['MyMatchState'];
 type PagedRatingHistoryItemOut = Schemas['PagedRatingHistoryItemOut'];
+type PlayerMatchOut = Schemas['PlayerMatchOut'];
 type RatingHistoryItemOut = Schemas['RatingHistoryItemOut'];
 
 /** What the backend calls a hidden player (ADR 0139): the account was deleted, or is turned off. */
@@ -258,7 +259,7 @@ function ratingChangeOf(
 		match.status === 'confirmed' &&
 		!match.hold &&
 		(!isSelfReported(match) || store.bothTeamsConfirmed(match));
-	const delta = code === TAMSIN ? match.ratingDelta : undefined;
+	const delta = code === TAMSIN ? match.ratingDelta : match.otherRatingDeltas?.[code ?? ''];
 	return rated && delta !== undefined ? { delta, demonstration: true, provisional: false } : null;
 }
 
@@ -270,6 +271,30 @@ export function myMatchOut(store: MockStore, match: MockMatch, viewerEmail: stri
 	return {
 		...matchOut(store, match, viewerEmail),
 		rating_change: ratingChangeOf(store, match, store.playerOfAccount(viewerEmail)?.code)
+	};
+}
+
+/**
+ * A match as `GET players/{code}/matches` sends it (backend ADR 0156): `matchOut` plus the change it
+ * made to the rating of the listed player, `code`, never the viewer's. Null for anyone but that
+ * player while another player in the match has an inactive account, whose ratings are not shown. The
+ * viewer's own player counts as shown.
+ */
+export function playerMatchOut(
+	store: MockStore,
+	match: MockMatch,
+	code: string,
+	viewerEmail: string
+): PlayerMatchOut {
+	const viewer = store.playerOfAccount(viewerEmail)?.code;
+	const shown = [...match.teamA, ...match.teamB].every((one) => {
+		if (one === code || one === viewer) return true;
+		const player = store.playerByCode(one);
+		return player !== undefined && store.isListed(player);
+	});
+	return {
+		...matchOut(store, match, viewerEmail),
+		rating_change: viewer === code || shown ? ratingChangeOf(store, match, code) : null
 	};
 }
 
