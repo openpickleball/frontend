@@ -6,6 +6,7 @@ import { maySettleVoid, voidDisputeOut } from './void-disputes';
 
 type Schemas = components['schemas'];
 type MatchOut = Schemas['MatchOut'];
+type MatchRatingChangeOut = Schemas['MatchRatingChangeOut'];
 type MyMatchOut = Schemas['MyMatchOut'];
 type MyMatchState = Schemas['MyMatchState'];
 type PagedRatingHistoryItemOut = Schemas['PagedRatingHistoryItemOut'];
@@ -241,22 +242,34 @@ export function matchOut(store: MockStore, match: MockMatch, viewerEmail: string
 	};
 }
 
+const TAMSIN = PLAYERS.find((player) => player.key === 'tamsin')!.code;
+
 /**
- * A match as `GET me/matches` and `GET matches/{code}` send it: `matchOut` plus the change it
- * made to the viewer's rating. Null unless the match has a made-up change and is rated now:
- * confirmed, not held and, when its players reported it, confirmed by a player on each team.
+ * The change a match made to the rating of one of its players. Null unless the match has a made-up
+ * change for that player and is rated now: confirmed, not held and, when its players reported it,
+ * confirmed by a player on each team.
  */
-export function myMatchOut(store: MockStore, match: MockMatch, viewerEmail: string): MyMatchOut {
+function ratingChangeOf(
+	store: MockStore,
+	match: MockMatch,
+	code: string | undefined
+): MatchRatingChangeOut | null {
 	const rated =
 		match.status === 'confirmed' &&
 		!match.hold &&
 		(!isSelfReported(match) || store.bothTeamsConfirmed(match));
+	const delta = code === TAMSIN ? match.ratingDelta : undefined;
+	return rated && delta !== undefined ? { delta, demonstration: true, provisional: false } : null;
+}
+
+/**
+ * A match as `GET me/matches` and `GET matches/{code}` send it: `matchOut` plus the change it
+ * made to the viewer's own rating.
+ */
+export function myMatchOut(store: MockStore, match: MockMatch, viewerEmail: string): MyMatchOut {
 	return {
 		...matchOut(store, match, viewerEmail),
-		rating_change:
-			rated && match.ratingDelta !== undefined
-				? { delta: match.ratingDelta, demonstration: true, provisional: false }
-				: null
+		rating_change: ratingChangeOf(store, match, store.playerOfAccount(viewerEmail)?.code)
 	};
 }
 
