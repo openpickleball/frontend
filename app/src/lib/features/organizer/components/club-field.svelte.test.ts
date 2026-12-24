@@ -46,8 +46,8 @@ describe('ClubField', () => {
 	it.each([
 		['not_found', 404, 'not_found'],
 		['forbidden', 403, 'mfa_required'],
-		['server', 500, null],
-		['network', null, null]
+		['server', 500, 'server_error'],
+		['network', null, 'network']
 	] as const)('gives the code box, with no reason, when the read fails: %s', async (...failure) => {
 		const [kind, status, code] = failure;
 		mocked.listClubGrants.mockRejectedValue(
