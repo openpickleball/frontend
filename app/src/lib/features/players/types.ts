@@ -487,6 +487,42 @@ export type FrequentOpponents = {
 	opponents: FrequentOpponent[];
 };
 
+/** What a milestone counts: matches, wins in a row, different partners or different opponents. */
+export type MilestoneKind = OpenComponents['schemas']['MilestoneKind'];
+
+/** A milestone you reached (frontend#919). */
+export type Milestone = {
+	kind: MilestoneKind;
+	/** The number you reached, such as 10. */
+	target: number;
+	/** The date played of the match that reached it (`YYYY-MM-DD`). */
+	reachedOn: string;
+};
+
+/** The next milestone of one kind. */
+export type UpcomingMilestone = {
+	kind: MilestoneKind;
+	/** The number to reach. */
+	target: number;
+	/** How many you have now. For `win_streak`, the run you are on now, not your best one. */
+	count: number;
+	/** How many more it takes. */
+	needed: number;
+};
+
+/** Your milestones, from `GET me/insights/milestones`: singles and doubles together, as sent. */
+export type Milestones = {
+	state: ShownState;
+	/** How many matches it takes for the first one. */
+	minimum: number;
+	/** How many more it takes. 0 when ready. */
+	needed: number;
+	/** Newest first. */
+	reached: Milestone[];
+	/** The next one of each kind, closest first. Without a kind whose last one you reached. */
+	upcoming: UpcomingMilestone[];
+};
+
 /** One day you played, and how many of your matches that day count toward ratings. */
 export type ActivityDay = {
 	/** The date played, as recorded with the matches (`YYYY-MM-DD`). */
