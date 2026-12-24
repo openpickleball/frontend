@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createApi } from '#lib/api/index.js';
 import { buildCode, type PlayerCode } from '#lib/domain/index.js';
 import { session } from '#lib/features/auth/index.js';
-import { RecordForm } from './form.svelte.js';
+import { RecordForm, type QueueFn } from './form.svelte.js';
 import { submitMatch, type SubmitFn } from './service.js';
 
 const codeOf = (random: string) => buildCode('player', random) as PlayerCode;
@@ -35,7 +35,7 @@ async function sending() {
 	form.games[0] = { a: '11', b: '7' };
 	const submit: SubmitFn = (input, player, options) =>
 		submitMatch(input, player, { ...options, api });
-	const queue = vi.fn(async () => {});
+	const queue = vi.fn<QueueFn>(async () => undefined);
 	const sent = form.send(submit, queue);
 	await vi.waitFor(() => expect(methods).toEqual(['GET']));
 	return { form, sent, queue, methods, read };

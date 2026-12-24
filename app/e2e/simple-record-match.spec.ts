@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { buildCode } from '../src/lib/domain/codes';
 import { MOCK_PASSWORD, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import { expectNoAxeViolations, expectNoSidewaysScroll, signIn } from './helpers';
 
@@ -122,16 +123,143 @@ test('keeps an unfinished match after leaving, and Home says to finish it', asyn
 	await expect(game(page, 1).getByRole('textbox', { name: 'Your team' })).toHaveValue('8');
 });
 
+// A match kept on the device, followed by its page while it is open (frontend#936). The readable
+// checks look at the page only: a toast that is fading in or out has no settled colors.
+const NO_CONNECTION = /There is no connection right now/;
+const sentToast = (page: Page) => page.getByText('Your match was sent');
+
+/** Press "Yes, send the match" with no connection, so the match is kept on the device. */
+async function keepOnDevice(page: Page) {
+	await button(page, 'Check the match').click();
+	await expect(h1(page, 'Send this match?')).toBeVisible();
+	await page.context().setOffline(true);
+	await button(page, 'Yes, send the match').click();
+	await expect(h1(page, 'Match saved on this device')).toBeVisible();
+	await expect(page.getByText(NO_CONNECTION)).toBeVisible();
+}
+
+test('the open page says when a kept match is sent', async ({ page }) => {
+	await openRecord(page);
+	await fillDoubles(page);
+	await keepOnDevice(page);
+	await expect(h1(page, 'Match saved on this device')).toBeFocused();
+
+	await page.context().setOffline(false);
+	await expect(h1(page, 'Match sent')).toBeFocused();
+	await expect(sentToast(page)).toBeVisible();
+	await expect(page.getByText('The other team will be asked to check the score.')).toBeVisible();
+	await expect(page.getByText(NO_CONNECTION)).toHaveCount(0);
+	await expectReadable(page, '#main');
+	await page.getByRole('main').getByRole('link', { name: 'See the match' }).click();
+	await expect(page).toHaveURL(/\/matches\/M-/);
+});
+
+test('a device that is back online claims no missing connection while the match waits', async ({
+	page
+}) => {
+	await openRecord(page);
+	await fillDoubles(page);
+	await keepOnDevice(page);
+	await page.evaluate(() => window.__openMock!.failNext('POST', '/api/v1/matches/', 503));
+	await page.context().setOffline(false);
+	await expect(
+		page
+			.getByRole('main')
+			.getByText("We couldn't send it yet. We'll try again when you open the app.")
+			.last()
+	).toBeVisible();
+	await expect(h1(page, 'Match saved on this device')).toBeFocused();
+	await expect(page.getByText(NO_CONNECTION)).toHaveCount(0);
+	await expectReadable(page, '#main');
+
+	await page.getByTestId('queue-waiting').getByRole('button', { name: 'Send now' }).click();
+	await expect(h1(page, 'Match sent')).toBeVisible();
+});
+
+/** A singles match against a code no player has, which the backend refuses once it is sent. */
+async function keepRefused(page: Page) {
+	await openRecord(page);
+	await button(page, 'Other rules').click();
+	await page.getByRole('radio', { name: 'Singles', exact: true }).check();
+	await button(page, 'Done').click();
+	await slot(page, 'The other player').getByRole('button', { name: 'Someone else' }).click();
+	await page
+		.getByRole('textbox', { name: 'Name or OPEN Code' })
+		.fill(buildCode('player', 'QQQQQQQ'));
+	await button(page, 'Use this code').click();
+	await game(page, 1).getByRole('textbox', { name: 'You', exact: true }).fill('11');
+	await game(page, 1).getByRole('textbox', { name: 'The other player' }).fill('5');
+	await keepOnDevice(page);
+	await page.context().setOffline(false);
+}
+
+test('the open page never says that a refused match was sent', async ({ page }) => {
+	await keepRefused(page);
+	await expect(h1(page, "This match wasn't recorded")).toBeVisible();
+	await expect(page.getByTestId('queue-refused')).toContainText('No player has this OPEN Code.');
+	await expect(h1(page, 'Match sent')).toHaveCount(0);
+	await expect(page.getByText(NO_CONNECTION)).toHaveCount(0);
+	await expectReadable(page, '#main');
+
+	await page.getByTestId('queue-refused').getByRole('button', { name: 'Delete' }).click();
+	await expect(h1(page, 'Check your matches')).toBeVisible();
+	await expect(h1(page, 'Match sent')).toHaveCount(0);
+	await expectReadable(page, '#main');
+});
+
+/** The same doubles match twice: the second is kept on the device, and the app asks about it. */
+async function keepSameTeams(page: Page) {
+	await openRecord(page);
+	await fillDoubles(page);
+	await button(page, 'Check the match').click();
+	await button(page, 'Yes, send the match').click();
+	await expect(h1(page, 'Match sent')).toBeVisible();
+	await page.goBack();
+	await expect(h1(page, 'Record a match')).toBeVisible();
+	await fillDoubles(page);
+	await keepOnDevice(page);
+	await page.context().setOffline(false);
+}
+
+test('the open page follows a match that asks about the same teams', async ({ page }) => {
+	await keepSameTeams(page);
+	await expect(h1(page, "This match isn't sent yet")).toBeVisible();
+	await expect(h1(page, 'Match sent')).toHaveCount(0);
+	await expectReadable(page, '#main');
+
+	const question = page.getByTestId('same-teams');
+	await question.getByRole('button', { name: 'Yes, we played again' }).click();
+	await expect(h1(page, 'Match sent')).toBeVisible();
+	await expect(sentToast(page)).toBeVisible();
+});
+
+for (const scheme of ['light', 'dark'] as const) {
+	test(`a kept match's page reads at 320px with 200% text (${scheme})`, async ({ page }) => {
+		await page.emulateMedia({ colorScheme: scheme });
+		await page.setViewportSize({ width: 320, height: 800 });
+		await openRecord(page);
+		await fillDoubles(page);
+		await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+		await keepOnDevice(page);
+		await expectReadable(page, '#main');
+		await page.context().setOffline(false);
+		await expect(h1(page, 'Match sent')).toBeVisible();
+		await expectReadable(page, '#main');
+		const see = page.getByRole('main').getByRole('link', { name: 'See the match' });
+		expect((await see.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+	});
+}
+
 /**
  * No sideways scroll, WCAG 2.1 AA, and 7:1 text contrast (axe's `color-contrast-enhanced`), the
  * checks frontend#764 asked of the record page in the Simple layout.
  */
-async function expectReadable(page: Page) {
+async function expectReadable(page: Page, include?: string) {
 	await expectNoSidewaysScroll(page);
-	await expectNoAxeViolations(page);
-	const { violations } = await new AxeBuilder({ page })
-		.withRules(['color-contrast-enhanced'])
-		.analyze();
+	await expectNoAxeViolations(page, { include });
+	let axe = new AxeBuilder({ page }).withRules(['color-contrast-enhanced']);
+	if (include) axe = axe.include(include);
+	const { violations } = await axe.analyze();
 	expect(violations.flatMap((one) => one.nodes.map((node) => node.target.join(' ')))).toEqual([]);
 }
 

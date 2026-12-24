@@ -516,7 +516,13 @@
 	async function send(again: boolean) {
 		if (busy) return;
 		failedOn = null;
-		const keep: QueueFn = queue;
+		// The kept match's id, so the ending can follow it in the queue (frontend#936).
+		let id: string | undefined;
+		const keep: QueueFn = async (...match) => {
+			const kept = await queue(...match);
+			id = kept?.id;
+			return kept;
+		};
 		holding = view === 'ask' || view === 'same' ? { view, question: shown } : null;
 		const answered = again ? shown : null;
 		const sentInput = JSON.stringify(form.input);
@@ -536,7 +542,7 @@
 		}
 		if (result === 'queued') {
 			tellQueued();
-			if (!gone) onended({ step: 'queued' }, form.doubles, ownFix);
+			if (!gone) onended({ step: 'queued', id }, form.doubles, ownFix);
 			return;
 		}
 		if (result) {
