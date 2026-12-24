@@ -126,7 +126,7 @@ New, with the second paragraph right before the list that is there:
 
 > **Checking how well ratings predict matches**
 >
-> OPEN will also test its ratings on real matches and publish the results as totals and averages. For this, the person who runs OPEN will keep private files of match results. These files are different from the volunteers' copies above: they will hold OPEN Codes and real dates, so they can be linked to you. No file has been made yet, and none will be made before the reset (see "One reset before the pilot opens" below).
+> OPEN will also test its ratings on real matches and publish the results as totals and averages. For this, the person who runs OPEN will keep private files of match results. These files are different from the volunteers' copies above: they will hold OPEN Codes and real dates, so they can be linked to you. No file has been made yet, and none will be made before the reset (see One reset before the pilot opens, a link, below).
 >
 > - **What they will hold:** every confirmed match that isn't disputed or held as a possible repeat, with its code, its date and its order on that day, whether it was singles or doubles, the kind of match, how it was scored (side-out or rally, the points to win, the margin, any score cap and the number of games), the event and club, who played on which team, the scores, which teams confirmed it, and who or which app submitted it. Some files will also hold the number of other matches, such as disputed or voided ones, and why they are left out.
 > - **Notes made from them:** private lists for checking the results, such as which players' ratings would change most and how many matches each player or app sent in. They will follow the same rules as the files.
@@ -136,7 +136,7 @@ New, with the second paragraph right before the list that is there:
 > - **Deleted accounts:** their matches will be in the files under the same OPEN Code.
 > - **Players removed for being under 13:** their matches will be left out of every file made after the removal. If someone deleted their own account first, we can't tell.
 > - **How long:** a file made only for a weekly count of matches will be deleted after the next count. The others will be deleted 90 days after the results they were used for are published, and none will be kept longer than 18 months, the backup included. If you delete your account, files made before that will stay until their own date.
-> - **What we will publish:** totals and averages. To show that the files weren't changed later, we will also publish a digital fingerprint of them and the dates of their first and last match. We will never publish a name or a code, or anything about a single player.
+> - **What we will publish:** totals and averages. To show that the files behind our results weren't changed later, we will also publish a digital fingerprint of them (letters and numbers worked out from a file, which can't be turned back into it) and the dates of their first and last match. We will never publish a name or a code, or anything about a single player.
 > - **You can't opt out yet.**
 
 **13. Ages, a player under 13.** Old:
@@ -149,7 +149,7 @@ New:
 
 **14. Deleting your account, What stays.** After "Matches that stay can also be used to improve the rating engine (see "Improving the rating engine" above).", new:
 
-> Private files for testing the ratings will hold these matches under your OPEN Code. Files made before you delete your account will be kept until their own date, with their backup (see the same section).
+> Private files for testing the ratings will also hold matches you played in, under your OPEN Code. Files made before you delete your account will be kept until their own date, with their backup (see the same section).
 
 ### Changes to the approved export text
 
@@ -161,11 +161,11 @@ The approved text is under "Suggested Privacy Policy text" in the backend's `doc
 - **"They also hold the number of matches that do not count, and why"** became "Some files will also hold the number of other matches, such as disputed or voided ones, and why they are left out." Only a file for scoring has these numbers (`window_counts.json`). The files for the weekly count and for a lock don't. The rest follows from the change before this one.
 - **"Their matches stay in the files"** (deleted accounts) became "their matches will be in the files", because files made after the deletion hold them too.
 - **"The weekly count ... the next one"** became "a weekly count of matches ... the next count", because nothing on the page says what is counted.
-- **"Totals and averages only"** (what we publish) became two sentences that also name a digital fingerprint of the files and the dates of their first and last match. The review says that each lock publishes sha256 hashes, counts, and those two dates. The sentence says what a fingerprint is for, because the word alone may be unclear.
+- **"Totals and averages only"** (what we publish) became two sentences that also name a digital fingerprint of the files and the dates of their first and last match. The review says that each lock publishes sha256 hashes, counts, and those two dates. The sentence says what a fingerprint is and what it is for, because the word alone may be unclear. That it can't be turned back is the review's own point. "Behind our results" leaves out the files for the weekly count, which get none.
 - **"No copy has been made yet."** became "None of these copies has been made yet." The review says that it has to be about the volunteers' copies only, and gives no words.
 - **"The volunteers' copies:"** is the lead-in that the review suggests.
 - **Ages** (item 13). The review asks for the old sentence to mean the volunteers' copies, and gives no words. The new sentence also says that the private files leave these matches out. Without it, Ages would name one difference where there are two.
-- **Deleting your account** (item 14). The review says to add that files already made are kept until their own date, and gives no words. Also new: later files hold these matches under the OPEN Code too, and the backup is kept as long as its file. "Backups" in the same list says that deleted data ages out of OPEN's backups within 30 days.
+- **Deleting your account** (item 14). The review says to add that files already made are kept until their own date, and gives no words. Also new: later files hold matches under the OPEN Code too, and the backup is kept as long as its file. "Backups" in the same list says that deleted data ages out of OPEN's backups within 30 days.
 
 ## Files that change
 
