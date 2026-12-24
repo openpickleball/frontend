@@ -1,14 +1,22 @@
 # Plan: Privacy Policy version 29 (issue #778)
 
-**Status:** done
+**Status:** active
 
-Risk tier: Medium. It is static text, but it makes promises to players, and `site/` has no automated tests. The steward signs off on the wording before merging. This is an autonomous run: Brad set the scope and asked for no stop for plan approval, and has not reviewed this plan or the text.
+Risk tier: Medium. It is static text, but it makes promises to players, and `site/` has no automated tests. The steward signs off on the wording before merging. This was an autonomous run: Brad set the scope and asked for no stop for plan approval. See Sign-off for what Brad has and hasn't approved.
 
 Domain skills: humanizer, invoke on the new text. chrome-devtools-mcp, invoke for the live drive. impeccable and frontend-design, not applicable because no token or pattern changes. Authentication, API, data, payments and email skills, not applicable because no code changes.
 
 ## Goal
 
-The weekly policy pull request after version 28. It covers what the Insights and Community features merged since then do (#917, #918, #919, #801), the rating change on each match (#921), and sharing a profile link or an invite (#898, #899). The Terms stay at version 9.
+The weekly policy pull request after version 28. It covers what the Insights and Community features merged since then do (#917, #918, #919, #801), the rating change on each match (#921), and sharing a profile link or an invite (#898, #899). Since 2026-12-24 it also covers the evaluation export (backend#789). The Terms stay at version 9.
+
+## Sign-off
+
+Brad's decisions on 2026-12-24, after pull request #954 was open:
+
+- **Items 1 to 10 under The text are signed off** as they were at 4c719aa0.
+- **The evaluation export goes into this version** (items 11 to 14). Brad approved its suggested text in the backend's privacy review (backend#795, recorded on backend#789). Brad has not seen it as placed here, or the changes listed under Changes to the approved export text.
+- **Version 29 is an exception to the limit of one version a week.** It goes out with the releases of Saturday, December 26, 2026.
 
 ## Acceptance criteria
 
@@ -21,6 +29,8 @@ The weekly policy pull request after version 28. It covers what the Insights and
 7. Nothing under Not done changes.
 8. No em dash, no emoji, no competing system named, nothing called an OPEN rating in the present.
 9. `plans/legal-pages/plan.md` records the version.
+10. The policy covers the evaluation export with the approved text, in the future tense, and nothing else on the page contradicts it.
+11. Items 1 to 10 stay as they were at 4c719aa0.
 
 ## Sources
 
@@ -35,8 +45,9 @@ Checked on 2026-12-24 against backend `main` at 350408cd and frontend `main` at 
 | Charts by age and gender division | comment of 16:38 UTC, #801 (PR 951), backend#733 (PR 781) |
 | Profile link and QR code | comment of 2026-12-23 17:35 UTC, #898 (PR 924), `share-profile.ts` |
 | Invites | comment of 2026-12-23 19:49 UTC, #899 (PR 931), `invite.svelte.ts` |
+| Evaluation export | comment of 2026-12-24 14:16 UTC, backend#789 (PRs 795 and 827), `docs/privacy/evaluation-export-review.md`, ADR 0157, `apps/ratings/evaluation_export.py`, `apps/ratings/evaluation_chains.py`, `docs/runbooks/evaluation-export.md` |
 
-The Terms need no change: they don't describe who sees a rating change, stats, sharing or invites. No cookie, storage name or third-party script was added in the app since version 28 (checked in the diff from 5c28aea0).
+The Terms need no change: they don't describe who sees a rating change, stats, sharing or invites. For the export, they let OPEN use matches to "test and improve the rating engine and the rating spec, as the Privacy Policy describes", and the review found that this is enough. No cookie, storage name or third-party script was added in the app since version 28 (checked in the diff from 5c28aea0).
 
 ### Where the text differs from what was collected
 
@@ -101,6 +112,56 @@ Old, right after it: "Staff with access to personal data can see it, and each ti
 
 > Someone could still work out their gender division from a doubles match (see "Gender division" under [Who can see what](#who-can-see-what) above).
 
+**11. Improving the rating engine, the start.** Old:
+
+> OPEN will use match results to test and improve the rating engine and the rating spec, the public rules for how ratings work. Volunteers will do this work, from copies of match results with the names taken out. No copy has been made yet.
+
+New, with the second paragraph right before the list that is there:
+
+> OPEN will use match results to test and improve the rating engine and the rating spec, the public rules for how ratings work. Volunteers will do part of this work, from copies of match results with the names taken out. None of these copies has been made yet.
+
+> The volunteers' copies:
+
+**12. The same section, a new `h3` with a paragraph and a list, after the list that is there.** New:
+
+> **Checking how well ratings predict matches**
+>
+> OPEN will also test its ratings on real matches and publish the results as totals and averages. For this, the person who runs OPEN will keep private files of match results. These files are different from the volunteers' copies above: they will hold OPEN Codes and real dates, so they can be linked to you. No file has been made yet.
+>
+> - **What they will hold:** every match that counts, with its code, its date and its order on that day, whether it was singles or doubles, the kind of match, how it was scored (side-out or rally, the points to win, the margin, any score cap and the number of games), the event and club, who played on which team, the scores, which teams confirmed it, and who or which app submitted it. Some files will also hold the number of matches that do not count, and why.
+> - **Notes made from them:** private lists for checking the results, such as which players' ratings would change most and how many matches each player or app sent in. They will follow the same rules as the files.
+> - **What they will leave out:** names, email addresses, birth months and years, gender divisions, cities, places and times of day.
+> - **Who will have them:** only the person who runs OPEN, on an encrypted disk with one encrypted backup. They will never be shared or published.
+> - **Players aged 13 to 17:** their matches will be included, like everyone else's.
+> - **Deleted accounts:** their matches will be in the files under the same OPEN Code.
+> - **Players removed for being under 13:** their matches will be left out of every file made after the removal. If someone deleted their own account first, we can't tell.
+> - **How long:** a file made only for the weekly count will be deleted after the next one. The others will be deleted 90 days after the results they were used for are published, and none will be kept longer than 18 months, the backup included. If you delete your account, files made before that will stay until their own date.
+> - **What we will publish:** totals and averages only, never a name or a code, and nothing about a single player.
+> - **You can't opt out yet.**
+
+**13. Ages, a player under 13.** Old:
+
+> One thing is different: we haven't decided yet whether their matches will be used to improve the rating engine (see "Improving the rating engine" above).
+
+New:
+
+> Two things are different. We haven't decided yet whether their matches will be in the volunteers' copies. And their matches will be left out of every private file for testing the ratings that is made after the removal (see "Improving the rating engine" above for both).
+
+**14. Deleting your account, What stays.** After "Matches that stay can also be used to improve the rating engine (see "Improving the rating engine" above).", new:
+
+> Private files already made for testing the ratings, which hold your OPEN Code, will be kept until their own date (see the same section).
+
+### Changes to the approved export text
+
+The approved text is under "Suggested Privacy Policy text" in the backend's `docs/privacy/evaluation-export-review.md`, at 350408cd. What differs:
+
+- **Tense.** Every sentence about the files says "will", and "No file has been made yet." is new. The approved text is in the present ("keeps private files", "They hold"), and no export has run. The volunteers' part of the section uses "will" too.
+- **"They also hold the number of matches that do not count, and why"** became "Some files will also hold ...". Only a file for scoring has these numbers (`window_counts.json`). The files for the weekly count and for a lock don't.
+- **"No copy has been made yet."** became "None of these copies has been made yet." The review says that it has to be about the volunteers' copies only, and gives no words.
+- **"The volunteers' copies:"** is the lead-in that the review suggests.
+- **Ages** (item 13). The review asks for the old sentence to mean the volunteers' copies, and gives no words. The new sentence also says that the private files leave these matches out. Without it, Ages would name one difference where there are two.
+- **Deleting your account** (item 14). The review says what to add, and gives no words. "Which hold your OPEN Code" is new, because it says why this matters to the player.
+
 ## Files that change
 
 - `site/public/privacy/index.html`: the text above.
@@ -112,24 +173,26 @@ Old, right after it: "Staff with access to personal data can see it, and each ti
 1. The wording, in one commit.
 2. The version line in `plans/legal-pages/plan.md` and this plan's status set to done, in one commit.
 3. Review fixes, each round as its own commit.
+4. The evaluation export (items 11 to 14), after Brad's decision: this plan first, then the wording with the version line in `plans/legal-pages/plan.md` and this plan's status, then review fixes.
 
 ## Risks
 
 - A false public promise is the main one, so each line is checked against its source.
-- **The date.** There is at most one new version a week. Version 28 was published on 2026-12-23, so version 29 is not published before 2026-12-30. Version 28 takes effect on January 9, 2027, so January 16, 2027 is the earliest effective date by the same rule version 28 used. It has to be right on the day this merges.
-- **What has to be in production first:** a backend release from `main` at 08419641 or later that asks for 29 and 9, and an app release from `main` at f4e7b095 or later. `open-sites` is deployed right after the merge.
+- **The date.** Version 28 takes effect on January 9, 2027, so January 16, 2027 is the earliest effective date by the rule that version 28 used. The exception under Sign-off is about the day of publishing, so the effective date stays. It has to be right on the day this merges.
+- **What has to be in production first:** a backend release from `main` at 08419641 or later that asks for 29 and 9, and an app release from `main` at f4e7b095 or later. `open-sites` is deployed right after the merge. The pull request has the order for Saturday.
+- **The pilot notice** (`PILOT.md` in openpickleball/.github) still says that the work is done on copies without OPEN Codes and with moved dates. The review has its new text. Until it changes, it says less than this version does.
 - The policy promises an email before a change that matters to a player takes effect, and nothing sends one. The steward confirms at sign-off that OPEN has no real players, or emails them first.
 
 ## Not done
 
 - The reset wording (backend#711) and the "pilot rating" words (#911). Both wait for the pilot.
-- The evaluation export (backend#789). Its wording is ready, but it is not in the scope Brad set for this version. The pull request asks.
+- `MIN_PRIVACY_VERSION` in the backend. A backend pull request sets it to 29 once this version is published. Until then the export command refuses to run.
 - The other "Once ..." text whose features are merged: the player card, pictures of other stats, and pictures from the recap. It stays true.
 - The sentence on who sees which clubs allow an organizer (#895). Nothing in the policy is false without it.
 
 ## Proof
 
-- Criteria 1 to 5, 7 and 8: `git diff origin/main -- site/public` against The text, and each statement against its source.
+- Criteria 1 to 5, 7, 8, 10 and 11: `git diff origin/main -- site/public` against The text, and each statement against its source.
 - Criterion 6: `git diff --stat origin/main -- site/public/terms` is empty.
 - Criterion 8: `grep -nP '\x{2014}'` on the added lines finds nothing.
 - A script that parses the page finds balanced tags, no duplicate id, no in-page link without a target, and the Contents text equal to its headings in the same order.
