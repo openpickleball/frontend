@@ -86,11 +86,74 @@ Measured on the default branch (e906e28f), for "stays as today" (criteria 4 and 
 
 ## Steps
 
-- [x] Your own matches and the match page (this PR)
-- [ ] Other players' profiles and the preview, after backend#787
+- [x] Your own matches and the match page (#929)
+- [ ] Other players' profiles and the preview, after backend#787 (step 2 below)
 
 ## Decisions
 
 - 2026-12-23, maintainer (#921): every match shows its change, with the texts above.
 - The line follows the backend's `rating_change` and the match's status only. A held match is confirmed or pending, so its text follows from that.
 - 2026-12-23: a null from the read after an action reads "Rating change not available", as the issue's table asks, because null can mean "not rated yet". The page doesn't ask again by itself.
+
+---
+
+# Step 2: another player's profile and the preview of your own
+
+Risk tier: High. The API contract changes, existing rows say something new about other players, and more than a few files change (most of them mocks and types). No security check is in the app: the backend decides who gets a change (backend ADR 0156).
+
+Domain skills: none apply (Svelte UI text, TypeScript mocks). Follow `app/AGENTS.md`.
+
+backend#787 is merged to backend `main` (backend PR #793, 3ae5e638), and is in no backend release yet. Each item of `GET players/{code}/matches` is now a `PlayerMatchOut`: a `MatchOut` plus `rating_change`, the listed player's change, never the viewer's. **The pull request must not merge until the backend release with it is live in production.**
+
+## Acceptance criteria (step 2)
+
+1. On another player's profile (`/players/{code}`), and on the preview of your own, each row of "Matches" has the rating line of `ratingLine`, with the listed player's change as sent, in the same texts and colors as step 1. The viewer's own part in the match changes nothing: the line shows when they did not play, and it is the listed player's change when they did.
+2. Null on a confirmed match reads "Rating change not available", never "No rating change". The app never says why, also when the player themselves would see a change.
+3. An answer without the field (`undefined`, today's production) shows no line and no label on those rows.
+4. The "Matches" section there has one Demonstration label after its title, only when a row shown carries a change the backend marks as a demonstration. It is the shared `DemonstrationBadge` without `yours`, so with the pilot setting on it says what the label means for any player. "Recent matches" on Home keeps `yours`. The label also comes when only a page read with Show more has such a change.
+5. Organizer's lists, the match page and your own lists stay as step 1 left them.
+6. The API snapshot is the backend's `openapi/openapi.json` at 3ae5e638, by the procedure in `app/src/lib/api/README.md`, with the generated types. The mocks answer `GET players/{code}/matches` as ADR 0156 says: the listed player's change; null for a match that does not count now; null for anyone but the player when another player in the match has an inactive account, where the viewer's own player counts as shown; and `view_as=signed_in` as another signed-in player gets it.
+7. What else the snapshot brings is limited to what the types need, with nothing new on any screen (list below).
+8. At 320px with 200% text the profile doesn't scroll sideways, and at 320px the title, the label and the count of "Matches" don't overlap.
+9. `app/AGENTS.md` says the above and no longer says that those rows have no line. #778 gets the wording note. The policy pages don't change.
+
+## Files that change (step 2, under `app/`)
+
+- `src/lib/api/schema/open.json`, `src/lib/api/generated/open.d.ts`: already pulled in this worktree, uncommitted.
+- `src/lib/features/matches/format.ts`: `ratingLine(match, side = match.viewerSide)`: the side of the player whose line it is. Null when `side` is null. The rest of the table is the same.
+- `player-match-row.svelte`: draws `ratingLine(match, side)` for the row's `player` (`side` is there already, from `sideOf`), never in an organizer's row. The `ratingChange` prop goes: with no exception left it says nothing. Update its callers and comments.
+- `player-matches.svelte`: the label no longer depends on `linkRows`, only `yours` does.
+- `src/lib/domain/mappers.ts` (a DTO type for `PlayerMatchOut` and its page), comments in `models.ts` (`ratingChange` is the listed player's in a player's list), `services.ts`, `match-extras.svelte`, `features/matches/index.ts`.
+- Mocks: one function gives the change a match made to one player, by their code, and both `myMatchOut` and a new `playerMatchOut` use it. `ratingDelta` stays Tamsin's, because the e2e tests set it. Other players' changes go in a new optional field by player. Today `myMatchOut` sends Tamsin's change to any viewer, which is wrong: fix it here. Give Oren's matches at least a rise, a fall, a 0 and a null among the 7 a visitor sees. Where `RATING_HISTORY` names a match, don't contradict it more than today.
+- Mocks and tests the snapshot's other changes touch: `public_card` is gone from the privacy settings, the data export's `format_version` is "7", and community groups have `count` that can be null and new fields (`note`, `size`, `median`, `middle_low`, `middle_high`), all null in the charts the app shows.
+- `features/community/match-charts.ts`: `toRoundedCount` takes null and throws, as for any other broken count. The charts the app shows always have a count, and the app never shows `ratings_by_age` or `ratings_by_division` (frontend#801).
+- Tests beside each file, `pilot-rating.svelte.test.ts`, `e2e/players.spec.ts`, `e2e/profile-preview.spec.ts`, `e2e/large-text.spec.ts`, and `app/AGENTS.md`.
+
+## Order of work (step 2)
+
+1. The snapshot, the types, and what they need in the mocks, tests and `match-charts.ts`, so `pnpm check` is clean. One commit.
+2. The mocks for `GET players/{code}/matches`, with tests.
+3. `format.ts`, the row, the section, with tests. Then e2e.
+4. Comments and `app/AGENTS.md`.
+
+## Risks (step 2)
+
+- Showing the viewer's change on another player's row, or the other way round: the row reads the listed player's side, and the mocks give each player their own number, so an e2e test on a match both played in tells them apart.
+- "your" in the label's explanation beside another player's ratings: tested with the pilot setting on.
+- Existing tests that say these rows have no line or label contradict criterion 1 and 4, and change. No other assertion does.
+- Not chosen: words that explain a missing change, a link to the match, a line in Simple view's player page (it lists no matches), and the change in Compare.
+
+## Proof (step 2)
+
+- `format.test.ts`: `ratingLine` with a side the viewer is not on, with `viewerSide` null, and with a null side.
+- Component tests: a row on another profile with each text of step 1, `undefined`, and a viewer who did not play; the organizer's row with none; the section's label on a profile, with none for null, `undefined` and a change that is no demonstration, and after Show more; the pilot words; the 320px layouts.
+- Mock tests: each rule in criterion 6, over the API client.
+- e2e: Oren's profile (a rise, a fall, 0, null, one label) and a match both played in; your preview; 200% text at 320px and 390px in both themes.
+- Live drive: another profile, your public profile, Home, Matches, a match page and an organizer's Event at 320px and desktop, both themes; the same with `rating_change` taken out of the answers.
+
+Measured on the default branch (63f34259): with the snapshot alone, `pnpm check` has 17 errors in 10 files, all in mocks, tests, `match-charts.ts` and `rating-spread.ts`, listed above by cause.
+
+## Decisions (step 2)
+
+- 2026-12-23, maintainer: other players' profiles show the change for singles and doubles, also with what a doubles change can reveal about gender division (backend ADR 0156). The note for the Privacy Policy goes to #778.
+- 2026-12-23, maintainer: the pull request is held until the backend release is live.
