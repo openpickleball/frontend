@@ -94,6 +94,7 @@ All under `app/` unless noted.
 - New `how-you-play-comebacks.svelte.test.ts`: the states and a missing part. `how-you-play-share.svelte.test.ts`: the two buttons.
 - `src/lib/features/players/index.ts`: the header comment.
 - `src/lib/ui/chart/chart-group.svelte`: one class, so a title beside its share button never widens the group. At 320px with 200% text, "Comebacks" did, by 1px of sideways scroll.
+- `src/lib/features/players/share-card-dialog.svelte`: one class, so "Share your comebacks" stays clear of Close at 320px with 200% text. Test in the new `share-card-dialog-title.svelte.test.ts`.
 - New `e2e/three-game-matches.ts`: the made-up matches that make both parts ready.
 - `e2e/insights.spec.ts` and `e2e/share-stats.spec.ts`: see Proof. `e2e/large-text.spec.ts`: wait for the two groups.
 - `AGENTS.md`: the Share card and Insights bullets, a few sentences each.
