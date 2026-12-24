@@ -5,6 +5,7 @@
 	let props: {
 		code: string | null;
 		name: string;
+		href?: string;
 		record?: { matchesPlayed: number; wins: number; losses: number };
 		rank?: number;
 		place?: string;

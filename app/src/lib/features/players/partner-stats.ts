@@ -27,7 +27,7 @@ export function toPartnerStats(dto: PlayerPartnerStatsOut): PartnerStats {
 }
 
 /** The head-to-head the backend sent, every record as sent. Nothing is added up. */
-export function toHeadToHead(dto: HeadToHeadOut): HeadToHead {
+export function toHeadToHead(dto: Omit<HeadToHeadOut, 'code'>): HeadToHead {
 	return {
 		opponent: toPlayer(dto.opponent),
 		overall: toRecord(dto.overall),

@@ -23,6 +23,7 @@
 	let {
 		code,
 		name,
+		href,
 		record,
 		rank,
 		place,
@@ -34,6 +35,8 @@
 		/** The player's code. Null for a "Deleted player" or "Inactive player" item, which has no profile: no link. */
 		code: string | null;
 		name: string;
+		/** Where the row leads, as `resolve` gives it. The player's profile without it. */
+		href?: string;
 		/** Played, won and lost with this player, as the backend sent them. */
 		record?: WinLossRecord;
 		/** The place in a ranking. Left out in lists that are not ranked. */
@@ -114,14 +117,16 @@
 	<Item class="@max-3xs:flex-wrap @max-3xs:gap-y-1">
 		{#snippet child({ props })}
 			{#if code}
+				<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller resolves `href` -->
 				<a
 					{id}
-					href={resolve(ROUTES.player, { code })}
+					href={href ?? resolve(ROUTES.player, { code })}
 					{...props}
 					onclick={() => hintPlayerName(code, name)}
 				>
 					{@render content()}
 				</a>
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			{:else}
 				<div {id} tabindex="-1" {...props}>
 					{@render content()}

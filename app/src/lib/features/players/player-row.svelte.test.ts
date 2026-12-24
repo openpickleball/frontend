@@ -73,6 +73,17 @@ describe('PlayerRow', () => {
 		await expect.element(screen.getByTestId('record-line')).toBeVisible();
 	});
 
+	it('links to the page it is given instead of the profile', async () => {
+		const screen = await render(PlayerRowList, {
+			code: 'P-AAAA-AAA1',
+			name: 'Wren Hollis',
+			href: '/players/P-AAAA-AAA1/compare?format=singles'
+		});
+		await expect
+			.element(screen.getByRole('link', { name: /Wren Hollis/ }))
+			.toHaveAttribute('href', '/players/P-AAAA-AAA1/compare?format=singles');
+	});
+
 	it('marks your own row with "You", read after the name', async () => {
 		const screen = await render(PlayerRowList, {
 			code: 'P-AAAA-AAA1',

@@ -1149,6 +1149,91 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/me/insights/milestones': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get My Milestones
+		 * @description The milestones you reached in your matches, and the next ones.
+		 *
+		 *     Counts your matches that count toward ratings: a pending, disputed,
+		 *     held, or voided match is left out everywhere. Singles and doubles count
+		 *     together. There are milestones for matches played, wins in a row
+		 *     (win_streak), different partners, and different opponents.
+		 *
+		 *     Each milestone you reached has the date played of the match that
+		 *     reached it. They are worked out anew each time and never stored. When a
+		 *     match one rested on stops counting, the milestone goes away, or its
+		 *     date moves to the later match that reaches it now.
+		 *
+		 *     A run is wins in a row in the order played (date, then time, then
+		 *     sequence). A match that is not a win ends it. A run you reached stays
+		 *     after it ends. upcoming has the next milestone of each kind, closest
+		 *     first. For win_streak its count is the run you are on now, and 0 when
+		 *     your newest match is not a win.
+		 *
+		 *     It covers your own matches only, and no other player is named. It is
+		 *     empty when you have no match that counts or no player yet, and ready
+		 *     from your first match. No rating is read or worked out. Not stored by
+		 *     clients: the answer is sent with Cache-Control: no-store.
+		 */
+		get: operations['get_my_milestones'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/me/insights/opponents': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get My Frequent Opponents
+		 * @description The opponents you met most, with your record against each.
+		 *
+		 *     Counts your matches that count toward ratings: a pending, disputed,
+		 *     held, or voided match is left out everywhere. A match you played as
+		 *     partners is not a meeting. Each opponent has your matches, wins, and
+		 *     losses overall, in singles, and in doubles, and the date you last met.
+		 *     The numbers are the ones get_player_head_to_head gives for the two of
+		 *     you. Every doubles match counts under doubles, and the answer does not
+		 *     say which kind of doubles it was.
+		 *
+		 *     An opponent is listed from 3 matches, singles and doubles together, and
+		 *     at most 10 are named. The order is most matches first, then the one met
+		 *     last. It says nothing about who won more.
+		 *
+		 *     You played in every match counted, so you see an opponent whatever
+		 *     their settings, as in your match list. Opponents whose Account is
+		 *     inactive or deleted have no name or code of their own. They are merged
+		 *     into one item with a null code, last, from 3 matches against all of
+		 *     them together. That item has no date.
+		 *
+		 *     The state is empty with no match to count, sparse until one opponent is
+		 *     listed, or ready. It is also empty when your only matches are 1 or 2
+		 *     against opponents whose Account is inactive or deleted, and when you
+		 *     have no player yet. No rating is read or worked out. Not stored by
+		 *     clients: the answer is sent with Cache-Control: no-store.
+		 */
+		get: operations['get_my_frequent_opponents'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/me/insights/recap': {
 		parameters: {
 			query?: never;
@@ -1198,7 +1283,7 @@ export interface paths {
 		};
 		/**
 		 * Get My Insights
-		 * @description Your matches in one format, with close games, points, streaks, and variety.
+		 * @description Your matches in one format, with close games, comebacks, streaks, and more.
 		 *
 		 *     Counts your matches that count toward ratings: a pending, disputed,
 		 *     held, or voided match is left out everywhere. Doubles counts every
@@ -1206,8 +1291,11 @@ export interface paths {
 		 *     in the order played (date, then time, then sequence), each with its
 		 *     result and points.
 		 *
-		 *     A close game is one won by 1 or 2 points. Streaks are runs of wins or
-		 *     losses in the order played; a match that is neither ends a run.
+		 *     A close game is one won by 1 or 2 points. A comeback is a best of 3 or
+		 *     5 match your team won after losing game 1. A deciding game is game 3 of
+		 *     a best of 3, or game 5 of a best of 5, when both teams had won as many
+		 *     games before it. A best of 1 match counts in neither. Streaks are runs
+		 *     of wins or losses in the order played; a match that is neither ends a run.
 		 *     Variety counts the different partners and opponents you played.
 		 *
 		 *     Each part has a state: empty, sparse (under its minimum: show the
@@ -4749,6 +4837,41 @@ export interface components {
 			region?: string | null;
 		};
 		/**
+		 * ComebacksOut
+		 * @description Your comebacks: matches your team won after losing game 1.
+		 *
+		 *     Only a best of 3 or best of 5 match counts.
+		 */
+		ComebacksOut: {
+			/**
+			 * Matches Count
+			 * @description All best of 3 or 5 matches in which your team lost game 1, whatever the result.
+			 */
+			matches_count: number;
+			/**
+			 * Minimum
+			 * @description How many it takes for the part to be ready.
+			 */
+			minimum: number;
+			/**
+			 * Needed
+			 * @description How many more it takes to be ready: 0 once it is.
+			 */
+			needed: number;
+			/**
+			 * Share
+			 * @description won out of matches_count, as a fraction from 0 to 1. Null unless the part is ready.
+			 */
+			share: number | null;
+			/** @description Counts matches in which your team lost game 1: empty with nothing to show, sparse under the minimum (show the plain counts only), or ready at the minimum or above. */
+			state: components['schemas']['ShownState'];
+			/**
+			 * Won
+			 * @description Best of 3 or 5 matches your team won after losing game 1.
+			 */
+			won: number;
+		};
+		/**
 		 * CommunityChartOut
 		 * @description One community chart, as of its last release.
 		 */
@@ -4981,6 +5104,40 @@ export interface components {
 			 * @description When the request was stored. An email with a single-use download link follows once the export is built; the link lasts 24 hours.
 			 */
 			requested_at: string;
+		};
+		/**
+		 * DecidingGamesOut
+		 * @description Your deciding games: game 3 of a best of 3, or game 5 of a best of 5,
+		 *     when both teams had won as many games before it.
+		 */
+		DecidingGamesOut: {
+			/**
+			 * Lost
+			 * @description Deciding games your team lost.
+			 */
+			lost: number;
+			/**
+			 * Minimum
+			 * @description How many it takes for the part to be ready.
+			 */
+			minimum: number;
+			/**
+			 * Needed
+			 * @description How many more it takes to be ready: 0 once it is.
+			 */
+			needed: number;
+			/**
+			 * Share
+			 * @description The deciding games you won, as a fraction from 0 to 1. Null unless the part is ready.
+			 */
+			share: number | null;
+			/** @description Counts deciding games: empty with nothing to show, sparse under the minimum (show the plain counts only), or ready at the minimum or above. */
+			state: components['schemas']['ShownState'];
+			/**
+			 * Won
+			 * @description Deciding games your team won.
+			 */
+			won: number;
 		};
 		/**
 		 * DisputeCorrectionIn
@@ -6210,6 +6367,49 @@ export interface components {
 			wins: number;
 		};
 		/**
+		 * FrequentOpponentOut
+		 * @description Your record against one opponent, from your side.
+		 */
+		FrequentOpponentOut: {
+			/** @description Your counted doubles matches against them, of every kind together. */
+			doubles: components['schemas']['RecordOut'];
+			/**
+			 * Last Met On
+			 * @description The date played, as recorded, of your newest match against them. Null for the item with a null code, which can cover several players.
+			 */
+			last_met_on: string | null;
+			/** @description The opponent. Every opponent whose Account is inactive is merged into one item with a null code, listed last. It is named "Deleted player" when all of those accounts were deleted, else "Inactive player". */
+			opponent: components['schemas']['ParticipantOut'];
+			/** @description Every counted match against them. */
+			overall: components['schemas']['RecordOut'];
+			/** @description Your counted singles matches against them. */
+			singles: components['schemas']['RecordOut'];
+		};
+		/**
+		 * FrequentOpponentsOut
+		 * @description The opponents you met most, singles and doubles together. Plain counts
+		 *     only, no rating.
+		 */
+		FrequentOpponentsOut: {
+			/**
+			 * Minimum
+			 * @description How many matches against an opponent it takes to list them.
+			 */
+			minimum: number;
+			/**
+			 * Needed
+			 * @description How many more matches against the opponent you met most it takes to be ready. 0 when ready.
+			 */
+			needed: number;
+			/**
+			 * Opponents
+			 * @description The opponents you met at least 3 times, at most 10 by name: most matches first, then the one met last, then by OPEN Code. The item with a null code comes last, on top of that limit. In it, a match with two such opponents counts once.
+			 */
+			opponents: components['schemas']['FrequentOpponentOut'][];
+			/** @description Counts matches against the opponent you met most: empty (none), sparse (nobody has reached minimum, so opponents is empty), or ready. Matches against players whose Account is inactive count only once their item is listed. */
+			state: components['schemas']['ShownState'];
+		};
+		/**
 		 * GameOut
 		 * @description One game's number and the points each team won.
 		 */
@@ -6303,11 +6503,13 @@ export interface components {
 		};
 		/**
 		 * InsightsSummaryOut
-		 * @description Your matches in one format, with close games, points, streaks, and
-		 *     variety of play. Plain counts only, no rating.
+		 * @description Your matches in one format, with close games, comebacks, deciding
+		 *     games, points, streaks, and variety of play. Plain counts only, no rating.
 		 */
 		InsightsSummaryOut: {
 			close_games: components['schemas']['CloseGamesOut'];
+			comebacks: components['schemas']['ComebacksOut'];
+			deciding_games: components['schemas']['DecidingGamesOut'];
 			/** @description The match format summed up. */
 			format: components['schemas']['MatchFormat'];
 			/**
@@ -6984,6 +7186,60 @@ export interface components {
 		 * @enum {string}
 		 */
 		MemberRole: 'admin' | 'match_manager';
+		/**
+		 * MilestoneKind
+		 * @description What a milestone counts, in the order ties are listed.
+		 * @enum {string}
+		 */
+		MilestoneKind: 'matches' | 'win_streak' | 'partners' | 'opponents';
+		/**
+		 * MilestoneOut
+		 * @description A milestone you reached.
+		 */
+		MilestoneOut: {
+			/** @description What the milestone counts: matches, win_streak (wins in a row), partners (different partners), or opponents (different opponents). */
+			kind: components['schemas']['MilestoneKind'];
+			/**
+			 * Reached On
+			 * Format: date
+			 * @description The date played, as recorded, of the match that reached it.
+			 */
+			reached_on: string;
+			/**
+			 * Target
+			 * @description The number you reached, such as 10.
+			 */
+			target: number;
+		};
+		/**
+		 * MilestonesOut
+		 * @description The milestones of your matches, singles and doubles together. Plain
+		 *     counts only, no rating.
+		 */
+		MilestonesOut: {
+			/**
+			 * Minimum
+			 * @description How many it takes for the part to be ready.
+			 */
+			minimum: number;
+			/**
+			 * Needed
+			 * @description How many more it takes to be ready: 0 once it is.
+			 */
+			needed: number;
+			/**
+			 * Reached
+			 * @description The milestones you reached, newest first by the match that reached them. Those of one match are in the order matches, win_streak, partners, opponents.
+			 */
+			reached: components['schemas']['MilestoneOut'][];
+			/** @description Counts matches: empty with nothing to show, sparse under the minimum (show the plain counts only), or ready at the minimum or above. */
+			state: components['schemas']['ShownState'];
+			/**
+			 * Upcoming
+			 * @description The next milestone of each kind, the one that needs the fewest more first. A kind is left out once you reached its last one. Empty when you have no match.
+			 */
+			upcoming: components['schemas']['UpcomingMilestoneOut'][];
+		};
 		/**
 		 * MyDecision
 		 * @description The viewer's own latest decision on a match.
@@ -10116,6 +10372,29 @@ export interface components {
 			b: boolean;
 		};
 		/**
+		 * UpcomingMilestoneOut
+		 * @description The next milestone of one kind.
+		 */
+		UpcomingMilestoneOut: {
+			/**
+			 * Count
+			 * @description How many you have now. For win_streak, the run of wins you are on: 0 when your newest match is not a win.
+			 */
+			count: number;
+			/** @description What the milestone counts: matches, win_streak (wins in a row), partners (different partners), or opponents (different opponents). */
+			kind: components['schemas']['MilestoneKind'];
+			/**
+			 * Needed
+			 * @description How many more it takes to reach target.
+			 */
+			needed: number;
+			/**
+			 * Target
+			 * @description The number to reach.
+			 */
+			target: number;
+		};
+		/**
 		 * VarietyOut
 		 * @description How many different players you played with and against.
 		 */
@@ -13208,6 +13487,104 @@ export interface operations {
 			};
 			/** @description The request is not valid. */
 			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	get_my_milestones: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MilestonesOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload or its preview a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	get_my_frequent_opponents: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FrequentOpponentsOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload or its preview a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
 				headers: {
 					[name: string]: unknown;
 				};
