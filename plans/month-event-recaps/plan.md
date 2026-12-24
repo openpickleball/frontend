@@ -54,6 +54,7 @@ Merge hold: the backend release. `get_my_month_recap` and `get_my_event_recap` a
   - Event, 404: "There's no recap for this event." "A recap counts your matches in the event. Pending, disputed, voided and on hold matches are left out." It never says that the event doesn't exist, and has no Try again.
 - **Copy rules from the season recap hold:** never call a recap's matches "matches that count", never name the partner, no praise, no nudges.
 - **Simple view:** the pages open inside the Simple layout, as the season recap does.
+- **Another account in another tab, left as it is.** A recap shows the figures of whoever the cookie signs in. If another account signs in through another tab, this tab doesn't notice until its next session read, so a recap, or its card, could hold that account's figures. The parts of your own Insights that read `me/insights/*` work this way today, the season recap and its cards included. A fix belongs to all of them at once.
 - **No cookie or storage name is added.** The Privacy Policy's text on sharing pictures covers a recap of a year only, and says nothing about an event's name on a picture. The words it needs go on frontend#778, and this PR doesn't edit the policy.
 
 ## Acceptance criteria
@@ -118,4 +119,3 @@ Merge hold: the backend release. `get_my_month_recap` and `get_my_event_recap` a
 - Live drive on the mock dev server: every state of both pages, both themes, the three widths, keyboard, the month picker, each new card with the event's name on and off, offline then Try again, another player's page, the preview, a player under 18, Simple view, and the match page of an event match with and without a ready recap.
 - Measured on the default branch (90f5d994): `grep -rniE "month recap|event recap|show the event's name" app/src app/e2e` finds nothing, so each "absent" test sits beside a "present" one that differs in one condition. Unit tests: 1115 files, 11076 tests, all passing.
 - Found by review and fixed: `read-once.spec.ts` did not have the new pages (nor the season recap), and three sentences in `app/AGENTS.md` no longer matched the code.
-- Left as it is: a recap shows the figures of whoever the cookie signs in. If another account signs in through another tab, this tab doesn't notice until its next session read. Every section on your own Insights works this way today, the season recap included.
