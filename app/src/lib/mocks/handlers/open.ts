@@ -382,7 +382,7 @@ export function createOpenHandlers(store: MockStore) {
 			);
 			if (!result.ok) return response.untyped(notFound());
 			return response(200).json({
-				items: result.items.map((match) => store.matchOut(match, viewer)),
+				items: result.items.map((match) => store.playerMatchOut(match, code.value, viewer)),
 				count: result.count
 			});
 		}),

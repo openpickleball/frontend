@@ -72,7 +72,7 @@ describe('PlayerMatches', () => {
 				ratingChange: { delta: 0.04, provisional: false, demonstration }
 			});
 
-		async function own(items: Match[], props: { linkRows?: boolean } = { linkRows: true }) {
+		async function own(items: Match[]) {
 			const feed = new PlayerMatchFeed(async () => ({ items, count: items.length }));
 			await feed.load(OREN);
 			await render(PlayerMatches, {
@@ -81,7 +81,7 @@ describe('PlayerMatches', () => {
 				name: 'Oren Quill',
 				cap: 5,
 				allHref: '/matches',
-				...props
+				linkRows: true
 			});
 			await expect.element(page.getByTestId('feed-row').first()).toBeVisible();
 		}
@@ -129,10 +129,75 @@ describe('PlayerMatches', () => {
 			expect(badge().elements()).toHaveLength(0);
 		});
 
-		it('shows none on a list that is not the own list, which shows no change', async () => {
-			await own([withChange(1, true)], { linkRows: false });
-			expect(page.getByTestId('feed-rating').elements()).toHaveLength(0);
-			expect(badge().elements()).toHaveLength(0);
+		describe("on another player's profile", () => {
+			// What a viewer who did not play in it gets.
+			const theirs = (index: number, ratingChange?: Match['ratingChange']): Match => ({
+				...match(index),
+				...(ratingChange === undefined ? {} : { ratingChange })
+			});
+			const change = (demonstration: boolean) => ({
+				delta: 0.04,
+				provisional: false,
+				demonstration
+			});
+
+			it('shows one badge after the title, for the rows that have a change', async () => {
+				await show(async () => ({
+					items: [theirs(1, change(true)), theirs(2, change(true)), theirs(3, null)],
+					count: 3
+				}));
+				await expect.element(badge()).toBeVisible();
+				expect(badge().elements()).toHaveLength(1);
+				expect(page.getByTestId('feed-rating').elements()).toHaveLength(3);
+			});
+
+			it.each([
+				['a null change', null, 1],
+				['a change that was not sent', undefined, 0],
+				['a change that is no demonstration', change(false), 1]
+			])('shows none for %s', async (_what, ratingChange, lines) => {
+				await show(async () => ({ items: [theirs(1, ratingChange)], count: 1 }));
+				await expect.element(page.getByTestId('feed-row')).toBeVisible();
+				expect(page.getByTestId('feed-rating').elements()).toHaveLength(lines);
+				expect(badge().elements()).toHaveLength(0);
+			});
+
+			it('comes with a change that only Show more brings', async () => {
+				await show(async (_code, offset) =>
+					offset === 0
+						? { items: range(0, 20), count: 21 }
+						: { items: [theirs(20, change(true))], count: 21 }
+				);
+				await expect.element(page.getByTestId('feed-row').first()).toBeVisible();
+				expect(badge().elements()).toHaveLength(0);
+				await page.getByRole('button', { name: 'Show more' }).click();
+				await expect.element(page.getByTestId('feed-rating')).toHaveTextContent('Rating +0.04');
+				expect(badge().elements()).toHaveLength(1);
+			});
+
+			it('keeps the title, badge and count apart at 320px', async () => {
+				await page.viewport(320, 700);
+				onTestFinished(() => page.viewport(1280, 800));
+				await show(async () => ({ items: [theirs(1, change(true))], count: 1234 }));
+				await expect.element(badge()).toBeVisible();
+				const boxes = [
+					page.getByRole('heading', { level: 2 }),
+					badge(),
+					page.getByTestId('feed-count')
+				].map((one) => one.element().getBoundingClientRect());
+				for (const [index, a] of boxes.entries()) {
+					expect(a.left).toBeGreaterThanOrEqual(0);
+					expect(a.right).toBeLessThanOrEqual(320);
+					for (const b of boxes.slice(index + 1)) {
+						const apart =
+							a.right <= b.left + 1 ||
+							b.right <= a.left + 1 ||
+							a.bottom <= b.top + 1 ||
+							b.bottom <= a.top + 1;
+						expect(apart).toBe(true);
+					}
+				}
+			});
 		});
 	});
 

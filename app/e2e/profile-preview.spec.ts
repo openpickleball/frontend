@@ -392,6 +392,23 @@ test.describe('links in the preview', () => {
 });
 
 test.describe('your own view and the preview', () => {
+	test('show the change a match made to your rating, and the preview only what others see', async ({
+		page
+	}) => {
+		// 8 November, against Saul, whose account is inactive: only she sees the change.
+		const inactive = page.getByTestId('feed-row').filter({ hasText: 'Sun 8 Nov' });
+		const rating = inactive.getByTestId('feed-rating');
+		await expect(rating).toHaveText('Rating \u22120.03');
+		await page.goto(MINE);
+		await expect(note(page)).toBeVisible();
+		await expect(rating).toHaveText('Rating change not available');
+		const feed = page.getByTestId('player-matches');
+		await expect(
+			feed.getByTestId('feed-row').filter({ hasText: 'Tue 27 Oct' }).getByTestId('feed-rating')
+		).toHaveText('Rating +0.04');
+		await expect(feed.getByRole('button', { name: /^Demonstration/ })).toHaveCount(1);
+	});
+
 	const place = (page: Page) => main(page).getByText('Zorvale, Quenmarch');
 	const stats = (page: Page) => page.getByTestId('format-stats');
 

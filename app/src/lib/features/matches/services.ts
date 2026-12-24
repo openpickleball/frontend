@@ -41,8 +41,10 @@ export const PAGE_SIZE = 20;
 
 /**
  * One page of the player's matches, newest first. The owner sees every status. Every match on the
- * page goes into the cache, unless another account signed in while it was on its way. `offset` is
- * how many matches to skip.
+ * page goes into the cache, unless another account signed in while it was on its way. So pass only
+ * the signed-in player's own code: for another player each match carries that player's
+ * `ratingChange`, which the cache would show as your own (`listPlayerMatches` never caches).
+ * `offset` is how many matches to skip.
  */
 export async function listMatches(
 	player: PlayerCode,
@@ -69,7 +71,8 @@ export async function listMatches(
  * One page of any player's matches, newest first, for their profile, with the code as typed:
  * the backend decides what it accepts. The player sees every status, anyone else confirmed
  * matches only (backend ADR 0097: no setting hides them). With `viewAs`, the player's own matches
- * as anyone else sees them. `null` on a 404, which the backend sends alike for an unknown code and
+ * as anyone else sees them. Each match's `ratingChange` is the listed player's, never the viewer's
+ * (backend ADR 0156). `null` on a 404, which the backend sends alike for an unknown code and
  * an inactive account, so a 404 never says which. Throws an `AppError` for anything else. The
  * matches stay out of the cache: it holds the signed-in player's own matches.
  */

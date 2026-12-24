@@ -67,9 +67,9 @@
 		document.getElementById(feedRowId(feed.items[first].code))?.focus();
 	}
 
-	// The rows show a change only on the player's own list (`linkRows`), so only it needs the label.
+	// Each row shows what the match did to this player's rating, also on another player's profile.
 	const shown = $derived(cap ? feed.items.slice(0, cap) : feed.items);
-	const demonstration = $derived(linkRows && feed.status === 'ready' && showsDemonstration(shown));
+	const demonstration = $derived(feed.status === 'ready' && showsDemonstration(shown));
 
 	const busy = $derived(feed.moreStatus === 'loading');
 </script>
@@ -79,7 +79,6 @@
 		{match}
 		player={you}
 		href={linkRows ? resolve('/matches/[code]', { code: match.code }) : undefined}
-		ratingChange={linkRows}
 	/>
 {/snippet}
 
@@ -90,7 +89,8 @@
 {/snippet}
 
 {#snippet demoTag()}
-	<DemonstrationBadge yours />
+	<!-- Only the player's own list may say "your". -->
+	<DemonstrationBadge yours={linkRows} />
 {/snippet}
 
 {#snippet allMatches()}

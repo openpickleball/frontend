@@ -166,6 +166,7 @@ import {
 	matchForParticipant,
 	matchOut,
 	myMatchOut,
+	playerMatchOut,
 	ratingHistoryFor,
 	showsMatchTo
 } from './player-matches';
@@ -207,6 +208,7 @@ import { type MockPictureReport } from './pictures';
 type Schemas = components['schemas'];
 type MatchOut = Schemas['MatchOut'];
 type MyMatchOut = Schemas['MyMatchOut'];
+type PlayerMatchOut = Schemas['PlayerMatchOut'];
 type MyMatchState = Schemas['MyMatchState'];
 type MatchCreateIn = Schemas['MatchCreateIn'];
 type MatchSubmitIn = Partial<Schemas['MatchSubmitIn']> & MatchCreateIn;
@@ -449,8 +451,10 @@ export type MockMatch = {
 	voidDisputes?: MockVoidDispute[];
 	/** The account whose repeat of the match, as an organizer, moved it from pending to confirmed. */
 	confirmedBy?: string;
-	/** The change the match made to the fixture player's rating (`MyMatchOut.rating_change`). */
+	/** The change the match made to Tamsin's rating (`rating_change`). */
 	ratingDelta?: number;
+	/** The changes it made to other players' ratings, by player code. */
+	otherRatingDeltas?: Record<string, number>;
 };
 
 /**
@@ -794,7 +798,17 @@ function seed(): MockState {
 				: {}),
 			...matchPlace(m.event, m.club),
 			...(m.sentByApp === undefined ? {} : { sentByApp: { name: m.sentByApp } }),
-			...(m.ratingDelta === undefined ? {} : { ratingDelta: m.ratingDelta })
+			...(m.ratingDelta === undefined ? {} : { ratingDelta: m.ratingDelta }),
+			...(m.otherRatingDeltas === undefined
+				? {}
+				: {
+						otherRatingDeltas: Object.fromEntries(
+							Object.entries(m.otherRatingDeltas).map(([key, delta]) => [
+								code(key as PlayerKey),
+								delta
+							])
+						)
+					})
 		})),
 		ratings,
 		session: null,
@@ -1458,6 +1472,10 @@ export function createMockStore() {
 
 		myMatchOut(match: MockMatch, viewerEmail: string): MyMatchOut {
 			return myMatchOut(this, match, viewerEmail);
+		},
+
+		playerMatchOut(match: MockMatch, code: string, viewerEmail: string): PlayerMatchOut {
+			return playerMatchOut(this, match, code, viewerEmail);
 		},
 
 		matchByCode(code: string): MockMatch | undefined {

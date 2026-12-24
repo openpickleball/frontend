@@ -27,11 +27,7 @@ const CONFIRMED = sampleMatch({ status: 'confirmed' });
 const OWN = sampleMatch({ status: 'confirmed', viewerSide: 'a', viewerState: 'confirmed' });
 const sent = (delta: number) => ({ delta, provisional: false, demonstration: true });
 
-async function renderRow(
-	match: Match,
-	player: PlayerCode | null,
-	props: { href?: string; ratingChange?: boolean } = {}
-) {
+async function renderRow(match: Match, player: PlayerCode | null, props: { href?: string } = {}) {
 	const screen = await render(PlayerMatchRow, { match, player, ...props });
 	await expect.element(page.getByTestId('feed-row')).toBeVisible();
 	return screen;
@@ -214,20 +210,25 @@ describe('PlayerMatchRow', () => {
 		await expect.element(page.getByTestId('feed-event')).not.toBeInTheDocument();
 	});
 
-	it("shows the rating change as sent on the player's own matches only", async () => {
+	it("shows the rating change as sent, on the player's own matches and on a profile", async () => {
 		const gain = { ...OWN, ratingChange: sent(0.04) };
-		const first = await renderRow(gain, TAMSIN, { ratingChange: true });
+		const first = await renderRow(gain, TAMSIN, { href: `/matches/${OWN.code}` });
 		expect(text('feed-rating')).toBe('Rating +0.04');
 		await expect.element(page.getByTestId('feed-rating')).toHaveClass(/text-success/);
 		await first.unmount();
-		const second = await renderRow({ ...OWN, ratingChange: sent(-0.03) }, TAMSIN, {
-			ratingChange: true
-		});
+		// Bea's profile, read by Tamsin, who played against her: the number is Bea's.
+		await renderRow({ ...OWN, ratingChange: sent(-0.03) }, BEA);
 		expect(text('feed-rating')).toBe('Rating \u22120.03');
 		await expect.element(page.getByTestId('feed-rating')).toHaveClass(/text-danger/);
-		await second.unmount();
-		// Someone else's profile never shows it, even when the match carries one.
-		await renderRow(gain, TAMSIN);
+	});
+
+	it("never shows one on an organizer's row, also for a match the member played in", async () => {
+		await render(PlayerMatchRow, {
+			match: { ...OWN, ratingChange: sent(0.04) },
+			player: null,
+			organizer: true
+		});
+		await expect.element(page.getByTestId('feed-row')).toBeVisible();
 		await expect.element(page.getByTestId('feed-rating')).not.toBeInTheDocument();
 	});
 
@@ -240,19 +241,30 @@ describe('PlayerMatchRow', () => {
 		['a voided match', { status: 'voided', ratingChange: null }, 'Not rated']
 	] as const) {
 		it(`says "${words}" on ${label}, with no color`, async () => {
-			await renderRow({ ...OWN, ...overrides }, TAMSIN, { ratingChange: true });
-			expect(text('feed-rating')).toBe(words);
-			await expect
-				.element(page.getByTestId('feed-rating'))
-				.not.toHaveClass(/text-(success|danger)/);
+			// Her own row, then Oren's on his profile, for a viewer who did not play.
+			for (const [match, player, props] of [
+				[{ ...OWN, ...overrides }, TAMSIN, { href: `/matches/${OWN.code}` }],
+				[{ ...CONFIRMED, ...overrides }, OREN, {}]
+			] as const) {
+				const screen = await renderRow(match, player, props);
+				expect(text('feed-rating')).toBe(words);
+				await expect
+					.element(page.getByTestId('feed-rating'))
+					.not.toHaveClass(/text-(success|danger)/);
+				await screen.unmount();
+			}
 		});
 	}
 
-	it('says nothing when the change was not sent, or the viewer did not play', async () => {
-		const first = await renderRow(OWN, TAMSIN, { ratingChange: true });
+	it('says nothing when the change was not sent, or the player is in neither team', async () => {
+		const own = await renderRow(OWN, TAMSIN, { href: `/matches/${OWN.code}` });
 		await expect.element(page.getByTestId('feed-rating')).not.toBeInTheDocument();
-		await first.unmount();
-		await renderRow({ ...CONFIRMED, ratingChange: null }, TAMSIN, { ratingChange: true });
+		await own.unmount();
+		const theirs = await renderRow(CONFIRMED, OREN);
+		await expect.element(page.getByTestId('feed-rating')).not.toBeInTheDocument();
+		await theirs.unmount();
+		const without = { teamA: team('a', bea), teamB: team('b', kit), ratingChange: sent(0.04) };
+		await renderRow({ ...OWN, ...without }, TAMSIN);
 		await expect.element(page.getByTestId('feed-rating')).not.toBeInTheDocument();
 	});
 
@@ -264,15 +276,20 @@ describe('PlayerMatchRow', () => {
 				event,
 				ratingChange: sent(0.04)
 			},
-			TAMSIN,
-			{ ratingChange: true }
+			TAMSIN
 		);
 		expect(text('feed-event')).toBe('Autumn Ladder');
 		expect(text('feed-rating')).toBe('Rating +0.04');
 	});
 
 	it('keeps the tags one row step (8px) below the second team', async () => {
-		await renderRow(sampleMatch({ status: 'disputed' }), OREN);
+		// An organizer's row, which has no rating line between the two.
+		await render(PlayerMatchRow, {
+			match: sampleMatch({ status: 'disputed' }),
+			player: null,
+			organizer: true
+		});
+		await expect.element(page.getByTestId('feed-row')).toBeVisible();
 		const tags = page.getByTestId('match-tags').element().getBoundingClientRect();
 		const second = teamBlock(1).element().getBoundingClientRect();
 		expect(Math.round(tags.top - second.bottom)).toBe(8);
@@ -404,7 +421,7 @@ describe('PlayerMatchRow', () => {
 			event: { code: 'E-TEST-0001', name: 'X'.repeat(120), organizer: 'O-TEST-0001' },
 			ratingChange: { delta: -0.03, provisional: false, demonstration: true }
 		});
-		const screen = await renderRow(wide, TAMSIN, { ratingChange: true });
+		const screen = await renderRow(wide, TAMSIN);
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
 			document.documentElement.clientWidth
 		);
@@ -455,7 +472,7 @@ describe('PlayerMatchRow on a match an app sent', () => {
 		['many words', 'Northfenwickshire and Oxley Meadows Match Desk '.repeat(8).trim()],
 		['one long word', 'Northfenwickshireandoxleymeadows'.repeat(10)]
 	] as const) {
-		for (const props of [{}, { href: '/matches/x', ratingChange: true }]) {
+		for (const props of [{}, { href: '/matches/x' }]) {
 			it(`cuts a name of ${label} short on one line, ${props.href ? 'in a link' : 'on a profile'}`, async () => {
 				await page.viewport(320, 740);
 				const ratingChange = sent(0.04);
@@ -468,12 +485,10 @@ describe('PlayerMatchRow on a match an app sent', () => {
 				expect(line.scrollWidth).toBeGreaterThan(line.clientWidth);
 				expect(line.getBoundingClientRect().height).toBeLessThan(30);
 				expect(document.documentElement.scrollWidth).toBe(width);
-				if (props.href) {
-					// The rating change stays whole next to it.
-					const rating = page.getByTestId('feed-rating').element().getBoundingClientRect();
-					expect(rating.right).toBeLessThanOrEqual(320);
-					expect(text('feed-rating')).toBe('Rating +0.04');
-				}
+				// The rating change stays whole next to it.
+				const rating = page.getByTestId('feed-rating').element().getBoundingClientRect();
+				expect(rating.right).toBeLessThanOrEqual(320);
+				expect(text('feed-rating')).toBe('Rating +0.04');
 			});
 		}
 	}
@@ -495,29 +510,30 @@ describe('PlayerMatchRow with the longer rating texts at 320px', () => {
 
 	for (const [words, change] of WORDS) {
 		for (const [source, testId, from] of SOURCES) {
-			it(`puts "${words}" under a long ${source} name, which keeps the row's width`, async () => {
-				await page.viewport(320, 740);
-				await renderRow({ ...OWN, ...change, ...from }, TAMSIN, {
-					href: '/matches/x',
-					ratingChange: true
+			for (const [where, props] of [
+				['your own', { href: '/matches/x' }],
+				["a profile's", {}]
+			] as const)
+				it(`puts "${words}" under a long ${source} name on ${where} row, which keeps the row's width`, async () => {
+					await page.viewport(320, 740);
+					await renderRow({ ...OWN, ...change, ...from }, TAMSIN, props);
+					expect(text('feed-rating')).toBe(words);
+					const name = box(testId);
+					const rating = box('feed-rating');
+					expect(rating.top).toBeGreaterThanOrEqual(name.bottom);
+					expect(name.width).toBeGreaterThan(box('feed-top').width - 30);
+					expect(rating.right).toBeLessThanOrEqual(320);
+					// The words are on one line, and so is an app's name, cut short.
+					expect(rating.height).toBeLessThan(30);
+					if (source === 'app') expect(name.height).toBeLessThan(30);
 				});
-				expect(text('feed-rating')).toBe(words);
-				const name = box(testId);
-				const rating = box('feed-rating');
-				expect(rating.top).toBeGreaterThanOrEqual(name.bottom);
-				expect(name.width).toBeGreaterThan(box('feed-top').width - 30);
-				expect(rating.right).toBeLessThanOrEqual(320);
-				// The words are on one line, and so is an app's name, cut short.
-				expect(rating.height).toBeLessThan(30);
-				if (source === 'app') expect(name.height).toBeLessThan(30);
-			});
 		}
 	}
 
 	it('keeps the words beside a short Event name', async () => {
 		await page.viewport(320, 740);
 		const event = { code: 'E-TEST-0001', name: 'Ladder', organizer: 'O-TEST-0001' };
-		await renderRow({ ...OWN, event, ratingChange: sent(0) }, TAMSIN, { ratingChange: true });
+		await renderRow({ ...OWN, event, ratingChange: sent(0) }, TAMSIN);
 		expect(box('feed-rating').top).toBeLessThan(box('feed-event').bottom);
 		expect(box('feed-rating').right).toBeCloseTo(box('feed-top').right, 0);
 	});

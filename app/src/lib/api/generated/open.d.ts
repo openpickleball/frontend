@@ -478,7 +478,7 @@ export interface paths {
 		};
 		/**
 		 * Get Community Insights
-		 * @description Charts about OPEN as a whole: how ratings are spread, and matches played.
+		 * @description Charts about OPEN as a whole: how players are rated, and matches played.
 		 *
 		 *     The same for everyone signed in, and no chart names anybody.
 		 *
@@ -497,6 +497,30 @@ export interface paths {
 		 *     as the API gives it, before rounding it for display: a rating of 3.496
 		 *     is in 3.0 to 3.5, even when the app shows it as 3.50.
 		 *
+		 *     ratings_by_age and ratings_by_division also come twice, and show how the
+		 *     players of each group are rated: the median and the middle half, rounded
+		 *     to 0.1, and a size range. They count the players of rating_spread who
+		 *     also show that detail and are 18 or older. A player leaves ratings_by_age
+		 *     by setting age_group_visibility to private, and ratings_by_division by
+		 *     setting gender_division_visibility to private, from the next release on.
+		 *     Setting ranking_visibility to private leaves both.
+		 *
+		 *     Age is the age on January 1 of the year of released_on, so a birthday
+		 *     moves nobody during the year. Age bands with too few players are merged
+		 *     with a neighbor, so they can change from one release to the next.
+		 *     ratings_by_division shows both groups or neither. Show its note.
+		 *
+		 *     A player who turns 18 can first be counted in ratings_by_division from
+		 *     the next release, and in ratings_by_age from the year after. Neither
+		 *     happens by itself: a player who joined at 13 to 17 starts with these
+		 *     settings private, and is counted only once they set ranking_visibility
+		 *     and the setting for that detail to signed_in.
+		 *
+		 *     When one of these two is sparse, there is no progress. Say only that
+		 *     there is not enough data yet, and do not say which group is too small:
+		 *     the answer does not tell. A difference between groups does not mean that
+		 *     age or division causes it, so do not say that it does.
+		 *
 		 *     The other charts count every match that counts toward ratings, singles
 		 *     and doubles together. matches_by_month covers 12 calendar months. The
 		 *     last one was not over on released_on, so mark it as so far. The other
@@ -508,11 +532,12 @@ export interface paths {
 		 *     none. Do not show it as zero, and do not add the counts up: the total
 		 *     would be wrong.
 		 *
-		 *     The charts are made at most once a week and never live, so a new match
-		 *     or rating shows up with the next release. A chart is sparse until OPEN
-		 *     has enough players or matches for it. A chart that is missing from the
-		 *     list has no release now, because none was made yet or because it was
-		 *     withdrawn: say that it is not available, not that there are too few
+		 *     ratings_by_age and ratings_by_division are made at most once a month, and
+		 *     the others at most once a week. They are never live, so a new match,
+		 *     rating, or setting shows up with the next release. A chart is sparse
+		 *     until OPEN has enough players or matches for it. A chart that is missing
+		 *     from the list has no release now, because none was made yet or because it
+		 *     was withdrawn: say that it is not available, not that there are too few
 		 *     players or matches. The list can be empty. Not stored by clients: the
 		 *     answer is sent with Cache-Control: no-store.
 		 */
@@ -1716,6 +1741,36 @@ export interface paths {
 		 */
 		get: operations['get_my_partner_application'];
 		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/me/partner-applications/{client_id}/card-origins': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		/**
+		 * Set Partner Card Origins
+		 * @description Set the sites that may show your application's rating cards.
+		 *
+		 *     Replaces the whole list with up to 10 exact https origins. A browser
+		 *     refuses to show one of your cards on any other site, and on every site
+		 *     while the list is empty. The next card a browser asks OPEN for
+		 *     follows the new list, but a browser may use a card it saved for up to
+		 *     five minutes. Needs two-factor authentication on your Account (403
+		 *     `mfa_required` otherwise, before the application is looked up). No
+		 *     moderator reviews the list, and you can set it before your application
+		 *     is approved. 409 for a revoked application. Another Account's
+		 *     application, or an unknown client ID, is a 404.
+		 */
+		put: operations['set_partner_card_origins'];
 		post?: never;
 		delete?: never;
 		options?: never;
@@ -3797,6 +3852,18 @@ export interface paths {
 		 *     matches only, and gets 404, as for an unknown code, when the player's
 		 *     Account is inactive. With ``view_as=signed_in``, the player sees their
 		 *     own list as another signed-in player sees it.
+		 *
+		 *     Each match's rating_change is the change it made to the rating of the
+		 *     player whose list this is, not to yours: the change stored in their
+		 *     singles rating for a singles match, and in their overall doubles rating
+		 *     for every doubles match. A match that left the rating the same has a
+		 *     delta of 0. Null never means that: it means no change can be shown. It
+		 *     is null while the match does not count (pending, disputed, voided, or on
+		 *     hold), and until a live update has rated it. A match rated only by a
+		 *     replay of the ledger sends null for now, since a replay does not record
+		 *     the change of each match. For anyone but the player, it is also null
+		 *     while another player in the match has an inactive Account. Every rating
+		 *     is a demonstration rating while the engine is a demonstration package.
 		 */
 		get: operations['list_player_matches'];
 		put?: never;
@@ -4159,6 +4226,40 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/rating-cards': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Create Rating Cards
+		 * @description Card addresses for up to 100 players, to show their rating cards on
+		 *     your website.
+		 *
+		 *     Call it from your server with a client credentials token that has
+		 *     `ratings:read`, and put each `url` in an iframe, or each `card` in the
+		 *     `<open-rating-card>` element. An address works for one hour, so ask again
+		 *     when you build the page. Browsers show the card only on the sites in your
+		 *     application's `card_origins`.
+		 *
+		 *     Every well-formed OPEN Code gets an address, whether or not a player has
+		 *     it: the answer never says who linked your application. The card shows a
+		 *     rating only while the player has your application linked with
+		 *     `ratings:read`. Otherwise it says "Rating not available".
+		 *
+		 *     A malformed code is a 422 on its field. A player's token gets a 403.
+		 */
+		post: operations['create_rating_cards'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/status/email': {
 		parameters: {
 			query?: never;
@@ -4423,6 +4524,17 @@ export interface components {
 			external_id: string;
 		};
 		/**
+		 * CardOriginsIn
+		 * @description The sites that may show your application's rating cards, replacing
+		 *     the whole list: up to 10 exact https origins, such as
+		 *     ``https://club.example.org`` (a port is allowed, a path or a wildcard is
+		 *     not). An empty list lets no site show them.
+		 */
+		CardOriginsIn: {
+			/** Card Origins */
+			card_origins: string[];
+		};
+		/**
 		 * CheckState
 		 * @description Where an automated check on a Verification Request stands (#373).
 		 * @enum {string}
@@ -4645,7 +4757,13 @@ export interface components {
 			 * Chart
 			 * @enum {string}
 			 */
-			chart: 'rating_spread' | 'matches_by_month' | 'matches_by_weekday' | 'matches_by_format';
+			chart:
+				| 'rating_spread'
+				| 'ratings_by_age'
+				| 'ratings_by_division'
+				| 'matches_by_month'
+				| 'matches_by_weekday'
+				| 'matches_by_format';
 			/**
 			 * Demonstration
 			 * @description Whether the chart shows demonstration ratings or predictions. False for a chart of plain match counts.
@@ -4661,9 +4779,14 @@ export interface components {
 			 * @description The version of the rounding and hiding rules that made it.
 			 */
 			methods_version: string;
-			/** @description Set only on a sparse chart. Null there once the minimum is met: a rating_spread stays sparse while its players are in fewer than three bands. */
+			/**
+			 * Note
+			 * @description A sentence to show with the chart. Set on a published ratings_by_division, whether or not anyone hides their division, and null otherwise.
+			 */
+			note: string | null;
+			/** @description Set only on a sparse rating_spread or chart of matches. Null there once the minimum is met: a rating_spread stays sparse while its players are in fewer than three bands. Always null for ratings_by_age and ratings_by_division. */
 			progress: components['schemas']['CommunityProgressOut'] | null;
-			/** @description Which rating a rating_spread is about, singles or doubles: show the one the viewer picks. Null for a chart of matches, which covers both together. */
+			/** @description Which rating a chart of ratings is about, singles or doubles: show the one the viewer picks. Null for a chart of matches, which covers both together. */
 			rating_format: components['schemas']['OfficialRatingFormat'] | null;
 			/**
 			 * Released On
@@ -4680,25 +4803,44 @@ export interface components {
 		};
 		/**
 		 * CommunityGroupOut
-		 * @description One group of a chart, and how many players or matches it has.
+		 * @description One group of a chart: a rounded count, or a size range and how its
+		 *     players are rated.
 		 */
 		CommunityGroupOut: {
-			count: components['schemas']['RoundedCountOut'];
+			/** @description How many players or matches the group has, rounded. Null in ratings_by_age and ratings_by_division, which give a size. */
+			count: components['schemas']['RoundedCountOut'] | null;
+			/**
+			 * Median
+			 * @description The middle rating of the group, rounded to 0.1: about half of its players are rated at or under it. Set only in ratings_by_age and ratings_by_division.
+			 */
+			median: number | null;
+			/**
+			 * Middle High
+			 * @description The high end of the middle half: about three quarters of the group's players are rated at or under it. Rounded to 0.1. Set only in ratings_by_age and ratings_by_division.
+			 */
+			middle_high: number | null;
+			/**
+			 * Middle Low
+			 * @description The low end of the middle half: about a quarter of the group's players are rated at or under it. Rounded to 0.1. Set only in ratings_by_age and ratings_by_division.
+			 */
+			middle_low: number | null;
 			/**
 			 * Name
-			 * @description A rating band such as 3.0 to 3.5, a month as YYYY-MM, a weekday in English from monday to sunday, or singles or doubles.
+			 * @description A rating band such as 3.0 to 3.5, an age band such as 18 to 29, or 70 and over, a division (mens or womens), a month as YYYY-MM, a weekday in English from monday to sunday, or singles or doubles. Age bands merge like rating bands, so show the name as it is, never a fixed list.
 			 */
 			name: string;
 			/**
 			 * Rating From
-			 * @description The lower end of a rating band, which the band holds. Null in a chart of matches.
+			 * @description The lower end of a rating band, which the band holds. Null in every chart but rating_spread.
 			 */
 			rating_from: number | null;
 			/**
 			 * Rating To
-			 * @description The upper end of a rating band. A rating of exactly this is in the next band, except that the last band also holds 8.0. Null in a chart of matches.
+			 * @description The upper end of a rating band. A rating of exactly this is in the next band, except that the last band also holds 8.0. Null in every chart but rating_spread.
 			 */
 			rating_to: number | null;
+			/** @description About how many players the group has, as a range. Set only in ratings_by_age and ratings_by_division. */
+			size: components['schemas']['SizeRange'] | null;
 		};
 		/**
 		 * CommunityInsightsOut
@@ -4774,7 +4916,7 @@ export interface components {
 			 * Format Version
 			 * @constant
 			 */
-			format_version: '6';
+			format_version: '7';
 			/**
 			 * Generated At
 			 * Format: date-time
@@ -5447,6 +5589,11 @@ export interface components {
 			approved_at: string | null;
 			/** Authorization Grant Type */
 			authorization_grant_type: string;
+			/**
+			 * Card Origins
+			 * @description The sites that may show its rating cards, space separated.
+			 */
+			card_origins: string;
 			/** Client Id */
 			client_id: string;
 			/** Client Type */
@@ -6660,18 +6807,19 @@ export interface components {
 		};
 		/**
 		 * MatchRatingChangeOut
-		 * @description The change one match made to the viewer's own rating (issue #465).
+		 * @description The change one match made to a player's rating (issue #465).
 		 *
-		 *     It is the live update row of the viewer's rating history for that
-		 *     match, in ``singles`` or overall ``doubles``: the stored engine ``delta``
-		 *     and the row's ``provisional`` label, never computed here (hard rule 2).
-		 *     Every rating is a demonstration rating while the engine is a
-		 *     demonstration package.
+		 *     On a player's match list it is the listed player's change, and on the
+		 *     signed-in player's own matches it is theirs. It is the live update row
+		 *     of that player's rating history for the match, in ``singles`` or overall
+		 *     ``doubles``: the stored engine ``delta`` and the row's ``provisional``
+		 *     label, never computed here (hard rule 2). Every rating is a
+		 *     demonstration rating while the engine is a demonstration package.
 		 */
 		MatchRatingChangeOut: {
 			/**
 			 * Delta
-			 * @description The change the match made to your rating, in singles or overall doubles, as the engine gave it: the delta your rating history shows for this match in that rating format.
+			 * @description The change the match made to the player's rating, in singles or overall doubles, as the engine gave it: the delta stored in their rating history for this match in that rating format. 0 when the match left the rating the same.
 			 */
 			delta: number;
 			/**
@@ -6682,7 +6830,7 @@ export interface components {
 			demonstration: true;
 			/**
 			 * Provisional
-			 * @description The provisional label of the rating this change produced, as your rating history shows it: true when that rating held live updates not yet confirmed by a replay of the ledger, or was never replayed. A provisional rating can change at the next replay.
+			 * @description The provisional label of the rating this change produced, as the player's rating history shows it: true when that rating held live updates not yet confirmed by a replay of the ledger, or was never replayed. A provisional rating can change at the next replay.
 			 */
 			provisional: boolean;
 		};
@@ -6848,8 +6996,9 @@ export interface components {
 		 *
 		 *     ``rating_change`` is the change your rating history shows for this
 		 *     match, in singles or in overall doubles, with the rating's provisional
-		 *     label and the demonstration label. It is null when the match did not
-		 *     change your rating.
+		 *     label and the demonstration label. It is null when no change can be
+		 *     shown, which does not mean that your rating stayed the same: a match
+		 *     that left it the same has a delta of 0.
 		 */
 		MyMatchOut: {
 			/**
@@ -6962,7 +7111,7 @@ export interface components {
 			last_name: string;
 			/**
 			 * Name Format Locked
-			 * @description True while the player is 13 to 17: privacy.name_format cannot be changed to full, and privacy.city_region_visibility, privacy.search_visibility, privacy.ranking_visibility, privacy.gender_division_visibility, and privacy.picture_visibility cannot be changed to signed_in, and privacy.public_card cannot be turned on. Judged at the time of the request, so the app never works out an age.
+			 * @description True while the player is 13 to 17: privacy.name_format cannot be changed to full, and privacy.city_region_visibility, privacy.search_visibility, privacy.ranking_visibility, privacy.gender_division_visibility, and privacy.picture_visibility cannot be changed to signed_in. Judged at the time of the request, so the app never works out an age.
 			 */
 			name_format_locked: boolean;
 			/** @description The player's own profile picture; null when they have none or pictures are off. */
@@ -7616,6 +7765,13 @@ export interface components {
 			/** Items */
 			items: components['schemas']['PartnerRatingHistoryItemOut'][];
 		};
+		/** PagedPlayerMatchOut */
+		PagedPlayerMatchOut: {
+			/** Count */
+			count: number;
+			/** Items */
+			items: components['schemas']['PlayerMatchOut'][];
+		};
 		/** PagedRatingHistoryItemOut */
 		PagedRatingHistoryItemOut: {
 			/** Count */
@@ -7662,13 +7818,16 @@ export interface components {
 		 *     (null otherwise). Tokens are issued only once a moderator approves it.
 		 *     ``previous_secret_expires_at`` is when the previous client secret
 		 *     stops working after you rotated the secret, or null when there is
-		 *     none or its overlap has ended.
+		 *     none or its overlap has ended. ``card_origins`` are the sites that may
+		 *     show its rating cards.
 		 */
 		PartnerApplicationOut: {
 			/** Approved */
 			approved: boolean;
 			/** Approved At */
 			approved_at: string | null;
+			/** Card Origins */
+			card_origins: string[];
 			/** Client Id */
 			client_id: string;
 			/**
@@ -7725,6 +7884,10 @@ export interface components {
 		 *       Client credentials need none. Log in with OPEN needs at least one
 		 *       at its approval, every one https, and sends the player's browser
 		 *       only to one of them, matched as the exact string.
+		 *     - ``card_origins``: optional, the sites that may show your
+		 *       application's rating cards, up to 10 exact https origins such as
+		 *       ``https://club.example.org`` (a port is allowed, a path or a wildcard
+		 *       is not). You can change them later with ``set_partner_card_origins``.
 		 *     - ``organizer``: optional, the OPEN Code of a verified Organizer you
 		 *       are an admin of, which then owns the application. Without one the
 		 *       application is a platform, which acts only for Organizers that
@@ -7737,6 +7900,8 @@ export interface components {
 		 *       them through Log in with OPEN, to check event eligibility).
 		 */
 		PartnerApplicationRegisterIn: {
+			/** Card Origins */
+			card_origins?: string[];
 			/** Name */
 			name: string;
 			/** Organizer */
@@ -7762,6 +7927,8 @@ export interface components {
 			approved: boolean;
 			/** Approved At */
 			approved_at: string | null;
+			/** Card Origins */
+			card_origins: string[];
 			/** Client Id */
 			client_id: string;
 			/** Client Secret */
@@ -8321,6 +8488,70 @@ export interface components {
 			player: string;
 		};
 		/**
+		 * PlayerMatchOut
+		 * @description A match on a player's match list, with the change it made to that
+		 *     player's rating.
+		 *
+		 *     ``rating_change`` is the listed player's change, never the viewer's. It
+		 *     is null when no change can be shown, which does not mean that the
+		 *     rating stayed the same: a match that left it the same has a delta of 0.
+		 */
+		PlayerMatchOut: {
+			/**
+			 * Another Match
+			 * @description The player who reported this match said it is another match than one already reported for the same teams and date (separate_from). Show it to the other team before they confirm. Always false for a match an organizer or an app sent.
+			 */
+			another_match: boolean;
+			best_of: components['schemas']['BestOf'];
+			/**
+			 * Can Dispute
+			 * @description Whether you can dispute this match now (dispute_match). False when you did not play in it, when it is voided, and when you disputed it before: each player can dispute a match once, and a dispute you withdrew or the organizer settled counts. It does not cover disputing an organizer's void: for that, read void_dispute.
+			 */
+			can_dispute: boolean;
+			/**
+			 * Can Withdraw Dispute
+			 * @description Whether you have an open dispute of this match that you can withdraw now (withdraw_match_dispute). False when you did not play in it, when you have not disputed it, and when your dispute was withdrawn or settled, even while another player's dispute is open.
+			 */
+			can_withdraw_dispute: boolean;
+			club: components['schemas']['MatchClubOut'] | null;
+			/** Code */
+			code: string;
+			confirmed_by_team: components['schemas']['TeamConfirmationsOut'] | null;
+			/**
+			 * Created At
+			 * Format: date-time
+			 */
+			created_at: string;
+			event: components['schemas']['MatchEventOut'] | null;
+			format: components['schemas']['MatchFormat'];
+			game_target: components['schemas']['GameTarget'];
+			/** Games */
+			games: components['schemas']['GameOut'][];
+			my_decision: components['schemas']['MyDecision'];
+			my_team: components['schemas']['Team'] | null;
+			/**
+			 * Played On
+			 * Format: date
+			 */
+			played_on: string;
+			/** @description The change this match made to the rating of the player whose list this is, never your own unless the list is yours: in singles for a singles match, and in overall doubles for every doubles match (plain, mixed, men's, or women's). It is the delta stored in the player's rating history for this match's live update in that rating format, never worked out again, and it is 0 when the match left the rating the same. Null when no change can be shown: the match does not count now (pending, disputed, voided, or on hold), no live update of the player's rating in that format names it (not applied yet, or rated only by a replay of the ledger, whose changes name no match for now), or, for anyone but the player, another player in the match has an inactive Account. Null never means that the rating did not change. */
+			rating_change: components['schemas']['MatchRatingChangeOut'] | null;
+			/** Score Cap */
+			score_cap: number | null;
+			scoring_type: components['schemas']['ScoringType'];
+			sent_by_app: components['schemas']['MatchAppOut'] | null;
+			status: components['schemas']['MatchStatus'];
+			/** Team A */
+			team_a: components['schemas']['ParticipantOut'][];
+			/** Team B */
+			team_b: components['schemas']['ParticipantOut'][];
+			/** @description The match's one state from your side, null when you did not play in it. When the match is in several states, the first of these wins: voided, disputed, needs-you (pending, or a confirmed self-reported match that is rated only once each team has confirmed it, and nobody on your team has confirmed it, or held as a possible duplicate and nobody on your team has vouched for it), on-hold (held, and your team or the app that sent it has vouched, or your team cannot vouch), waiting (pending, your team confirmed it, the other team has not), confirmed. list_my_matches' show filter lists a match only under this value. */
+			viewer_state: components['schemas']['MyMatchState'] | null;
+			/** @description The dispute of the organizer's void, for a match the event's organizer voided itself. Null for any other match, and when you neither played in it nor can settle the dispute. */
+			void_dispute: components['schemas']['VoidDisputeOut'] | null;
+			win_by: components['schemas']['WinBy'];
+		};
+		/**
 		 * PlayerPartnerStatsOut
 		 * @description A player's record with each partner in counted doubles matches.
 		 */
@@ -8784,13 +9015,13 @@ export interface components {
 		 *     field.
 		 */
 		PrivacyIn: {
-			/** @description Who may see the player's age and age group on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. Neither is shown to anyone before 18, whatever this setting. It does not cover a partner application the player allowed to see their age through Log in with OPEN. */
+			/** @description Who may see the player's age and age group on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. Neither is shown to anyone before 18, whatever this setting. It also decides the ratings_by_age chart (GET /api/v1/insights/community): private leaves the player out of it from its next release. It does not cover a partner application the player allowed to see their age through Log in with OPEN. */
 			age_group_visibility?: components['schemas']['Visibility'] | null;
 			/** @description Whether the player appears in rankings filtered by region or city: signed_in to be listed, private to be left out of them while staying in the rankings with no area. Has no effect while ranking_visibility is private, and the player is never in an area ranking while city_region_visibility is private. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. */
 			area_ranking_visibility?: components['schemas']['Visibility'] | null;
 			/** @description Who may see the player's city and region on their profile and in player search results: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. At private the player is also in no ranking with a region or city. */
 			city_region_visibility?: components['schemas']['Visibility'] | null;
-			/** @description Who may see the player's gender division on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. Private also hides the player's mixed, men's, and women's doubles category stats, and their rows in the rating history, from other players (ADR 0097). Rankings exist only for singles and doubles, and follow their own settings. It does not cover a partner application the player allowed to see their gender division through Log in with OPEN. */
+			/** @description Who may see the player's gender division on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. Private also hides the player's mixed, men's, and women's doubles category stats, and their rows in the rating history, from other players (ADR 0097). Private does not stop another player from working the division out from a doubles match when another player in it shows theirs: a player's match list shows the rating change of each match, which can give away whether the match was mixed, men's, or women's doubles (ADR 0156). Rankings exist only for singles and doubles, and follow their own settings. It also decides the ratings_by_division chart (GET /api/v1/insights/community): private leaves the player out of it from its next release. It does not cover a partner application the player allowed to see their gender division through Log in with OPEN. */
 			gender_division_visibility?: components['schemas']['Visibility'] | null;
 			/** @description Who may see the player's home club. It covers the home club only: the player's match history still names each match's Club. */
 			home_club_visibility?: components['schemas']['Visibility'] | null;
@@ -8798,11 +9029,6 @@ export interface components {
 			name_format?: components['schemas']['NameFormat'] | null;
 			/** @description Who sees the player's profile picture: signed_in for every signed-in player, private for only the player. An adult starts with signed_in, a player aged 13 to 17 with private. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. */
 			picture_visibility?: components['schemas']['Visibility'] | null;
-			/**
-			 * Public Card
-			 * @description Whether anyone on the internet, with no sign-in, can see the player's rating card, which any website can show: the OPEN Code and the singles and doubles ratings with their reliability, never the name. Off for every player until they turn it on. Only the player can change it, and only from age 18: turning it on before that, or while the birth year and month are not known, gets a 422. Turning it off is always accepted; a browser that already loaded the card may show it for up to five more minutes.
-			 */
-			public_card?: boolean | null;
 			/** @description Whether the player appears in any ranking (GET /api/v1/rankings): signed_in to be listed for signed-in players when their rating qualifies, private to be left out of every ranking, whatever area_ranking_visibility says. Rankings exist only for the two official OPEN ratings, singles and doubles. It also decides the community stats: private leaves the player out of every community chart about players, such as the rating spread (GET /api/v1/insights/community), from its next release. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. Not to signed_in while name_format_locked is true (the player is 13 to 17), so a player aged 13 to 17 is in no ranking. Changing it to private and sending the stored value are always accepted. */
 			ranking_visibility?: components['schemas']['Visibility'] | null;
 			/** @description Whether the player appears in player search: signed_in to be found by any signed-in player, private to be left out of every search, the player's own included. It hides nothing else: the display name still shows where it always does, and the player can still be named in a match by OPEN Code. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. */
@@ -8814,13 +9040,13 @@ export interface components {
 		 * @description Who may see each of the player's other profile details.
 		 */
 		PrivacyOut: {
-			/** @description Who may see the player's age and age group on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. Neither is shown to anyone before 18, whatever this setting. It does not cover a partner application the player allowed to see their age through Log in with OPEN. */
+			/** @description Who may see the player's age and age group on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. Neither is shown to anyone before 18, whatever this setting. It also decides the ratings_by_age chart (GET /api/v1/insights/community): private leaves the player out of it from its next release. It does not cover a partner application the player allowed to see their age through Log in with OPEN. */
 			age_group_visibility: components['schemas']['Visibility'];
 			/** @description Whether the player appears in rankings filtered by region or city: signed_in to be listed, private to be left out of them while staying in the rankings with no area. Has no effect while ranking_visibility is private, and the player is never in an area ranking while city_region_visibility is private. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. */
 			area_ranking_visibility: components['schemas']['Visibility'];
 			/** @description Who may see the player's city and region on their profile and in player search results: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. At private the player is also in no ranking with a region or city. */
 			city_region_visibility: components['schemas']['Visibility'];
-			/** @description Who may see the player's gender division on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. Private also hides the player's mixed, men's, and women's doubles category stats, and their rows in the rating history, from other players (ADR 0097). Rankings exist only for singles and doubles, and follow their own settings. It does not cover a partner application the player allowed to see their gender division through Log in with OPEN. */
+			/** @description Who may see the player's gender division on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. Private also hides the player's mixed, men's, and women's doubles category stats, and their rows in the rating history, from other players (ADR 0097). Private does not stop another player from working the division out from a doubles match when another player in it shows theirs: a player's match list shows the rating change of each match, which can give away whether the match was mixed, men's, or women's doubles (ADR 0156). Rankings exist only for singles and doubles, and follow their own settings. It also decides the ratings_by_division chart (GET /api/v1/insights/community): private leaves the player out of it from its next release. It does not cover a partner application the player allowed to see their gender division through Log in with OPEN. */
 			gender_division_visibility: components['schemas']['Visibility'];
 			/** @description Who may see the player's home club. It covers the home club only: the player's match history still names each match's Club. */
 			home_club_visibility: components['schemas']['Visibility'];
@@ -8828,11 +9054,6 @@ export interface components {
 			name_format: components['schemas']['NameFormat'];
 			/** @description Who sees the player's profile picture: signed_in for every signed-in player, private for only the player. An adult starts with signed_in, a player aged 13 to 17 with private. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. */
 			picture_visibility: components['schemas']['Visibility'];
-			/**
-			 * Public Card
-			 * @description Whether anyone on the internet, with no sign-in, can see the player's rating card, which any website can show: the OPEN Code and the singles and doubles ratings with their reliability, never the name. Off for every player until they turn it on. Only the player can change it, and only from age 18: turning it on before that, or while the birth year and month are not known, gets a 422. Turning it off is always accepted; a browser that already loaded the card may show it for up to five more minutes.
-			 */
-			public_card: boolean;
 			/** @description Whether the player appears in any ranking (GET /api/v1/rankings): signed_in to be listed for signed-in players when their rating qualifies, private to be left out of every ranking, whatever area_ranking_visibility says. Rankings exist only for the two official OPEN ratings, singles and doubles. It also decides the community stats: private leaves the player out of every community chart about players, such as the rating spread (GET /api/v1/insights/community), from its next release. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. Not to signed_in while name_format_locked is true (the player is 13 to 17), so a player aged 13 to 17 is in no ranking. Changing it to private and sending the stored value are always accepted. */
 			ranking_visibility: components['schemas']['Visibility'];
 			/** @description Whether the player appears in player search: signed_in to be found by any signed-in player, private to be left out of every search, the player's own included. It hides nothing else: the display name still shows where it always does, and the player can still be named in a match by OPEN Code. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. */
@@ -9015,6 +9236,52 @@ export interface components {
 			 * @description Only players whose region is this, ignoring case and spaces at each end, and who show their city and region to signed-in players. Leave it out for the ranking with no area.
 			 */
 			region?: string | null;
+		};
+		/**
+		 * RatingCardOut
+		 * @description One player's rating card for your application.
+		 */
+		RatingCardOut: {
+			/**
+			 * Card
+			 * @description The signed card token, for the `card` attribute of `<open-rating-card>`. Treat it as opaque text.
+			 */
+			card: string;
+			/**
+			 * Player
+			 * @description The player's OPEN Code, in its standard form.
+			 */
+			player: string;
+			/**
+			 * Url
+			 * @description The card's address, for the `src` of an iframe. You may add `?theme=` (`auto`, `light`, or `dark`) and `size=` (`compact` or `full`).
+			 */
+			url: string;
+		};
+		/**
+		 * RatingCardsIn
+		 * @description The players to make card addresses for. No message repeats a value.
+		 */
+		RatingCardsIn: {
+			/**
+			 * Players
+			 * @description The players' OPEN Codes, 1 to 100. A repeated code gets an address each time.
+			 */
+			players: string[];
+		};
+		/**
+		 * RatingCardsOut
+		 * @description The card addresses, in the order you sent the codes.
+		 */
+		RatingCardsOut: {
+			/** Cards */
+			cards: components['schemas']['RatingCardOut'][];
+			/**
+			 * Expires At
+			 * Format: date-time
+			 * @description When these addresses stop showing a rating, one hour from now.
+			 */
+			expires_at: string;
 		};
 		/**
 		 * RatingChangeKind
@@ -9616,6 +9883,13 @@ export interface components {
 			/** Region */
 			region: string;
 		};
+		/**
+		 * SizeRange
+		 * @description About how many players a group has, instead of a count.
+		 * @enum {string}
+		 */
+		SizeRange:
+			'20 to 49' | '50 to 99' | '100 to 249' | '250 to 499' | '500 to 999' | '1,000 or more';
 		/**
 		 * StoredRatingOut
 		 * @description A player's rating as it was stored at one time, with its reliability.
@@ -14282,6 +14556,88 @@ export interface operations {
 			};
 			/** @description Not Found */
 			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	set_partner_card_origins: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				client_id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CardOriginsIn'];
+			};
+		};
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PartnerApplicationOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Forbidden. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload or its preview a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Conflict. Code `application_revoked`: the application is revoked. */
+			409: {
 				headers: {
 					[name: string]: unknown;
 				};
@@ -19794,7 +20150,7 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content: {
-					'application/json': components['schemas']['PagedMatchOut'];
+					'application/json': components['schemas']['PagedPlayerMatchOut'];
 				};
 			};
 			/** @description The request is not authenticated. */
@@ -20476,6 +20832,72 @@ export interface operations {
 			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload or its preview a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
 			403: {
 				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	create_rating_cards: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['RatingCardsIn'];
+			};
+		};
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['RatingCardsOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
+					'WWW-Authenticate'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Forbidden. Code `insufficient_scope`: the access token is valid but does not hold every scope the operation lists. `WWW-Authenticate` names them. */
+			403: {
+				headers: {
+					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
+					'WWW-Authenticate'?: string;
 					[name: string]: unknown;
 				};
 				content: {

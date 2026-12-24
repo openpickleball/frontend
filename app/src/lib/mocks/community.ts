@@ -6,6 +6,9 @@ type Chart = Schemas['CommunityChartOut'];
 /** A group's name and its rounded count: a number is `at_least`, null is "fewer than 10". */
 type Row = readonly [string, number | null];
 
+/** What a group says only in the charts of ratings by age and by division, which the mock leaves out. */
+const NO_RATINGS = { size: null, median: null, middle_low: null, middle_high: null };
+
 const chart = (name: Exclude<Chart['chart'], 'rating_spread'>, rows: readonly Row[]): Chart => ({
 	chart: name,
 	rating_format: null,
@@ -13,12 +16,14 @@ const chart = (name: Exclude<Chart['chart'], 'rating_spread'>, rows: readonly Ro
 	released_on: '2026-12-21',
 	methods_version: '1',
 	demonstration: false,
+	note: null,
 	progress: null,
 	groups: rows.map(([group, atLeast]) => ({
 		name: group,
 		rating_from: null,
 		rating_to: null,
-		count: { at_least: atLeast, fewer_than: atLeast === null ? 10 : null }
+		count: { at_least: atLeast, fewer_than: atLeast === null ? 10 : null },
+		...NO_RATINGS
 	}))
 });
 
@@ -40,12 +45,14 @@ const spread = (
 	released_on: '2026-12-21',
 	methods_version: '1',
 	demonstration: true,
+	note: null,
 	progress,
 	groups: bands.map(([from, to, atLeast]) => ({
 		name: `${from.toFixed(1)} to ${to.toFixed(1)}`,
 		rating_from: from,
 		rating_to: to,
-		count: { at_least: atLeast, fewer_than: null }
+		count: { at_least: atLeast, fewer_than: null },
+		...NO_RATINGS
 	}))
 });
 

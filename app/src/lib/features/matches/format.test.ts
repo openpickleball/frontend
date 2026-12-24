@@ -434,6 +434,24 @@ describe('ratingLine', () => {
 			}
 		}
 	});
+
+	it('is the line of the player on the side it is given, whatever the viewer has to do with it', () => {
+		const theirs = { status: 'confirmed', ratingChange: sent(-0.02) } as const;
+		for (const match of [sampleMatch(theirs), viewerMatch({}, theirs)]) {
+			for (const side of ['a', 'b'] as const) {
+				expect(ratingLine(match, side)).toEqual({ text: 'Rating \u22120.02', delta: -0.02 });
+			}
+		}
+		expect(ratingLine(sampleMatch({ status: 'confirmed', ratingChange: null }), 'b')).toEqual({
+			text: 'Rating change not available',
+			delta: null
+		});
+		expect(ratingLine(sampleMatch({ status: 'confirmed' }), 'b')).toBeNull();
+	});
+
+	it('says nothing for a player in neither team, also when the viewer played', () => {
+		expect(ratingLine(own('confirmed', sent(0.04)), null)).toBeNull();
+	});
 });
 
 describe('sentBy', () => {

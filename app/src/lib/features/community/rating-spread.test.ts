@@ -32,7 +32,11 @@ const group = ([from, to, atLeast]: Band): ChartOut['groups'][number] => ({
 	name: `${from.toFixed(1)} to ${to.toFixed(1)}`,
 	rating_from: from,
 	rating_to: to,
-	count: { at_least: atLeast, fewer_than: atLeast === null ? 10 : null }
+	count: { at_least: atLeast, fewer_than: atLeast === null ? 10 : null },
+	size: null,
+	median: null,
+	middle_low: null,
+	middle_high: null
 });
 
 /** A published doubles spread as the API sends it. */
@@ -43,6 +47,7 @@ const sent = (bands: readonly Band[], more: Partial<ChartOut> = {}): ChartOut =>
 	released_on: '2026-12-21',
 	methods_version: '1',
 	demonstration: true,
+	note: null,
 	progress: null,
 	groups: bands.map(group),
 	...more

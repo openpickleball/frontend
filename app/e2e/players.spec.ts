@@ -75,8 +75,15 @@ test.describe('signed in', () => {
 		);
 		await page.keyboard.press('Escape');
 		await expect(about).toHaveCount(0);
+		// One for the ratings, and one for the matches that say what they did to them.
+		for (const section of ['Current ratings', 'Matches']) {
+			const label = page
+				.getByRole('region', { name: section, exact: true })
+				.getByRole('button', { name: 'Demonstration, what this means' });
+			await expect(label).toHaveCount(1);
+		}
 		await expect(page.getByRole('button', { name: 'Demonstration, what this means' })).toHaveCount(
-			1
+			2
 		);
 		await expect(tile).not.toContainText('Demonstration');
 		await expect(page.locator('main')).not.toContainText(/OPEN rating/i);
@@ -332,9 +339,9 @@ test.describe('signed in', () => {
 		await expect(teams.first()).toHaveAttribute('data-won', 'true');
 		await expect(teams.first().getByText('11, 11', { exact: true })).toBeAttached();
 		await expect(teams.nth(1).getByText('5, 8', { exact: true })).toBeAttached();
-		// No point difference, and no rating change on someone else's profile.
+		// No point difference, and no rating change while the match is on hold.
 		await expect(newest).not.toContainText('points');
-		await expect(feed.getByTestId('feed-rating')).toHaveCount(0);
+		await expect(newest.getByTestId('feed-rating')).toHaveText('Rating change not available');
 		await expect(teams.first().getByTestId('feed-names')).toHaveText(
 			/Tamsin Vale\s*and\s*Oren Quill/
 		);
@@ -345,6 +352,54 @@ test.describe('signed in', () => {
 		// Names are plain text, and a row on a public profile is not a link.
 		await expect(feed.getByRole('link')).toHaveCount(0);
 		await expect(newest.first().evaluate((row) => row.tagName)).resolves.toBe('ARTICLE');
+	});
+
+	test("says what each match did to that player's rating, with one Demonstration label", async ({
+		page
+	}) => {
+		await page.goto(`/players/${oren.code}`);
+		const feed = page.getByTestId('player-matches');
+		const lines = feed.getByTestId('feed-rating');
+		// Newest first: a rise, one on hold, one with none, a fall, one under 0.01, a 0, and none.
+		await expect(lines).toHaveText([
+			'Rating +0.03',
+			'Rating change not available',
+			'Rating \u22120.02',
+			'Rating change not available',
+			'Rating change under 0.01',
+			'No rating change',
+			'Rating change not available'
+		]);
+		await expect(feed.getByRole('button', { name: /^Demonstration/ })).toHaveCount(1);
+	});
+
+	test("shows each player's own change on a match both played in", async ({ page }) => {
+		// Tamsin and Bea beat Oren and Nell 21-19, on 27 October.
+		const shared = page.getByTestId('feed-row').filter({ hasText: 'Tue 27 Oct' });
+		await page.goto(`/players/${oren.code}`);
+		await expect(shared.getByTestId('feed-rating')).toHaveText('Rating \u22120.02');
+		await page.goto(`/players/${tamsin.code}`);
+		await expect(shared.getByTestId('feed-rating')).toHaveText('Rating +0.04');
+	});
+
+	test('shows no rating line and no label while the backend sends no change', async ({ page }) => {
+		// The mock's worker answers before page.route could, so the page's own fetch drops the field.
+		await page.addInitScript(() => {
+			const real = window.fetch;
+			window.fetch = async (input, init) => {
+				const answer = await real(input, init);
+				const { pathname } = new URL(input instanceof Request ? input.url : input, location.href);
+				if (!/^\/api\/v1\/players\/[^/]+\/matches$/.test(pathname)) return answer;
+				const body = await answer.json();
+				for (const match of body.items) delete match.rating_change;
+				return Response.json(body, { status: answer.status });
+			};
+		});
+		await page.goto(`/players/${oren.code}`);
+		const feed = page.getByTestId('player-matches');
+		await expect(feed.getByTestId('feed-row')).toHaveCount(7);
+		await expect(feed.getByTestId('feed-rating')).toHaveCount(0);
+		await expect(feed.getByRole('button', { name: /^Demonstration/ })).toHaveCount(0);
 	});
 
 	test('shows the matches of a player who once kept them private (ADR 0097)', async ({ page }) => {

@@ -28,6 +28,9 @@ const rounded = (atLeast: number | null) => ({
 	fewer_than: atLeast === null ? 10 : null
 });
 
+/** What a group says only in the charts of ratings by age and by division, which the app leaves out. */
+const NO_RATINGS = { size: null, median: null, middle_low: null, middle_high: null };
+
 /** A published chart as the API sends it. A null count is "fewer than 10". */
 const sent = (
 	chart: MatchChartName,
@@ -40,12 +43,14 @@ const sent = (
 	released_on: '2026-12-21',
 	methods_version: '1',
 	demonstration: false,
+	note: null,
 	progress: null,
 	groups: Object.entries(counts).map(([name, count]) => ({
 		name,
 		rating_from: null,
 		rating_to: null,
-		count: rounded(count)
+		count: rounded(count),
+		...NO_RATINGS
 	})),
 	...more
 });
@@ -85,16 +90,17 @@ describe('toMatchCharts', () => {
 
 	it.each([
 		['neither value', { at_least: null, fewer_than: null }],
-		['both values', { at_least: 30, fewer_than: 10 }]
+		['both values', { at_least: 30, fewer_than: 10 }],
+		['no value at all', null]
 	])('refuses a count with %s', (_, count) => {
 		const chart = sent(
 			'matches_by_month',
 			{},
 			{
-				groups: [{ name: '2026-12', rating_from: null, rating_to: null, count }]
+				groups: [{ name: '2026-12', rating_from: null, rating_to: null, count, ...NO_RATINGS }]
 			}
 		);
-		expect(() => toMatchCharts({ charts: [chart] })).toThrow();
+		expect(() => toMatchCharts({ charts: [chart] })).toThrow('A rounded count needs');
 	});
 
 	it('takes a published chart with no groups as one that is not available', () => {

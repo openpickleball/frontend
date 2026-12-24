@@ -20,6 +20,7 @@ import { LEAGUE as EVENT, UPLOAD, seedUpload, uploadedMatch } from './uploads';
 
 const codeOf = (key: string) => PLAYERS.find((p) => p.key === key)!.code;
 const tamsin = PLAYERS.find((p) => p.key === 'tamsin')!;
+const oren = PLAYERS.find((p) => p.key === 'oren')!;
 /** A well-formed code that no player has. */
 const NOBODY = buildCode('player', 'QQQQQQQ');
 const PAGES = [
@@ -845,13 +846,16 @@ for (const scheme of ['light', 'dark'] as const) {
 				for (const [path, name, rating] of [
 					['/', 'Home', 'feed-rating'],
 					[HISTORY, 'Matches', 'row-rating'],
-					[`/matches/${counted}`, 'A match page', 'match-rating']
+					[`/matches/${counted}`, 'A match page', 'match-rating'],
+					[`/players/${tamsin.code}`, 'Your profile as others see it', 'feed-rating']
 				] as const) {
 					await page.goto(path);
 					await expect(page.getByTestId(rating).first(), name).toHaveText(text);
 					await expectPageFits(page, `${name}, ${text}`, text);
 				}
 			}
+			await page.goto(`/players/${oren.code}`);
+			await expectPageFits(page, "Another player's profile", 'No rating change');
 		});
 
 		test(`an organizer without two-factor sees pages that fit at 200% text: ${scheme}, ${width}px`, async ({
