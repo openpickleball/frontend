@@ -136,7 +136,7 @@ New, with the second paragraph right before the list that is there:
 > - **Deleted accounts:** their matches will be in the files under the same OPEN Code.
 > - **Players removed for being under 13:** their matches will be left out of every file made after the removal. If someone deleted their own account first, we can't tell.
 > - **How long:** a file made only for a weekly count of matches will be deleted after the next count. The others will be deleted 90 days after the results they were used for are published, and none will be kept longer than 18 months, the backup included. If you delete your account, files made before that will stay until their own date.
-> - **What we will publish:** totals and averages. So that others can check them, we will also publish a digital fingerprint of the files and the dates of their first and last match. We will never publish a name or a code, or anything about a single player.
+> - **What we will publish:** totals and averages. To show that the files weren't changed later, we will also publish a digital fingerprint of them and the dates of their first and last match. We will never publish a name or a code, or anything about a single player.
 > - **You can't opt out yet.**
 
 **13. Ages, a player under 13.** Old:
@@ -161,7 +161,7 @@ The approved text is under "Suggested Privacy Policy text" in the backend's `doc
 - **"They also hold the number of matches that do not count, and why"** became "Some files will also hold the number of other matches, such as disputed or voided ones, and why they are left out." Only a file for scoring has these numbers (`window_counts.json`). The files for the weekly count and for a lock don't. The rest follows from the change before this one.
 - **"Their matches stay in the files"** (deleted accounts) became "their matches will be in the files", because files made after the deletion hold them too.
 - **"The weekly count ... the next one"** became "a weekly count of matches ... the next count", because nothing on the page says what is counted.
-- **"Totals and averages only"** (what we publish) became two sentences that also name a digital fingerprint of the files and the dates of their first and last match. The review says that each lock publishes sha256 hashes, counts, and those two dates.
+- **"Totals and averages only"** (what we publish) became two sentences that also name a digital fingerprint of the files and the dates of their first and last match. The review says that each lock publishes sha256 hashes, counts, and those two dates. The sentence says what a fingerprint is for, because the word alone may be unclear.
 - **"No copy has been made yet."** became "None of these copies has been made yet." The review says that it has to be about the volunteers' copies only, and gives no words.
 - **"The volunteers' copies:"** is the lead-in that the review suggests.
 - **Ages** (item 13). The review asks for the old sentence to mean the volunteers' copies, and gives no words. The new sentence also says that the private files leave these matches out. Without it, Ages would name one difference where there are two.
