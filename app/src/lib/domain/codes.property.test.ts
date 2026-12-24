@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { ALPHABET, CODE_TYPES, buildCode, normalizeCode, type CodeTypeName } from './codes';
 
 const typeName = fc.constantFrom<CodeTypeName>('player', 'match');
@@ -22,28 +22,28 @@ const separators = fc
 	.map((chars) => chars.join(''));
 
 describe('normalizeCode', () => {
-	it('never throws for any value', () => {
-		fc.assert(
+	it('never throws for any value', async () => {
+		await fc.assert(
 			fc.property(fc.anything(), typeName, (raw, type) => {
 				normalizeCode(raw, type);
 			})
 		);
 	});
 
-	it('never throws for any text', () => {
-		fc.assert(
+	it('never throws for any text', async () => {
+		await fc.assert(
 			fc.property(fc.string({ unit: 'binary' }), typeName, (raw, type) => {
 				normalizeCode(raw, type);
 			})
 		);
 	});
 
-	it('gives a code that normalizes to itself', () => {
+	it('gives a code that normalizes to itself', async () => {
 		const typed = fc.oneof(
 			fc.string({ unit: 'binary' }),
 			fc.string({ unit: fc.constantFrom(...ALPHABET, ...'ilopm -'), maxLength: 20 })
 		);
-		fc.assert(
+		await fc.assert(
 			fc.property(typed, typeName, (raw, type) => {
 				const first = normalizeCode(raw, type);
 				if (!first.ok) return;
@@ -52,7 +52,7 @@ describe('normalizeCode', () => {
 		);
 	});
 
-	it('gives a built code back in any case and with any spaces or hyphens', () => {
+	it('gives a built code back in any case and with any spaces or hyphens', async () => {
 		const typed = validCode.chain(({ type, code }) => {
 			const chars = [...code.replaceAll('-', '')];
 			return fc
@@ -68,14 +68,14 @@ describe('normalizeCode', () => {
 						gaps[chars.length]
 				}));
 		});
-		fc.assert(
+		await fc.assert(
 			fc.property(typed, ({ type, code, raw }) => {
 				expect(normalizeCode(raw, type)).toEqual({ ok: true, value: code });
 			})
 		);
 	});
 
-	it('fails the check when one character changes to another alphabet character', () => {
+	it('fails the check when one character changes to another alphabet character', async () => {
 		const changed = validCode.chain(({ type, code }) => {
 			const body = code.slice(1).replaceAll('-', '');
 			return fc
@@ -89,7 +89,7 @@ describe('normalizeCode', () => {
 					return { type, raw };
 				});
 		});
-		fc.assert(
+		await fc.assert(
 			fc.property(changed, ({ type, raw }) => {
 				const result = normalizeCode(raw, type);
 				expect(result.ok).toBe(false);

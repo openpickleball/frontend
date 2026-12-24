@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { countMatchRows, csvRecords, isBlank } from './csv-rows';
 
 /**
@@ -47,16 +47,16 @@ const BACKEND_BLANK = new Set(
 );
 
 describe('csvRecords', () => {
-	it('never throws for any text', () => {
-		fc.assert(
+	it('never throws for any text', async () => {
+		await fc.assert(
 			fc.property(csvText, (text) => {
 				csvRecords(text);
 			})
 		);
 	});
 
-	it('reads back any records written with every cell quoted', () => {
-		fc.assert(
+	it('reads back any records written with every cell quoted', async () => {
+		await fc.assert(
 			fc.property(records, layout, (rows, how) => {
 				expect(csvRecords(writeCsv(rows, how))).toEqual(rows);
 			}),
@@ -70,16 +70,16 @@ describe('csvRecords', () => {
 });
 
 describe('countMatchRows', () => {
-	it('never throws for any text, and is never negative', () => {
-		fc.assert(
+	it('never throws for any text, and is never negative', async () => {
+		await fc.assert(
 			fc.property(csvText, (text) => {
 				expect(countMatchRows(text)).toBeGreaterThanOrEqual(0);
 			})
 		);
 	});
 
-	it('counts the records that are not blank, after the header', () => {
-		fc.assert(
+	it('counts the records that are not blank, after the header', async () => {
+		await fc.assert(
 			fc.property(records, layout, (rows, how) => {
 				const filled = rows.filter((row) => !isBlank(row)).length;
 				expect(countMatchRows(writeCsv(rows, how))).toBe(Math.max(0, filled - 1));
@@ -98,18 +98,18 @@ describe('isBlank', () => {
 		}
 	});
 
-	it('is blank for any cells made only of backend blank characters', () => {
+	it('is blank for any cells made only of backend blank characters', async () => {
 		const blankCell = fc.string({ unit: fc.constantFrom(...BACKEND_BLANK) });
-		fc.assert(
+		await fc.assert(
 			fc.property(fc.array(blankCell), (cells) => {
 				expect(isBlank(cells)).toBe(true);
 			})
 		);
 	});
 
-	it('is not blank when any cell holds another character', () => {
+	it('is not blank when any cell holds another character', async () => {
 		const blankCell = fc.string({ unit: fc.constantFrom(...BACKEND_BLANK) });
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				blankCell,
 				fc
