@@ -46,9 +46,9 @@ Order (recommended, "A"): Events, Disputes to settle (then Disputed voids and He
 
 Alternative "B": Your organizers right after Events. It puts Members and Platforms nearer the top, but pushes disputes, which wait for the organizer, further down.
 
-- **Notices** stay above the Events, each one sentence with a closed `<details>` named "What this means":
+- **Notices** stay above the Events. The long one, the trial's, becomes one sentence with a closed `<details>` named "What this means":
   - Trial: "{name} is in its trial: 3 of 10 matches confirmed." Behind it: `TRIAL_TEXT`, the progress bar and `trialEnd`.
-  - Waiting: "{name} is waiting for verification." with See request for an admin, as today. Behind it: "You can create Events once OPEN verifies it."
+  - Waiting: as today, "{name} is waiting for verification. You can create Events once OPEN verifies it." with See request for an admin. It is already short: folding its one extra sentence made the page 24 px longer at 390 px.
   - No two-factor: "Organizer actions need two-factor authentication." with Set up two-factor. It is one sentence today, so it only gets more compact.
 - **New Event**, then the Events, as today. No pager when there is one page.
 - **Event rows**: the Event's name becomes the link to its page. Upload results opens the same page at the upload form (`#upload-results`). Without this, A on the Event page would send a press on Upload results to a list of matches.
@@ -70,6 +70,22 @@ Alternative "B": Upload results, Uploads, Matches. The file field is then in the
   5. Two closed `<details>`: "Duplicates and uploading a file again" (the other three rules), and "Two matches of the same teams on one day" (as today).
   6. Game target, Location and Check the file, as today.
 - **Uploads** is as today, right under the form that fills it.
+
+### Measured
+
+Distance from the top of the page in px, in the prototype.
+
+An Event of a verified organizer at 390 px wide. The tab bar starts at 780 on an 844 px high screen.
+
+| Version | File field, 8 matches | First match, 8 matches | File field, 20 matches | First match, 20 matches |
+| ------- | --------------------- | ---------------------- | ---------------------- | ----------------------- |
+| Today   | 884                   | 1814                   | 884                    | 1814                    |
+| A       | 2243                  | 391                    | 4715                   | 391                     |
+| B       | 421                   | 1695                   | 421                    | 1695                    |
+
+In A the file field is one press away, through Upload results at the top.
+
+Organize for a trial organizer: at 390 x 844 the first Event's name is at 468 in A (716 today), above the tab bar. At 320 x 568 it is at 492 in A (788 today), and the tab bar, which starts at 504, still cuts it.
 
 ## Files that change
 
