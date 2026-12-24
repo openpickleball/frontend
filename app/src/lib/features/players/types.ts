@@ -446,6 +446,26 @@ export type HeadToHead = {
 	doubles: WinLossRecord;
 };
 
+/** Your record against one of the opponents you met most (frontend#917). */
+export type FrequentOpponent = HeadToHead & {
+	/** The date of your newest match against them (`YYYY-MM-DD`). Null for the item of hidden players. */
+	lastMetOn: string | null;
+};
+
+/**
+ * The opponents you met most, from `GET me/insights/opponents`, in the order the backend sent them:
+ * most matches first, then the one met last. Every opponent whose account is inactive or deleted is
+ * merged into one item with a null code, last. Empty unless `state` is `ready`.
+ */
+export type FrequentOpponents = {
+	state: ShownState;
+	/** How many matches against an opponent it takes to list them. */
+	minimum: number;
+	/** How many more it takes against the opponent met most. 0 when ready. */
+	needed: number;
+	opponents: FrequentOpponent[];
+};
+
 /** One day you played, and how many of your matches that day count toward ratings. */
 export type ActivityDay = {
 	/** The date played, as recorded with the matches (`YYYY-MM-DD`). */

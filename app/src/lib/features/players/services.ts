@@ -428,7 +428,7 @@ function toPlayerProfile(dto: PlayerProfileOut): PlayerProfile {
 }
 
 /** Runs a read and gives `null` for a 404, the backend's one answer for "not there or not yours". */
-async function nullOn404<T>(read: () => Promise<T>): Promise<T | null> {
+export async function nullOn404<T>(read: () => Promise<T>): Promise<T | null> {
 	try {
 		return await read();
 	} catch (error) {
