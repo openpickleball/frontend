@@ -16,11 +16,14 @@ useMockApi();
 const TOGETHER = buildCode('match', 'ZZZ00000004');
 
 async function signedIn(email: string): Promise<Api> {
+	// The mock holds one session, and refuses a sign-in while someone is signed in.
+	mockStore.logout();
 	const api = cookieJarApi();
-	await api.allauth.POST('/_allauth/{client}/v1/auth/login', {
+	const login = await api.allauth.POST('/_allauth/{client}/v1/auth/login', {
 		params: allauthParams,
 		body: { email, password: MOCK_PASSWORD }
 	});
+	expect(login.response.status).toBe(200);
 	return api;
 }
 

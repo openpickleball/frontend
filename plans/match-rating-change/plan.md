@@ -153,7 +153,18 @@ backend#787 is merged to backend `main` (backend PR #793, 3ae5e638), and is in n
 
 Measured on the default branch (63f34259): with the snapshot alone, `pnpm check` has 17 errors in 10 files, all in mocks, tests, `match-charts.ts` and `rating-spread.ts`, listed above by cause.
 
+The defect in the mock's `myMatchOut`, with the corrected test on the mock before the fix: both sign-ins answer 200, then the check on Oren's read fails, because he gets Tamsin's change.
+
+```
+× is Tamsin's for Tamsin, and never Tamsin's for her partner
+AssertionError: expected [ 0.05, 0.05 ] to not include 0.05
+❯ src/lib/mocks/my-rating-change.test.ts:46:23
+  46|   expect(partner).not.toContain(0.05);
+```
+
 ## Decisions (step 2)
 
 - 2026-12-23, maintainer: other players' profiles show the change for singles and doubles, also with what a doubles change can reveal about gender division (backend ADR 0156). The note for the Privacy Policy goes to #778.
 - 2026-12-23, maintainer: the pull request is held until the backend release is live.
+- 2026-12-23, maintainer: the frozen test `app/src/lib/mocks/my-rating-change.test.ts` may be corrected, only in its `signedIn` helper. It signed Oren in while Tamsin was signed in, which the mock refuses with a 409, so it read Tamsin's data twice and no fix could make it pass. The helper now signs out first and checks for a 200. The assertions are the same.
+- 2026-12-23, maintainer: the Gender switch on Profile visibility keeps its text. That a hidden gender division can sometimes be worked out goes only into the note on #778.
