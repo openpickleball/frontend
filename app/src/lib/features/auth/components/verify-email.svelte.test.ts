@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { AppError, type AppErrorFields } from '#lib/api/index.js';
 import { verifyEmail } from '../services.js';
+import { session } from '../session.svelte.js';
 import VerifyEmail from './verify-email.svelte';
 
 vi.mock('../services.js', () => ({ verifyEmail: vi.fn() }));
@@ -18,7 +19,10 @@ function appError(overrides: Partial<AppErrorFields>): AppError {
 	});
 }
 
-afterEach(() => mockedVerify.mockReset());
+afterEach(() => {
+	mockedVerify.mockReset();
+	session.reset();
+});
 
 describe('VerifyEmail', () => {
 	it('confirms the key when the page opens, and moves focus to the result', async () => {
@@ -45,6 +49,16 @@ describe('VerifyEmail', () => {
 			.toHaveAttribute('href', '/');
 		await expect.element(screen.getByRole('link', { name: 'Sign in' })).not.toBeInTheDocument();
 		await expect.poll(() => document.title).toBe('Email changed · OPEN Pickleball');
+	});
+
+	it('names no sign-in with the address to a player with no password', async () => {
+		session.apply({ status: 'signed_in', email: 'fern@example.com', passwordless: true });
+		mockedVerify.mockResolvedValue('signed_in');
+		const screen = await render(VerifyEmail, { key: 'k1' });
+		await expect
+			.element(screen.getByText('We now send emails about your account to this address.'))
+			.toBeVisible();
+		expect(screen.getByText(/sign in with/).elements()).toHaveLength(0);
 	});
 
 	it('says so while it works', async () => {

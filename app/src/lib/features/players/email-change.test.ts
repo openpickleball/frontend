@@ -92,6 +92,18 @@ describe('EmailChangeStore send', () => {
 		expect(request).not.toHaveBeenCalled();
 	});
 
+	it('names no sign-in with the address to a player with no password', async () => {
+		session.apply({ status: 'signed_in', email: ME, passwordless: true });
+		try {
+			const { store, request } = setup();
+			expect(await store.send(ME)).toBe(false);
+			expect(store.fieldError).toBe("That's your account's address now. Enter a different one.");
+			expect(request).not.toHaveBeenCalled();
+		} finally {
+			session.reset();
+		}
+	});
+
 	it('asks to be reauthenticated through reauth, and shows nothing when the player cancels', async () => {
 		const reauth = vi.fn(async () => {
 			throw new ReauthCancelled();

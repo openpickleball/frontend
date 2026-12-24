@@ -21,6 +21,11 @@
 		class?: string;
 	} = $props();
 
+	/** A player with no password signs in with a connected account, not with the address. */
+	const address = $derived(
+		session.passwordless ? "your account's address" : 'the address you sign in with'
+	);
+
 	let busy = $state(false);
 	let sent = $state(false);
 	let problem = $state<string | null>(null);
@@ -80,8 +85,8 @@
 
 <div class={className}>
 	<p class="max-w-md text-base text-muted">
-		You can always get a copy of your data. We email a download link to the address you sign in
-		with. The link works once and lasts 24 hours.
+		You can always get a copy of your data. We email a download link to {address}. The link works
+		once and lasts 24 hours.
 	</p>
 
 	{#key sends}
@@ -90,8 +95,8 @@
 				<CircleCheckIcon aria-hidden="true" />
 				<AlertTitle>Request sent</AlertTitle>
 				<AlertDescription>
-					Check your email at {sentTo ?? 'the address you sign in with'} for the download link. A new
-					request replaces the earlier one.
+					Check your email at {sentTo ?? address} for the download link. A new request replaces the earlier
+					one.
 				</AlertDescription>
 			</Alert>
 		{/if}

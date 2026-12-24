@@ -25,7 +25,7 @@ So merging this changes nothing a player sees. The button shows only once the ba
 3. The button follows Google's branding rules: Google's own standard color G, served by the app, never stretched or recolored, on Google's light or dark button colors, with the text "Continue with Google". It is at least 44px high, wraps at 200% text at 320px, and passes axe in both themes.
 4. `error=rate_limited` has its own words, for a sign-in, a connect and a player who is signed in. They say to wait a minute. The value is never shown.
 5. A reloaded or doubled return gets `error=unknown` while the other one may have signed the player in. A signed-in player is told first that they are signed in, never that it failed. A player who looks signed out is checked again when they press "Go to sign in", and goes on to `next` if they are signed in by then.
-6. No page tells a player with no password that they sign in with their email address: Profile details, and the page after an email change. An account with a password reads the words of today.
+6. No page tells a player with no password that they sign in with their email address: Profile details, the email change form, the page after an email change, and Your data. An account with a password reads the words of today.
 7. The delete account dialog's list of what goes has the connected sign-in accounts.
 8. No text says that an email address is taken, or that Google signs in to an existing account by its address. Finish creating your account already says to sign in first and then connect. That stays.
 9. The Privacy Policy wording is a comment on #778. The policy page is not edited here (`site/AGENTS.md`), though the issue's text asks for it.
@@ -45,7 +45,7 @@ Under `app/`:
 - `src/lib/features/auth/components/provider-buttons.svelte`: the logo and the colors for Google. Any other provider keeps the outline button. The spinner takes the logo's place while the page leaves.
 - `src/lib/features/auth/provider-errors.ts`: the words below.
 - `src/lib/features/auth/components/provider-callback.svelte`: "Go to sign in" reads the session again first when the code is `unknown`.
-- `src/lib/features/players/profile-details.svelte`, `src/lib/features/auth/components/verify-email.svelte`, `src/lib/features/auth/components/delete-account-dialog.svelte`: the words below.
+- `src/lib/features/players/profile-details.svelte`, `src/lib/features/auth/components/verify-email.svelte`, `src/lib/features/auth/components/delete-account-dialog.svelte`, `src/lib/features/players/email-change.svelte.ts`, `src/lib/features/players/your-data.svelte`: the words below.
 - Tests beside each, `src/csp.test.ts`, `src/lib/features/auth/providers.test.ts`, `provider-sign-in.test.ts` (`knownProviderIds`), `e2e/provider-sign-in.spec.ts`, and `e2e/helpers.ts` (a Google screen, so `a11y.test.ts` and `large-text.spec.ts` cover it).
 - `README.md` (how to see the button with the mocks, and with a local backend) and `AGENTS.md` (the bullet on sign-in with a provider: Google is in the list, `rate_limited`, the logo).
 
@@ -61,12 +61,14 @@ Also `README.md` at the root, in License: the Google logo is Google's. `plans/pr
 | `unknown`, signed in | "You're signed in to OPEN." "Something went wrong on the way back, or it took too long. If you were connecting an account, check in Password and security whether it worked." |
 | Profile details, no password | "We send emails about your account to this address." |
 | Email changed, no password | "We now send emails about your account to this address." |
+| Email change, the same address, no password | "That's your account's address now. Enter a different one." |
+| Your data, no password | "... We email a download link to your account's address. ..." |
 | Delete account, what goes | "..., sign-in sessions, any accounts you connected to sign in with, two-factor methods, ..." |
 
 ## Order of work
 
 1. [x] The errors and the callback page (criteria 4 and 5).
-2. [ ] The words for a player with no password, and the delete dialog (6 and 7).
+2. [x] The words for a player with no password, and the delete dialog (6 and 7).
 3. [ ] The logo, the tokens and the button (3).
 4. [ ] The entry in `PROVIDERS`, last, with the tests that pin the list and the policy (1 and 2).
 5. [ ] e2e, docs.
@@ -78,6 +80,7 @@ Also `README.md` at the root, in License: the Google logo is Google's. `plans/pr
 - **Our own button, not Google's script.** The issue rules out the SDK, and the policy allows no outside script.
 - **A PNG, not the SVG.** Google's current G is a gradient drawn with `foreignObject` and inline styles, which our policy blocks inside the page and Safari may not draw in an image. It is a file in `static/`, because Vite can turn a small import into a `data:` address, which the policy blocks too.
 - **Our own font.** Google's page names Google Sans for the button and doesn't say whether another font is allowed. Adding a font for one button would cost every player who opens Sign in a download. The colors, the logo and the text follow the rules exactly.
+- **Two more places in criterion 6.** While building, a search found the same words in the email change form (its answer to the address the account has now) and on Your data. The criterion says that no page does this, so both have words for a player with no password too. These two texts were not in the plan Brad approved.
 - **The policy and the merge don't wait for each other.** The published policy must name Google before Google is turned on, which is a step on the backend.
 
 ## Risks
