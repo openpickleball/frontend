@@ -1,6 +1,6 @@
 # Show how each match changed your rating (issue #921)
 
-**Status:** done. The backend release with backend#793 goes to production before the app release that has step 2.
+**Status:** done. Step 2 waits for a release (see its Decisions).
 
 Risk tier: High. It alters what every match row and the match page say, adds a small read after an action (async), and touches more than a few files. The code itself is small.
 
@@ -103,7 +103,7 @@ Risk tier: High. The API contract changes, existing rows say something new about
 
 Domain skills: none apply (Svelte UI text, TypeScript mocks). Follow `app/AGENTS.md`.
 
-backend#787 is merged to backend `main` (backend PR #793, 3ae5e638), and is in no backend release yet. Each item of `GET players/{code}/matches` is now a `PlayerMatchOut`: a `MatchOut` plus `rating_change`, the listed player's change, never the viewer's. The backend release with it goes to production before the app release that has this step (see Decisions).
+backend#787 is merged to backend `main` (backend PR #793, 3ae5e638), and is in no backend release yet. Each item of `GET players/{code}/matches` is now a `PlayerMatchOut`: a `MatchOut` plus `rating_change`, the listed player's change, never the viewer's. How this step goes live is under Decisions.
 
 ## Acceptance criteria (step 2)
 
@@ -168,6 +168,6 @@ AssertionError: expected [ 0.05, 0.05 ] to not include 0.05
 
 - 2026-12-23, maintainer: other players' profiles show the change for singles and doubles, also with what a doubles change can reveal about gender division (backend ADR 0156). The note for the Privacy Policy goes to #778.
 - 2026-12-23, maintainer: the pull request is held until the backend release is live.
-- 2026-12-24, maintainer: the hold on the pull request is lifted. A merge to `main` doesn't deploy the app, only a `v*` tag or a deploy of the backend's app does. The backend release goes to production first, then the app release on 2026-12-26.
+- 2026-12-24, maintainer: the hold on the pull request is lifted. A merge to `main` doesn't deploy the app. The backend release goes to production before the app release on 2026-12-26. A backend deploy also builds the app from `main` (`app/README.md`, "Releases"), so this step can go live with the backend release itself. An answer without the field shows no line (criterion 3).
 - 2026-12-23, maintainer: the frozen test `app/src/lib/mocks/my-rating-change.test.ts` may be corrected, only in its `signedIn` helper. It signed Oren in while Tamsin was signed in, which the mock refuses with a 409, so it read Tamsin's data twice and no fix could make it pass. The helper now signs out first and checks for a 200. The assertions are the same.
 - 2026-12-23, maintainer: the Gender switch on Profile visibility keeps its text. That a hidden gender division can sometimes be worked out goes only into the note on #778.
