@@ -106,9 +106,12 @@ for (const layout of ['standard', 'simple'] as const) {
 						await expect(page.getByTestId('streak-mark')).toHaveCount(9);
 						await expect(page.getByTestId('format-split').locator('svg')).toBeVisible();
 						// Its two share buttons (frontend#805).
-						await expect(page.getByRole('button', { name: /^Share your/ })).toHaveCount(2);
+						const howYouPlay = page.getByRole('region', { name: 'How you play' });
+						await expect(howYouPlay.getByRole('button', { name: /^Share your/ })).toHaveCount(2);
 						// When you play (frontend#790) loads after the page, in both layouts.
 						await expect(page.getByTestId('activity-note')).toBeVisible();
+						// Milestones (frontend#919) loads after the page too, with 3 of 5 and their share buttons.
+						await expect(page.getByTestId('share-milestone')).toHaveCount(3);
 						// Opponents you meet most (frontend#917) loads after the page too: 5 of 6 rows.
 						await expect(page.getByRole('button', { name: 'Show all opponents' })).toBeVisible();
 						// The way to the season recap (frontend#807) loads after the page too.

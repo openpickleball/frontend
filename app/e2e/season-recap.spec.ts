@@ -89,7 +89,12 @@ test('opens from your own Insights, and the trail goes back with the format', as
 	await page.goto(`${INSIGHTS}?format=singles`);
 	await expect(wayIn(page)).toContainText('Your 2026 so far, in numbers.');
 	const titles = (await page.locator('#main section h2').allTextContents()).map((t) => t.trim());
-	expect(titles.slice(-3)).toEqual(['Opponents you meet most', 'Season recap', 'Community']);
+	expect(titles.slice(-4)).toEqual([
+		'Milestones',
+		'Opponents you meet most',
+		'Season recap',
+		'Community'
+	]);
 	expect(reads).toEqual(['2026']);
 
 	await wayIn(page).getByRole('link', { name: 'See your recap' }).click();

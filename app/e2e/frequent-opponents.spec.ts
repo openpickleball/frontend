@@ -49,7 +49,7 @@ test.beforeEach(async ({ page }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 });
 
-test('lists your opponents after When you play, and a format pick asks for nothing more', async ({
+test('lists your opponents after Milestones, and a format pick asks for nothing more', async ({
 	page
 }) => {
 	const reads = opponentReads(page);
@@ -64,8 +64,9 @@ test('lists your opponents after When you play, and a format pick asks for nothi
 	);
 	await expect(region(page, 'Season recap')).toBeVisible();
 	const titles = (await page.locator('#main section h2').allTextContents()).map((t) => t.trim());
-	expect(titles.slice(-4)).toEqual([
+	expect(titles.slice(-5)).toEqual([
 		'When you play',
+		'Milestones',
 		'Opponents you meet most',
 		'Season recap',
 		'Community'

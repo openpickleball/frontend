@@ -70,6 +70,7 @@ test('from Insights, a doubles match gets one estimate, and the trail goes back'
 		'Stats',
 		'How you play',
 		'When you play',
+		'Milestones',
 		'Opponents you meet most',
 		'Season recap',
 		'Community'

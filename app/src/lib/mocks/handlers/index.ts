@@ -12,6 +12,7 @@ import {
 	createMatchPredictionHandlers,
 	createMatchPredictionsOffHandlers
 } from './match-prediction';
+import { createMilestonesHandlers } from './milestones';
 import { createNotificationHandlers } from './notifications';
 import { createOpenHandlers } from './open';
 import { createOpponentsHandlers } from './opponents';
@@ -56,6 +57,7 @@ export function createHandlers(store: MockStore = mockStore) {
 		...createPlayerStatsHandlers(store),
 		...createInsightsSummaryHandlers(store),
 		...createInsightsHandlers(store),
+		...createMilestonesHandlers(store),
 		...createOpponentsHandlers(store),
 		...createSeasonRecapHandlers(store),
 		...createPhotonHandlers()

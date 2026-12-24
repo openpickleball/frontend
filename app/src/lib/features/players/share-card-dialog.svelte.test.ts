@@ -14,10 +14,12 @@ import {
 	loadCardFonts,
 	type CardSpec
 } from './share-card.js';
+import { milestoneCard } from './milestones.js';
 import { recapRatings, recapTiles } from './season-recap.js';
 import { ratingOf, recapOf, storedOf } from './season-recap-testing.js';
 
-// The cards for close games and the best run (frontend#805), comebacks and deciding games (#918). Made-up numbers and names.
+// The cards for close games and the best run (frontend#805), comebacks and deciding games (#918), and
+// milestones (#919). Made-up numbers and names.
 
 const closeGames = (won: number, lost: number) =>
 	closeGamesCard(
@@ -68,6 +70,13 @@ const CARDS = [
 		words: 'Best Doubles run. 4 wins in a row. openpb.org',
 		text: 'My best Doubles run on OPEN is 4 wins in a row.',
 		file: 'open-doubles-best-run.png'
+	},
+	{
+		card: milestoneCard({ kind: 'win_streak', target: 10 }),
+		title: 'Share your milestone: 10 wins in a row',
+		words: 'Milestone. 10 wins in a row. openpb.org',
+		text: 'I reached a milestone on OPEN: 10 wins in a row.',
+		file: 'open-milestone-win-streak-10.png'
 	}
 ];
 
@@ -181,7 +190,14 @@ describe('the drawn picture', () => {
 		['3 of 5 deciding games', decidingGames(3, 2).spec(null), 0],
 		['123 of 456 deciding games with a long name', decidingGames(123, 333).spec(LONG), 1],
 		['a run of 4', bestRun(4).spec(null), 0],
-		['a run of 888 with a long name', bestRun(888).spec(LONG), 1]
+		['a run of 888 with a long name', bestRun(888).spec(LONG), 1],
+		['a first match', milestoneCard({ kind: 'matches', target: 1 }).spec(null), 0],
+		['100 matches', milestoneCard({ kind: 'matches', target: 100 }).spec(null), 0],
+		[
+			'1000 different opponents with a long name',
+			milestoneCard({ kind: 'opponents', target: 1000 }).spec(LONG),
+			1
+		]
 	])('keeps %s inside the margins, each line on its own', (_, spec, names) => {
 		const { left, right, lines } = painted(draw(spec));
 		expect(left).toBeGreaterThanOrEqual(76);
