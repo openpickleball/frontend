@@ -80,7 +80,7 @@ All under `app/` unless named.
 - `src/lib/features/community/`: `types.ts` (`RatingGroups`, and `MatchChartName` leaves out the two charts), `services.ts` (`fetchRatingGroups`), `community-page.svelte` (one line, a `fetchGroups` seam, comments), `community-link.svelte`, `index.ts` (its comment), `match-charts.ts` (the comment on `toRoundedCount`), and the tests of these. Tests that render `CommunityPage` pass the new seam.
 - `src/lib/mocks/community.ts` and its test: the four charts after the spreads, singles then doubles for each, `released_on: '2026-12-01'`. Doubles is published, with a merged "60 and over". Singles is sparse with `progress: null`.
 - `src/lib/features/players/`: `community-stats.svelte`, `privacy-settings.svelte`, `settings.ts`, with `community-stats.svelte.test.ts`, `settings.test.ts` and `privacy-gender-age.svelte.test.ts`.
-- `e2e/community.spec.ts` (the new section, the counts of tables and Try again), `e2e/profile.spec.ts`, and any e2e that quotes a changed text.
+- `e2e/community.spec.ts` (the new section, the counts of tables and Try again), `e2e/large-text.spec.ts`, `e2e/profile.spec.ts`, and any e2e that quotes a changed text.
 - `AGENTS.md`: small edits only, in the Community and How community stats work bullets, the Demonstration label list, the sentence on which stats follow the switcher and the sentence on the community notes. frontend#918 edits this file at the same time.
 - `plans/community-rating-groups/plan.md` (this file, repository root).
 
