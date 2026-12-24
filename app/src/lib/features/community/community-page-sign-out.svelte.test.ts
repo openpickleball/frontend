@@ -49,6 +49,7 @@ it.each([
 		fetchSpreads: never,
 		fetchOwnCode,
 		fetchOwnRatings,
+		fetchGroups: never,
 		fetchPredictions: never,
 		fetchCharts: never,
 		readCode
@@ -78,6 +79,7 @@ it.each([
 		fetchSpreads: async () => toRatingSpreads(COMMUNITY_INSIGHTS),
 		fetchOwnCode,
 		fetchOwnRatings,
+		fetchGroups: never,
 		fetchPredictions: never,
 		fetchCharts: never,
 		readCode

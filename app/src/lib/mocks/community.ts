@@ -6,10 +6,15 @@ type Chart = Schemas['CommunityChartOut'];
 /** A group's name and its rounded count: a number is `at_least`, null is "fewer than 10". */
 type Row = readonly [string, number | null];
 
-/** What a group says only in the charts of ratings by age and by division, which the mock leaves out. */
+/** What a group says only in the charts of ratings by age and by division. */
 const NO_RATINGS = { size: null, median: null, middle_low: null, middle_high: null };
 
-const chart = (name: Exclude<Chart['chart'], 'rating_spread'>, rows: readonly Row[]): Chart => ({
+type MonthlyChart = 'ratings_by_age' | 'ratings_by_division';
+
+const chart = (
+	name: Exclude<Chart['chart'], 'rating_spread' | MonthlyChart>,
+	rows: readonly Row[]
+): Chart => ({
 	chart: name,
 	rating_format: null,
 	status: 'published',
@@ -56,9 +61,44 @@ const spread = (
 	}))
 });
 
+/** A group's name, its size, its median, then the ends of its middle half. */
+type RatedGroup = readonly [string, Schemas['SizeRange'], number, number, number];
+
 /**
- * The community charts, as `get_community_insights` sends them (backend#723 and #722, its
- * `apps/insights/community.py`). The counts are made up.
+ * Ratings by age or by division, made once a month. With no groups it is sparse, and says nothing
+ * about how many players it needs or which group is short.
+ */
+const ratings = (
+	name: MonthlyChart,
+	format: NonNullable<Chart['rating_format']>,
+	groups: readonly RatedGroup[]
+): Chart => ({
+	chart: name,
+	rating_format: format,
+	status: groups.length === 0 ? 'sparse' : 'published',
+	released_on: '2026-12-01',
+	methods_version: '1',
+	demonstration: true,
+	note:
+		name === 'ratings_by_division' && groups.length > 0
+			? 'Players who hide their gender division are left out.'
+			: null,
+	progress: null,
+	groups: groups.map(([group, size, median, low, high]) => ({
+		name: group,
+		rating_from: null,
+		rating_to: null,
+		count: null,
+		size,
+		median,
+		middle_low: low,
+		middle_high: high
+	}))
+});
+
+/**
+ * The community charts, as `get_community_insights` sends them (backend#723, #733 and #722, its
+ * `apps/insights/community.py`). The counts and ratings are made up.
  */
 export const COMMUNITY_INSIGHTS: Schemas['CommunityInsightsOut'] = {
 	charts: [
@@ -69,6 +109,20 @@ export const COMMUNITY_INSIGHTS: Schemas['CommunityInsightsOut'] = {
 			[3.5, 4.0, 80],
 			[4.0, 4.5, 30],
 			[4.5, 8.0, 10]
+		]),
+		ratings('ratings_by_age', 'singles', []),
+		ratings('ratings_by_age', 'doubles', [
+			['18 to 29', '20 to 49', 3.5, 3.0, 4.1],
+			['30 to 39', '50 to 99', 3.6, 3.1, 4.2],
+			['40 to 49', '50 to 99', 3.5, 3.0, 4.0],
+			['50 to 59', '50 to 99', 3.3, 2.9, 3.8],
+			// 60 to 69 and 70 and over, joined.
+			['60 and over', '20 to 49', 3.1, 2.7, 3.5]
+		]),
+		ratings('ratings_by_division', 'singles', []),
+		ratings('ratings_by_division', 'doubles', [
+			['mens', '100 to 249', 3.6, 3.1, 4.1],
+			['womens', '100 to 249', 3.3, 2.9, 3.8]
 		]),
 		chart('matches_by_month', [
 			['2026-01', null],

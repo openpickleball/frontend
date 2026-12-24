@@ -56,6 +56,7 @@ it('shows the place of the account that signed in, not of the player before', as
 	myCode.status = 'ready';
 	await render(CommunityPage, {
 		pick: new FormatPick(),
+		fetchGroups: never,
 		fetchPredictions: never,
 		fetchCharts: never
 	});

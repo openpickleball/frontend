@@ -54,6 +54,7 @@ it.each([
 	await render(CommunityPage, {
 		pick: new FormatPick({ format: 'singles' }),
 		fetchSpreads: never,
+		fetchGroups: never,
 		fetchPredictions: never,
 		fetchCharts: never
 	});

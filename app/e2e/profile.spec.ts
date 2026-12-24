@@ -287,11 +287,11 @@ test.describe('an account that has a player (me/player exists)', () => {
 		// An adult starts with both shown to signed-in players.
 		await expect(division).toBeChecked();
 		await expect(division).toHaveAccessibleDescription(
-			"Signed-in players Man or woman. Hiding it also hides your mixed, men's and women's doubles ratings on your profile. Rankings follow your ranking settings. While this is hidden, the community chart by gender will leave you out."
+			"Signed-in players Man or woman. Hiding it also hides your mixed, men's and women's doubles ratings on your profile. Rankings follow your ranking settings. While this is hidden, the community chart by gender leaves you out, from its next update."
 		);
 		await expect(age).toBeChecked();
 		await expect(age).toHaveAccessibleDescription(
-			'Signed-in players Your age in years, never your birth month or year. While this is hidden, the community chart by age will leave you out.'
+			'Signed-in players Your age in years, never your birth month or year. While this is hidden, the community chart by age leaves you out, from its next update.'
 		);
 
 		await savePlayer(page, () => division.click());

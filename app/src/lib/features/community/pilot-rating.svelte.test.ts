@@ -11,6 +11,8 @@ import MatchCharts from './match-charts.svelte';
 import { toMatchCharts } from './match-charts.js';
 import PredictionResults from './prediction-results.svelte';
 import { toPredictionResults } from './predictions.js';
+import RatingGroups from './rating-groups.svelte';
+import { toRatingGroups } from './rating-groups.js';
 import RatingSpread from './rating-spread.svelte';
 import { toRatingSpreads } from './rating-spread.js';
 
@@ -25,6 +27,14 @@ describe('the labels on Community with the pilot open', () => {
 			readRatings: async () => null
 		});
 		expect(await labelSays('How ratings are spread')).toBe(PILOT_ANY);
+	});
+
+	it('does the same on Ratings by age and gender', async () => {
+		await render(RatingGroups, {
+			format: 'doubles',
+			fetch: async () => toRatingGroups(COMMUNITY_INSIGHTS)
+		});
+		expect(await labelSays('Ratings by age and gender')).toBe(PILOT_ANY);
 	});
 
 	it('does the same on Matches in OPEN when the API marks a chart', async () => {

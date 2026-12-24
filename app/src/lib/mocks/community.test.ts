@@ -3,12 +3,15 @@ import { allauthParams, type Api } from '../api/client';
 import { MOCK_PASSWORD, VERIFIED_EMAIL } from './fixtures';
 import { cookieJarApi, useMockApi } from './node';
 
-// `GET insights/community` (`get_community_insights`, backend#723 and #722): made-up rounded
+// `GET insights/community` (`get_community_insights`, backend#723, #733 and #722): made-up rounded
 // counts, the same for every signed-in account.
 
 useMockApi();
 
 let api: Api;
+
+/** The charts that are made once a month. */
+const MONTHLY = ['ratings_by_age', 'ratings_by_division'];
 
 const read = () => api.open.GET('/api/v1/insights/community');
 
@@ -33,20 +36,28 @@ describe('GET insights/community', () => {
 		expect((await read()).response.status).toBe(401);
 	});
 
-	it('sends the two spreads, then the match charts, and marks only the spreads as demonstrations', async () => {
+	it('sends the charts of ratings, then of matches, and marks only the first as demonstrations', async () => {
 		const charts = await signedInCharts();
 		expect(charts.map((chart) => [chart.chart, chart.rating_format, chart.status])).toEqual([
 			['rating_spread', 'singles', 'sparse'],
 			['rating_spread', 'doubles', 'published'],
+			['ratings_by_age', 'singles', 'sparse'],
+			['ratings_by_age', 'doubles', 'published'],
+			['ratings_by_division', 'singles', 'sparse'],
+			['ratings_by_division', 'doubles', 'published'],
 			['matches_by_month', null, 'published'],
 			['matches_by_weekday', null, 'published'],
 			['matches_by_format', null, 'published']
 		]);
 		for (const chart of charts) {
-			expect(chart.released_on).toBe('2026-12-21');
-			expect(chart.demonstration).toBe(chart.chart === 'rating_spread');
-			// Only a sparse chart has progress, and it has no groups.
-			expect(chart.progress === null).toBe(chart.status === 'published');
+			const monthly = MONTHLY.includes(chart.chart);
+			expect(chart.released_on).toBe(monthly ? '2026-12-01' : '2026-12-21');
+			expect(chart.demonstration).toBe(monthly || chart.chart === 'rating_spread');
+			// Only a sparse chart has progress, never one by age or by division, and it has no groups.
+			expect(chart.progress === null).toBe(monthly || chart.status === 'published');
+			expect(chart.note !== null).toBe(
+				chart.chart === 'ratings_by_division' && chart.status === 'published'
+			);
 			expect(chart.groups.length > 0).toBe(chart.status === 'published');
 		}
 	});
@@ -78,8 +89,29 @@ describe('GET insights/community', () => {
 		}
 	});
 
+	it('gives a size and three ratings only to a group by age or by division, and no count', async () => {
+		for (const { chart, groups } of await signedInCharts()) {
+			const monthly = MONTHLY.includes(chart);
+			for (const { count, size, median, middle_low, middle_high } of groups) {
+				expect(count === null).toBe(monthly);
+				for (const value of [size, median, middle_low, middle_high]) {
+					expect(value !== null).toBe(monthly);
+				}
+				if (!monthly) continue;
+				expect(middle_low!).toBeLessThanOrEqual(median!);
+				expect(median!).toBeLessThanOrEqual(middle_high!);
+			}
+		}
+	});
+
+	it('has a merged age group at the end, and both divisions', async () => {
+		const [, , , ages, , divisions] = await signedInCharts();
+		expect(ages.groups.at(-1)!.name).toBe('60 and over');
+		expect(divisions.groups.map((group) => group.name)).toEqual(['mens', 'womens']);
+	});
+
 	it('has the 12 months that end with the month of the release, the 7 days and the 2 formats', async () => {
-		const [, , months, days, formats] = await signedInCharts();
+		const [months, days, formats] = (await signedInCharts()).slice(6);
 		expect(months.groups.map((group) => group.name)).toEqual(
 			Array.from({ length: 12 }, (_, index) => `2026-${String(index + 1).padStart(2, '0')}`)
 		);
@@ -97,7 +129,7 @@ describe('GET insights/community', () => {
 
 	it('rounds each count as the backend does, in one of the two forms', async () => {
 		const counts = (await signedInCharts()).flatMap((chart) =>
-			chart.groups.map((group) => group.count!)
+			MONTHLY.includes(chart.chart) ? [] : chart.groups.map((group) => group.count!)
 		);
 		for (const { at_least, fewer_than } of counts) {
 			if (at_least === null) expect(fewer_than).toBe(10);

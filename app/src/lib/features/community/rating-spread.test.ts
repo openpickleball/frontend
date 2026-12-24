@@ -126,7 +126,9 @@ describe('toRatingSpreads', () => {
 	});
 
 	it('is not broken by a broken match chart, nor the reverse', () => {
-		const [, doubles, months] = COMMUNITY_INSIGHTS.charts;
+		const { charts } = COMMUNITY_INSIGHTS;
+		const doubles = charts[1];
+		const months = charts.find(({ chart }) => chart === 'matches_by_month')!;
 		const count = { at_least: null, fewer_than: null };
 		const badMonths = { ...months, groups: [{ ...months.groups[0], count }] };
 		expect(toRatingSpreads({ charts: [doubles, badMonths] })).toHaveLength(1);

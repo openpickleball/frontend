@@ -28,14 +28,16 @@ export function privacyRows(
 }
 
 /**
- * What hiding a detail will do to community stats (backend ADR 0153, CS2). The charts by state,
- * gender and age are not shown yet, so these say "will". The backend decides who is counted. A
- * player aged 13 to 17 doesn't get them: nobody under 18 is ever counted.
+ * What hiding a detail does to community stats (backend ADR 0153, CS2). The chart by state is not
+ * shown yet, so that one says "will". The backend decides who is counted. A player aged 13 to 17
+ * doesn't get them: nobody under 18 is ever counted.
  */
 export const COMMUNITY_NOTES = {
 	city_region: 'While this is hidden, the community chart by state will leave you out.',
-	gender_division: 'While this is hidden, the community chart by gender will leave you out.',
-	age_group: 'While this is hidden, the community chart by age will leave you out.'
+	gender_division:
+		'While this is hidden, the community chart by gender leaves you out, from its next update.',
+	age_group:
+		'While this is hidden, the community chart by age leaves you out, from its next update.'
 } as const satisfies Partial<Record<VisibilityKey, string>>;
 
 /**
@@ -47,8 +49,8 @@ export const RANKING_ROWS: readonly {
 	label: string;
 	note: string;
 	/**
-	 * What turning it off does to community stats (ADR 0153, CS1 and CS2). Adults only. The rating
-	 * spread follows the main switch today. The chart by state is not shown yet.
+	 * What turning it off does to community stats (ADR 0153, CS1 and CS2). Adults only. The charts
+	 * of ratings follow the main switch today. The chart by state is not shown yet.
 	 */
 	community: string;
 }[] = [
