@@ -40,7 +40,7 @@ Not possible before Google is on, so the issue stays open for it (`Refs #766`):
 Under `app/`:
 
 - `src/lib/features/auth/providers.ts`: the entry `{ id: 'google', origins: ['https://accounts.google.com'] }`. `src/csp.ts` reads it and needs no change.
-- `static/img/google-g.png` (new): the G from Google's official bundle (`signin-assets.zip`, "Android + Web", SVG, Light, no text), drawn at 80 x 80 on a transparent background. Only the button behind the G is left out.
+- `static/img/google-g.png` (new): the G from Google's official bundle (`signin-assets.zip`, "Android + Web", PNG @4x, no text), 80 x 80 on a transparent background. Only the button behind the G is left out. See Decisions for how it was made.
 - `src/routes/layout.css`: three tokens with Google's published colors, light and dark: fill `#ffffff` and `#131314`, edge `#747775` and `#8e918f`, text `#1f1f1f` and `#e3e3e3`.
 - `src/lib/features/auth/components/provider-buttons.svelte`: the logo and the colors for Google. Any other provider keeps the outline button. The spinner takes the logo's place while the page leaves.
 - `src/lib/features/auth/provider-errors.ts`: the words below.
@@ -85,7 +85,8 @@ Also `README.md` at the root, in License: the Google logo is Google's. `plans/pr
 - **Our own button, not Google's script.** The issue rules out the SDK, and the policy allows no outside script.
 - **A PNG, not the SVG.** Google's current G is a gradient drawn with `foreignObject` and inline styles, which our policy blocks inside the page and Safari may not draw in an image. It is a file in `static/`, because Vite can turn a small import into a `data:` address, which the policy blocks too.
 - **Our own font.** Google's page names Google Sans for the button and doesn't say whether another font is allowed. Adding a font for one button would cost every player who opens Sign in a download. The colors, the logo and the text follow the rules exactly.
-- **More places in criterion 6.** The plan first named two pages. A search while building found two more texts, and was not complete: the review found five others, in the email change and where two-factor is turned off. Every one has words for a player with no password now. Brad approved all of these words on 2026-12-24.
+- **The logo comes from Google's PNGs.** The first file was drawn from the SVG, and red showed through at the top of the blue bar (up to 12 of 255 levels off Google's PNG). Google's rules forbid another color. So the file is worked out from the middle 80 x 80 pixels of two of its PNGs, the square buttons without text in Light and Dark at @4x. They hold the same G on #ffffff and on #131314, so the difference between them gives each pixel's transparency, and then its color. On each fill, every pixel is within 1 level of Google's PNG, the edge included.
+- **More places in criterion 6.** The plan first named two pages. A search while building found two more texts, and was not complete: the review found five others, in the email change and where two-factor is turned off. Every one of these has words for a player with no password now. One more is known and left for a follow-up: `passkey-offer.svelte:92`, "Next time, sign in with it instead of your password.", which a player with no password can see after the code step. Brad approved all of these words on 2026-12-24.
 - **The policy and the merge don't wait for each other.** The published policy must name Google before Google is turned on, which is a step on the backend.
 
 ## Risks
