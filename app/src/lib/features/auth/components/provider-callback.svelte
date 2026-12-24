@@ -18,6 +18,7 @@
 	import { inviteNext, loginUrl, profileNext } from '../guard.js';
 	import { goAfterSignIn } from '../navigation.js';
 	import { callbackProblem, signedInProblem } from '../provider-errors.js';
+	import { callbackUrl } from '../provider-sign-in.js';
 	import { refreshSession } from '../services.js';
 	import { session } from '../session.svelte.js';
 	import CheckEmail from './check-email.svelte';
@@ -79,8 +80,9 @@
 
 	/**
 	 * A return sent twice ends in `unknown`, and this page can open before the first one has signed the
-	 * player in. So look again before Sign in opens. A press for a new tab is the browser's: the app
-	 * reads the session there anyway.
+	 * player in, or left a sign-up that waits for its details. So look again before Sign in opens, which
+	 * has no way to that sign-up. A press for a new tab is the browser's: the app reads the session there
+	 * anyway.
 	 */
 	async function checkFirst(event: MouseEvent) {
 		if (code !== 'unknown' || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
@@ -95,6 +97,11 @@
 		if (session.isSignedIn) {
 			leaving = true;
 			void goAfterSignIn(search, { replace: true });
+		} else if (session.providerSignup) {
+			// This page again without the error, which then shows the sign-up.
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- callbackUrl() gives a path of the app
+			await goto(callbackUrl(search.get('next')), { replaceState: true });
+			checking = false;
 		} else toLogin();
 	}
 
