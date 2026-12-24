@@ -2495,11 +2495,13 @@ export interface paths {
 		/**
 		 * List Organizer Club Grants
 		 * @description The Clubs that allow the Organizer to name them on its Events and
-		 *     matches. For an admin member with MFA.
+		 *     matches. For a member with MFA, admin or match manager.
 		 *
 		 *     Each with its OPEN Code, name, city, region, and when it allowed the
 		 *     Organizer, ordered by Club code. A Club decides this; the Organizer
-		 *     cannot add or remove one.
+		 *     cannot add or remove one. Without MFA the answer is 403. Anyone else, a
+		 *     member on a New Member Hold included, gets the same 404 as an unknown
+		 *     code.
 		 */
 		get: operations['list_organizer_club_grants'];
 		put?: never;
@@ -7180,7 +7182,7 @@ export interface components {
 		/**
 		 * OrganizerClubGrantOut
 		 * @description A Club that allows the Organizer to name it, as the Organizer's
-		 *     admin members see it: the Club's OPEN Code, name, city, and region,
+		 *     members see it: the Club's OPEN Code, name, city, and region,
 		 *     and when it allowed it.
 		 */
 		OrganizerClubGrantOut: {
