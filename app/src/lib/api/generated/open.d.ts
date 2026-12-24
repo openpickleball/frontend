@@ -1274,6 +1274,84 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/me/insights/recap/events/{code}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get My Event Recap
+		 * @description Your matches of one event, with your best run, close games, and more.
+		 *
+		 *     code is the event's OPEN Code, as in the event of a match on your match
+		 *     list. Counts your matches recorded with the event that count toward
+		 *     ratings, whatever their dates: a pending, disputed, held, or voided
+		 *     match is left out everywhere. Singles and doubles count together. An
+		 *     event still under way is answered with what there is so far.
+		 *
+		 *     A close game is one won by 1 or 2 points. partner is how many doubles
+		 *     matches you played with your most frequent partner: a number only, the
+		 *     partner is never named.
+		 *
+		 *     The state is sparse (under 2 matches) or ready, with how many more
+		 *     matches it needs. No rating is read or worked out.
+		 *
+		 *     It covers your own matches only. You get 404 when you have no match
+		 *     that counts in the event, and the same 404 when there is no such event
+		 *     or you have no player yet. Not stored by clients: the answer is sent
+		 *     with Cache-Control: no-store.
+		 */
+		get: operations['get_my_event_recap'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/me/insights/recap/month': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get My Month Recap
+		 * @description One calendar month of your matches, with your ratings before and after.
+		 *
+		 *     Counts your matches that count toward ratings: a pending, disputed,
+		 *     held, or voided match is left out everywhere. Singles and doubles count
+		 *     together. The month goes by the date played as recorded with the match,
+		 *     and the month now under way is answered with what there is so far.
+		 *
+		 *     A close game is one won by 1 or 2 points. partner is how many doubles
+		 *     matches you played with your most frequent partner: a number only, the
+		 *     partner is never named.
+		 *
+		 *     The state is empty, sparse (under 3 matches: plain counts, no ratings),
+		 *     or ready, with how many more matches it needs. The ratings before and
+		 *     after the month are stored demonstration ratings, each with its
+		 *     reliability. OPEN works out no difference between them. A format is
+		 *     left out when OPEN has no stored rating for that time that still
+		 *     matches your matches.
+		 *
+		 *     It covers your own matches only, and is empty when you have no player
+		 *     yet. Not stored by clients: the answer is sent with Cache-Control:
+		 *     no-store.
+		 */
+		get: operations['get_my_month_recap'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/me/insights/summary': {
 		parameters: {
 			query?: never;
@@ -5341,6 +5419,44 @@ export interface components {
 			start_date: string;
 		};
 		/**
+		 * EventRecapOut
+		 * @description Your matches of one event, singles and doubles together. Plain counts
+		 *     only, no rating.
+		 */
+		EventRecapOut: {
+			/**
+			 * Best Win Streak
+			 * @description Your longest run of wins within the event, in the order played. A match that is neither a win nor a loss ends a run.
+			 */
+			best_win_streak: number;
+			close_games: components['schemas']['RecapCloseGamesOut'];
+			/**
+			 * Days Played
+			 * @description Different days you played on.
+			 */
+			days_played: number;
+			event: components['schemas']['RecapEventOut'];
+			/**
+			 * Matches Played
+			 * @description Your matches of the event that count toward ratings.
+			 */
+			matches_played: number;
+			/**
+			 * Minimum
+			 * @description How many it takes for the part to be ready.
+			 */
+			minimum: number;
+			/**
+			 * Needed
+			 * @description How many more it takes to be ready: 0 once it is.
+			 */
+			needed: number;
+			/** @description Your most frequent doubles partner, as numbers only. Null when you played no doubles in the event. */
+			partner: components['schemas']['RecapPartnerOut'] | null;
+			/** @description Counts matches: sparse (under its minimum) or ready. Never empty: an event with no match of yours that counts gets 404. */
+			state: components['schemas']['ShownState'];
+		};
+		/**
 		 * EventUpdateIn
 		 * @description Changes to an Event. Only the fields sent change; null is refused.
 		 *
@@ -7239,6 +7355,93 @@ export interface components {
 			 * @description The next milestone of each kind, the one that needs the fewest more first. A kind is left out once you reached its last one. Empty when you have no match.
 			 */
 			upcoming: components['schemas']['UpcomingMilestoneOut'][];
+		};
+		/**
+		 * MonthRatingOut
+		 * @description Your rating before and after one month, in one official rating.
+		 *
+		 *     Both are ratings as stored. OPEN gives no difference between them.
+		 */
+		MonthRatingOut: {
+			/** @description The last rating recorded while your latest rated match was in the month. A match confirmed late, after a match of a later month was rated, is not in it. */
+			after: components['schemas']['StoredRatingOut'];
+			/** @description The last rating from matches played before the month, or your first rating of the month when first_rated is true. Null when that first rating is also the one in after. */
+			before: components['schemas']['StoredRatingOut'] | null;
+			/**
+			 * First Rated
+			 * @description True when OPEN has no rating of yours in this format from before the month, or only one from matches that no longer count. before is then your first rating of the month.
+			 */
+			first_rated: boolean;
+			/** @description The official rating: singles or doubles. */
+			rating_format: components['schemas']['OfficialRatingFormat'];
+		};
+		/**
+		 * MonthRecapOut
+		 * @description One calendar month of your matches, singles and doubles together, with
+		 *     your ratings before and after it.
+		 */
+		MonthRecapOut: {
+			/**
+			 * Best Win Streak
+			 * @description Your longest run of wins within the month, in the order played. A match that is neither a win nor a loss ends a run.
+			 */
+			best_win_streak: number;
+			close_games: components['schemas']['RecapCloseGamesOut'];
+			/**
+			 * Days Played
+			 * @description Different days you played on.
+			 */
+			days_played: number;
+			/**
+			 * Matches Played
+			 * @description Your matches of the month that count toward ratings.
+			 */
+			matches_played: number;
+			/**
+			 * Minimum
+			 * @description How many it takes for the part to be ready.
+			 */
+			minimum: number;
+			/**
+			 * Month
+			 * @description The month summed up, from 1 (January) to 12.
+			 */
+			month: number;
+			/**
+			 * Needed
+			 * @description How many more it takes to be ready: 0 once it is.
+			 */
+			needed: number;
+			/** @description Your most frequent doubles partner, as numbers only. Null when you played no doubles in the month. */
+			partner: components['schemas']['RecapPartnerOut'] | null;
+			/**
+			 * Ratings
+			 * @description Your singles and doubles ratings before and after the month. A format is left out when OPEN has no stored rating for that time that still matches your matches. Empty unless state is ready.
+			 */
+			ratings: components['schemas']['MonthRatingOut'][];
+			/** @description Counts matches: empty with nothing to show, sparse under the minimum (show the plain counts only), or ready at the minimum or above. */
+			state: components['schemas']['ShownState'];
+			/**
+			 * Year
+			 * @description The year of the month summed up.
+			 */
+			year: number;
+		};
+		/**
+		 * MonthRecapQuery
+		 * @description The calendar month to recap.
+		 */
+		MonthRecapQuery: {
+			/**
+			 * Month
+			 * @description The calendar month, from 1 (January) to 12.
+			 */
+			month: number;
+			/**
+			 * Year
+			 * @description The year of the month, by the date played.
+			 */
+			year: number;
 		};
 		/**
 		 * MyDecision
@@ -9747,7 +9950,7 @@ export interface components {
 		};
 		/**
 		 * RecapCloseGamesOut
-		 * @description Your close games of the year: those won by 1 or 2 points.
+		 * @description Your close games in the recap: those won by 1 or 2 points.
 		 */
 		RecapCloseGamesOut: {
 			/**
@@ -9762,13 +9965,29 @@ export interface components {
 			won: number;
 		};
 		/**
+		 * RecapEventOut
+		 * @description The event a recap is about.
+		 */
+		RecapEventOut: {
+			/**
+			 * Code
+			 * @description The event's OPEN Code.
+			 */
+			code: string;
+			/**
+			 * Name
+			 * @description The event's name.
+			 */
+			name: string;
+		};
+		/**
 		 * RecapPartnerOut
 		 * @description How much you played with your most frequent partner, not named.
 		 */
 		RecapPartnerOut: {
 			/**
 			 * Doubles Matches
-			 * @description All your doubles matches of the year.
+			 * @description All your doubles matches in the recap.
 			 */
 			doubles_matches: number;
 			/**
@@ -10183,7 +10402,7 @@ export interface components {
 			/**
 			 * Recorded At
 			 * Format: date-time
-			 * @description When the rating was recorded. It can be after the year ends, because a recalculation records the rating again.
+			 * @description When the rating was recorded. It can be after the year or month ends, because a recalculation records the rating again.
 			 */
 			recorded_at: string;
 			/**
@@ -13624,6 +13843,139 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['SeasonRecapOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload or its preview a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	get_my_event_recap: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a event. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['EventRecapOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload or its preview a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	get_my_month_recap: {
+		parameters: {
+			query: {
+				/** @description The year of the month, by the date played. */
+				year: number;
+				/** @description The calendar month, from 1 (January) to 12. */
+				month: number;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MonthRecapOut'];
 				};
 			};
 			/** @description The request is not authenticated. */
