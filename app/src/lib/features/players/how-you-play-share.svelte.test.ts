@@ -89,6 +89,7 @@ beforeEach(() => {
 afterEach(async () => {
 	await cleanup();
 	document.body.removeAttribute('style');
+	document.documentElement.style.fontSize = '';
 });
 
 describe('the share buttons in How you play', () => {
@@ -238,6 +239,20 @@ describe('the share buttons on Comebacks and Deciding games', () => {
 			const box = button(name).element().getBoundingClientRect();
 			expect([box.width, box.height]).toEqual([44, 44]);
 			expect(box.right).toBeLessThanOrEqual(288);
+		}
+	});
+
+	it('keep each group inside a 320px phone at 200% text', async () => {
+		document.documentElement.style.fontSize = '200%';
+		// The column between the gutters there.
+		document.body.style.width = '280px';
+		await show(summary(BOTH), RILEY);
+		for (const name of ['Close games', 'Comebacks', 'Deciding games', 'Streaks']) {
+			expect(group(name).element().scrollWidth, name).toBeLessThanOrEqual(280);
+			const title = document.createRange();
+			title.selectNodeContents(group(name).getByRole('heading').element());
+			const share = button(name).element().getBoundingClientRect();
+			expect(title.getBoundingClientRect().right, name).toBeLessThanOrEqual(share.left);
 		}
 	});
 });

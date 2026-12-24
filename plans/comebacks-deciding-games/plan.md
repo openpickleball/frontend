@@ -91,6 +91,8 @@ All under `app/` unless noted.
 - `src/lib/features/players/share-card.ts`: `comebacksCard`, `decidingGamesCard`. Tests in `share-card.test.ts` and `share-card-dialog.svelte.test.ts` (the drawn picture too: up to three-digit counts with a long name, with the comebacks caption on one line).
 - New `how-you-play-comebacks.svelte.test.ts`: the states and a missing part. `how-you-play-share.svelte.test.ts`: the two buttons.
 - `src/lib/features/players/index.ts`: the header comment.
+- `src/lib/ui/chart/chart-group.svelte`: one class, so a title beside its share button never widens the group. At 320px with 200% text, "Comebacks" did, by 1px of sideways scroll.
+- New `e2e/three-game-matches.ts`: the made-up matches that make both parts ready.
 - `e2e/insights.spec.ts` and `e2e/share-stats.spec.ts`: see Proof. `e2e/large-text.spec.ts`: wait for the two groups.
 - `AGENTS.md`: the Share card and Insights bullets, a few sentences each.
 - This plan.

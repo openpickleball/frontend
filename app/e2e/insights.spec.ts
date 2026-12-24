@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import { expectNoAxeViolations, expectNoSidewaysScroll, signIn, signOut } from './helpers';
+import { COMEBACKS, DECIDING, seedThreeGameMatches } from './three-game-matches';
 
 // Your own Insights page (frontend#477), reached from Home's "Insights" link, and
 // the old /ratings/history address, which redirects to it. Runs against PUBLIC_API_MOCK=all,
@@ -779,6 +780,117 @@ for (const colorScheme of ['light', 'dark'] as const) {
 			}
 			await expectNoSidewaysScroll(page);
 			await expectNoAxeViolations(page, { include: 'section:has([data-testid="points-won"])' });
+		});
+	}
+}
+
+// Comebacks and Deciding games (frontend#918), in the same section. The mock has too few of each.
+const partSummary = (page: Page, name: string) => group(page, name).getByTestId('chart-summary');
+
+test('Comebacks and Deciding games come after Close games, and say what is still missing', async ({
+	page
+}) => {
+	await page.goto(PAGE);
+	const comebacks = group(page, 'Comebacks');
+	const deciding = group(page, 'Deciding games');
+	await expect(comebacks).toContainText('You have won 2 of 3 matches where you lost game 1.');
+	await expect(comebacks).toContainText('Your record shows here after 2 more.');
+	await expect(deciding).toContainText('You have played 3 deciding games and won 2.');
+	const titles = await howYouPlay(page).getByRole('heading', { level: 3 }).allTextContents();
+	expect(titles.map((title) => title.trim()).slice(0, 4)).toEqual([
+		'Close games',
+		'Comebacks',
+		'Deciding games',
+		'Points won'
+	]);
+	await picker(page).getByRole('radio', { name: 'Singles' }).click();
+	await expect(comebacks).toContainText('You have won 1 of 2 matches where you lost game 1.');
+	await expect(deciding).toContainText('You have played 3 deciding games and won 3.');
+});
+
+test('Comebacks and Deciding games follow the format, with no more reads', async ({ page }) => {
+	await seedThreeGameMatches(page);
+	const reads = summaryReads(page);
+	await page.goto(PAGE);
+	await expect(partSummary(page, 'Comebacks')).toHaveText(COMEBACKS.doubles);
+	await expect(partSummary(page, 'Deciding games')).toHaveText(DECIDING.doubles);
+	await expect(partSummary(page, 'Close games')).toHaveText(CLOSE_DOUBLES);
+	await picker(page).getByRole('radio', { name: 'Singles' }).click();
+	await expect(partSummary(page, 'Comebacks')).toHaveText(COMEBACKS.singles);
+	await expect(partSummary(page, 'Deciding games')).toHaveText(DECIDING.singles);
+	expect(reads).toEqual(['doubles', 'singles']);
+});
+
+test('a player with only best of 1 matches sees why neither has anything yet', async ({ page }) => {
+	await page.evaluate(() =>
+		window.__openMock!.edit((state) => {
+			for (const match of state.matches) {
+				match.bestOf = 1;
+				match.games = match.games.slice(0, 1);
+			}
+		})
+	);
+	await page.goto(PAGE);
+	const comebacks = group(page, 'Comebacks');
+	await expect(comebacks).toContainText(
+		'So far, you have no best of 3 or best of 5 Doubles matches where you lost game 1.'
+	);
+	await expect(comebacks).toContainText("Best of 1 matches don't count here.");
+	const deciding = group(page, 'Deciding games');
+	await expect(deciding).toContainText('You have no deciding Doubles games yet.');
+	await expect(deciding).toContainText("Best of 1 matches don't have one.");
+});
+
+test('an answer from before Comebacks and Deciding games keeps the rest of the section', async ({
+	page
+}) => {
+	// The mock worker answers in the page, so take the two parts out there.
+	await page.addInitScript(() => {
+		const real = window.fetch;
+		window.fetch = async (input, init) => {
+			const response = await real(input, init);
+			const url = input instanceof Request ? input.url : String(input);
+			if (!url.includes('/me/insights/summary')) return response;
+			const { comebacks, deciding_games, ...earlier } = await response.json();
+			(window as unknown as { taken: boolean }).taken = !!comebacks && !!deciding_games;
+			return Response.json(earlier);
+		};
+	});
+	await page.goto(PAGE);
+	await expect(partSummary(page, 'Close games')).toHaveText(CLOSE_DOUBLES);
+	await expect(pointsDots(page)).toHaveCount(9);
+	expect(await page.evaluate(() => (window as unknown as { taken: boolean }).taken)).toBe(true);
+	await expect(group(page, 'Comebacks')).toHaveCount(0);
+	await expect(group(page, 'Deciding games')).toHaveCount(0);
+	await expect(howYouPlay(page).getByRole('alert')).toHaveCount(0);
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+	for (const width of [320, 375, 1280]) {
+		test(`Comebacks and Deciding games open their numbers by keyboard and fit (${colorScheme}, ${width}px)`, async ({
+			page
+		}) => {
+			await page.emulateMedia({ colorScheme });
+			await page.setViewportSize({ width, height: 900 });
+			await seedThreeGameMatches(page);
+			await page.goto(PAGE);
+			for (const [name, table, rows] of [
+				['Comebacks', 'Doubles matches where you lost game 1', ['Won 4', 'In all 5']],
+				['Deciding games', 'Deciding games in your Doubles matches', ['Won 4', 'Lost 2']]
+			] as const) {
+				await expect(group(page, name).getByRole('figure').locator('rect')).toHaveCount(2);
+				await group(page, name).locator('summary').focus();
+				await page.keyboard.press('Enter');
+				const numbers = group(page, name).getByRole('table', { name: table });
+				await expect(numbers).toBeVisible();
+				for (const [index, row] of rows.entries()) {
+					await expect(numbers.getByRole('row').nth(index + 1)).toHaveText(
+						new RegExp(row.split(' ').join('\\s*'))
+					);
+				}
+			}
+			await expectNoSidewaysScroll(page);
+			await expectNoAxeViolations(page, { include: 'section:has([data-testid="comebacks"])' });
 		});
 	}
 }

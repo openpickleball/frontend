@@ -12,6 +12,7 @@ import {
 } from '../src/lib/mocks/fixtures';
 import { buildCode } from '../src/lib/domain/codes';
 import { PROVIDER_SCREENS, mainNav, signIn, signInWithCode, turnOnProvider } from './helpers';
+import { COMEBACKS, DECIDING, seedThreeGameMatches } from './three-game-matches';
 import { LEAGUE as EVENT, UPLOAD, seedUpload, uploadedMatch } from './uploads';
 
 // Large browser text (frontend#829): with the root font size at 200%, no page scrolls sideways
@@ -100,6 +101,8 @@ for (const layout of ['standard', 'simple'] as const) {
 					if (name === 'Insights') {
 						// How you play (frontend#788) loads after the page, in both layouts.
 						await expect(page.getByTestId('points-won').locator('svg')).toBeVisible();
+						await expect(page.getByRole('group', { name: 'Comebacks' })).toBeVisible();
+						await expect(page.getByRole('group', { name: 'Deciding games' })).toBeVisible();
 						await expect(page.getByTestId('streak-mark')).toHaveCount(9);
 						await expect(page.getByTestId('format-split').locator('svg')).toBeVisible();
 						// Its two share buttons (frontend#805).
@@ -194,6 +197,31 @@ for (const scheme of ['light', 'dark'] as const) {
 			const qr = (await dialog.getByRole('img').boundingBox())!;
 			expect(qr.x).toBeGreaterThanOrEqual(0);
 			expect(qr.x + qr.width).toBeLessThanOrEqual(width);
+		});
+	}
+
+	for (const width of [320, 390]) {
+		test(`ready Comebacks and Deciding games do not scroll sideways at 200% text, ${width}px (${scheme})`, async ({
+			page
+		}) => {
+			await page.setViewportSize({ width, height: 800 });
+			await page.emulateMedia({ colorScheme: scheme });
+			await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+			await seedThreeGameMatches(page);
+			await largeText(page);
+			await page.goto(`/players/${tamsin.code}/insights`);
+			for (const [name, summary] of [
+				['Comebacks', COMEBACKS.doubles],
+				['Deciding games', DECIDING.doubles]
+			]) {
+				const group = page.getByRole('group', { name, exact: true });
+				await expect(group.getByTestId('chart-summary')).toHaveText(summary);
+				await expect(group.getByRole('button', { name: /^Share your/ })).toBeVisible();
+				await group.locator('summary').click();
+				await expect(group.getByRole('table')).toBeVisible();
+			}
+			const over = await sideways(page);
+			expect(over, `scrolls sideways: ${over && (await offenders(page))}`).toBe(0);
 		});
 	}
 

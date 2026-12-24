@@ -48,7 +48,9 @@
 	const id = $props.id();
 </script>
 
-<div role="group" aria-labelledby={id} class="grid min-w-0 gap-4">
+<!-- grid-cols-1: the column can be narrower than a long title beside its button, which would
+     otherwise make the page scroll sideways with large text. -->
+<div role="group" aria-labelledby={id} class="grid min-w-0 grid-cols-1 gap-4">
 	<div class="flex items-start justify-between gap-4">
 		<h3 {id} class="min-w-0 text-base font-semibold text-secondary">{title}</h3>
 		{#if action}
