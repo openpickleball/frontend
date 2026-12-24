@@ -1,6 +1,6 @@
 # Plan: Show ratings by age and by gender on the Community page (issue #801)
 
-**Status:** in progress
+**Status:** done
 
 Risk tier: Medium. Low, raised once for touching more than a few files and for texts that say who OPEN counts. No forced trigger applies: the backend rounds, withholds and enforces sign-in, and the page only reads.
 
