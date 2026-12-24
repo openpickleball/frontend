@@ -97,7 +97,7 @@ export type RatingGroup = {
 export type RatingGroups = {
 	by: 'age' | 'gender';
 	format: 'singles' | 'doubles';
-	/** Too few players in some group, so it has no groups. The API doesn't say which. */
+	/** The API holds the chart back and doesn't say why, so it has no groups. */
 	sparse: boolean;
 	/** The UTC date of the release, `YYYY-MM-DD`. */
 	releasedOn: string;
