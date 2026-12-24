@@ -21,8 +21,7 @@
 	import { ItemGroup } from '#lib/ui/item/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { NativeSelect, NativeSelectOption } from '#lib/ui/native-select/index.js';
-	import { Popover, PopoverContent, PopoverTrigger } from '#lib/ui/popover/index.js';
-	import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
+	import { FilterPopover } from '#lib/ui/popover/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import { Segmented } from '#lib/ui/segmented/index.js';
 	import {
@@ -223,52 +222,39 @@
 
 <Section {title} bind:ref={section} tabindex={-1} class="outline-none" data-testid="rankings">
 	{#snippet aside()}
-		<Popover>
-			<PopoverTrigger>
-				{#snippet child({ props })}
-					<Button {...props} variant="outline" size="sm">
-						<SlidersHorizontalIcon aria-hidden="true" />
-						Filter
-					</Button>
-				{/snippet}
-			</PopoverTrigger>
-			<!-- w-80 is the most it takes; max-w-[calc(100vw-2rem)] (calc, so allowed) keeps it inside the
-			     phone gutter on a 320px screen. -->
-			<PopoverContent
-				role="dialog"
-				aria-label="Filter rankings"
-				align="end"
-				class="w-80 max-w-[calc(100vw-2rem)]"
-			>
-				<div class="grid gap-4">
-					<div>
-						<Segmented
-							name="{uid}-format"
-							label="Format"
-							options={FORMATS}
-							bind:value={() => format, (value) => (format = value as RankingFormat)}
-						/>
-					</div>
-
-					<!-- The player's own region and city, as a select: a segmented control does not fit the
-					     popover on a 320px phone. None without a region. -->
-					{#if control.kind !== 'none'}
-						<div class="grid gap-2" data-testid="area-picker">
-							<!-- Styled as the Format legend above it, so the two pickers read as a pair. -->
-							<label for="{uid}-area" class="text-base font-semibold text-secondary">Area</label>
-							<NativeSelect
-								id="{uid}-area"
-								bind:value={() => chosen, (value) => (choice = value as AreaChoice)}
-							>
-								{#each control.options as option (option.value)}
-									<NativeSelectOption value={option.value}>{option.label}</NativeSelectOption>
-								{/each}
-							</NativeSelect>
-						</div>
-					{/if}
+		<FilterPopover label="Filter rankings" picks="{format},{chosen}">
+			<div class="grid gap-4">
+				<div>
+					<Segmented
+						name="{uid}-format"
+						label="Format"
+						options={FORMATS}
+						bind:value={() => format, (value) => (format = value as RankingFormat)}
+					/>
 				</div>
-			</PopoverContent>
-		</Popover>
+
+				<!-- The player's own region and city, as a select: a segmented control does not fit the
+				     popover on a 320px phone. None without a region. -->
+				{#if control.kind !== 'none'}
+					<div class="grid gap-2" data-testid="area-picker">
+						<!-- Styled as the Format legend above it, so the two pickers read as a pair. -->
+						<label for="{uid}-area" class="text-base font-semibold text-secondary">Area</label>
+						<!-- At large text the select's side padding stops growing, so its choice fits
+						     (frontend#937). pl-simple-inline is Simple view's side padding: pl-5, capped at
+						     20px, which is what this needs. -->
+						<NativeSelect
+							id="{uid}-area"
+							class="[&>select]:pr-[calc(min(3rem,52px))] [&>select]:pl-simple-inline [&>svg]:right-[calc(min(1.25rem,20px))]"
+							bind:value={() => chosen, (value) => (choice = value as AreaChoice)}
+						>
+							{#each control.options as option (option.value)}
+								<NativeSelectOption value={option.value}>{option.label}</NativeSelectOption>
+							{/each}
+						</NativeSelect>
+					</div>
+				{/if}
+			</div>
+		</FilterPopover>
 	{/snippet}
 	{#if errorKind !== null}
 		<StatsAlert

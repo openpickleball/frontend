@@ -3,7 +3,6 @@
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import PlusIcon from '@lucide/svelte/icons/plus';
-	import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { ROUTES, type MatchFormat } from '#lib/domain/index.js';
@@ -11,7 +10,7 @@
 	import { Button } from '#lib/ui/button/index.js';
 	import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from '#lib/ui/empty/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
-	import { Popover, PopoverContent, PopoverTrigger } from '#lib/ui/popover/index.js';
+	import { FilterPopover } from '#lib/ui/popover/index.js';
 	import { DemonstrationBadge } from '#lib/ui/demonstration-badge/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import { Segmented } from '#lib/ui/segmented/index.js';
@@ -207,77 +206,62 @@
 			class="outline-none"
 		>
 			{#snippet aside()}
-				<Popover>
-					<PopoverTrigger>
-						{#snippet child({ props })}
-							<Button {...props} variant="outline" size="sm">
-								<SlidersHorizontalIcon aria-hidden="true" />
-								Filter
-							</Button>
-						{/snippet}
-					</PopoverTrigger>
-					<!-- w-80 is the most it takes; max-w-[calc(100vw-2rem)] (calc, so allowed) keeps it inside
-					     the phone gutter on a 320px screen. -->
-					<PopoverContent
-						role="dialog"
-						aria-label="Filter matches"
-						align="end"
-						class="w-80 max-w-[calc(100vw-2rem)]"
-					>
-						<div class="grid gap-4">
-							<div>
-								<Segmented
-									name="{uid}-format"
-									label="Format"
-									options={FORMAT_FILTERS}
-									bind:value={() => formatPick, chooseFormat}
-								/>
-							</div>
-							<div class="grid gap-2">
-								<span id="match-states-label" class="text-base font-semibold text-secondary">
-									Status
-								</span>
-								<ToggleGroup
-									type="multiple"
-									bind:ref={chipGroup}
-									bind:value={() => chips, chooseStates}
-									aria-labelledby="match-states-label"
-								>
-									{#each STATE_FILTERS as option (option.value)}
-										{@const count = option.value === 'needs-you' ? needsCount : undefined}
-										<ToggleGroupItem
-											value={option.value}
-											aria-label={count === undefined ? undefined : `${option.label}, ${count}`}
-										>
-											<!-- Plus off, check on, in the same slot, so a pill never changes size. -->
-											<PlusIcon class="group-data-[state=on]/toggle:hidden" aria-hidden="true" />
-											<CheckIcon
-												class="hidden group-data-[state=on]/toggle:block"
-												aria-hidden="true"
-											/>
-											{option.label}
-											{#if option.value === 'needs-you'}
-												<span
-													class="min-w-5 text-left font-normal tabular-nums"
-													data-testid="pill-count"
-												>
-													{count ?? ''}
-												</span>
-											{/if}
-										</ToggleGroupItem>
-									{/each}
-								</ToggleGroup>
-							</div>
-							{#if chips.length > 0 || format !== null}
-								<div>
-									<Button variant="link" size="sm" class="px-0" onclick={clearFilters}>
-										Clear <span class="sr-only">filters</span>
-									</Button>
-								</div>
-							{/if}
+				<FilterPopover label="Filter matches" picks="{formatPick},{chips}">
+					<div class="grid gap-4">
+						<div>
+							<Segmented
+								name="{uid}-format"
+								label="Format"
+								options={FORMAT_FILTERS}
+								bind:value={() => formatPick, chooseFormat}
+							/>
 						</div>
-					</PopoverContent>
-				</Popover>
+						<div class="grid gap-2">
+							<span id="match-states-label" class="text-base font-semibold text-secondary">
+								Status
+							</span>
+							<ToggleGroup
+								type="multiple"
+								bind:ref={chipGroup}
+								bind:value={() => chips, chooseStates}
+								aria-labelledby="match-states-label"
+							>
+								{#each STATE_FILTERS as option (option.value)}
+									{@const count = option.value === 'needs-you' ? needsCount : undefined}
+									<!-- With large text a pill shrinks to the panel and its parts wrap (frontend#937). -->
+									<ToggleGroupItem
+										class="max-w-full min-w-0 shrink flex-wrap rounded-3xl py-2 text-center whitespace-normal"
+										value={option.value}
+										aria-label={count === undefined ? undefined : `${option.label}, ${count}`}
+									>
+										<!-- Plus off, check on, in the same slot, so a pill never changes size. -->
+										<PlusIcon class="group-data-[state=on]/toggle:hidden" aria-hidden="true" />
+										<CheckIcon
+											class="hidden group-data-[state=on]/toggle:block"
+											aria-hidden="true"
+										/>
+										{option.label}
+										{#if option.value === 'needs-you'}
+											<span
+												class="min-w-5 text-left font-normal tabular-nums"
+												data-testid="pill-count"
+											>
+												{count ?? ''}
+											</span>
+										{/if}
+									</ToggleGroupItem>
+								{/each}
+							</ToggleGroup>
+						</div>
+						{#if chips.length > 0 || format !== null}
+							<div>
+								<Button variant="link" size="sm" class="px-0" onclick={clearFilters}>
+									Clear <span class="sr-only">filters</span>
+								</Button>
+							</div>
+						{/if}
+					</div>
+				</FilterPopover>
 			{/snippet}
 			{#if view.status === 'error'}
 				<div>

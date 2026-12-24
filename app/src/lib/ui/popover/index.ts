@@ -1,5 +1,6 @@
 import Close from './popover-close.svelte';
 import Content from './popover-content.svelte';
+import FilterPopover from './filter-popover.svelte';
 import Description from './popover-description.svelte';
 import Header from './popover-header.svelte';
 import Portal from './popover-portal.svelte';
@@ -16,6 +17,7 @@ export {
 	Trigger,
 	Close,
 	Portal,
+	FilterPopover,
 	//
 	Root as Popover,
 	Content as PopoverContent,
