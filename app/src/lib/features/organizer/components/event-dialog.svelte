@@ -162,7 +162,6 @@
 					<ClubField
 						id={id('club')}
 						organizer={form.organizer}
-						admin={membership?.role === 'admin'}
 						bind:value={form.club}
 						error={form.errors.club}
 					/>

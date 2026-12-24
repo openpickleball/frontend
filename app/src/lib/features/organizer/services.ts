@@ -1,5 +1,5 @@
 /**
- * The organizer's Event operations (`/api/v1/organizer/events`), the club grants an admin
+ * The organizer's Event operations (`/api/v1/organizer/events`), the club grants a member
  * reads for the club picker, and the CSV results files (`create_results_file`,
  * `get_results_file`), the Event's matches (the list, add, correct and void), and the platforms that
  * may act for an organizer, and an organizer's name, public listing,
@@ -157,7 +157,7 @@ export async function deleteOrganizerEvent(code: string, options: ApiOption = {}
 	}
 }
 
-/** The clubs that allow the organizer to name them. Only an admin with two-factor may read it. */
+/** The clubs that allow the organizer to name them. Any member with two-factor may read it. */
 export async function listClubGrants(
 	organizer: string,
 	{ api = appApi }: ApiOption = {}

@@ -6,16 +6,16 @@
 	import { listClubGrants, type ClubGrant } from '../services.js';
 
 	/**
-	 * The optional club of a new Event. An admin member picks from the clubs that allow the
-	 * organizer (`club-grants`). A match manager can't read that list, so they type the club's code,
-	 * as does an admin whose read failed. An admin known to have no two-factor gets the code input
-	 * with no read at all: the backend would answer 403 `mfa_required`, which also fires the
+	 * The optional club of a new Event, picked from the clubs that allow the organizer
+	 * (`club-grants`). Any member may read them, whatever their role: the backend decides. A failed
+	 * read gives the code input with no reason, because a 404 has several causes that can't be told
+	 * apart, a new member's hold among them. An account known to have no two-factor gets the code
+	 * input with no read at all: the backend would answer 403 `mfa_required`, which also fires the
 	 * app-wide toast. The backend checks the club either way.
 	 */
 	let {
 		id = 'event-club',
 		organizer,
-		admin,
 		value = $bindable(''),
 		error = '',
 		onchange
@@ -23,8 +23,6 @@
 		id?: string;
 		/** The organizer's code. The grants are read for it. */
 		organizer: string;
-		/** Only an admin member may read the grants. */
-		admin: boolean;
 		value?: string;
 		error?: string;
 		onchange?: (value: string) => void;
@@ -36,7 +34,7 @@
 
 	$effect(() => {
 		const code = organizer;
-		if (!admin || !code || session.mfaEnrolled === false) {
+		if (!code || session.mfaEnrolled === false) {
 			// A read still in flight must not bring the picker back.
 			read++;
 			status = 'code';
