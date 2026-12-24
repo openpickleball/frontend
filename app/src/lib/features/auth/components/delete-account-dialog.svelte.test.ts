@@ -21,7 +21,7 @@ vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}) }));
 const mocked = vi.mocked(services);
 
 const GOES =
-	'Your email address, password, names, birth month and year, gender, city and region, privacy settings, sign-in sessions, two-factor methods, organizer memberships and club admin roles.';
+	'Your email address, password, names, birth month and year, gender, city and region, privacy settings, sign-in sessions, any accounts you connected to sign in with, two-factor methods, organizer memberships and club admin roles.';
 const STAYS =
 	'If you played matches, they stay, so other players\' ratings don\'t change. In those matches you show as "Deleted player", and your player keeps its OPEN Code.';
 const AGAIN =

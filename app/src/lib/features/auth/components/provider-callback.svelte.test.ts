@@ -12,12 +12,16 @@ import {
 	finishProviderSignup,
 	pendingProviderEmail
 } from '../provider-sign-in.js';
-import { bootstrap, checkSignupAge } from '../services.js';
+import { bootstrap, checkSignupAge, refreshSession } from '../services.js';
 import { session, type SessionState } from '../session.svelte.js';
 import ProviderCallback from './provider-callback.svelte';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidateAll: vi.fn() }));
-vi.mock('../services.js', () => ({ bootstrap: vi.fn(), checkSignupAge: vi.fn() }));
+vi.mock('../services.js', () => ({
+	bootstrap: vi.fn(),
+	checkSignupAge: vi.fn(),
+	refreshSession: vi.fn()
+}));
 vi.mock('../provider-sign-in.js', () => ({
 	SIGNUP_GONE: 'signup_gone',
 	pendingProviderEmail: vi.fn(),
@@ -34,6 +38,7 @@ beforeEach(() => {
 	vi.mocked(goto).mockReset().mockResolvedValue(undefined);
 	vi.mocked(bootstrap).mockReset().mockResolvedValue(undefined);
 	vi.mocked(checkSignupAge).mockReset().mockResolvedValue(undefined);
+	vi.mocked(refreshSession).mockReset().mockResolvedValue({ status: 'signed_out' });
 	vi.mocked(pendingProviderEmail).mockReset().mockResolvedValue({ email: EMAIL, verified: true });
 	vi.mocked(finishProviderSignup).mockReset();
 	vi.mocked(endProviderSignup).mockReset().mockResolvedValue(undefined);
@@ -77,6 +82,96 @@ describe('an error in the address', () => {
 		waitingSignup();
 		const screen = await open({ error: 'cancelled' });
 		await expect.element(screen.getByText('You stopped the sign-in.')).toBeVisible();
+	});
+});
+
+// A return sent twice: the second one ends in `unknown`, and can show before the first has signed in.
+// The backend sends that one with no `next`, and with `error=unknown` alone (`_overtaken` in its
+// `social_urls.py`) or with `error_process=login`. Other failures can have `next`, which these tests
+// check too.
+describe('Go to sign in after unknown', () => {
+	/** Whether the link's own handler took the last press. The test page itself must never leave. */
+	let taken: boolean | null = null;
+	const stay = (event: Event) => {
+		taken = event.defaultPrevented;
+		event.preventDefault();
+	};
+	beforeEach(() => {
+		taken = null;
+		window.addEventListener('click', stay);
+	});
+	afterEach(() => window.removeEventListener('click', stay));
+
+	const TO_LOGIN = ['/account/login?next=%2Fmatches', inPlace];
+	const late = (process = 'login', error = 'unknown') => {
+		session.apply({ status: 'signed_out' });
+		return open({ error, error_process: process, next: '/matches' });
+	};
+	const press = (screen: Awaited<ReturnType<typeof open>>) =>
+		userEvent.click(screen.getByRole('link', { name: 'Go to sign in' }));
+
+	it('goes on to next when the player is signed in by then', async () => {
+		vi.mocked(refreshSession).mockImplementation(async () => {
+			const state = { status: 'signed_in', email: EMAIL } as const;
+			session.apply(state);
+			return state;
+		});
+		await press(await late());
+		await vi.waitFor(() => expect(vi.mocked(goto).mock.calls).toEqual([['/matches', inPlace]]));
+	});
+
+	it.each<[string, SessionState, string]>([
+		['Home when signed in by then', { status: 'signed_in', email: EMAIL }, '/'],
+		['plain Sign in when still signed out', { status: 'signed_out' }, '/account/login']
+	])('goes to %s, for the address the backend sends', async (_, state, to) => {
+		session.apply({ status: 'signed_out' });
+		vi.mocked(refreshSession).mockImplementation(async () => {
+			session.apply(state);
+			return state;
+		});
+		await press(await open({ error: 'unknown' }));
+		await vi.waitFor(() => expect(vi.mocked(goto).mock.calls).toEqual([[to, inPlace]]));
+	});
+
+	it.each([
+		['is still signed out', () => Promise.resolve({ status: 'signed_out' } as const)],
+		['could not be read', () => Promise.reject(error('server'))]
+	])('goes to Sign in with next when the session %s', async (_, read) => {
+		vi.mocked(refreshSession).mockImplementation(read);
+		await press(await late());
+		await vi.waitFor(() => expect(vi.mocked(goto).mock.calls).toEqual([TO_LOGIN]));
+	});
+
+	it('asks once, and goes nowhere after the player left the page', async () => {
+		let answer!: () => void;
+		vi.mocked(refreshSession).mockReturnValue(
+			new Promise((resolve) => (answer = () => resolve({ status: 'signed_out' })))
+		);
+		const screen = await late();
+		const link = screen.getByRole('link', { name: 'Go to sign in' }).element() as HTMLElement;
+		link.click();
+		link.click();
+		expect(refreshSession).toHaveBeenCalledOnce();
+		await screen.unmount();
+		answer();
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(goto).not.toHaveBeenCalled();
+	});
+
+	it('leaves a press for a new tab to the browser', async () => {
+		const screen = await late();
+		const press = new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true });
+		screen.getByRole('link', { name: 'Go to sign in' }).element().dispatchEvent(press);
+		expect(taken).toBe(false);
+		expect(refreshSession).not.toHaveBeenCalled();
+	});
+
+	it('is a plain link after an error that is known', async () => {
+		const screen = await late('login', 'cancelled');
+		const link = screen.getByRole('link', { name: 'Go to sign in' }).element();
+		(link as HTMLElement).click();
+		expect(taken).toBe(false);
+		expect(refreshSession).not.toHaveBeenCalled();
 	});
 });
 

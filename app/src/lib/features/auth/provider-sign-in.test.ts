@@ -76,6 +76,16 @@ describe('offeredProviders', () => {
 		]);
 	});
 
+	it.each([
+		['on', [{ id: 'google', name: 'Google' }]],
+		['off', []]
+	])('offers Google only while the backend has it on: %s', async (_, providers) => {
+		mockStore.state.providers = providers;
+		await expect(offeredProviders({ api, known: knownProviderIds(false) })).resolves.toEqual(
+			providers
+		);
+	});
+
 	it('makes no call when the app knows none', async () => {
 		const seen = watchRequests();
 		await expect(offeredProviders({ api, known: [] })).resolves.toEqual([]);
@@ -107,8 +117,8 @@ describe('offeredProviders', () => {
 	});
 
 	it("knows allauth's dummy only where the mocks are", () => {
-		expect(knownProviderIds(true)).toEqual(['dummy']);
-		expect(knownProviderIds(false)).toEqual([]);
+		expect(knownProviderIds(true)).toEqual(['google', 'dummy']);
+		expect(knownProviderIds(false)).toEqual(['google']);
 	});
 });
 

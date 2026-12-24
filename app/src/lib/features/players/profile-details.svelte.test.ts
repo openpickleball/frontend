@@ -109,6 +109,17 @@ describe('ProfileDetails: profile picture', () => {
 });
 
 describe('ProfileDetails: your details', () => {
+	it('never says that a player with no password signs in with the address', async () => {
+		session.apply({ status: 'signed_in', email: EMAIL, passwordless: true });
+		await setup();
+		await expect
+			.element(row('Email'))
+			.toHaveTextContent(
+				'Email fern@example.com We send emails about your account to this address. Change email'
+			);
+		await expect.element(row('Email')).not.toMatchTextContent(/sign in/);
+	});
+
 	it('shows every fixed detail as text, with its line', async () => {
 		const { screen } = await setup();
 		await expect.element(screen.getByRole('heading', { name: 'Your details' })).toBeVisible();

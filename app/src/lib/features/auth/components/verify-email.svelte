@@ -16,6 +16,7 @@
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { asAppError } from '../forms.js';
 	import { verifyEmail } from '../services.js';
+	import { session } from '../session.svelte.js';
 
 	/** The key from the link in the email. */
 	let { key }: { key: string } = $props();
@@ -88,7 +89,13 @@
 			<CardTitle level="h1" id="verify-title" bind:ref={heading} tabindex={-1} class="outline-none">
 				Your email is changed
 			</CardTitle>
-			<CardDescription>You now sign in with this address.</CardDescription>
+			<CardDescription>
+				{#if session.passwordless}
+					We now send emails about your account to this address.
+				{:else}
+					You now sign in with this address.
+				{/if}
+			</CardDescription>
 		</CardHeader>
 		<CardFooter>
 			<Button href={resolve(ROUTES.home)} class="w-full">Go to Home</Button>

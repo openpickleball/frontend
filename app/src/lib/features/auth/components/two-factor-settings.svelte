@@ -506,8 +506,12 @@
 					Your authenticator app won't be asked for any more. Your passkeys and recovery codes keep
 					working. This also signs you out on your other devices.
 				{:else}
-					Signing in will need only your password again, and your recovery codes stop working. This
-					also signs you out on your other devices.
+					{#if session.passwordless}
+						Signing in won't ask for a code any more, and your recovery codes stop working.
+					{:else}
+						Signing in will need only your password again, and your recovery codes stop working.
+					{/if}
+					This also signs you out on your other devices.
 				{/if}
 			</AlertDialogDescription>
 		</AlertDialogHeader>

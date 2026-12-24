@@ -189,7 +189,11 @@
 
 <!-- Offered while nothing is pending and the form is closed: a pending change has its own buttons. -->
 {#snippet emailLine()}
-	You sign in with this address.
+	{#if session.passwordless}
+		We send emails about your account to this address.
+	{:else}
+		You sign in with this address.
+	{/if}
 	{#if emailChange.loaded && !emailChange.pending && !emailChange.open}
 		<Button
 			id={CHANGE_EMAIL_ID}

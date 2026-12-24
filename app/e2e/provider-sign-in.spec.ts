@@ -8,6 +8,7 @@ import {
 import { expect, test } from './fixtures';
 import {
 	DUMMY_ANSWER,
+	GOOGLE,
 	answerProvider,
 	expectNoSidewaysScroll,
 	fillSignupDetails,
@@ -96,6 +97,77 @@ test('a new player signs up with a provider, and goes on to next', async ({ page
 	await expect(page).toHaveURL(/\/players$/);
 	expect((await entries(page)).filter((url) => url.includes(CALLBACK))).toEqual([]);
 });
+
+test('Google shows with its logo wherever a player can sign in with it', async ({ page }) => {
+	await turnOnProvider(page, GOOGLE);
+	const google = page.getByRole('button', { name: 'Continue with Google' });
+	for (const path of ['/account/signup', '/account/login']) {
+		await page.goto(path);
+		await expect(google).toBeVisible();
+		// Loaded, so the policy let it.
+		await expect
+			.poll(() => google.locator('img').evaluate((logo: HTMLImageElement) => logo.naturalWidth))
+			.toBe(80);
+	}
+	const sent = await standIn(page, 'error=rate_limited');
+	await google.click();
+	await expect(h1(page, 'Too many sign-ins right now.')).toBeFocused();
+	expect(sent).toHaveLength(1);
+	expect(sent[0].fields).toMatchObject({ provider: 'google', process: 'login' });
+	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+	await page.goto('/profile/security');
+	await expect(page.getByRole('button', { name: 'Connect Google' })).toBeVisible();
+});
+
+test('a return sent twice: Go to sign in finds the player signed in by then', async ({ page }) => {
+	await turnOnProvider(page);
+	await page.evaluate(
+		([email, uid]) =>
+			window.__openMock!.edit((state) => {
+				state.accounts.find((account) => account.email === email)!.providers = [
+					{ provider: 'dummy', uid, connectedAt: 0 }
+				];
+			}),
+		[VERIFIED_EMAIL, DUMMY_ANSWER.uid]
+	);
+	// As the backend sends it: with no `next`, so the page the player was going to is lost.
+	const back = `${CALLBACK}?error=unknown`;
+	const toLogin = page.getByRole('link', { name: 'Go to sign in' });
+	// Nobody signed in: Sign in opens.
+	await page.goto(back);
+	await toLogin.click();
+	await expect(page).toHaveURL(/\/account\/login$/);
+	// The first return signs the player in while this page already shows.
+	await page.goto(back);
+	await expect(h1(page, "We couldn't finish the sign-in.")).toBeFocused();
+	expect(await answerProvider(page)).toBeNull();
+	await toLogin.click();
+	await expect(page).toHaveURL((url) => url.pathname === '/');
+	expect((await entries(page)).filter((url) => url.includes(CALLBACK))).toEqual([]);
+	// The same address again, now signed in.
+	await page.goto(back);
+	await expect(h1(page, "You're signed in to OPEN.")).toBeFocused();
+});
+
+for (const next of ['', '&next=%2Fplayers']) {
+	test(`a return sent twice: Go to sign in shows the sign-up that waits${next && ', with next'}`, async ({
+		page
+	}) => {
+		await turnOnProvider(page);
+		await page.goto(`${CALLBACK}?error=unknown${next}`);
+		await expect(h1(page, "We couldn't finish the sign-in.")).toBeFocused();
+		await answerProvider(page);
+		await page.getByRole('link', { name: 'Go to sign in' }).click();
+		await expect(h1(page, 'Finish creating your account')).toBeVisible();
+		await expect(page).toHaveURL(new RegExp(`${CALLBACK}${next && '\\?next=%2Fplayers'}$`));
+		expect((await entries(page)).filter((url) => url.includes('error='))).toEqual([]);
+		await submitAgeCheck(page);
+		await fillSignupDetails(page);
+		await page.getByRole('button', { name: 'Create account' }).click();
+		await expect(page).toHaveURL((url) => url.pathname === (next ? '/players' : '/'));
+		expect((await entries(page)).filter((url) => url.includes(CALLBACK))).toEqual([]);
+	});
+}
 
 test('an address the provider did not verify gets a link', async ({ page }) => {
 	await turnOnProvider(page);

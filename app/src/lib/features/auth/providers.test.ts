@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import { PROVIDERS } from './providers';
 
-// frontend#766 and frontend#767 each add one entry, with the form-action origins it needs. Until
-// then no provider can show, whatever the backend's config says.
-it('knows no provider yet', () => {
-	expect(PROVIDERS).toEqual([]);
+// Each provider brings the form-action origins it needs. One that is not here can't show, whatever
+// the backend's config says. frontend#767 adds Facebook.
+it('knows Google, and the one address its sign-in is sent on to', () => {
+	expect(PROVIDERS).toEqual([{ id: 'google', origins: ['https://accounts.google.com'] }]);
 });

@@ -1,6 +1,6 @@
 # Plan: Build the shared parts of sign-in with Google and Facebook (issue #765)
 
-**Status:** done. The check on real phones with a live provider is still to do. It belongs to #766 and #767, which each turn a provider on.
+**Status:** done. The check on real phones with a live provider is still to do. It belongs to #766 and #767, which each turn a provider on. Google is the first: see `plans/google-sign-in/`.
 
 Risk tier: High. Auth is a forced High: this adds a way to sign in, a way to create an account, and changes to how an account signs in.
 

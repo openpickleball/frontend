@@ -49,6 +49,13 @@ const LOGIN = new Map<string, CallbackProblem>([
 			title: 'That account is already connected to an OPEN account.',
 			detail: 'Try again to sign in with it.'
 		}
+	],
+	[
+		'rate_limited',
+		{
+			title: 'Too many sign-ins right now.',
+			detail: 'Wait a minute, then try again. You can also sign in another way.'
+		}
 	]
 ]);
 
@@ -88,6 +95,14 @@ const CONNECT = new Map<string, CallbackProblem>([
 			title: 'That account is already connected to another OPEN account.',
 			detail: 'To use it here, sign in to that OPEN account and disconnect it there first.'
 		}
+	],
+	[
+		'rate_limited',
+		{
+			title: 'Nothing was connected.',
+			detail:
+				'There were too many tries. Wait a minute, then start again from Password and security.'
+		}
 	]
 ]);
 
@@ -121,12 +136,23 @@ const SIGNED_IN = new Map<string, CallbackProblem>([
 			title: 'That account is already connected to an OPEN account.',
 			detail: "You're already signed in to OPEN."
 		}
+	],
+	[
+		'rate_limited',
+		{
+			title: 'Too many tries right now.',
+			detail: "You're still signed in to OPEN. Wait a minute, then try again."
+		}
 	]
 ]);
+/**
+ * A return that was reloaded or sent twice comes back as `unknown`, though the first one may have
+ * signed the player in. So this says first that they are signed in, and never that it failed.
+ */
 const UNKNOWN_SIGNED_IN: CallbackProblem = {
-	title: "That didn't work.",
+	title: "You're signed in to OPEN.",
 	detail:
-		"It may have taken too long, or something went wrong on the way. You're still signed in to OPEN. If you were connecting an account, start again from Password and security."
+		'Something went wrong on the way back, or it took too long. If you were connecting an account, check in Password and security whether it worked.'
 };
 
 /** The words for `code` when a sign-in failed and the player is signed in anyway. */

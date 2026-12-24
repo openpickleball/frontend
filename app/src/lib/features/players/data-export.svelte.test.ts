@@ -49,6 +49,18 @@ describe('YourData (Profile > Copy of your data)', () => {
 		expect(document.body.textContent).not.toContain('info@openpb.org');
 	});
 
+	it('names no sign-in with the address to a player with no password', async () => {
+		session.apply({ status: 'signed_in', email: EMAIL, passwordless: true });
+		const screen = await render(YourData, { deps: { requestDataExport: vi.fn() } });
+		await expect
+			.element(
+				screen.getByText(
+					"You can always get a copy of your data. We email a download link to your account's address. The link works once and lasts 24 hours."
+				)
+			)
+			.toBeVisible();
+	});
+
 	it('sends the request and says to check the signed-in address', async () => {
 		const requestDataExport = vi.fn(async () => '2026-01-02T03:04:05Z');
 		const screen = await render(YourData, { deps: { requestDataExport } });

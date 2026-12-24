@@ -55,6 +55,8 @@ const BLOCKED_CODE = 'add_email_blocked';
 const SEND_WITH: readonly ReauthMethod[] = ['passkey', 'code'];
 
 export const SAME_ADDRESS = "That's the address you sign in with now. Enter a different one.";
+/** For a player with no password, who signs in with a connected account. */
+const SAME_ADDRESS_NO_PASSWORD = "That's your account's address now. Enter a different one.";
 const BLOCKED = "We couldn't change your email. Try again.";
 
 function signedInAccount(): string | null {
@@ -172,7 +174,7 @@ export class EmailChangeStore {
 			return false;
 		}
 		if (parsed.data === sentBy.toLowerCase()) {
-			this.fieldError = SAME_ADDRESS;
+			this.fieldError = session.passwordless ? SAME_ADDRESS_NO_PASSWORD : SAME_ADDRESS;
 			return false;
 		}
 		this.busy = 'send';
@@ -232,7 +234,9 @@ export class EmailChangeStore {
 			await this.#deps.reauth(() => this.#deps.cancel(address));
 			if (this.#changed(sentBy, mark)) return false;
 			this.pending = null;
-			this.notice = 'Change cancelled. You still sign in with the same address.';
+			this.notice = session.passwordless
+				? "Change cancelled. Your account's address is the same."
+				: 'Change cancelled. You still sign in with the same address.';
 			return true;
 		} catch (cause) {
 			if (this.#changed(sentBy, mark) || cause instanceof ReauthCancelled) return false;

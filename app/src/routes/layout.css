@@ -56,6 +56,16 @@
 	--color-danger-wash: light-dark(#f6e2d9, #1f0d09); /* error banner background */
 }
 
+/*
+  Google's published colors for its sign-in button (frontend#766), light and dark. Its branding rules
+  ask for exactly these, so they are for that button only and don't follow our own tokens.
+*/
+@theme {
+	--color-google: light-dark(#ffffff, #131314); /* fill */
+	--color-google-edge: light-dark(#747775, #8e918f); /* border */
+	--color-google-text: light-dark(#1f1f1f, #e3e3e3);
+}
+
 /* Simple view's body text (frontend#758). Tailwind has no 1.375rem step. In rem, so it follows
    the browser's text size. The large parts' side padding grows with the text up to 20px only, as
    the prototype's page padding does, so at 200% text on a 320px phone a word like "standard"

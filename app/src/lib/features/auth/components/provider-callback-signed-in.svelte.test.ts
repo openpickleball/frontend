@@ -23,6 +23,7 @@ describe('signed in, after a sign-in that failed', () => {
 		'signup_closed',
 		'permission_denied',
 		'connected_other',
+		'rate_limited',
 		'made_up'
 	])('%s claims no connect, and leads on in the app', async (code) => {
 		signedIn();
