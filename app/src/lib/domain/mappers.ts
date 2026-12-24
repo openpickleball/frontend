@@ -51,6 +51,9 @@ export type MatchDto = Schemas['MatchOut'];
 /** A match from `GET me/matches`: a `MatchOut` plus the change it made to the player's rating. */
 export type MyMatchDto = Schemas['MyMatchOut'];
 export type PagedMyMatchDto = Schemas['PagedMyMatchOut'];
+/** A match on a player's list: a `MatchOut` plus the change it made to the listed player's rating. */
+export type PlayerMatchDto = Schemas['PlayerMatchOut'];
+export type PagedPlayerMatchDto = Schemas['PagedPlayerMatchOut'];
 export type ParticipantDto = Schemas['ParticipantOut'];
 export type GameDto = Schemas['GameOut'];
 export type PagedMatchDto = Schemas['PagedMatchOut'];
@@ -110,7 +113,7 @@ function toVoidDispute(dto: Schemas['VoidDisputeOut']): VoidDispute {
 	};
 }
 
-export function toMatch(dto: MatchDto | MyMatchDto): Match {
+export function toMatch(dto: MatchDto | MyMatchDto | PlayerMatchDto): Match {
 	const code = parseMatchCode(dto.code);
 	if (!code.ok) throw new MappingError('The API sent a match with an invalid OPEN Code.');
 	const team = (side: Team['side'], players: readonly ParticipantDto[]): Team => ({
@@ -152,7 +155,7 @@ export function toMatch(dto: MatchDto | MyMatchDto): Match {
 		// A backend of v0.1.3 or older doesn't send it. The app then shows a voided match as before.
 		voidDispute: dto.void_dispute ? toVoidDispute(dto.void_dispute) : null,
 		viewerState: dto.viewer_state,
-		// `GET me/matches` and `GET matches/{code}` send it. Never worked out here.
+		// `GET me/matches`, `GET matches/{code}` and `GET players/{code}/matches` send it. Never worked out here.
 		...('rating_change' in dto
 			? {
 					ratingChange: dto.rating_change
@@ -167,7 +170,7 @@ export function toMatch(dto: MatchDto | MyMatchDto): Match {
 	};
 }
 
-export function toMatchPage(dto: PagedMatchDto | PagedMyMatchDto): MatchPage {
+export function toMatchPage(dto: PagedMatchDto | PagedMyMatchDto | PagedPlayerMatchDto): MatchPage {
 	return { items: dto.items.map(toMatch), count: dto.count };
 }
 

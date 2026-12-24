@@ -26,9 +26,9 @@
 	 * One match on a player's profile, read from that player's side, not the signed-in player's,
 	 * laid out as a scoreboard with a net: the format and date with the result, then the two teams
 	 * stacked (the player's own team first), each with its players (names in plain text) and its
-	 * points by game, then the Event or the app that sent it, and on the player's own matches the
-	 * rating line (`ratingLine`). The row is not a link, because only the match's players can open the
-	 * match page. With `href`, the whole row opens it.
+	 * points by game, then the Event or the app that sent it, and what the match did to that
+	 * player's rating (`ratingLine`), except in an organizer's row. The row is not a link, because only
+	 * the match's players can open the match page. With `href`, the whole row opens it.
 	 *
 	 * On the player's own matches (`href`, not `organizer`) the tag is the one Matches and the match
 	 * page show (`matchTag`), with none on a confirmed match that asks nothing. Everywhere else it is
@@ -38,7 +38,6 @@
 		match,
 		player,
 		href,
-		ratingChange = false,
 		organizer = false
 	}: {
 		match: Match;
@@ -47,11 +46,6 @@
 		 * where the match page is theirs to act on.
 		 */
 		href?: string;
-		/**
-		 * Show what the match did to the player's rating. Only for the signed-in player's own
-		 * matches: it is never shown on someone else's profile.
-		 */
-		ratingChange?: boolean;
 		/**
 		 * The row is on the list of the match's Event, for its organizer: it always shows the match's
 		 * own status, and leaves the Event's name out. Pass `player` null, so it names no winner.
@@ -148,7 +142,7 @@
 	<MatchExtras
 		event={organizer ? null : (match.event?.name ?? null)}
 		app={organizer ? null : sentBy(match)?.line}
-		rating={ratingChange ? ratingLine(match) : null}
+		rating={organizer ? null : ratingLine(match, side)}
 		testid="feed"
 	/>
 	{#if tag}

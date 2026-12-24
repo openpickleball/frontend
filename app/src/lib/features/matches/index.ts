@@ -172,10 +172,10 @@
  *   (`matchSubtitle`) and Won or Lost, then the two teams stacked (the profile player's team first,
  *   team A with no player or one in neither team), names in plain text, a dashed net line between
  *   them and one score column per game, then the Event with a map pin or "Sent by" and the app that
- *   sent it (`MatchExtras`), and on the player's own matches ("linkRows") the rating line
- *   (`ratingLine`): "Rating +0.04", or words when there is no such change. It comes from
- *   `ratingChange`, which `GET me/matches` and `GET matches/{code}` send. Home's feed reads that
- *   list (`listMyMatches`). The row opens the match page only with `href`: only a match's players
+ *   sent it (`MatchExtras`), and the rating line (`ratingLine`): "Rating +0.04", or words when
+ *   there is no such change. It comes from `ratingChange`, which is the profile player's:
+ *   `GET players/{code}/matches` sends the listed player's change, never the viewer's, and Home's
+ *   feed reads your own list (`listMyMatches`). An organizer's row has no rating line. The row opens the match page only with `href`: only a match's players
  *   can. A row with `href`, not an organizer's, shows the match's `matchTag`, none when it is
  *   only "Confirmed". Any other row shows the match's status.
  */

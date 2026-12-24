@@ -69,7 +69,8 @@ export async function listMatches(
  * One page of any player's matches, newest first, for their profile, with the code as typed:
  * the backend decides what it accepts. The player sees every status, anyone else confirmed
  * matches only (backend ADR 0097: no setting hides them). With `viewAs`, the player's own matches
- * as anyone else sees them. `null` on a 404, which the backend sends alike for an unknown code and
+ * as anyone else sees them. Each match's `ratingChange` is the listed player's, never the viewer's
+ * (backend ADR 0156). `null` on a 404, which the backend sends alike for an unknown code and
  * an inactive account, so a 404 never says which. Throws an `AppError` for anything else. The
  * matches stay out of the cache: it holds the signed-in player's own matches.
  */

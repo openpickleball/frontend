@@ -1,6 +1,7 @@
 /**
- * The label over your own matches once the pilot is open (frontend#911). It only ever shows beside
- * a change to your own rating, so it says "your". Made-up matches.
+ * The label over matches once the pilot is open (frontend#911). Beside changes to your own rating it
+ * says "your". On a player's profile it says what the label means for any player (frontend#921).
+ * Made-up matches.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -8,7 +9,7 @@ import { page } from 'vitest/browser';
 import type { Match } from '#lib/domain/index.js';
 import { session } from '#lib/features/auth/index.js';
 import { myCode } from '#lib/features/players/index.js';
-import { PILOT_OWN, labelSays } from '#lib/ui/demonstration-badge/testing.js';
+import { PILOT_ANY, PILOT_OWN, labelSays } from '#lib/ui/demonstration-badge/testing.js';
 import { matchCache } from '../cache.svelte.js';
 import { PlayerMatchFeed } from '../player-feed.svelte.js';
 import * as services from '../services.js';
@@ -46,7 +47,7 @@ afterEach(() => {
 	session.reset();
 });
 
-describe('the label over your own matches with the pilot open', () => {
+describe('the label over matches with the pilot open', () => {
 	it('is on Recent matches', async () => {
 		const feed = new PlayerMatchFeed(async () => ({ items: [match()], count: 1 }));
 		await feed.load(TAMSIN);
@@ -59,6 +60,16 @@ describe('the label over your own matches with the pilot open', () => {
 			linkRows: true
 		});
 		expect(await labelSays('Recent matches')).toBe(PILOT_OWN);
+	});
+
+	it("does not say your on another player's profile, or on your own as others see it", async () => {
+		const feed = new PlayerMatchFeed(async () => ({
+			items: [{ ...match(), viewerSide: null, viewerState: null }],
+			count: 1
+		}));
+		await feed.load(TAMSIN);
+		await render(PlayerMatches, { feed, player: TAMSIN, name: 'Tamsin Vale' });
+		expect(await labelSays('Matches')).toBe(PILOT_ANY);
 	});
 
 	it('is on Your matches', async () => {

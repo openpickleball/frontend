@@ -6,7 +6,7 @@
 	/**
 	 * The line under a match's date in every match row: the Event's name with a map pin, when the
 	 * match has one, or the app that sent a match with no Event, and on the right what the match did
-	 * to the player's own rating (`ratingLine`). Draws nothing when it has none of them.
+	 * to the player's rating (`ratingLine`). Draws nothing when it has none of them.
 	 */
 	let {
 		event,
@@ -18,7 +18,7 @@
 		event: string | null;
 		/** "Sent by" and the app's name (`sentBy`), or null for a match no app sent. */
 		app?: string | null;
-		/** The rating line, or null for none. Own matches only. */
+		/** The rating line, or null for none. */
 		rating?: RatingLine | null;
 		testid?: string;
 	} = $props();

@@ -303,7 +303,7 @@ export function showsDemonstration(matches: readonly Match[]): boolean {
 }
 
 /**
- * A number the backend sent as a match's change to the player's own rating, in words: "Rating +0.04"
+ * A number the backend sent as a match's change to a player's rating, in words: "Rating +0.04"
  * or "Rating −0.03", "No rating change" for exactly 0, and "Rating change under 0.01" for a change
  * that two decimals would write as 0.00.
  */
@@ -313,19 +313,21 @@ export function ratingChangeLabel(delta: number): string {
 	return text === '0.00' ? 'Rating change under 0.01' : `Rating ${text}`;
 }
 
-/** What a match says about the player's own rating, and the change as sent, for its color. */
+/** What a match says about a player's rating, and the change as sent, for its color. */
 export type RatingLine = { text: string; delta: number | null };
 
 /**
- * The rating line of a match the signed-in player played in (frontend#921), from what the backend
- * sent, never worked out here (hard rule 2). With no change, a confirmed match says that it is not
- * available, and any other match that it is not rated.
+ * The rating line of a match (frontend#921), from what the backend sent, never worked out here (hard
+ * rule 2). With no change, a confirmed match says that it is not available, and any other match that
+ * it is not rated.
  *
- * Null when there is nothing to say: the viewer did not play in the match, or the answer that gave
- * this confirmed match has no such field (`undefined`), so the app doesn't know the change.
+ * `side` is the side of the player whose change the match carries: the signed-in player's, or on a
+ * player's profile that player's. Null when there is nothing to say: that player is in neither team,
+ * or the answer that gave this confirmed match has no such field (`undefined`), so the app doesn't
+ * know the change.
  */
-export function ratingLine(match: Match): RatingLine | null {
-	if (!match.viewerSide) return null;
+export function ratingLine(match: Match, side: Side | null = match.viewerSide): RatingLine | null {
+	if (!side) return null;
 	if (match.ratingChange) {
 		const { delta } = match.ratingChange;
 		return { text: ratingChangeLabel(delta), delta };
