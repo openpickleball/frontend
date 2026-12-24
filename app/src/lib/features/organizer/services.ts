@@ -157,7 +157,10 @@ export async function deleteOrganizerEvent(code: string, options: ApiOption = {}
 	}
 }
 
-/** The clubs that allow the organizer to name them. Any member with two-factor may read it. */
+/**
+ * The clubs that allow the organizer to name them. Any member with two-factor may read it, except
+ * one on the new member hold, who gets the same 404 as anyone else.
+ */
 export async function listClubGrants(
 	organizer: string,
 	{ api = appApi }: ApiOption = {}
