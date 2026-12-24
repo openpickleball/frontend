@@ -1,6 +1,6 @@
 # Plan: Month and event recaps (issue #915)
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. Low, raised for pages, a dialog and drawn pictures that a unit test cannot fully exercise, and again for more than a few files. No auth, stored data or request that changes anything.
 
@@ -117,3 +117,5 @@ Merge hold: the backend release. `get_my_month_recap` and `get_my_event_recap` a
 - 9: e2e at the three widths in both themes with axe, and large text. 10: handler tests. 11: `api:gen` and a pixel check. 12: the gate.
 - Live drive on the mock dev server: every state of both pages, both themes, the three widths, keyboard, the month picker, each new card with the event's name on and off, offline then Try again, another player's page, the preview, a player under 18, Simple view, and the match page of an event match with and without a ready recap.
 - Measured on the default branch (90f5d994): `grep -rniE "month recap|event recap|show the event's name" app/src app/e2e` finds nothing, so each "absent" test sits beside a "present" one that differs in one condition. Unit tests: 1115 files, 11076 tests, all passing.
+- Found by review and fixed: `read-once.spec.ts` did not have the new pages (nor the season recap), and three sentences in `app/AGENTS.md` no longer matched the code.
+- Left as it is: a recap shows the figures of whoever the cookie signs in. If another account signs in through another tab, this tab doesn't notice until its next session read. Every section on your own Insights works this way today, the season recap included.
