@@ -74,7 +74,7 @@ All under `app/` unless noted.
 - New `src/lib/features/players/own-insight-view.svelte.ts` (`OwnInsightView<T>`), and `frequent-opponents.svelte.ts` built on it.
 - New `src/lib/features/players/milestones-view.svelte.ts`: `fetchMyMilestones` and `MilestonesView`, with a test.
 - New `src/lib/features/players/milestones.ts`: the words and `milestoneCard`, with a test.
-- New `src/lib/features/players/milestones.svelte`, with a component test, one with a sharer and without.
+- New `src/lib/features/players/milestones.svelte`, with a component test, with a sharer and without. New `src/lib/features/players/milestones-testing.ts`: the made-up answers the tests share.
 - `src/lib/features/players/share-card-dialog.svelte.test.ts` (the drawn pictures) and `share-card-dialog-title.svelte.test.ts` (the longest title).
 - `src/lib/features/players/index.ts`: the exports and the header comment.
 - `src/routes/players/[code]/insights/+page.svelte`: the view and the section.
