@@ -2,14 +2,7 @@
 	import { tick } from 'svelte';
 	import { Button } from '#lib/ui/button/index.js';
 	import { ChartGroup, ChartUnlock } from '#lib/ui/chart/index.js';
-	import {
-		Item,
-		ItemActions,
-		ItemContent,
-		ItemDescription,
-		ItemGroup,
-		ItemTitle
-	} from '#lib/ui/item/index.js';
+	import { Item, ItemActions, ItemContent, ItemTitle } from '#lib/ui/item/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import { HOW_YOU_PLAY_NOTE } from './how-you-play.js';
@@ -94,14 +87,14 @@
 					{#if reached.length === 0}
 						<p class="text-muted">None yet.</p>
 					{:else}
-						<ItemGroup>
+						<ul class="divide-y divide-line">
 							{#each shown as milestone, index (`${milestone.kind} ${milestone.target}`)}
 								<li>
 									<!-- gap-2: beside the button, "opponents" keeps to one line on a phone with large text. -->
 									<Item id="{rowId}-{index}" tabindex={-1} class="gap-2">
 										<ItemContent>
 											<ItemTitle>{milestoneName(milestone)}</ItemTitle>
-											<ItemDescription>{formatPlayedOn(milestone.reachedOn)}</ItemDescription>
+											<p class="text-sm text-muted">{formatPlayedOn(milestone.reachedOn)}</p>
 										</ItemContent>
 										{#if sharer}
 											<ItemActions>
@@ -115,7 +108,7 @@
 									</Item>
 								</li>
 							{/each}
-						</ItemGroup>
+						</ul>
 						{#if !all && reached.length > FIRST}
 							<div>
 								<Button variant="outline" size="sm" onclick={showAll}>Show all milestones</Button>

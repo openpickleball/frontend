@@ -1,6 +1,6 @@
 # Plan: Show the milestones a player has reached (issue #919)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. Low, raised for layout, themes, keyboard and a drawn picture that a unit test cannot fully exercise. It mostly adds. It only reads, and it changes no auth, stored data or outward message.
 
@@ -33,6 +33,7 @@ Merge hold: none. A backend production deploy builds the app from this repositor
 - **Where:** a section "Milestones" on your own Insights only (`owner.yours`), after When you play and before Opponents you meet most. It doesn't follow the format pick. It never shows, and nothing is asked for, on another player's page or in the preview.
 - **Order:** an intro, "Singles and doubles are counted together.", then a group "Latest", then a group "Next" (`ChartGroup`, which draws the group label), then the notes.
 - **Latest:** the first 3 of `reached` in the order sent, each with its name and its date ("8 Nov 2026"), then "Show all milestones" when there are more, with focus on the first added row, as Opponents you meet most does. A row is no link, because the answer doesn't say which match it was.
+- **Row markup:** a plain `ul` and `p` inside `Item`, not `ItemGroup` and `ItemDescription`. The app's start file lists the files of every page, so those two would add 8 bytes to Home and Sign in, which may not grow.
 - **Names:** "10 matches", "3 wins in a row", "5 different partners", "10 different opponents". With a target of 1: "1 match", "1 win", "1 partner", "1 opponent".
 - **Next:** the first entry of `upcoming` only, with the name and a line: "4 so far, 6 to go." For wins in a row: "Your run now is 2 wins, 1 to go." With a count of 0: "5 to go.", and for wins in a row "3 wins to go." The numbers are `count` and `needed` as sent. Nothing says "best run", and nothing says that a run ended. With an empty `upcoming` the group is left out, with no word about it.
 - **`reached` empty while `upcoming` isn't:** only possible if the steps change. Latest says "None yet.".
