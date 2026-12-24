@@ -1,5 +1,5 @@
 /**
- * Defect F1: the club field read `club-grants` for every admin. Without two-factor that read is
+ * Defect F1: the club field read `club-grants` without two-factor. That read is then
  * always 403 `mfa_required`, which also fires the app-wide toast as the dialog opens.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -22,17 +22,17 @@ beforeEach(() => {
 });
 afterEach(() => session.reset());
 
-describe('ClubField for an admin', () => {
+describe('ClubField and two-factor', () => {
 	it('asks for a code and reads no grants when two-factor is off', async () => {
 		session.mfaEnrolled = false;
-		await render(ClubField, { organizer: 'G-K7MQ-2RD4', admin: true });
+		await render(ClubField, { organizer: 'G-K7MQ-2RD4' });
 		await expect.element(page.getByRole('textbox', { name: 'Club code' })).toBeVisible();
 		expect(mocked.listClubGrants).not.toHaveBeenCalled();
 	});
 
 	it.each([null, true])('reads the grants when two-factor is %s', async (enrolled) => {
 		session.mfaEnrolled = enrolled;
-		await render(ClubField, { organizer: 'G-K7MQ-2RD4', admin: true });
+		await render(ClubField, { organizer: 'G-K7MQ-2RD4' });
 		await vi.waitFor(() => expect(mocked.listClubGrants).toHaveBeenCalledWith('G-K7MQ-2RD4'));
 	});
 });

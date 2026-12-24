@@ -196,7 +196,7 @@ export function createEventHandlers(store: MockStore) {
 		}),
 
 		// `list_organizer_club_grants`: an account without two-factor gets `mfa_required` before
-		// any lookup, then anyone but an admin member gets 404.
+		// any lookup, then a member on the new member hold, or no member at all, gets 404.
 		http.get(
 			'/api/v1/organizer/organizers/{code}/club-grants',
 			({ request, cookies, params, response }) => {

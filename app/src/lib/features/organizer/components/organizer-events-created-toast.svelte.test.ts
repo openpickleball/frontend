@@ -36,6 +36,7 @@ const created: OrganizerEvent = {
 
 beforeEach(() => {
 	vi.resetAllMocks();
+	mocked.listClubGrants.mockResolvedValue([]);
 	session.apply({ status: 'signed_in', email: 'manager@example.com' });
 	session.organizers = [
 		{

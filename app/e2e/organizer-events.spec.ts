@@ -85,7 +85,7 @@ test('an admin without two-factor sees the list and the prompt, and create is re
 	await expect(page.getByText('Organizer actions need two-factor authentication.')).toBeVisible();
 	await page.getByRole('button', { name: 'New Event' }).click();
 	const dialog = await fillEvent(page, 'Made-up Spring Open', 'Tournament');
-	// Without two-factor the grants read fails, so the club is a code.
+	// Without two-factor there is no list to read, so the club is a code.
 	await expect(dialog.getByLabel('Club code')).toBeVisible();
 	await dialog.getByRole('button', { name: 'Create Event' }).click();
 	await expect(
@@ -109,7 +109,11 @@ test('a match manager creates, changes and deletes an Event', async ({ page }) =
 	await page.getByRole('button', { name: 'New Event' }).click();
 	const dialog = await fillEvent(page, 'Made-up Spring Open', 'Tournament');
 	await expect(dialog.getByText('Larkspur Paddle League')).toBeVisible();
-	await dialog.getByLabel('Club code').fill(GRANTED_CLUB);
+	// The same list as an admin's, so nobody has to know the club's code.
+	await expect(dialog.getByLabel('Club code')).toHaveCount(0);
+	await dialog
+		.getByLabel('Club', { exact: true })
+		.selectOption({ label: 'Juniper Court Club (Brindlequay)' });
 	await dialog.getByRole('button', { name: 'Create Event' }).click();
 	await expect(dialog).toBeHidden();
 	await expect(page.getByText('Event created')).toBeVisible();

@@ -5,7 +5,7 @@ import { AppError } from '#lib/api/index.js';
 import type { OrganizerEvent } from '#lib/domain/index.js';
 import { session, type OrganizerMembership } from '#lib/features/auth/index.js';
 import * as services from '../services.js';
-import { CREATE_FORBIDDEN, KIND_NOTE } from '../copy.js';
+import { CLUB_CODE_HINT, CLUB_PICKER_HINT, CREATE_FORBIDDEN, KIND_NOTE, NO_CLUB } from '../copy.js';
 import EventDialog from './event-dialog.svelte';
 
 vi.mock('../services.js', async (importOriginal) => ({
@@ -42,6 +42,7 @@ const EVENT: OrganizerEvent = {
 
 beforeEach(() => {
 	vi.resetAllMocks();
+	mocked.listClubGrants.mockResolvedValue([]);
 	session.apply({ status: 'signed_in', email: 'manager@example.com' });
 	session.organizers = [LARKSPUR];
 	session.mfaEnrolled = true;
@@ -106,6 +107,75 @@ describe('EventDialog for a new Event', () => {
 		await expect
 			.element(dialog().getByRole('link', { name: 'Set up two-factor' }))
 			.toHaveAttribute('href', '/profile/two-factor');
+	});
+});
+
+describe("a new Event's club", () => {
+	const GRANT = {
+		club: 'C-JNPR-4CRT',
+		name: 'Juniper Court Club',
+		city: 'Brindlequay',
+		region: 'North Fen'
+	};
+	const picker = () => dialog().getByRole('combobox', { name: 'Club' });
+	const codeBox = () => dialog().getByRole('textbox', { name: 'Club code' });
+	const options = () =>
+		[...picker().element().querySelectorAll('option')].map((o) => o.textContent?.trim());
+	const ROLES = ['match_manager', 'admin'] as const;
+
+	async function openFilled() {
+		mocked.createOrganizerEvent.mockResolvedValue({ ...EVENT, code: 'E-MOCK-0001' });
+		await render(EventDialog, { open: true, event: null, onsaved: vi.fn(), ongone: vi.fn() });
+		await dialog().getByLabelText('Name').fill('Made-up Spring Open');
+		await dialog().getByRole('combobox', { name: 'Kind' }).selectOptions('league');
+		await dialog().getByLabelText('Start date').fill('2027-03-06');
+		await dialog().getByLabelText('End date').fill('2027-03-07');
+	}
+
+	async function createdWith(club: string | null) {
+		await dialog().getByRole('button', { name: 'Create Event' }).click();
+		await vi.waitFor(() => expect(mocked.createOrganizerEvent).toHaveBeenCalled());
+		expect(mocked.createOrganizerEvent.mock.calls[0][0]).toMatchObject({ club });
+	}
+
+	it.each(ROLES)('is picked from the list: %s', async (role) => {
+		session.organizers = [{ ...LARKSPUR, role }];
+		mocked.listClubGrants.mockResolvedValue([GRANT]);
+		await openFilled();
+		await expect.element(picker()).toBeEnabled();
+		expect(options()).toEqual([NO_CLUB, 'Juniper Court Club (Brindlequay)']);
+		await expect.element(codeBox()).not.toBeInTheDocument();
+		await picker().selectOptions(GRANT.club);
+		await createdWith(GRANT.club);
+	});
+
+	it.each(ROLES)('has only No club when no club allows the organizer: %s', async (role) => {
+		session.organizers = [{ ...LARKSPUR, role }];
+		await openFilled();
+		await expect.element(picker()).toBeEnabled();
+		expect(options()).toEqual([NO_CLUB]);
+		await expect.element(dialog().getByText(CLUB_PICKER_HINT)).toBeVisible();
+		await createdWith(null);
+	});
+
+	it('is a code, with no alert, when the read answers 404', async () => {
+		mocked.listClubGrants.mockRejectedValue(
+			new AppError({ kind: 'not_found', status: 404, code: 'not_found', message: 'x', fields: {} })
+		);
+		await openFilled();
+		expect(mocked.listClubGrants).toHaveBeenCalledWith(LARKSPUR.organizer);
+		await expect.element(codeBox()).toBeVisible();
+		await expect.element(dialog().getByText(CLUB_CODE_HINT)).toBeVisible();
+		await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
+		await codeBox().fill(GRANT.club);
+		await createdWith(GRANT.club);
+	});
+
+	it('is a code, with no read, when two-factor is off', async () => {
+		session.mfaEnrolled = false;
+		await openFilled();
+		await expect.element(codeBox()).toBeVisible();
+		expect(mocked.listClubGrants).not.toHaveBeenCalled();
 	});
 });
 

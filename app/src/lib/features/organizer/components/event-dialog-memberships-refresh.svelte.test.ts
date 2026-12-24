@@ -31,6 +31,7 @@ const LARKSPUR: OrganizerMembership = {
 
 beforeEach(() => {
 	vi.resetAllMocks();
+	mocked.listClubGrants.mockResolvedValue([]);
 	session.apply({ status: 'signed_in', email: 'organizer@example.com' });
 	session.organizers = [LARKSPUR];
 	session.mfaEnrolled = false;

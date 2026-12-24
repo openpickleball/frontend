@@ -165,16 +165,28 @@ describe('deleteOrganizerEvent', () => {
 });
 
 describe('listClubGrants', () => {
-	it("lists an admin's granted clubs", async () => {
+	const JUNIPER = {
+		club: GRANTED_CLUB,
+		name: 'Juniper Court Club',
+		city: 'Brindlequay',
+		region: 'North Fen'
+	};
+
+	it("lists the organizer's granted clubs to an admin", async () => {
 		mockStore.turnOnTwoFactor(ORGANIZER_EMAIL);
 		await signIn(ORGANIZER_EMAIL);
-		const grants = await listClubGrants(LARKSPUR, { api });
-		expect(grants).toEqual([
-			{ club: GRANTED_CLUB, name: 'Juniper Court Club', city: 'Brindlequay', region: 'North Fen' }
-		]);
+		expect(await listClubGrants(LARKSPUR, { api })).toEqual([JUNIPER]);
 	});
 
-	it('throws the 404 for a match manager', async () => {
+	it('lists the same clubs to a match manager', async () => {
+		await signIn(MANAGER_EMAIL);
+		expect(await listClubGrants(LARKSPUR, { api })).toEqual([JUNIPER]);
+	});
+
+	it('throws the 404 for a member on the new member hold', async () => {
+		const account = mockStore.accountByEmail(MANAGER_EMAIL);
+		if (!account) throw new Error('the fixtures changed');
+		account.organizerHolds = { [LARKSPUR]: new Date(Date.now() + 60_000).toISOString() };
 		await signIn(MANAGER_EMAIL);
 		expect((await refusal(listClubGrants(LARKSPUR, { api }))).status).toBe(404);
 	});
