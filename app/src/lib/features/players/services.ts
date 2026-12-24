@@ -30,9 +30,11 @@ import type {
 	PlayerStats,
 	PrivacyKey,
 	RatingHistoryPage,
+	RecapCounts,
 	SeasonRecap,
 	SignupDetails,
-	StoredRating
+	StoredRating,
+	YearRating
 } from './types.js';
 
 type MyPlayerOut = OpenComponents['schemas']['MyPlayerOut'];
@@ -604,8 +606,14 @@ export async function fetchMySeasonRecap(
 	const dto = await unwrap(
 		api.open.GET('/api/v1/me/insights/recap', { params: { query: { year } } })
 	);
+	return { year: dto.year, ...toRecapCounts(dto), ratings: toRecapRatings(dto.ratings) };
+}
+
+type SeasonRecapOut = OpenComponents['schemas']['SeasonRecapOut'];
+
+/** The counts every recap has, as sent. */
+export function toRecapCounts(dto: Omit<SeasonRecapOut, 'year' | 'ratings'>): RecapCounts {
 	return {
-		year: dto.year,
 		state: dto.state,
 		minimum: dto.minimum,
 		needed: dto.needed,
@@ -616,14 +624,18 @@ export async function fetchMySeasonRecap(
 		partner: dto.partner && {
 			matchesTogether: dto.partner.matches_together,
 			doublesMatches: dto.partner.doubles_matches
-		},
-		ratings: dto.ratings.map((rating) => ({
-			format: rating.rating_format,
-			firstRated: rating.first_rated,
-			before: rating.before && toStoredRating(rating.before),
-			after: toStoredRating(rating.after)
-		}))
+		}
 	};
+}
+
+/** The ratings around a year or a month, as sent. */
+export function toRecapRatings(ratings: SeasonRecapOut['ratings']): YearRating[] {
+	return ratings.map((rating) => ({
+		format: rating.rating_format,
+		firstRated: rating.first_rated,
+		before: rating.before && toStoredRating(rating.before),
+		after: toStoredRating(rating.after)
+	}));
 }
 
 function toStoredRating(dto: OpenComponents['schemas']['StoredRatingOut']): StoredRating {

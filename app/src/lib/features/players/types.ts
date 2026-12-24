@@ -419,23 +419,22 @@ export type StoredRating = {
 	demonstration: boolean;
 };
 
-/** Your ratings before and after a year in one format. OPEN sends no difference between them. */
+/** Your ratings before and after a year or a month in one format. OPEN sends no difference between them. */
 export type YearRating = {
 	format: MatchFormat;
-	/** You had no rating from before the year, so `before` is your first of the year. */
+	/** You had no rating from before the period, so `before` is your first of it. */
 	firstRated: boolean;
-	/** Null when your first rating of the year is also the one in `after`. */
+	/** Null when your first rating of the period is also the one in `after`. */
 	before: StoredRating | null;
 	after: StoredRating;
 };
 
 /**
- * One calendar year of your own confirmed matches that are not on hold, singles and doubles together
- * (frontend#807). Not "matches that count": a report that an organizer or an app confirmed is in it
- * before a player on each team confirms it.
+ * What every recap counts: your own confirmed matches that are not on hold, singles and doubles
+ * together (frontend#807). Not "matches that count": a report that an organizer or an app confirmed
+ * is in it before a player on each team confirms it.
  */
-export type SeasonRecap = {
-	year: number;
+export type RecapCounts = {
 	/** Counts matches. */
 	state: ShownState;
 	minimum: number;
@@ -448,9 +447,20 @@ export type SeasonRecap = {
 	closeGames: { won: number; lost: number };
 	/** Your most frequent doubles partner, never named. Null with no doubles. */
 	partner: { matchesTogether: number; doublesMatches: number } | null;
+};
+
+/** One calendar year of your own matches. */
+export type SeasonRecap = RecapCounts & {
+	year: number;
 	/** Empty unless `state` is `ready`. A format can be missing for good. */
 	ratings: YearRating[];
 };
+
+/** One calendar month of your own matches (frontend#915). `month` is from 1 to 12. */
+export type MonthRecap = SeasonRecap & { month: number };
+
+/** Your own matches of one event, whatever their dates (frontend#915). It has no ratings. */
+export type EventRecap = RecapCounts & { event: { code: string; name: string } };
 
 /** Who a share card is for (frontend#805): the display name, drawn only when the player says so. */
 export type Sharer = { name: string | null };
