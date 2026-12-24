@@ -53,7 +53,7 @@ Alternative "B": Your organizers right after Events. It puts Members and Platfor
 - **New Event**, then the Events, as today. No pager when there is one page.
 - **Event rows**: the Event's name becomes the link to its page. Upload results opens the same page at the upload form (`#upload-results`). Without this, A on the Event page would send a press on Upload results to a list of matches.
 - **Disputes to settle, in the trial**: "Matches recorded during your trial aren't listed here." The other two sentences of `DISPUTES_TRIAL_NOTE` go behind "What this means".
-- **Disputes to settle, with no player profile**: "You need a player profile to see disputes and held matches here." and the link "Finish your player profile", to Profile details (`/profile/details`), which has the same form. It takes the place of the form.
+- **Disputes to settle, with no player profile**: "You need a player profile to see disputes and held matches here." and the link "Finish your player profile", to Profile details (`/profile/details`), which has the same form. It takes the place of the form, and of "Check your details", which the same gate shows in the same place to a member whose sign-up details still need a check. The prototype draws only the first.
 
 ### An Event
 
@@ -73,7 +73,7 @@ Alternative "B": Upload results, Uploads, Matches. The file field is then in the
 
 ### Measured
 
-Distance from the top of the page in px, in the prototype.
+Distance from the top of the page in px, in the prototype. It draws 8 matches. For 20, the rows were repeated while measuring.
 
 An Event of a verified organizer at 390 px wide. The tab bar starts at 780 on an 844 px high screen.
 
@@ -85,7 +85,7 @@ An Event of a verified organizer at 390 px wide. The tab bar starts at 780 on an
 
 In A the file field is one press away, through Upload results at the top.
 
-Organize for a trial organizer: at 390 x 844 the first Event's name is at 468 in A (716 today), above the tab bar. At 320 x 568 it is at 492 in A (788 today), and the tab bar, which starts at 504, still cuts it.
+Organize for a trial organizer: at 390 x 844 the first Event's name is at 468 in A (716 today), above the tab bar. At 320 x 568 it is at 492 in A (788 today), and the tab bar, which starts at 504, still cuts it. Each state draws one organizer. A member of two organizers that each have a notice gets both notices, and the Events start lower.
 
 ## Files that change
 
@@ -103,7 +103,7 @@ Organize for a trial organizer: at 390 x 844 the first Event's name is at 468 in
 
 ## Risks
 
-- The markup drifts from `main` while the choice waits. The pictures say which commit they show.
+- The markup drifts from `main` while the choice waits. The issue comment and the prototype's source name the commit they show.
 - A rule gets lost between the page and the `<details>`. Criterion 5 is checked by comparing the strings with `copy.ts`.
 
 ## Proof
@@ -112,15 +112,17 @@ A script opens every screen of the prototype in Chromium: criteria 2 to 6, and n
 
 ## For the build, once an order is chosen
 
-- The review of a file takes the place of the whole page. After Cancel, focus goes back to the file field, which is then lower on the page.
-- "You can upload the right file now." on an upload's page links to the Event, and should go to `#upload-results`.
+- While a file is reviewed, the review takes the place of the form and of every section, under the trail and the title. In A that includes Matches, which is then above the form. After Cancel the sections are made again and focus goes to the file field, so Matches loads above a field that has focus. The field must stay in view.
+- Two more links lead to an Event for its form, and should go to `#upload-results`: "You can upload the right file now." on an upload's page (`void-progress.svelte`) and "Upload a fixed file" on the report (`results-report.svelte`).
+- Each "What this means" needs hidden text that says what it is about, because the trial page has two or more.
+- `app/AGENTS.md` says where Uploads and Your organizers are, so it changes with the order.
 - "OPEN player ID" is also in made-up answers of the mocks, which copy the backend's words. They change only when the backend does.
 - Tests that pin today's order: `organizer-page-order.test.ts`, `organizer-events.svelte.test.ts`, `event-page*.test.ts`, `upload-form*.test.ts`, and the organizer specs in `e2e/`. `e2e/organizer-disputes.spec.ts` and `e2e/organizer-held-matches.spec.ts` fill in the profile form.
 - The two `organizer-events-*` screenshots on openpb.org show Organize, so building this means taking them again (#822).
 
 ## Steps
 
-- [ ] Mocks for both pages, posted on #870.
+- [x] Mocks for both pages, posted on #870.
 - [ ] A maintainer chooses the order of each page.
 - [ ] Build it.
 
