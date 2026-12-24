@@ -1,6 +1,6 @@
 # Plan: Show the opponents a player meets most (issue #917)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. Low, raised one tier for a new API operation with a refreshed schema that also changes an operation the mocks serve, and one more for states and layout a unit test cannot fully exercise (320px, large text, both themes, focus). Below High: it only reads, and it changes no auth, data or outward message.
 
@@ -75,7 +75,7 @@ All under `app/` unless noted.
 - `src/lib/features/players/player-row.svelte`: an optional `href`, the player's profile without it, with a test.
 - `src/lib/features/players/index.ts`: the exports and the header comment.
 - `src/routes/players/[code]/insights/+page.svelte`: the view and the section.
-- New `e2e/frequent-opponents.spec.ts`. `e2e/large-text.spec.ts`: its Insights check waits for the section. `e2e/insights.spec.ts` and `e2e/season-recap.spec.ts`: their lists of section titles get the new one.
+- New `e2e/frequent-opponents.spec.ts`. `e2e/large-text.spec.ts`: its Insights check waits for the section. `e2e/insights.spec.ts`, `e2e/match-chance.spec.ts` and `e2e/season-recap.spec.ts`: their lists of section titles get the new one.
 - `AGENTS.md`: the Insights bullet (and Compare's, on how it is reached).
 - This plan.
 
