@@ -9,6 +9,8 @@ type MatchResult = Schemas['MatchResult'];
 
 /** The minimums in the backend's `apps/insights/personal.py`: under one, plain counts only. */
 const CLOSE_GAMES_MINIMUM = 5;
+const COMEBACKS_MINIMUM = 5;
+const DECIDING_GAMES_MINIMUM = 5;
 const POINTS_MINIMUM = 5;
 const STREAKS_MINIMUM = 3;
 const VARIETY_MINIMUM = 3;
@@ -62,6 +64,21 @@ export function summaryMatch({ match, games }: Side): Schemas['SummaryMatchOut']
 	};
 }
 
+/** `_numbered_game_won` for game 1: the player's team lost it, in a best of 3 or 5. */
+const lostGameOne = ({ match, games }: Side) => match.bestOf > 1 && lostBy(games.slice(0, 1)) === 1;
+
+/**
+ * `_deciding_game`: the result of the last game a best of 3 or 5 can have, when the games before it
+ * were level. Null for a match without one.
+ */
+function decidingGame({ match, games }: Side): MatchResult | null {
+	const last = games.slice(match.bestOf - 1, match.bestOf);
+	const ahead = wonBy(games) - lostBy(games);
+	if (match.bestOf === 1) return null;
+	if (wonBy(last) === 1 && ahead === 1) return 'win';
+	return lostBy(last) === 1 && ahead === -1 ? 'loss' : null;
+}
+
 /** `_streaks`: a match that is neither a win nor a loss ends a run and starts none. */
 export function streaks(results: MatchResult[]): Schemas['StreaksOut'] {
 	let run = 0;
@@ -102,12 +119,30 @@ function insightsSummary(
 	const games = played.flatMap((one) => one.games);
 	const closeWon = wonBy(games, CLOSE_GAME_MARGIN);
 	const closeLost = lostBy(games, CLOSE_GAME_MARGIN);
+	const behind = played.filter(lostGameOne);
+	const comebacks = behind.map(summaryMatch).filter((one) => one.result === 'win').length;
+	const comeback = shown(behind.length, COMEBACKS_MINIMUM);
+	const deciding = played.map(decidingGame);
+	const decidingWon = deciding.filter((result) => result === 'win').length;
+	const decidingLost = deciding.filter((result) => result === 'loss').length;
 	const partners = new Set(played.flatMap((one) => one.own.filter((player) => player !== code)));
 	const opponents = new Set(played.flatMap((one) => one.others));
 	return {
 		format,
 		matches,
 		close_games: wonAndLost(closeWon, closeLost, closeWon + closeLost, CLOSE_GAMES_MINIMUM),
+		comebacks: {
+			...comeback,
+			won: comebacks,
+			matches_count: behind.length,
+			share: comeback.state === 'ready' ? comebacks / behind.length : null
+		},
+		deciding_games: wonAndLost(
+			decidingWon,
+			decidingLost,
+			decidingWon + decidingLost,
+			DECIDING_GAMES_MINIMUM
+		),
 		points: wonAndLost(
 			sum(matches.map((one) => one.points_won)),
 			sum(matches.map((one) => one.points_lost)),
@@ -125,10 +160,10 @@ function insightsSummary(
 
 /**
  * `GET me/insights/summary`, after `get_my_insights` in the backend (backend#725): the signed-in
- * account's own matches that count in one format, with their close games, points, streaks and
- * variety. A match counts while it is confirmed and no hold keeps it, as in `player-stats.ts`. An
- * account with no player has every part empty. Placed after the OPEN handlers, so their gates run
- * first.
+ * account's own matches that count in one format, with their close games, comebacks, deciding
+ * games, points, streaks and variety. A match counts while it is confirmed and no hold keeps it, as
+ * in `player-stats.ts`. An account with no player has every part empty. Placed after the OPEN
+ * handlers, so their gates run first.
  */
 export function createInsightsSummaryHandlers(store: MockStore) {
 	return [

@@ -157,6 +157,82 @@ describe('GET me/insights/summary', () => {
 			});
 		});
 
+		it('counts a match won after losing game 1 as a comeback, in a best of 3 or 5 only', async () => {
+			const best3 = { bestOf: 3 } as const;
+			const [won, lost]: [number, number][] = [
+				[11, 5],
+				[5, 11]
+			];
+			const level: [number, number] = [11, 11];
+			const mine = [
+				match([lost, won, won], best3),
+				match([lost, lost], best3),
+				match([lost, won, lost, won, won], { bestOf: 5 }),
+				// Neither counts: game 1 won, or level.
+				match([won, lost, won], best3),
+				match([level, won, won], best3),
+				// A best of 1 never does.
+				match([lost], { bestOf: 1 })
+			];
+			only(...mine);
+			expect((await summary()).data?.comebacks).toEqual({
+				state: 'sparse',
+				minimum: 5,
+				needed: 2,
+				won: 2,
+				matches_count: 3,
+				share: null
+			});
+			// From her side on the other team: game 1 lost there, and the match too.
+			const away: Partial<MockMatch> = { ...best3, teamA: [bea, kit], teamB: [oren, tamsin] };
+			only(...mine, match([won, won], away), match([won, lost, won], away));
+			expect((await summary()).data?.comebacks).toEqual({
+				state: 'ready',
+				minimum: 5,
+				needed: 0,
+				won: 2,
+				matches_count: 5,
+				share: 0.4
+			});
+		});
+
+		it('counts the last game a match can have as deciding, when the games were level', async () => {
+			const [won, lost]: [number, number][] = [
+				[11, 5],
+				[5, 11]
+			];
+			const level: [number, number] = [11, 11];
+			const mine = [
+				match([won, lost, won], { bestOf: 3 }),
+				match([lost, won, lost], { bestOf: 3 }),
+				match([won, lost, won, lost, won], { bestOf: 5 }),
+				// None of these has one: over in 2, level in game 3, not level before it, best of 1, and
+				// game 3 of a best of 5.
+				match([won, won], { bestOf: 3 }),
+				match([won, lost, level], { bestOf: 3 }),
+				match([won, won, won], { bestOf: 3 }),
+				match([won], { bestOf: 1 }),
+				match([won, lost, won], { bestOf: 5 })
+			];
+			only(...mine);
+			expect((await summary()).data?.deciding_games).toEqual({
+				state: 'sparse',
+				minimum: 5,
+				needed: 2,
+				won: 2,
+				lost: 1,
+				share: null
+			});
+			const away: Partial<MockMatch> = { bestOf: 3, teamA: [bea, kit], teamB: [oren, tamsin] };
+			only(...mine, match([won, lost, won], away), match([won, lost, lost], away));
+			expect((await summary()).data?.deciding_games).toMatchObject({
+				state: 'ready',
+				won: 3,
+				lost: 2,
+				share: 0.6
+			});
+		});
+
 		it('gives a share of points from 5 matches on, and none with no point played', async () => {
 			only(...Array.from({ length: 5 }, () => match([[11, 9]])));
 			expect((await summary()).data?.points).toMatchObject({
@@ -222,6 +298,15 @@ describe('GET me/insights/summary', () => {
 				format: 'doubles',
 				matches: [],
 				close_games: { state: 'empty', minimum: 5, needed: 5, won: 0, lost: 0, share: null },
+				comebacks: {
+					state: 'empty',
+					minimum: 5,
+					needed: 5,
+					won: 0,
+					matches_count: 0,
+					share: null
+				},
+				deciding_games: { state: 'empty', minimum: 5, needed: 5, won: 0, lost: 0, share: null },
 				points: { state: 'empty', minimum: 5, needed: 5, won: 0, lost: 0, share: null },
 				streaks: {
 					state: 'empty',
