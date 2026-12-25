@@ -17,7 +17,7 @@ Name Google in the policy, so that sign-in with Google (#766) can be turned on a
 ## Acceptance criteria
 
 1. The page has a part, "Signing in with Google", that says what Google will learn, what OPEN will get and store, who will see it and how long OPEN will keep it.
-2. Every other line that sign-in with Google would make false or incomplete is changed (items 3 to 13 under The text).
+2. Every other line that sign-in with Google would make false or incomplete is changed (items 3 to 14 under The text).
 3. Each new statement is true on the day the page is published, with Google still off, and stays true once Google is on. So the text says "once sign-in with Google is turned on" and "will", as the page does for other things that aren't on yet.
 4. Each statement matches backend `main` and frontend `main`.
 5. The page shows "Version 31 · Effective January 30, 2027". The Terms page is unchanged, at version 9.
@@ -39,10 +39,13 @@ The Terms need no change: they never say how a player signs in. No cookie, stora
 
 - **Tense.** The collected text says "You can use a Google account". Google is off, and can only be turned on after this is published, so the text is a condition with "will".
 - **Added: no confirmation email** when Google has verified the address and the player keeps it. The page says elsewhere that a player confirms their address (ADR 0151).
-- **Added: the audit record** keeps that Google was connected or disconnected, also after the account is deleted, and never the ID or the address.
+- **Added: the audit record** keeps that the player signed up with, connected or disconnected Google, also after the account is deleted, and never the ID or the address.
 - **Added: Ages, the account with no player profile.** The page says that it has a password hash. An account made with Google has none.
 - **Added: What the copy leaves out.** The export has the ID and when it was connected, not the last sign-in with it.
 - **Added: a player with no password.** Deleting your account and Getting a copy of your data say that the app may ask for a password, a two-factor code or a passkey. An account made with Google may have none of these, and a sign-in with Google doesn't count as a confirmation, so the app asks the player to set a password first (`NO_WAY_TO_CONFIRM`).
+- **Added: an unfinished sign-up or sign-in** holds the ID too, and stays in the session when the player leaves. The app's age check (`SignupAgeCheckView` in the backend's `apps/accounts/headless_views.py`) refuses a signup without ending the waiting login, so the session of a refused player keeps it as well. The inventory says that it ends then. If the backend changes that before Google is on, take the words on age out of both places.
+- **Added: disconnecting needs a password** when Google is the only connected account and the player has no password (`lastWay` in `connected-accounts.svelte`).
+- **Added: the player profile is made right away** when Google verified the address (ADR 0151).
 
 ## The text
 
@@ -60,14 +63,15 @@ The Terms need no change: they never say how a player signs in. No cookie, stora
 >
 > - **What Google will learn:** that you sign in to OPEN, and when. If you press "Continue with Google", or connect Google in Password and security, your browser will open Google's own page. [Google's privacy policy](https://policies.google.com/privacy) covers what happens there. The button itself will load nothing from Google.
 > - **What OPEN will get from Google:** the ID of your Google account, its email address, and whether Google has verified that address. OPEN will never ask Google for your name or your picture.
-> - **What OPEN will store:** that ID, when you connected the account, and when you last signed in with it. If you sign up with Google, OPEN will suggest its email address, which you can change, and will store the address you sign up with. If Google has verified that address, OPEN won't email you to confirm it. While a sign-up or sign-in with Google isn't finished, your sign-in session will also hold the address Google sent. OPEN will keep no key to your Google account.
+> - **What OPEN will store:** that ID, when you connected the account, and when you last signed in with it. If you sign up with Google, OPEN will suggest its email address, which you can change, and will store the address you sign up with. If Google has verified that address, OPEN won't email you to confirm it. OPEN will keep no key to your Google account.
+> - **If you don't finish:** while a sign-up or sign-in with Google isn't finished, your sign-in session will hold the ID, the email address and whether Google has verified it, until you finish or that session ends. This is also true if you leave the page, or if we refuse a signup because of age.
 > - **Who will see it:** you will see in the app that Google is connected. Other players won't.
-> - **How long:** until you disconnect Google in Password and security, or delete your OPEN account. A password reset will usually disconnect it too. The one exception is a player with no password who opens the reset link in the browser where they are signed in with Google. A session you signed in to with Google will also hold the ID until that session ends. The audit record will keep that you connected or disconnected Google, and when, even after you delete your account. It will never hold the ID or the address.
-> - **If you have no password:** the app may ask you to set one, or to use a two-factor code or a passkey, before it deletes your account or makes a copy of your data. That is how it will check that it's you.
+> - **How long:** until you disconnect Google in Password and security, or delete your OPEN account. A password reset will usually disconnect it too. The one exception is a player with no password who opens the reset link in the browser where they are signed in with Google. A session you signed in to with Google will also hold the ID until that session ends. The audit record will keep that you signed up with, connected or disconnected Google, and when, even after you delete your account. It will never hold the ID or the address.
+> - **If you have no password:** the app may ask you to set one, or to use a two-factor code or a passkey, before it deletes your account or makes a copy of your data. That is how it will check that it's you. If Google is the only account you connected, you will also need a password before you can disconnect it.
 
 **3. What you give us, Email address.** After "such as the message that confirms your address.", new:
 
-> Once sign-in with Google is turned on, you can sign up with Google instead. Then you will sign in with Google, and we will use the address for account email.
+> If you sign up with Google, once that is turned on, you will sign in with Google, and we will use the address for account email.
 
 **4. What you give us, Password.** After "never the password itself.", new:
 
@@ -80,6 +84,10 @@ The Terms need no change: they never say how a player signs in. No cookie, stora
 **6. Ages, second item.** Old: "Signup asks for your email address and password first, then your birth month and year." New:
 
 > Signup asks for your email address and password first, then your birth month and year. If you sign up with Google, once that is turned on, it will ask for no password.
+
+Also, after "The note is only a flag, never your age or any other signup details.", new:
+
+> If you started with Google, the session will also still hold what Google sent (see [Signing in with Google](#google-sign-in) above).
 
 **7. Ages, third item.** Old: "Your account, with its email address and password hash, already exists at that point." New:
 
@@ -109,6 +117,10 @@ The Terms need no change: they never say how a player signs in. No cookie, stora
 
 > Once sign-in with Google is turned on, you will also be able to connect or disconnect Google there.
 
+**14. What OPEN records, the item that starts "Your signup details, kept with your account".** After "When you confirm your email, OPEN uses them to create your player profile, on any device.", new:
+
+> If you sign up with Google, once that is turned on, and don't need to confirm your email, OPEN will create it right away.
+
 ## Files that change
 
 - `site/public/privacy/index.html`: the text above.
@@ -127,7 +139,7 @@ The Terms need no change: they never say how a player signs in. No cookie, stora
 1. The steward signs off on the wording.
 2. It is January 2, 2027 or later. Version 30 was published on December 25, 2026, and at most one new version is published a week.
 3. The backend's `PRIVACY_POLICY_VERSION` default moves from 30 to 31, and that release is in production. The Terms stay at 9.
-4. This merges right after that release, because until then players are asked to accept a version they can't read.
+4. This merges right after that release, because until then players are asked to accept a version they can't read. Check that openpb.org shows 31, and deploy `open-sites` by hand if it doesn't: the backend's `.do/sites.yaml` still describes a source that never deploys on push.
 5. "Agreement versions" is run by hand on backend `main`.
 6. Only then can `GOOGLE_LOGIN_ENABLED` be turned on in production, once the app release with the button is out too.
 
