@@ -61,6 +61,29 @@ async function seedVoid(page: Page, { disputed = false, playedOn = '2026-11-18' 
 	);
 }
 
+/**
+ * The organizer's unread notification about the dispute, as the mocks make it when a player disputes
+ * a void (`makeNotification`). `seedVoid` edits only the match, so it makes none.
+ */
+async function seedVoidDisputedNotice(page: Page) {
+	await page.evaluate(
+		([email, match]) =>
+			window.__openMock!.edit((state) => {
+				const counter = (state.notificationCounter ?? 0) + 1;
+				state.notificationCounter = counter;
+				(state.notifications ??= []).push({
+					email,
+					handle: `mock-notice-new-${counter}`,
+					kind: 'match_void_disputed',
+					match,
+					createdAt: Math.floor(Date.now() / 1000),
+					readAt: null
+				});
+			}),
+		[ORGANIZER_EMAIL, CODE] as const
+	);
+}
+
 const panel = (page: Page) => page.getByTestId('status-panel');
 const myVoids = (page: Page) => page.getByRole('region', { name: 'Disputed voids' });
 const toSettle = (page: Page) => page.getByRole('region', { name: 'Disputed voids to settle' });
@@ -187,37 +210,50 @@ test('a refused restore says why and keeps the reason, and the right result sett
 	await expect(toSettle(page)).toHaveCount(0);
 });
 
+/** A 320px wide phone in this theme. */
+async function smallScreen(page: Page, scheme: 'dark' | 'light') {
+	await page.emulateMedia({ colorScheme: scheme });
+	await page.setViewportSize({ width: 320, height: 640 });
+}
+
+/** The page fits its width and has no accessibility violations. */
+async function checkPage(page: Page) {
+	await expectNoSidewaysScroll(page);
+	await expectNoAxeViolations(page, { settle: 'finite' });
+}
+
 for (const scheme of ['dark', 'light'] as const) {
-	test(`fits 320px with no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
-		const check = async () => {
-			await expectNoSidewaysScroll(page);
-			await expectNoAxeViolations(page, { settle: 'finite' });
-		};
-		await page.emulateMedia({ colorScheme: scheme });
-		await page.setViewportSize({ width: 320, height: 640 });
+	test(`a player's pages fit 320px with no WCAG 2.1 AA violations (${scheme})`, async ({
+		page
+	}) => {
+		await smallScreen(page, scheme);
 		await signIn(page, VERIFIED_EMAIL);
 		await seedVoid(page);
 		await page.goto(MATCH);
 		await page.getByRole('button', { name: 'Dispute this void' }).click();
-		await check();
+		await checkPage(page);
 		await page.getByRole('button', { name: 'Dispute void' }).click();
 		await expect(page.getByRole('button', { name: 'Withdraw my dispute' })).toBeVisible();
-		await check();
+		await checkPage(page);
 		await page.goto('/matches?show=disputed');
 		await expect(myVoids(page)).toBeVisible();
-		await check();
+		await checkPage(page);
+	});
 
-		await page.context().clearCookies();
-		await page.evaluate(() =>
-			window.__openMock!.edit((state) => {
-				state.session = null;
-			})
-		);
+	test(`an organizer's pages fit 320px with no WCAG 2.1 AA violations (${scheme})`, async ({
+		page
+	}) => {
+		await smallScreen(page, scheme);
 		await signIn(page, ORGANIZER_EMAIL);
 		await seedVoid(page, { disputed: true, playedOn: '2026-10-25' });
+		await seedVoidDisputedNotice(page);
 		await page.goto('/organizer');
 		await expect(toSettle(page)).toBeVisible();
-		await check();
+		// The dispute told the organizer, so the checks cover the bell with its dot.
+		await expect(
+			page.getByRole('link', { name: 'Notifications, unread', exact: true })
+		).toBeVisible();
+		await checkPage(page);
 		await page.goto(MATCH);
 		await settle(page).getByRole('button', { name: 'Keep or restore' }).click();
 		await dialog(page)
@@ -226,9 +262,9 @@ for (const scheme of ['dark', 'light'] as const) {
 		await dialog(page).getByRole('textbox', { name: 'Reason' }).fill('Checked.');
 		await dialog(page).getByRole('button', { name: 'Settle the dispute' }).click();
 		await expect(dialog(page).getByRole('alert')).toBeVisible();
-		await check();
+		await checkPage(page);
 		await page.goto(`${MATCH}/settle`);
 		await expect(page.getByRole('heading', { name: 'First team' })).toBeVisible();
-		await check();
+		await checkPage(page);
 	});
 }

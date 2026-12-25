@@ -628,27 +628,26 @@ test.describe('matches filter', () => {
 		await expect(page.getByTestId('range')).toHaveText(`1–20 of ${HERS}`);
 	});
 
-	test('has no WCAG 2.1 AA violations with no pill, each pill and two pills, in either theme', async ({
-		page
-	}) => {
-		const shows = [
-			'needs-you',
-			'waiting',
-			'on-hold',
-			'disputed',
-			'confirmed',
-			'voided',
-			'disputed&show=on-hold'
-		];
-		for (const scheme of ['dark', 'light'] as const) {
-			await page.emulateMedia({ colorScheme: scheme });
-			for (const path of ['/matches', ...shows.map((show) => `/matches?show=${show}`)]) {
+	// One test for each address, because 16 accessibility checks in one are slow (frontend#962).
+	for (const [picked, path] of [
+		['no pill', '/matches'],
+		['Needs you', '/matches?show=needs-you'],
+		['Waiting', '/matches?show=waiting'],
+		['On hold', '/matches?show=on-hold'],
+		['Disputed', '/matches?show=disputed'],
+		['Confirmed', '/matches?show=confirmed'],
+		['Voided', '/matches?show=voided'],
+		['Disputed and On hold', '/matches?show=disputed&show=on-hold']
+	]) {
+		test(`has no WCAG 2.1 AA violations with ${picked}, in either theme`, async ({ page }) => {
+			for (const scheme of ['dark', 'light'] as const) {
+				await page.emulateMedia({ colorScheme: scheme });
 				await page.goto(path);
 				await expect(page.getByTestId('range')).toBeVisible();
 				await expectNoAxeViolations(page);
 			}
-		}
-	});
+		});
+	}
 
 	for (const width of [320, 375]) {
 		test(`wraps the pills at ${width}px, each 44px tall, with no sideways scroll`, async ({
