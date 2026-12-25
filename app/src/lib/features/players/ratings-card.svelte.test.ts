@@ -3,6 +3,7 @@ import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import RatingsCard from './ratings-card.svelte';
 import { RATING_TERMS } from './ratings.js';
+import { ratingWithPath } from './reliability-path-testing.js';
 import type { PlayerRatings, Rating } from './types.js';
 
 /** No engine version, so the ratings popover reads nothing outside the test. */
@@ -192,6 +193,32 @@ describe('RatingsCard', () => {
 			});
 			await expect.element(screen.getByText(/You don't have a rating yet/)).toBeVisible();
 			expect(reads).toBe(0);
+		});
+	});
+
+	describe('the next step toward Reliable', () => {
+		const ratings: PlayerRatings = { demonstration: true, ratings: [ratingWithPath()] };
+
+		async function open(props: { yours?: boolean; name?: string }) {
+			const screen = await render(RatingsCard, { engineVersion: noVersion, ratings, ...props });
+			await screen.getByRole('button', { name: 'About these ratings' }).click();
+			const popover = page.getByRole('dialog', { name: 'About these ratings' });
+			await expect.element(popover.getByText('12 matches.', { exact: false })).toBeVisible();
+			return popover;
+		}
+
+		it('is in the popover for your own ratings', async () => {
+			const popover = await open({ yours: true });
+			await expect.element(popover.getByText('Next step for Doubles')).toBeInTheDocument();
+			await expect
+				.element(popover.getByText(/^About 8 more matches with new partners and opponents/))
+				.toBeInTheDocument();
+		});
+
+		it("is not in the popover for another player's ratings, though the backend sent a path", async () => {
+			const popover = await open({ name: 'Oren Quill' });
+			await expect.element(popover.getByText(/Next step/)).not.toBeInTheDocument();
+			await expect.element(popover.getByText(/to reach Reliable/)).not.toBeInTheDocument();
 		});
 	});
 

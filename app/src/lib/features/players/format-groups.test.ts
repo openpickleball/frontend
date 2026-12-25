@@ -28,7 +28,8 @@ describe('the format order (maintainer rule, 2026-11-29)', () => {
 			updated_at: '2026-11-17T09:00:00Z',
 			matches_played: 1,
 			last_played: '2026-11-17',
-			reliability_level: 'building' as const
+			reliability_level: 'building' as const,
+			reliability_path: null
 		};
 		const ratings = toPlayerRatings({
 			code: 'P-4RWN-8TQ3',

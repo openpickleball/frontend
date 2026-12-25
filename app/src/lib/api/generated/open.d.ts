@@ -3639,12 +3639,15 @@ export interface paths {
 		 *     app that shows an OPEN rating to show its reliability next to it. A
 		 *     rating that is not established is shown as provisional. Confirmed
 		 *     self-reported matches count, but less than matches from an organized
-		 *     event. The reliability rules for players with only self-reported matches
-		 *     will tighten later, so their reliability may drop. Every rating is a
-		 *     demonstration rating while the engine is a demonstration package. No
-		 *     item names a match; a live update shows the change it made in `delta`. A
-		 *     player OPEN does not share with partners gets the same 404 as an unknown
-		 *     or malformed code. A player aged 13 to 17 is shown like an adult.
+		 *     event. Reliability for a player with only self-reported matches stays
+		 *     below 60, however many they play: 60 or more needs at least 3 matches
+		 *     from a tournament, a league, or verified rec play in the same rating
+		 *     format. A value stored before this rule started can show more. Every
+		 *     rating is a demonstration rating while the engine is a demonstration
+		 *     package. No item names a match; a live update shows the change it made
+		 *     in `delta`. A player OPEN does not share with partners gets the same 404
+		 *     as an unknown or malformed code. A player aged 13 to 17 is shown like an
+		 *     adult.
 		 */
 		get: operations['list_partner_player_rating_history'];
 		put?: never;
@@ -3670,14 +3673,16 @@ export interface paths {
 		 *     app that shows an OPEN rating to show its reliability next to it. A
 		 *     rating that is not established is shown as provisional. Confirmed
 		 *     self-reported matches count, but less than matches from an organized
-		 *     event. The reliability rules for players with only self-reported matches
-		 *     will tighten later, so their reliability may drop. Every rating is a
-		 *     demonstration rating while the engine is a demonstration package. Only
-		 *     the singles and doubles ratings are shown, the two official OPEN
-		 *     ratings: a mixed, men's, or women's doubles category stat would name the
-		 *     player's gender division. A player OPEN
-		 *     does not share with partners gets the same 404 as an unknown or
-		 *     malformed code. A player aged 13 to 17 is shown like an adult.
+		 *     event. Reliability for a player with only self-reported matches stays
+		 *     below 60, however many they play: 60 or more needs at least 3 matches
+		 *     from a tournament, a league, or verified rec play in the same rating
+		 *     format. A value stored before this rule started can show more. Every
+		 *     rating is a demonstration rating while the engine is a demonstration
+		 *     package. Only the singles and doubles ratings are shown, the two
+		 *     official OPEN ratings: a mixed, men's, or women's doubles category stat
+		 *     would name the player's gender division. A player OPEN does not share
+		 *     with partners gets the same 404 as an unknown or malformed code. A
+		 *     player aged 13 to 17 is shown like an adult.
 		 */
 		get: operations['get_partner_player_ratings'];
 		put?: never;
@@ -3709,12 +3714,14 @@ export interface paths {
 		 *     app that shows an OPEN rating to show its reliability next to it. A
 		 *     rating that is not established is shown as provisional. Confirmed
 		 *     self-reported matches count, but less than matches from an organized
-		 *     event. The reliability rules for players with only self-reported matches
-		 *     will tighten later, so their reliability may drop. Every rating is a
-		 *     demonstration rating while the engine is a demonstration package. Only
-		 *     the singles and doubles ratings are shown, the two official OPEN
-		 *     ratings: a mixed, men's, or women's doubles category stat would name the
-		 *     player's gender division.
+		 *     event. Reliability for a player with only self-reported matches stays
+		 *     below 60, however many they play: 60 or more needs at least 3 matches
+		 *     from a tournament, a league, or verified rec play in the same rating
+		 *     format. A value stored before this rule started can show more. Every
+		 *     rating is a demonstration rating while the engine is a demonstration
+		 *     package. Only the singles and doubles ratings are shown, the two
+		 *     official OPEN ratings: a mixed, men's, or women's doubles category stat
+		 *     would name the player's gender division.
 		 *
 		 *     A 422 refuses no values, more than 100, platform player IDs without
 		 *     an organizer, and an organizer that is unknown or does not own or
@@ -3766,11 +3773,13 @@ export interface paths {
 		 *     standard requires any app that shows an OPEN rating to show its
 		 *     reliability next to it. A rating that is not established is shown as
 		 *     provisional. Confirmed self-reported matches count, but less than
-		 *     matches from an organized event. The reliability rules for players with
-		 *     only self-reported matches will tighten later, so their reliability may
-		 *     drop. Every rating is a demonstration rating while the engine is a
-		 *     demonstration package. Only the singles and doubles ratings are shown,
-		 *     the two official OPEN ratings: a mixed, men's, or women's doubles
+		 *     matches from an organized event. Reliability for a player with only
+		 *     self-reported matches stays below 60, however many they play: 60 or more
+		 *     needs at least 3 matches from a tournament, a league, or verified rec
+		 *     play in the same rating format. A value stored before this rule started
+		 *     can show more. Every rating is a demonstration rating while the engine
+		 *     is a demonstration package. Only the singles and doubles ratings are
+		 *     shown, the two official OPEN ratings: a mixed, men's, or women's doubles
 		 *     category stat would name the player's gender division.
 		 *
 		 *     A 422 refuses no values, more than 100 (before any value is read),
@@ -3956,16 +3965,17 @@ export interface paths {
 		 *     own setting shows them to you, exactly as their profile does, and their
 		 *     current singles and doubles ratings, exactly as the rating lookup does
 		 *     without the lookup's percentile (your own result also has your doubles
-		 *     category stats). A player who
-		 *     joined at 13 to 17 shows no city or region, at 18 too, until they change
-		 *     that setting. Each rating comes with its reliability: the OPEN standard
-		 *     requires any app that shows an OPEN rating to show its reliability next
-		 *     to it. A rating that is not established is shown as provisional.
-		 *     Confirmed self-reported matches count, but less than matches from an
-		 *     organized event. The reliability rules for players with only
-		 *     self-reported matches will tighten later, so their reliability may drop.
-		 *     Every rating is a demonstration rating while the engine is a
-		 *     demonstration package.
+		 *     category stats). A player who joined at 13 to 17 shows no city or
+		 *     region, at 18 too, until they change that setting. Each rating comes
+		 *     with its reliability: the OPEN standard requires any app that shows an
+		 *     OPEN rating to show its reliability next to it. A rating that is not
+		 *     established is shown as provisional. Confirmed self-reported matches
+		 *     count, but less than matches from an organized event. Reliability for a
+		 *     player with only self-reported matches stays below 60, however many they
+		 *     play: 60 or more needs at least 3 matches from a tournament, a league,
+		 *     or verified rec play in the same rating format. A value stored before
+		 *     this rule started can show more. Every rating is a demonstration rating
+		 *     while the engine is a demonstration package.
 		 */
 		get: operations['search_players'];
 		put?: never;
@@ -4117,15 +4127,17 @@ export interface paths {
 		 *     app that shows an OPEN rating to show its reliability next to it. A
 		 *     rating that is not established is shown as provisional. Confirmed
 		 *     self-reported matches count, but less than matches from an organized
-		 *     event. The reliability rules for players with only self-reported matches
-		 *     will tighten later, so their reliability may drop. Every rating is a
-		 *     demonstration rating while the engine is a demonstration package. Every
-		 *     signed-in player sees it, players aged 13 to 17 included; a player whose
-		 *     Account is inactive gets 404, as for an unknown code. Anyone else gets
-		 *     the changes in mixed, men's, and women's doubles only while the player's
-		 *     gender division setting shows them the division, since those formats
-		 *     name it; otherwise only singles and doubles, and the count leaves the
-		 *     others out.
+		 *     event. Reliability for a player with only self-reported matches stays
+		 *     below 60, however many they play: 60 or more needs at least 3 matches
+		 *     from a tournament, a league, or verified rec play in the same rating
+		 *     format. A value stored before this rule started can show more. Every
+		 *     rating is a demonstration rating while the engine is a demonstration
+		 *     package. Every signed-in player sees it, players aged 13 to 17 included;
+		 *     a player whose Account is inactive gets 404, as for an unknown code.
+		 *     Anyone else gets the changes in mixed, men's, and women's doubles only
+		 *     while the player's gender division setting shows them the division,
+		 *     since those formats name it; otherwise only singles and doubles, and the
+		 *     count leaves the others out.
 		 *
 		 *     A live update names the match behind it and the change it made. The
 		 *     player sees the match code, except in a preview with ``view_as``.
@@ -4158,27 +4170,30 @@ export interface paths {
 		 * Get Player Ratings
 		 * @description A player's current Ratings, one per rating format the player has.
 		 *
-		 *     Singles and doubles are the two official OPEN ratings. Mixed, men's,
-		 *     and women's doubles are category stats, not official OPEN ratings:
-		 *     each item's official says which, so the app can show the category
-		 *     stats apart. Every signed-in player sees them, players aged 13 to 17
-		 *     included. Anyone else gets the mixed, men's, and women's doubles
-		 *     category stats only while the player's gender division setting shows
-		 *     them the division, since those formats name it; otherwise only singles
-		 *     and doubles. Each rating comes
-		 *     with its reliability: the OPEN standard requires any app that shows an
-		 *     OPEN rating to show its reliability next to it. A rating that is not
-		 *     established is shown as provisional. Confirmed self-reported matches
-		 *     count, but less than matches from an organized event. The reliability
-		 *     rules for players with only self-reported matches will tighten later, so
-		 *     their reliability may drop. Every rating is a demonstration rating while
-		 *     the engine is a demonstration package. Each rating also gives how many
-		 *     matches it rests on and the date of the latest one: the player sees
-		 *     both, except in a preview with view_as; anyone else sees them only on
-		 *     the singles and doubles ratings, and gets null on mixed, men's, and
-		 *     women's doubles. An unknown or malformed code and a player whose Account
-		 *     is inactive get the same 404. With ``view_as=signed_in``, the player
-		 *     sees their own ratings as another signed-in player sees them.
+		 *     Singles and doubles are the two official OPEN ratings. Mixed, men's, and
+		 *     women's doubles are category stats, not official OPEN ratings: each
+		 *     item's official says which, so the app can show the category stats
+		 *     apart. Every signed-in player sees them, players aged 13 to 17 included.
+		 *     Anyone else gets the mixed, men's, and women's doubles category stats
+		 *     only while the player's gender division setting shows them the division,
+		 *     since those formats name it; otherwise only singles and doubles. Each
+		 *     rating comes with its reliability: the OPEN standard requires any app
+		 *     that shows an OPEN rating to show its reliability next to it. A rating
+		 *     that is not established is shown as provisional. Confirmed self-reported
+		 *     matches count, but less than matches from an organized event.
+		 *     Reliability for a player with only self-reported matches stays below 60,
+		 *     however many they play: 60 or more needs at least 3 matches from a
+		 *     tournament, a league, or verified rec play in the same rating format. A
+		 *     value stored before this rule started can show more. Every rating is a
+		 *     demonstration rating while the engine is a demonstration package. Each
+		 *     rating also gives how many matches it rests on, the date of the latest
+		 *     one, and an estimate of what would raise its reliability: the player
+		 *     sees all three, except in a preview with view_as; anyone else sees them
+		 *     only on the singles and doubles ratings, and gets null on mixed, men's,
+		 *     and women's doubles. An unknown or malformed code
+		 *     and a player whose Account is inactive get the same 404. With
+		 *     ``view_as=signed_in``, the player sees their own ratings as another
+		 *     signed-in player sees them.
 		 *
 		 *     Singles and doubles also carry a percentile: the share of the other
 		 *     players in that rating's population rated lower, from 0 to 100: 100
@@ -4306,6 +4321,45 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/players/{code}/stats/performance': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get Player Performance
+		 * @description How you did against what your rating predicted, match by match.
+		 *
+		 *     For each of your matches that count toward ratings, in singles or in
+		 *     doubles: the share of the points the rating engine expected your team
+		 *     to win, and the share it rated your team on. The average is the plain
+		 *     mean of the differences, once at least 5 matches can be compared.
+		 *
+		 *     The expected share comes from the ratings before the match, as the
+		 *     newest recalculation has them. A recalculation rates every match
+		 *     again, so a value for a past match can change. Every rating is a
+		 *     demonstration rating while the engine is a demonstration package.
+		 *
+		 *     You see your own only. Any other player's code gets 404, as for an
+		 *     unknown code. A match with a player whose account is inactive is not
+		 *     listed, only counted.
+		 *
+		 *     Leave out both dates for the last year. A range is at most 366 days,
+		 *     both ends included. A longer one, or an end before its start, gets
+		 *     422. Not stored by clients: the answer is sent with Cache-Control:
+		 *     no-store.
+		 */
+		get: operations['get_player_performance'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/push/config': {
 		parameters: {
 			query?: never;
@@ -4375,13 +4429,14 @@ export interface paths {
 		 *     rating holds live updates not yet replayed. The OPEN standard requires
 		 *     any app that shows an OPEN rating to show its reliability next to it.
 		 *     Confirmed self-reported matches count, but less than matches from an
-		 *     organized event, and never make a rating established on their own. The
-		 *     reliability rules for players with only self-reported matches will
-		 *     tighten later, so their reliability may drop. Every rating is a
-		 *     demonstration rating while the engine is a demonstration package.
-		 *     Limited per Account (30 a minute and 300 a day by default); past that
-		 *     the answer is 429 with a Retry-After header. Not stored by clients: the
-		 *     answer is sent with Cache-Control: no-store.
+		 *     organized event, and never make a rating established on their own.
+		 *     Reliability for a player with only self-reported matches stays below 60,
+		 *     however many they play: 60 or more needs at least 3 matches from a
+		 *     tournament, a league, or verified rec play in the same rating format.
+		 *     Every rating is a demonstration rating while the engine is a
+		 *     demonstration package. Limited per Account (30 a minute and 300 a day by
+		 *     default); past that the answer is 429 with a Retry-After header. Not
+		 *     stored by clients: the answer is sent with Cache-Control: no-store.
 		 */
 		get: operations['list_rankings'];
 		put?: never;
@@ -4657,6 +4712,43 @@ export interface components {
 		 * @enum {string}
 		 */
 		ApplicationStatus: 'pending' | 'active' | 'suspended' | 'revoked';
+		/**
+		 * AssumedMatchOut
+		 * @description The match every count in a reliability path assumes.
+		 *
+		 *     The engine picks it. Real matches differ, so show the counts as
+		 *     estimates and say what they assume.
+		 */
+		AssumedMatchOut: {
+			/**
+			 * Best Of
+			 * @description The most games the assumed match can have.
+			 */
+			best_of: number;
+			/**
+			 * Effective Weight
+			 * @description How much the engine counts the assumed match for. A real match can weigh more or less.
+			 */
+			effective_weight: number;
+			/**
+			 * Game Target
+			 * @description The points each game is played to.
+			 */
+			game_target: number;
+			/**
+			 * Games Played
+			 * @description How many games it is taken to have had.
+			 */
+			games_played: number;
+			/** @description The kind of match assumed. */
+			match_type: components['schemas']['MatchType'];
+			/**
+			 * Played On
+			 * Format: date
+			 * @description The date the estimate was made for: every assumed match is taken to be played on it. It is the date the reliability was measured at.
+			 */
+			played_on: string;
+		};
 		/**
 		 * AuditActor
 		 * @description Who acted, without naming another Account.
@@ -6091,10 +6183,10 @@ export interface components {
 			recorded_at: string;
 			/**
 			 * Reliability
-			 * @description OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. Show a rating that is not established labeled as provisional, next to its reliability.
+			 * @description OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. A player with only self-reported matches stays below 60, however many they play: 60 or more needs at least 3 matches from a tournament, a league, or verified rec play in the same rating format. A value stored before this rule started can show more. Show a rating that is not established labeled as provisional, next to its reliability.
 			 */
 			reliability: number;
-			/** @description A plain label for this rating's OPEN-earned reliability. new: below 30. building: 30 or more, but not reliable. reliable: 60 or more, and only once the rating is established, so the level never says reliable while established is false. It compares the stored reliability as is, never rounded, so 59.6 is building. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Apps should show this level rather than their own thresholds. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. */
+			/** @description A plain label for this rating's OPEN-earned reliability. new: below 30. building: 30 or more, but not reliable. reliable: 60 or more, and only once the rating is established, so the level never says reliable while established is false. It compares the stored reliability as is, never rounded, so 59.6 is building. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Apps should show this level rather than their own thresholds. A player with only self-reported matches stays below 60, however many they play: 60 or more needs at least 3 matches from a tournament, a league, or verified rec play in the same rating format. A value stored before this rule started can show more. */
 			reliability_level: components['schemas']['ReliabilityLevel'];
 			/**
 			 * Spec Version
@@ -6106,7 +6198,8 @@ export interface components {
 		 * ExportRatingOut
 		 * @description A current rating, with its reliability and ``demonstration: true``,
 		 *     plus the stored detail and versions. The player's own data, so
-		 *     ``matches_played`` and ``last_played`` are given in every format.
+		 *     ``matches_played``, ``last_played``, and ``reliability_path`` are given
+		 *     in every format (the path is null until the rating has one).
 		 */
 		ExportRatingOut: {
 			/** Calculated As Of */
@@ -6158,11 +6251,13 @@ export interface components {
 			rd: number;
 			/**
 			 * Reliability
-			 * @description OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. Show a rating that is not established labeled as provisional, next to its reliability.
+			 * @description OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. A player with only self-reported matches stays below 60, however many they play: 60 or more needs at least 3 matches from a tournament, a league, or verified rec play in the same rating format. A value stored before this rule started can show more. Show a rating that is not established labeled as provisional, next to its reliability.
 			 */
 			reliability: number;
-			/** @description A plain label for this rating's OPEN-earned reliability. new: below 30. building: 30 or more, but not reliable. reliable: 60 or more, and only once the rating is established, so the level never says reliable while established is false. It compares the stored reliability as is, never rounded, so 59.6 is building. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Apps should show this level rather than their own thresholds. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. */
+			/** @description A plain label for this rating's OPEN-earned reliability. new: below 30. building: 30 or more, but not reliable. reliable: 60 or more, and only once the rating is established, so the level never says reliable while established is false. It compares the stored reliability as is, never rounded, so 59.6 is building. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Apps should show this level rather than their own thresholds. A player with only self-reported matches stays below 60, however many they play: 60 or more needs at least 3 matches from a tournament, a league, or verified rec play in the same rating format. A value stored before this rule started can show more. */
 			reliability_level: components['schemas']['ReliabilityLevel'];
+			/** @description What would raise this rating's reliability to the level the engine needs for an established rating, as the engine estimated it together with this rating. Null for a rating stored before OPEN kept this, until the rating is next updated. The player sees it on their own ratings, except in a preview with view_as, which answers as anyone else. Anyone else sees it only on the singles and doubles ratings, and gets null on the mixed, men's, and women's doubles category stats, whose counts and dates could be tied to matches and name the other players' gender divisions. */
+			reliability_path: components['schemas']['ReliabilityPathOut'] | null;
 			/**
 			 * Spec Version
 			 * @description The OPEN rating spec version the rating follows.
@@ -6805,11 +6900,13 @@ export interface components {
 			rating: number;
 			/**
 			 * Reliability
-			 * @description OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. Show a rating that is not established labeled as provisional, next to its reliability.
+			 * @description OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. A player with only self-reported matches stays below 60, however many they play: 60 or more needs at least 3 matches from a tournament, a league, or verified rec play in the same rating format. A value stored before this rule started can show more. Show a rating that is not established labeled as provisional, next to its reliability.
 			 */
 			reliability: number;
-			/** @description A plain label for this rating's OPEN-earned reliability. new: below 30. building: 30 or more, but not reliable. reliable: 60 or more, and only once the rating is established, so the level never says reliable while established is false. It compares the stored reliability as is, never rounded, so 59.6 is building. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Apps should show this level rather than their own thresholds. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. */
+			/** @description A plain label for this rating's OPEN-earned reliability. new: below 30. building: 30 or more, but not reliable. reliable: 60 or more, and only once the rating is established, so the level never says reliable while established is false. It compares the stored reliability as is, never rounded, so 59.6 is building. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Apps should show this level rather than their own thresholds. A player with only self-reported matches stays below 60, however many they play: 60 or more needs at least 3 matches from a tournament, a league, or verified rec play in the same rating format. A value stored before this rule started can show more. */
 			reliability_level: components['schemas']['ReliabilityLevel'];
+			/** @description What would raise this rating's reliability to the level the engine needs for an established rating, as the engine estimated it together with this rating. Null for a rating stored before OPEN kept this, until the rating is next updated. The player sees it on their own ratings, except in a preview with view_as, which answers as anyone else. Anyone else sees it only on the singles and doubles ratings, and gets null on the mixed, men's, and women's doubles category stats, whose counts and dates could be tied to matches and name the other players' gender divisions. */
+			reliability_path: components['schemas']['ReliabilityPathOut'] | null;
 			/**
 			 * Spec Version
 			 * @description The OPEN rating spec version the rating follows.
@@ -7033,6 +7130,46 @@ export interface components {
 			/** @description The dispute of the organizer's void, for a match the event's organizer voided itself. Null for any other match, and when you neither played in it nor can settle the dispute. */
 			void_dispute: components['schemas']['VoidDisputeOut'] | null;
 			win_by: components['schemas']['WinBy'];
+		};
+		/**
+		 * MatchPerformanceOut
+		 * @description One of your matches, with the expected and the actual share of points.
+		 *
+		 *     Every value is from your own team's side. They come from the rating
+		 *     engine, which is a demonstration package.
+		 */
+		MatchPerformanceOut: {
+			/**
+			 * Actual Share
+			 * @description The share of the match's points the engine rated your team on, 0 to 1.
+			 */
+			actual_share: number;
+			/**
+			 * Code
+			 * @description The match's OPEN Code.
+			 */
+			code: string;
+			/**
+			 * Difference
+			 * @description actual_share minus expected_share. Above 0, your team did better than the ratings predicted.
+			 */
+			difference: number;
+			/**
+			 * Expected Share
+			 * @description The share of the match's points the engine expected your team to win, 0 to 1, from the ratings each player had just before the match. Those are the ratings as the newest recalculation has them, so this can change for a past match. A player new to OPEN counts with the starting rating.
+			 */
+			expected_share: number;
+			/**
+			 * Played On
+			 * Format: date
+			 * @description The date played, as recorded.
+			 */
+			played_on: string;
+			/**
+			 * Provisional
+			 * @description True when the values come from the update made when the match was confirmed, not yet from a replay of the ledger. They can change at the next replay.
+			 */
+			provisional: boolean;
 		};
 		/**
 		 * MatchPredictionOut
@@ -8630,10 +8767,10 @@ export interface components {
 			recorded_at: string;
 			/**
 			 * Reliability
-			 * @description OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. Show a rating that is not established labeled as provisional, next to its reliability.
+			 * @description OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. A player with only self-reported matches stays below 60, however many they play: 60 or more needs at least 3 matches from a tournament, a league, or verified rec play in the same rating format. A value stored before this rule started can show more. Show a rating that is not established labeled as provisional, next to its reliability.
 			 */
 			reliability: number;
-			/** @description A plain label for this rating's OPEN-earned reliability. new: below 30. building: 30 or more, but not reliable. reliable: 60 or more, and only once the rating is established, so the level never says reliable while established is false. It compares the stored reliability as is, never rounded, so 59.6 is building. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Apps should show this level rather than their own thresholds. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. */
+			/** @description A plain label for this rating's OPEN-earned reliability. new: below 30. building: 30 or more, but not reliable. reliable: 60 or more, and only once the rating is established, so the level never says reliable while established is false. It compares the stored reliability as is, never rounded, so 59.6 is building. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Apps should show this level rather than their own thresholds. A player with only self-reported matches stays below 60, however many they play: 60 or more needs at least 3 matches from a tournament, a league, or verified rec play in the same rating format. A value stored before this rule started can show more. */
 			reliability_level: components['schemas']['ReliabilityLevel'];
 			/**
 			 * Spec Version
@@ -8751,6 +8888,24 @@ export interface components {
 			 * @description Matches the player's team won more games in.
 			 */
 			wins: number;
+		};
+		/**
+		 * PerformanceQuery
+		 * @description The match format, and the dates played, both included.
+		 */
+		PerformanceQuery: {
+			/**
+			 * End Date
+			 * @description The last day played. Left out, it is the latest date it is now anywhere on Earth, which can be a day ahead of yours.
+			 */
+			end_date?: string | null;
+			/** @description singles or doubles. Doubles covers every doubles match: mixed, men's, and women's included, compared in overall doubles. */
+			format: components['schemas']['MatchFormat'];
+			/**
+			 * Start Date
+			 * @description The first day played. Left out, the range is the 366 days up to end_date.
+			 */
+			start_date?: string | null;
 		};
 		/**
 		 * PictureReportIn
@@ -9025,6 +9180,70 @@ export interface components {
 			 * @description One item per partner, most matches first, then most wins, then by the partner's OPEN Code; the item with a null code last. Empty when the player has no counted doubles match.
 			 */
 			partners: components['schemas']['PartnerRecordOut'][];
+		};
+		/**
+		 * PlayerPerformanceOut
+		 * @description Your results against what your rating predicted, in one format.
+		 *
+		 *     Every value rests on demonstration ratings while the engine is a
+		 *     demonstration package.
+		 */
+		PlayerPerformanceOut: {
+			/**
+			 * Average Difference
+			 * @description The plain mean of the listed differences. Null under the minimum.
+			 */
+			average_difference: number | null;
+			/**
+			 * Code
+			 * @description Your OPEN Code.
+			 */
+			code: string;
+			/**
+			 * Demonstration
+			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @constant
+			 */
+			demonstration: true;
+			/**
+			 * End Date
+			 * Format: date
+			 * @description The last day covered.
+			 */
+			end_date: string;
+			/** @description The match format asked for. */
+			format: components['schemas']['MatchFormat'];
+			/**
+			 * Matches
+			 * @description Your matches that count toward ratings and can be compared, oldest first, in the order they were played.
+			 */
+			matches: components['schemas']['MatchPerformanceOut'][];
+			/**
+			 * Matches Compared
+			 * @description How many matches are listed.
+			 */
+			matches_compared: number;
+			/**
+			 * Matches Left Out
+			 * @description Matches in the range that count toward ratings and are not listed: the comparison is not worked out yet, the engine did not count the match, or a player in it has an inactive account. It does not say which.
+			 */
+			matches_left_out: number;
+			/**
+			 * Minimum
+			 * @description How many compared matches it takes for an average.
+			 */
+			minimum: number;
+			/**
+			 * Needed
+			 * @description How many more it takes: 0 once it is met.
+			 */
+			needed: number;
+			/**
+			 * Start Date
+			 * Format: date
+			 * @description The first day covered.
+			 */
+			start_date: string;
 		};
 		/**
 		 * PlayerPictureOut
@@ -9619,10 +9838,10 @@ export interface components {
 			rating: number;
 			/**
 			 * Reliability
-			 * @description OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. Show a rating that is not established labeled as provisional, next to its reliability.
+			 * @description OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. A player with only self-reported matches stays below 60, however many they play: 60 or more needs at least 3 matches from a tournament, a league, or verified rec play in the same rating format. A value stored before this rule started can show more. Show a rating that is not established labeled as provisional, next to its reliability.
 			 */
 			reliability: number;
-			/** @description A plain label for this rating's OPEN-earned reliability. new: below 30. building: 30 or more, but not reliable. reliable: 60 or more, and only once the rating is established, so the level never says reliable while established is false. It compares the stored reliability as is, never rounded, so 59.6 is building. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Apps should show this level rather than their own thresholds. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. */
+			/** @description A plain label for this rating's OPEN-earned reliability. new: below 30. building: 30 or more, but not reliable. reliable: 60 or more, and only once the rating is established, so the level never says reliable while established is false. It compares the stored reliability as is, never rounded, so 59.6 is building. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Apps should show this level rather than their own thresholds. A player with only self-reported matches stays below 60, however many they play: 60 or more needs at least 3 matches from a tournament, a league, or verified rec play in the same rating format. A value stored before this rule started can show more. */
 			reliability_level: components['schemas']['ReliabilityLevel'];
 		};
 		/**
@@ -9820,10 +10039,10 @@ export interface components {
 			recorded_at: string;
 			/**
 			 * Reliability
-			 * @description OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. Show a rating that is not established labeled as provisional, next to its reliability.
+			 * @description OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. A player with only self-reported matches stays below 60, however many they play: 60 or more needs at least 3 matches from a tournament, a league, or verified rec play in the same rating format. A value stored before this rule started can show more. Show a rating that is not established labeled as provisional, next to its reliability.
 			 */
 			reliability: number;
-			/** @description A plain label for this rating's OPEN-earned reliability. new: below 30. building: 30 or more, but not reliable. reliable: 60 or more, and only once the rating is established, so the level never says reliable while established is false. It compares the stored reliability as is, never rounded, so 59.6 is building. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Apps should show this level rather than their own thresholds. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. */
+			/** @description A plain label for this rating's OPEN-earned reliability. new: below 30. building: 30 or more, but not reliable. reliable: 60 or more, and only once the rating is established, so the level never says reliable while established is false. It compares the stored reliability as is, never rounded, so 59.6 is building. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Apps should show this level rather than their own thresholds. A player with only self-reported matches stays below 60, however many they play: 60 or more needs at least 3 matches from a tournament, a league, or verified rec play in the same rating format. A value stored before this rule started can show more. */
 			reliability_level: components['schemas']['ReliabilityLevel'];
 			/**
 			 * Spec Version
@@ -9878,11 +10097,13 @@ export interface components {
 			rating: number;
 			/**
 			 * Reliability
-			 * @description OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. Show a rating that is not established labeled as provisional, next to its reliability.
+			 * @description OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. A player with only self-reported matches stays below 60, however many they play: 60 or more needs at least 3 matches from a tournament, a league, or verified rec play in the same rating format. A value stored before this rule started can show more. Show a rating that is not established labeled as provisional, next to its reliability.
 			 */
 			reliability: number;
-			/** @description A plain label for this rating's OPEN-earned reliability. new: below 30. building: 30 or more, but not reliable. reliable: 60 or more, and only once the rating is established, so the level never says reliable while established is false. It compares the stored reliability as is, never rounded, so 59.6 is building. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Apps should show this level rather than their own thresholds. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. */
+			/** @description A plain label for this rating's OPEN-earned reliability. new: below 30. building: 30 or more, but not reliable. reliable: 60 or more, and only once the rating is established, so the level never says reliable while established is false. It compares the stored reliability as is, never rounded, so 59.6 is building. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Apps should show this level rather than their own thresholds. A player with only self-reported matches stays below 60, however many they play: 60 or more needs at least 3 matches from a tournament, a league, or verified rec play in the same rating format. A value stored before this rule started can show more. */
 			reliability_level: components['schemas']['ReliabilityLevel'];
+			/** @description What would raise this rating's reliability to the level the engine needs for an established rating, as the engine estimated it together with this rating. Null for a rating stored before OPEN kept this, until the rating is next updated. The player sees it on their own ratings, except in a preview with view_as, which answers as anyone else. Anyone else sees it only on the singles and doubles ratings, and gets null on the mixed, men's, and women's doubles category stats, whose counts and dates could be tied to matches and name the other players' gender divisions. */
+			reliability_path: components['schemas']['ReliabilityPathOut'] | null;
 			/**
 			 * Spec Version
 			 * @description The OPEN rating spec version the rating follows.
@@ -10044,6 +10265,51 @@ export interface components {
 		 * @enum {string}
 		 */
 		ReliabilityLevel: 'new' | 'building' | 'reliable';
+		/**
+		 * ReliabilityPathOut
+		 * @description What would raise a rating's reliability, as the engine estimates it.
+		 *
+		 *     The counts are estimates, not promises: they assume that every match is
+		 *     like assumed_match, and real matches differ. A null count means that it
+		 *     would take more than 1,000 such matches, or that the target cannot be
+		 *     reached that way. All three
+		 *     counts are 0 for an established rating. The target is the engine's
+		 *     threshold for an established rating.
+		 */
+		ReliabilityPathOut: {
+			/** @description The match the counts assume. */
+			assumed_match: components['schemas']['AssumedMatchOut'];
+			/**
+			 * Connectivity Capped
+			 * @description True when the player's reliability is held below the target because the people they play are not connected to the main network of players. More matches alone do not reach the target then, so both match counts are null.
+			 */
+			connectivity_capped: boolean;
+			/**
+			 * Engine Version
+			 * @description The version of the rating engine that made this estimate, the same one that produced the rating.
+			 */
+			engine_version: string;
+			/**
+			 * Matches Needed New Contacts
+			 * @description How many more matches would reach the target if every other player in each match is someone new. An estimate, not a promise: it assumes that every match is like assumed_match, that each one counts, and that nothing else changes. Real matches can weigh more or less, so the real number can differ. Null when it would take more than 1,000 such matches, or when the target cannot be reached this way. 0 when the rating is already there.
+			 */
+			matches_needed_new_contacts: number | null;
+			/**
+			 * Matches Needed Same Contacts
+			 * @description How many more matches would reach the target if the player keeps playing with and against the same people. An estimate, not a promise: it assumes that every match is like assumed_match, that each one counts, and that nothing else changes. Real matches can weigh more or less, so the real number can differ. Null when it would take more than 1,000 such matches, or when the target cannot be reached this way. 0 when the rating is already there.
+			 */
+			matches_needed_same_contacts: number | null;
+			/**
+			 * Target
+			 * @description The reliability to reach, 0 to 100: the engine's threshold for an established rating.
+			 */
+			target: number;
+			/**
+			 * Verified Matches Needed
+			 * @description How many more matches from a tournament, a league, or verified rec play the player needs in this rating format before the rating can be established. Self-reported matches never count here. 0 when the player has enough.
+			 */
+			verified_matches_needed: number;
+		};
 		/**
 		 * ResultRow
 		 * @description The values of ``RowResult.result``.
@@ -10407,10 +10673,10 @@ export interface components {
 			recorded_at: string;
 			/**
 			 * Reliability
-			 * @description OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. Show a rating that is not established labeled as provisional, next to its reliability.
+			 * @description OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. A player with only self-reported matches stays below 60, however many they play: 60 or more needs at least 3 matches from a tournament, a league, or verified rec play in the same rating format. A value stored before this rule started can show more. Show a rating that is not established labeled as provisional, next to its reliability.
 			 */
 			reliability: number;
-			/** @description A plain label for this rating's OPEN-earned reliability. new: below 30. building: 30 or more, but not reliable. reliable: 60 or more, and only once the rating is established, so the level never says reliable while established is false. It compares the stored reliability as is, never rounded, so 59.6 is building. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Apps should show this level rather than their own thresholds. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. */
+			/** @description A plain label for this rating's OPEN-earned reliability. new: below 30. building: 30 or more, but not reliable. reliable: 60 or more, and only once the rating is established, so the level never says reliable while established is false. It compares the stored reliability as is, never rounded, so 59.6 is building. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Apps should show this level rather than their own thresholds. A player with only self-reported matches stays below 60, however many they play: 60 or more needs at least 3 matches from a tournament, a league, or verified rec play in the same rating format. A value stored before this rule started can show more. */
 			reliability_level: components['schemas']['ReliabilityLevel'];
 			/**
 			 * Spec Version
@@ -21420,6 +21686,83 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['PlayerPartnerStatsOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload or its preview a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	get_player_performance: {
+		parameters: {
+			query: {
+				/** @description singles or doubles. Doubles covers every doubles match: mixed, men's, and women's included, compared in overall doubles. */
+				format: 'singles' | 'doubles';
+				/** @description The first day played. Left out, the range is the 366 days up to end_date. */
+				start_date?: string | null;
+				/** @description The last day played. Left out, it is the latest date it is now anywhere on Earth, which can be a day ahead of yours. */
+				end_date?: string | null;
+			};
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a player. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PlayerPerformanceOut'];
 				};
 			};
 			/** @description The request is not authenticated. */

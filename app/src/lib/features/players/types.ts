@@ -116,6 +116,33 @@ export type Rating = {
 	 * works one out.
 	 */
 	percentile: number | null;
+	/**
+	 * What would bring the rating to Reliable. `null` or missing when the backend sent none: a rating
+	 * not updated since it began to, or an older backend.
+	 */
+	reliabilityPath?: ReliabilityPath | null;
+};
+
+/**
+ * What the backend's engine estimates would bring a rating to Reliable (backend#567). Each count is
+ * kept as sent. The target it aims at is left out, because the app compares nothing with it.
+ */
+export type ReliabilityPath = {
+	/** More matches needed when everyone else in them is new to the player, or `null` for no count. */
+	newContacts: number | null;
+	/** More matches needed with and against the same people, or `null` for no count. */
+	sameContacts: number | null;
+	/** More matches needed from a tournament, a league or verified recreational play. */
+	verifiedNeeded: number;
+	/** True when more matches alone can't get there, because of who the player plays. */
+	connectivityCapped: boolean;
+	/** The match both counts assume. */
+	assumedMatch: {
+		type: OpenComponents['schemas']['MatchType'];
+		bestOf: number;
+		/** The points each game goes to. */
+		gameTarget: number;
+	};
 };
 
 /** Who may see a profile detail: other signed-in players, or only the player. The backend's `Visibility`. */

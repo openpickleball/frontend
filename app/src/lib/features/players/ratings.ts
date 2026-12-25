@@ -7,13 +7,15 @@ import type {
 	RatingChange,
 	RatingChangeKind,
 	RatingFormat,
-	RatingHistoryPage
+	RatingHistoryPage,
+	ReliabilityPath
 } from './types.js';
 
 type PlayerRatingsOut = OpenComponents['schemas']['PlayerRatingsOut'];
 type PlayerRatingLookupOut = OpenComponents['schemas']['PlayerRatingLookupOut'];
 type RatingOut = OpenComponents['schemas']['RatingOut'];
 type LookupRatingOut = OpenComponents['schemas']['LookupRatingOut'];
+type ReliabilityPathOut = OpenComponents['schemas']['ReliabilityPathOut'];
 type PagedRatingHistoryItemOut = OpenComponents['schemas']['PagedRatingHistoryItemOut'];
 type RatingHistoryItemOut = OpenComponents['schemas']['RatingHistoryItemOut'];
 
@@ -44,6 +46,20 @@ export const FORMAT_ORDER: readonly RatingFormat[] = [...MAIN_FORMATS, ...BREAKD
 
 const ORDER = FORMAT_ORDER;
 
+function toReliabilityPath(dto: ReliabilityPathOut): ReliabilityPath {
+	return {
+		newContacts: dto.matches_needed_new_contacts,
+		sameContacts: dto.matches_needed_same_contacts,
+		verifiedNeeded: dto.verified_matches_needed,
+		connectivityCapped: dto.connectivity_capped,
+		assumedMatch: {
+			type: dto.assumed_match.match_type,
+			bestOf: dto.assumed_match.best_of,
+			gameTarget: dto.assumed_match.game_target
+		}
+	};
+}
+
 function toRating(format: RatingFormat, dto: RatingOut | LookupRatingOut): Rating {
 	return {
 		format,
@@ -56,7 +72,9 @@ function toRating(format: RatingFormat, dto: RatingOut | LookupRatingOut): Ratin
 		matchesPlayed: dto.matches_played,
 		lastPlayed: dto.last_played,
 		// Only the rating lookup sends one, and the number is kept as sent.
-		percentile: 'percentile' in dto ? dto.percentile : null
+		percentile: 'percentile' in dto ? dto.percentile : null,
+		// An older backend sends no such field.
+		reliabilityPath: dto.reliability_path ? toReliabilityPath(dto.reliability_path) : null
 	};
 }
 
@@ -159,14 +177,68 @@ export function formatLastPlayed(lastPlayed: string | null): string | null {
 	return Number.isNaN(date.getTime()) ? null : `Last played ${LAST_PLAYED_FORMAT.format(date)}`;
 }
 
+/** The matches the backend's estimate assumes, by kind. */
+const ASSUMED_MATCHES: Readonly<Record<ReliabilityPath['assumedMatch']['type'], string>> = {
+	tournament: 'tournament matches',
+	league: 'league matches',
+	rec_verified: 'verified recreational matches',
+	self_reported: 'self-reported matches'
+};
+
+const VERIFIED_PLAY = 'a tournament, a league or verified recreational play';
+
+/** "8 more matches", or "1 more match". */
+function moreMatches(count: number): string {
+	return `${count} more ${count === 1 ? 'match' : 'matches'}`;
+}
+
+/**
+ * About how many more matches would bring a rating to Reliable, as the backend estimates it
+ * (frontend#576), or `null` when there is nothing to say: no estimate, a rating that is Reliable
+ * already, or one that more matches alone can't bring there. The numbers are as sent. A count of 0
+ * on a rating that is not Reliable says nothing, so it is taken as no count.
+ */
+export function nextStepText(rating: Rating): string | null {
+	const path = rating.reliabilityPath;
+	if (!path || rating.reliabilityLevel === 'reliable' || path.connectivityCapped) return null;
+	const { newContacts, sameContacts, verifiedNeeded, assumedMatch } = path;
+	const people = rating.format === 'singles' ? 'new opponents' : 'new partners and opponents';
+
+	let counts: string;
+	if (newContacts) {
+		const orSame = sameContacts ? `, or about ${sameContacts} with the same people` : '';
+		counts = `About ${moreMatches(newContacts)} with ${people} to reach Reliable${orSame}.`;
+	} else if (sameContacts) {
+		counts = `About ${moreMatches(sameContacts)} with the same people to reach Reliable.`;
+	} else if (verifiedNeeded) {
+		return `At least ${moreMatches(verifiedNeeded)} from ${VERIFIED_PLAY} to reach Reliable.`;
+	} else {
+		return null;
+	}
+
+	const verified = verifiedNeeded
+		? ` Of those, at least ${verifiedNeeded} must be from ${VERIFIED_PLAY}.`
+		: '';
+	const { type, bestOf, gameTarget } = assumedMatch;
+	const games = `best of ${bestOf} ${bestOf === 1 ? 'game' : 'games'} to ${gameTarget}`;
+	return `${counts}${verified} This is an estimate for ${ASSUMED_MATCHES[type]}, ${games}. Other matches can count for more or less.`;
+}
+
 /**
  * What the ratings info popover says about the ratings on the tiles (frontend#562): what
  * reliability means, with a link to how it is calculated at `engineVersion` when that is a plain
  * version (frontend#576), then a term per format with how many matches it rests on and when it was
  * last played. Only what the backend sent, and a format with neither has no term: it holds the count and the date back on a doubles category for another
  * player. The Privacy Policy says a player sees the count and the date with each rating.
+ *
+ * With `yours`, the player's own ratings, each format's term is followed by its next step toward
+ * Reliable. It is advice to the player, so it is left out for anyone else's ratings.
  */
-export function ratingTerms(ratings: readonly Rating[], engineVersion?: string | null): InfoTerm[] {
+export function ratingTerms(
+	ratings: readonly Rating[],
+	engineVersion?: string | null,
+	yours = false
+): InfoTerm[] {
 	const href = engineVersion ? engineDocsUrl(engineVersion) : null;
 	const terms: InfoTerm[] = [
 		RATING_TERMS.reliability,
@@ -176,7 +248,8 @@ export function ratingTerms(ratings: readonly Rating[], engineVersion?: string |
 			? { ...RATING_TERMS.isNot, link: { href, text: ENGINE_DOCS_LINK_TEXT } }
 			: RATING_TERMS.isNot
 	];
-	for (const { format, matchesPlayed, lastPlayed } of ratings) {
+	for (const rating of ratings) {
+		const { format, matchesPlayed, lastPlayed } = rating;
 		const facts = [
 			matchesPlayed === null ? null : formatMatchesPlayed(matchesPlayed),
 			formatLastPlayed(lastPlayed)
@@ -187,6 +260,8 @@ export function ratingTerms(ratings: readonly Rating[], engineVersion?: string |
 				text: facts.map((fact) => `${fact}.`).join(' ')
 			});
 		}
+		const nextStep = yours ? nextStepText(rating) : null;
+		if (nextStep) terms.push({ term: `Next step for ${FORMAT_LABELS[format]}`, text: nextStep });
 	}
 	return terms;
 }

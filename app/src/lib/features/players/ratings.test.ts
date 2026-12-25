@@ -39,7 +39,8 @@ describe('toPlayerRatings', () => {
 			demonstration: true,
 			spec_version: '1.0.0rc1',
 			updated_at: '2026-11-17T09:00:00Z',
-			reliability_level: 'reliable'
+			reliability_level: 'reliable',
+			reliability_path: null
 		} as const;
 		const found = toPlayerRatings({
 			code: 'ABCD-1234',
@@ -68,7 +69,8 @@ describe('toPlayerRatings', () => {
 			reliability_level: 'reliable',
 			official: true,
 			matches_played: 31,
-			last_played: '2026-11-15'
+			last_played: '2026-11-15',
+			reliability_path: null
 		} as const;
 		const lookup = toPlayerRatings({
 			code: 'ABCD-1234',
@@ -106,7 +108,8 @@ describe('reliability level', () => {
 			updated_at: '2026-11-17T09:00:00Z',
 			official: true,
 			matches_played: 3,
-			last_played: '2026-11-15'
+			last_played: '2026-11-15',
+			reliability_path: null
 		} as const;
 		const found = toPlayerRatings({
 			code: 'ABCD-1234',
@@ -128,6 +131,63 @@ describe('reliability level', () => {
 			['singles', 'new'],
 			['mixed_doubles', 'building']
 		]);
+	});
+});
+
+describe('reliability path', () => {
+	const base = {
+		rating: 3.4,
+		reliability: 45,
+		established: false,
+		provisional: true,
+		demonstration: true,
+		spec_version: '1.0.0rc1',
+		updated_at: '2026-11-17T09:00:00Z',
+		official: true,
+		matches_played: 12,
+		last_played: '2026-11-15',
+		reliability_level: 'building'
+	} as const;
+	const answer = (doubles: object) =>
+		toPlayerRatings({
+			code: 'ABCD-1234',
+			profile_url: 'https://example.test/ABCD-1234',
+			demonstration: true,
+			ratings: { doubles }
+		} as unknown as OpenComponents['schemas']['PlayerRatingsOut']).ratings[0];
+
+	it('keeps what the next step says, as sent, and not the target', () => {
+		const found = answer({
+			...base,
+			reliability_path: {
+				target: 60,
+				matches_needed_new_contacts: 8,
+				matches_needed_same_contacts: null,
+				verified_matches_needed: 3,
+				connectivity_capped: false,
+				assumed_match: {
+					match_type: 'league',
+					best_of: 3,
+					games_played: 3,
+					game_target: 11,
+					effective_weight: 1.116,
+					played_on: '2026-11-17'
+				},
+				engine_version: '1.0.0'
+			} satisfies OpenComponents['schemas']['ReliabilityPathOut']
+		});
+		expect(found.reliabilityPath).toEqual({
+			newContacts: 8,
+			sameContacts: null,
+			verifiedNeeded: 3,
+			connectivityCapped: false,
+			assumedMatch: { type: 'league', bestOf: 3, gameTarget: 11 }
+		});
+	});
+
+	it('is null when the backend sent null, and when an older one sends no such field', () => {
+		expect(answer({ ...base, reliability_path: null }).reliabilityPath).toBeNull();
+		expect(answer(base).reliabilityPath).toBeNull();
 	});
 });
 

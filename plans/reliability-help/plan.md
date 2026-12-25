@@ -1,6 +1,6 @@
 # Explain reliability in the ratings popover
 
-**Status:** active
+**Status:** done
 
 Issue: frontend#576 (help text only). Branch `issue-576-explain-reliability`. The PR says "Refs #576", not "Closes": the next step from openpickleball/backend#567 stays in the issue.
 
@@ -88,3 +88,4 @@ Measured on `origin/main` (b1fdc758) for the "phrase absent" check: `grep -rniE 
 - `app/e2e/home-ratings.spec.ts` checks the four terms and the link at `v1.0.0` against the mocks.
 - The plain version rule takes PEP 440 versions such as `0.3.0.dev0` and `1.0.0.post1`, because the backend reports the engine's Python package version and the engine has tags such as `v0.3.0.dev0` (review finding, pinned by `engine-docs-url-pep440.test.ts`).
 - The line that the rules for players with only self-reported matches "will tighten later" is replaced in a later PR. See [self-reported-line.md](self-reported-line.md) for the new wording and when it may merge.
+- The next step toward Reliable (backend#567) has a plan of its own, [next-step.md](next-step.md).

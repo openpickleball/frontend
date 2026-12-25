@@ -742,6 +742,13 @@ describe('fetchRatings', () => {
 	beforeEach(() => signIn(VERIFIED_EMAIL));
 
 	it('maps the ratings, in the format order, with reliability 0 to 100', async () => {
+		const path = (newContacts: number, sameContacts: number, verifiedNeeded: number) => ({
+			newContacts,
+			sameContacts,
+			verifiedNeeded,
+			connectivityCapped: false,
+			assumedMatch: { type: 'league', bestOf: 3, gameTarget: 11 }
+		});
 		const found = await fetchRatings(tamsin.code, { api });
 		expect(calls.map((c) => c.call)).toEqual([`GET /api/v1/players/${tamsin.code}/ratings`]);
 		expect(found).toEqual({
@@ -757,7 +764,8 @@ describe('fetchRatings', () => {
 					updatedAt: '2026-11-17T21:00:00Z',
 					matchesPlayed: 213,
 					lastPlayed: '2026-11-16',
-					percentile: 64
+					percentile: 64,
+					reliabilityPath: path(0, 0, 0)
 				},
 				{
 					format: 'mixed_doubles',
@@ -769,7 +777,8 @@ describe('fetchRatings', () => {
 					updatedAt: '2026-11-17T21:00:00Z',
 					matchesPlayed: 212,
 					lastPlayed: '2026-11-02',
-					percentile: null
+					percentile: null,
+					reliabilityPath: path(0, 0, 0)
 				},
 				{
 					format: 'doubles_women',
@@ -781,7 +790,8 @@ describe('fetchRatings', () => {
 					updatedAt: '2026-11-17T21:00:00Z',
 					matchesPlayed: 1,
 					lastPlayed: '2026-11-16',
-					percentile: null
+					percentile: null,
+					reliabilityPath: path(8, 15, 3)
 				}
 			]
 		});
