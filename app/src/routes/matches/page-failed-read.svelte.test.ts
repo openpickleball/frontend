@@ -51,7 +51,7 @@ it.each([
 	await render(Page, props as never);
 	const alert = page.getByRole('alert');
 	await expect.element(alert).toBeVisible();
-	await expect.element(alert).toHaveTextContent(advice);
+	await expect.element(alert).toMatchTextContent(advice);
 	await expect.element(loading()).not.toBeInTheDocument();
 	expect(reads).toHaveLength(1);
 

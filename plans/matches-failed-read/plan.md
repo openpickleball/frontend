@@ -31,8 +31,8 @@ The page waits for `myCode`, but nothing on it calls `myCode.load()`. The root l
 
 ## Steps
 
-- [ ] Cherry-pick e0c44ff3, the test alone.
-- [ ] Change line 54 of it from `toHaveTextContent(advice)` to `toMatchTextContent(advice)`, and nothing else, in a commit of its own. Run it without the fix: all four cases must fail because the page keeps loading or never reads. Record the output under Proof. The test is frozen from here.
+- [x] Cherry-pick e0c44ff3, the test alone.
+- [x] Change line 54 of it from `toHaveTextContent(advice)` to `toMatchTextContent(advice)`, and nothing else, in a commit of its own. Run it without the fix: all four cases must fail because the page keeps loading or never reads. Record the output under Proof. The test is frozen from here.
 - [ ] Apply the page fix. All four cases must pass. The checks after line 54 have never run, so a failure there is new information: stop and report it, and don't change the test.
 - [ ] The full gate, then the live drive.
 
@@ -47,6 +47,20 @@ Not done: no shared helper for the effect, which `OwnCodeGate` and the player's 
 ## Proof
 
 The four cases of `page-failed-read.svelte.test.ts` cover the first three criteria. `e2e/back-while-sent-on.spec.ts` and `e2e/breadcrumbs.spec.ts` cover the redirect. The live drive, on a mock build at phone size, must show: a 500 and no connection, each with Try again, which then works; no player, with the form; a sign out from the page; and the redirect with its query kept and one read of the player.
+
+Red run, without the fix (2026-12-25). The first two cases fail together, on the same line:
+
+```
+FAIL  when the backend fails / there is no connection, says so and asks again on Try again
+  toBeVisible  getByRole('alert')  14899ms  page-failed-read.svelte.test.ts:53
+FAIL  asks an account with no player for the details
+  Cannot find element with locator: getByRole('heading', { name: 'Finish your player profile' })
+  - heading "Matches" [level=1]
+  - status: paragraph: Opening your matches…
+FAIL  reads nothing while a sign out is pending, and reads once the player stays
+  expected +0 to be 1 (reads.length, page-failed-read.svelte.test.ts:82)
+Tests  4 failed (4)
+```
 
 ## Decisions
 
