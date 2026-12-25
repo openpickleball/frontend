@@ -43,6 +43,9 @@
   - A button drops under the text when the text would get less than `basis-48`. Two buttons never
     fit beside it, so with a cancel button the text takes the whole row (`basis-full`).
   - The icon's box grows with the icon, so the gap to the text stays.
+  - While a pointer is over the toasts, Sonner fixes each to the height it measured before. The
+    front one keeps `height: auto`, so text that takes more lines after that, as when the font
+    arrives late, stays inside (frontend#960). The ones behind need the number to animate.
 -->
 <Sonner
 	class="toaster group"
@@ -53,7 +56,7 @@
 	toastOptions={{
 		classes: {
 			toast:
-				'font-body! text-base! font-medium! has-data-button:@container has-data-button:flex-wrap has-data-button:gap-1.5! has-data-cancel:*:data-content:basis-full!',
+				'font-body! text-base! font-medium! has-data-button:@container has-data-button:flex-wrap has-data-button:gap-1.5! has-data-cancel:*:data-content:basis-full! data-[front=true]:data-[expanded=true]:h-auto!',
 			content: 'basis-48!',
 			// With two buttons, the cancel button's auto margin keeps the pair at the end.
 			actionButton: `${button} border-primary! bg-primary! text-secondary! hover:opacity-90 [[data-cancel]+&]:ml-0!`,
