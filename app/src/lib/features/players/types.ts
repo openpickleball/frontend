@@ -439,6 +439,37 @@ export type InsightsSummary = {
 	variety: Variety;
 };
 
+/**
+ * One of your matches against what the ratings predicted, from your team's side, as sent
+ * (frontend#798). A share is of the match's points, from 0 to 1, not a chance to win.
+ */
+export type PerformanceMatch = {
+	code: string;
+	/** The date played, `YYYY-MM-DD`. Kept as text so no time zone shifts it. */
+	playedOn: string;
+	expectedShare: number;
+	/** The share the engine rated your team on. */
+	actualShare: number;
+	/** The actual share minus the expected one, as the backend worked it out. */
+	difference: number;
+};
+
+/** Your matches of the last year in one format against what the ratings predicted, as sent. */
+export type Performance = {
+	/** Oldest first. */
+	matches: PerformanceMatch[];
+	matchesCompared: number;
+	/** Matches that count and can't be compared. The backend doesn't say why. */
+	matchesLeftOut: number;
+	/** How many compared matches it takes for an average. */
+	minimum: number;
+	/** How many more it takes, 0 once there is one. */
+	needed: number;
+	/** Null under the minimum. */
+	averageDifference: number | null;
+	demonstration: boolean;
+};
+
 /** A rating as it was stored at one time, as sent. */
 export type StoredRating = {
 	value: number;

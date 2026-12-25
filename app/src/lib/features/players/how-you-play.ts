@@ -159,7 +159,7 @@ export const POINTS_COLUMNS: readonly ChartColumn[] = [
 /** The line covers a match and the ones before it, this many in all. */
 const RECENT_MATCHES = 5;
 /** The most matches drawn, so the dots never crowd on a narrow phone. */
-const MOST_DRAWN = 30;
+export const MOST_DRAWN = 30;
 
 export const pointsCaption = (format: MatchFormat) =>
 	`Your share of points in each ${FORMAT_LABELS[format]} match, newest first`;
