@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MANAGER_EMAIL, ORGANIZER_EMAIL, PLAYERS } from '../src/lib/mocks/fixtures';
 import { signInWithCode } from './helpers';
@@ -154,36 +154,50 @@ test('"upload the right file" after a void opens the Event at the form', async (
 	await expectAtForm(page);
 });
 
-test('Back and Forward to that address stay out of the form', async ({ page }) => {
-	// Playwright's clock leaves out how the page was loaded, which is what Back is told by here.
-	// Nothing in this test depends on the day.
-	await signInWithMatches(page, { clock: false });
-	await page.goto(FORM);
-	await expect(rows(page)).toHaveCount(20);
-	await expectAtForm(page);
-	await rows(page).first().click();
-	await expect(page).toHaveURL(/\/matches\/M-/);
-
-	const expectNotAtForm = async () => {
+test.describe('Back and Forward to that address stay out of the form', () => {
+	const expectNotAtForm = async (page: Page) => {
 		await expect(page).toHaveURL(FORM);
 		await expect(rows(page)).toHaveCount(20);
 		await formTop(page);
 		await expect(form(page)).not.toBeFocused();
 		await expect(form(page)).not.toBeInViewport();
 	};
-	await page.goBack();
-	await expectNotAtForm();
+	// Playwright's clock leaves out how the page was loaded, which is what tells Back here. Nothing
+	// in these tests depends on the day.
+	test.beforeEach(({ page }) => signInWithMatches(page, { clock: false }));
 
-	// By Forward, and as a page the browser loads again.
-	await page.goto('/settings');
-	await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
-	await page.goBack();
-	await expectNotAtForm();
-	await page.evaluate(() => scrollTo(0, 0));
-	await page.goBack();
-	await expect(page).toHaveURL('/');
-	await page.goForward();
-	await expectNotAtForm();
+	test('from a match', async ({ page }) => {
+		await page.goto(FORM);
+		await expect(rows(page)).toHaveCount(20);
+		await expectAtForm(page);
+		await rows(page).first().click();
+		await expect(page).toHaveURL(/\/matches\/M-/);
+		await page.goBack();
+		await expectNotAtForm(page);
+	});
+
+	test('when Back loads the whole page again', async ({ page }) => {
+		await page.goto(FORM);
+		await expect(rows(page)).toHaveCount(20);
+		await expectAtForm(page);
+		// The way back is to the list, not to the form.
+		await page.evaluate(() => scrollTo(0, 0));
+		await page.goto('/settings');
+		await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+		await page.goBack();
+		await expectNotAtForm(page);
+	});
+
+	test('when Forward loads the whole page again', async ({ page }) => {
+		await page.goto(FORM);
+		await expect(rows(page)).toHaveCount(20);
+		await expectAtForm(page);
+		await page.evaluate(() => scrollTo(0, 0));
+		await page.goBack();
+		await expect(page).not.toHaveURL(FORM);
+		await page.goForward();
+		await expectNotAtForm(page);
+	});
 });
 
 test.describe('while the matches load above the form', () => {
@@ -276,4 +290,38 @@ test.describe('while the matches load above the form', () => {
 		await expect(rows(page)).toHaveCount(20);
 		expect(Math.abs((await topOf(page, 'main h1')) - before)).toBeLessThanOrEqual(1);
 	});
+});
+
+test('a message above the button that was pressed comes into view with its field', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 320, height: 720 });
+	await signInWithMatches(page);
+	await page.goto(LEAGUE);
+	await expect(rows(page)).toHaveCount(20);
+	const press = page.getByRole('button', { name: 'Check the file' });
+	const cap = page.getByLabel('Score cap (optional)');
+	const expectInView = async (field: Locator, text: string) => {
+		await expect(field).toBeFocused();
+		for (const part of [field, page.getByText(text)]) {
+			await expect
+				.poll(async () => {
+					const box = (await part.boundingBox())!;
+					const top = (await page.getByRole('banner').boundingBox())!;
+					const bottom = (await page.getByRole('navigation', { name: 'Main' }).boundingBox())!;
+					return box.y >= top.y + top.height && box.y + box.height <= bottom.y;
+				})
+				.toBe(true);
+		}
+	};
+	await page.getByText('Win by and score cap', { exact: true }).click();
+	await cap.fill('9');
+	await press.click();
+	await expectInView(fileField(page), 'Choose a CSV file.');
+
+	await fileField(page).setInputFiles(CSV);
+	await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+	await press.focus();
+	await page.keyboard.press('Enter');
+	await expectInView(cap, 'Enter a score cap above the game target, or none.');
 });
