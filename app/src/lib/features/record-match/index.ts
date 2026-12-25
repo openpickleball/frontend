@@ -61,11 +61,17 @@
  * place for a player, found by name or OPEN code, for a page that needs only the players
  * (`features/match-chance`).
  *
+ * `WinByAndCap` is the "Win by and score cap" row, for another form that asks for the two (the
+ * results upload, frontend#956), with a `note` on what they apply to there. `capOf` reads the
+ * cap's text, and the domain's `scoreCapProblem` checks it.
+ *
  * `MATCH_THANKS` is the thanks for a match that was sent, null until OPEN's pilot opens, and
  * `withThanks(text)` a toast's words with it (frontend#912).
  */
 export { default as RecordMatchForm } from './components/record-form.svelte';
 export { default as PlayerSlot } from './components/player-slot.svelte';
+export { default as WinByAndCap } from './components/win-by-and-cap.svelte';
+export { capOf } from './score-cap.js';
 export {
 	correctDisputedMatch,
 	correctDisputedVoid,

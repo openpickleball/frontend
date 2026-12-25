@@ -9,10 +9,8 @@
 		type MatchCode,
 		type MatchFormat,
 		type PlayerCode,
-		type ScoringType,
-		type WinBy
+		type ScoringType
 	} from '#lib/domain/index.js';
-	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -59,6 +57,7 @@
 	import { SameTeamsQuestion } from '#lib/features/same-teams/index.js';
 	import type { OrganizerForm } from '../organizer-form.js';
 	import PlayerSlot from './player-slot.svelte';
+	import WinByAndCap from './win-by-and-cap.svelte';
 
 	let {
 		own = null,
@@ -336,37 +335,16 @@
 		target?.focus();
 	}
 
-	const SCORE_CAP_HELP = 'The score a game ends at, even without the win-by margin.';
 	const first = (key: string) => errors[key]?.[0] ?? '';
 	const dateA11y = $derived(
 		fieldA11y({ id: 'played-on', error: first('played_on'), hint: form.dateHint })
 	);
-	const winByA11y = $derived(fieldA11y({ id: 'win-by', error: first('win_by') }));
-	const scoreCapA11y = $derived(
-		fieldA11y({ id: 'score-cap', error: first('score_cap'), hint: SCORE_CAP_HELP, keepHint: true })
-	);
 
-	// The win-by and the cap sit behind one row, since most players never change them. It starts
-	// open when one is not the usual, and an error in either opens it.
-	let settingsOpen = $state(form.winBy !== 2 || form.scoreCap.trim() !== '');
-	const settingsError = $derived(first('win_by') !== '' || first('score_cap') !== '');
-	$effect.pre(() => {
-		if (settingsError) settingsOpen = true;
-	});
-	/** What the closed row says is set, such as "Win by 1, score cap 15". */
-	const settingsText = $derived.by(() => {
-		const cap = form.scoreCap.trim();
-		if (form.winBy === 2) return cap && `Score cap ${cap}`;
-		return `Win by ${form.winBy}${cap && `, score cap ${cap}`}`;
-	});
-
-	let settingsRow = $state<HTMLElement | null>(null);
+	let settings = $state<WinByAndCap | null>(null);
 	/** Open the win-by and cap row from the error summary, and go to it. */
-	async function showSettings(event: MouseEvent) {
+	function showSettings(event: MouseEvent) {
 		event.preventDefault();
-		settingsOpen = true;
-		await tick();
-		settingsRow?.focus();
+		void settings?.show();
 	}
 
 	const gameA11y = (index: number) =>
@@ -719,64 +697,16 @@
 				bind:value={() => form.scoringType, (v) => (form.scoringType = v as ScoringType)}
 			/>
 		</div>
-		<details bind:open={settingsOpen} class="group/settings">
-			<!-- A press can't close the row over an error. -->
-			<summary
-				bind:this={settingsRow}
-				id="win-by-and-cap"
-				class="flex min-h-11 cursor-pointer list-none items-center gap-2 text-base font-semibold text-secondary [&::-webkit-details-marker]:hidden"
-				onclick={(event) => {
-					if (settingsError) event.preventDefault();
-				}}
-			>
-				<ChevronDownIcon
-					class="size-5 shrink-0 text-muted transition-transform group-open/settings:rotate-180 motion-reduce:transition-none"
-					aria-hidden="true"
-				/>
-				<span class="flex min-w-0 flex-wrap gap-x-2">
-					<span>Win by and score cap</span>
-					{#if !settingsOpen && settingsText}
-						<!-- A pause between the two for a screen reader. -->
-						<span class="sr-only">,</span>
-						<span class="font-normal text-muted">{settingsText}</span>
-					{/if}
-				</span>
-			</summary>
-			<div class="mt-2 grid gap-4">
-				<div class="grid gap-2">
-					<Segmented
-						id="win-by"
-						name="win-by"
-						label="Win by"
-						options={[
-							{ value: '2', label: '2' },
-							{ value: '1', label: '1' }
-						]}
-						bind:value={() => String(form.winBy), (v) => (form.winBy = Number(v) as WinBy)}
-						{...winByA11y.attrs}
-					/>
-					{#if errors.win_by}
-						<FieldError id={winByA11y.errorId}>{first('win_by')}</FieldError>
-					{/if}
-				</div>
-				<div class="grid gap-2">
-					<Label for="score-cap">Score cap (optional)</Label>
-					<Input
-						id="score-cap"
-						bind:value={form.scoreCap}
-						class="w-20 text-center tabular-nums"
-						inputmode="numeric"
-						autocomplete="off"
-						maxlength={SCORE_INPUT_MAX_LENGTH}
-						{...scoreCapA11y.attrs}
-					/>
-					<p id={scoreCapA11y.hintId} class="max-w-md text-base text-muted">{SCORE_CAP_HELP}</p>
-					{#if errors.score_cap}
-						<FieldError id={scoreCapA11y.errorId}>{first('score_cap')}</FieldError>
-					{/if}
-				</div>
-			</div>
-		</details>
+		<WinByAndCap
+			bind:this={settings}
+			id="win-by-and-cap"
+			winById="win-by"
+			scoreCapId="score-cap"
+			bind:winBy={form.winBy}
+			bind:scoreCap={form.scoreCap}
+			winByError={first('win_by')}
+			scoreCapError={first('score_cap')}
+		/>
 	</FieldSet>
 
 	<FieldSet class={cn(sectionClass, 'gap-4')}>
