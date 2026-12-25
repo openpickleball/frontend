@@ -79,7 +79,7 @@
 
     <main id="main" tabindex="-1" class="wrap pt-16 pb-24 outline-none">
       <h1 class="max-w-[20ch] text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight text-balance">Privacy Policy</h1>
-      <p class="mt-4 text-sm tracking-wide text-faint">Version 30 · Effective January 23, 2027</p>
+      <p class="mt-4 text-sm tracking-wide text-faint">Version 31 · Effective January 30, 2027</p>
 
       <div class="legal">
         <h2 id="short-version">The short version</h2>
@@ -184,9 +184,13 @@
         <ul>
           <li>
             <strong>Email address</strong>, to sign in and to get account email, such as the message that confirms your
-            address.
+            address. Once sign-in with Google is turned on, you can sign up with Google instead. Then you will sign in
+            with Google, and we will use the address for account email.
           </li>
-          <li><strong>Password.</strong> We store only a salted hash of it, never the password itself.</li>
+          <li>
+            <strong>Password.</strong> We store only a salted hash of it, never the password itself. If you sign up with
+            Google, once that is turned on, you will have no password until you set one.
+          </li>
           <li>
             <strong>Birth month and year</strong>, never the day. We use them for the age on your profile, age divisions
             and the rule that players must be 13 or older. Once there are partner apps, an app you allow will also use your
@@ -402,6 +406,41 @@
           </li>
           <li>
             OPEN keeps these until you remove them or delete your account. A password reset removes every passkey.
+          </li>
+        </ul>
+
+        <h3 id="google-sign-in">Signing in with Google</h3>
+        <p>
+          Once sign-in with Google is turned on, you will be able to use a Google account to create your OPEN account or
+          to sign in. You won't have to: an email address and a password will still work.
+        </p>
+        <ul>
+          <li>
+            <strong>What Google will learn:</strong> that you sign in to OPEN, and when. If you press "Continue with
+            Google", or connect Google in Password and security, your browser will open Google's own page.
+            <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google's privacy policy<span class="sr-only"> (opens in a new tab)</span></a>
+            covers what happens there. The button itself will load nothing from Google.
+          </li>
+          <li>
+            <strong>What OPEN will get from Google:</strong> the ID of your Google account, its email address, and
+            whether Google has verified that address. OPEN will never ask Google for your name or your picture.
+          </li>
+          <li>
+            <strong>What OPEN will store:</strong> that ID, when you connected the account, and when you last signed in
+            with it. If you sign up with Google, OPEN will suggest its email address, which you can change, and will
+            store the address you sign up with. If Google has verified that address, OPEN won't email you to confirm it.
+            While a sign-up or sign-in with Google isn't finished, your sign-in session will also hold the address
+            Google sent. OPEN will keep no key to your Google account.
+          </li>
+          <li>
+            <strong>Who will see it:</strong> you will see in the app that Google is connected. Other players won't.
+          </li>
+          <li>
+            <strong>How long:</strong> until you disconnect Google in Password and security, or delete your OPEN
+            account. A password reset will usually disconnect it too. The one exception is a player with no password who
+            opens the reset link in the browser where they are signed in with Google. A session you signed in to with
+            Google will also hold the ID until that session ends. The audit record will keep that you connected or
+            disconnected Google, and when, even after you delete your account. It will never hold the ID or the address.
           </li>
         </ul>
 
@@ -1133,6 +1172,11 @@
           <a href="https://haveibeenpwned.com/Privacy" target="_blank" rel="noopener">Pwned Passwords' privacy policy<span class="sr-only"> (opens in a new tab)</span></a>
           covers the service.
         </p>
+        <p>
+          Google is not on the list either. Once sign-in with Google is turned on, and if you choose to use it, Google
+          will handle that under its own privacy policy, not for us. See
+          <a href="#google-sign-in">Signing in with Google</a> above.
+        </p>
         <p><a href="#contents">Back to contents</a></p>
 
         <h2 id="cookies">Cookies and browser storage</h2>
@@ -1304,18 +1348,19 @@
         <ul>
           <li>You must be 13 or older to have an account.</li>
           <li>
-            Signup asks for your email address and password first, then your birth month and year. OPEN checks your age
-            before you can type your name or location. If you are under 13, no account is made. We keep a note that
-            signup was refused, on our servers, with that sign-in session. The note is only a flag, never your age or any
-            other signup details. It stays if you log out, and lasts until the session ends.
+            Signup asks for your email address and password first, then your birth month and year. If you sign up with
+            Google, once that is turned on, it will ask for no password. OPEN checks your age before you can type your
+            name or location. If you are under 13, no account is made. We keep a note that signup was refused, on our
+            servers, with that sign-in session. The note is only a flag, never your age or any other signup details. It
+            stays if you log out, and lasts until the session ends.
           </li>
           <li>
             Sometimes the app asks for your birth month and year again after signup: when you correct your signup
             details before your player profile is created, or when they were deleted after 30 days. If the answer then
             is under 13, we create no player profile in that session, and keep the same note. Your signup details stay
-            until they are deleted as described above. Your account, with its email address and password hash, already
-            exists at that point. It has no player profile, so we delete that account if you ask, or when we learn of
-            it.
+            until they are deleted as described above. Your account, with its email address, any password hash and any
+            connected Google account, already exists at that point. It has no player profile, so we delete that account
+            if you ask, or when we learn of it.
           </li>
           <li>
             For players aged 13 to 17, the privacy settings start at "only you". They can show their stats and home
@@ -1365,6 +1410,11 @@
           <li>
             Signup details waiting for your player profile are deleted once it is created, when you delete your account,
             or within a day after 30 days from signup.
+          </li>
+          <li>
+            Once sign-in with Google is turned on, the ID of a connected Google account will be deleted when you
+            disconnect it or delete your account, and usually when you reset your password (see
+            <a href="#google-sign-in">Signing in with Google</a> above).
           </li>
           <li>
             Once there are partner apps, OPEN will remember that you allowed an app until you remove the app, you delete
@@ -1429,14 +1479,14 @@
             your account for you.
           </li>
           <li>
-            <strong>What goes:</strong> your email addresses, password, sessions, two-factor methods and passkeys, the
-            record of which agreements you accepted, organizer reports you filed, invites sent to you or by you, emails
-            waiting to be sent to you, the admin history entries tied to you, your organizer memberships and club roles,
-            any IDs partner apps have for you, any apps you linked and what you allowed them to see, any copy of your
-            data waiting to be downloaded, signup details still waiting for your player profile, your profile picture
-            and the picture reports you filed, your notices in the app, the number that says where you stand in
-            rankings, the record of which rating changes are waiting for an email and when we last sent you one, and the
-            push addresses of devices where you allowed notifications.
+            <strong>What goes:</strong> your email addresses, password, sessions, two-factor methods and passkeys, any
+            Google account you connected to sign in with, the record of which agreements you accepted, organizer reports
+            you filed, invites sent to you or by you, emails waiting to be sent to you, the admin history entries tied
+            to you, your organizer memberships and club roles, any IDs partner apps have for you, any apps you linked
+            and what you allowed them to see, any copy of your data waiting to be downloaded, signup details still
+            waiting for your player profile, your profile picture and the picture reports you filed, your notices in the
+            app, the number that says where you stand in rankings, the record of which rating changes are waiting for an
+            email and when we last sent you one, and the push addresses of devices where you allowed notifications.
           </li>
           <li>
             <strong>Your player profile:</strong> if nothing depends on it (no match, confirmation or rating), it is deleted
@@ -1495,8 +1545,8 @@
         <h2 id="data-copy">Getting a copy of your data</h2>
         <p>
           You can always get a copy of your data. In the app, go to Settings, then Copy of your data, and ask for a copy. The app may first ask you to confirm it's you, with your password, a
-          two-factor code or a passkey. OPEN then emails a link to the address you sign in with. The link opens a page in
-          the app where you save the copy as one file. You must be signed in to the same account to use it.
+          two-factor code or a passkey. OPEN then emails a link to your account's email address. The link opens a page
+          in the app where you save the copy as one file. You must be signed in to the same account to use it.
         </p>
         <ul>
           <li>
@@ -1508,22 +1558,23 @@
           <li>
             <strong>What it holds:</strong> your account (email addresses, when you joined and when you last signed in),
             your sessions with their IP address and browser or app, which two-factor methods and passkeys you have and
-            their dates, your player profile with your first and last name, birth month and year and gender division,
-            your privacy and email settings, any signup details still waiting for your player profile, your matches,
-            confirmations and disputes, your demonstration ratings and their history, your organizer memberships and
-            club roles, the organizer reports, verification requests, vouches, matches and results files you sent in,
-            partner apps you own, any IDs partner apps have for you, any apps you linked, with what you allowed each one
-            to see and when, which agreements you accepted, the audit records about you, your profile picture and the
-            picture reports you filed, your notices in the app, and for each device where you allowed notifications, its
-            push service and when it was added and last used.
+            their dates, any Google account you connected, with its ID and when you connected it, your player profile
+            with your first and last name, birth month and year and gender division, your privacy and email settings,
+            any signup details still waiting for your player profile, your matches, confirmations and disputes, your
+            demonstration ratings and their history, your organizer memberships and club roles, the organizer reports,
+            verification requests, vouches, matches and results files you sent in, partner apps you own, any IDs partner
+            apps have for you, any apps you linked, with what you allowed each one to see and when, which agreements you
+            accepted, the audit records about you, your profile picture and the picture reports you filed, your notices
+            in the app, and for each device where you allowed notifications, its push service and when it was added and
+            last used.
           </li>
           <li>
             <strong>What it leaves out:</strong> your password hash, your two-factor secrets and recovery codes, session
-            keys, what was in the results files you uploaded, invites you sent, the number that says where you stand in
-            rankings, the record of which rating changes are waiting for an email and when we last sent you one, and
-            other players' private details. Other players appear only as a match shows them to you. In the audit
-            records, whoever made a change shows only as you, staff, another account or app, or the system, and no
-            reason is shown.
+            keys, when you last signed in with a connected Google account, what was in the results files you uploaded,
+            invites you sent, the number that says where you stand in rankings, the record of which rating changes are
+            waiting for an email and when we last sent you one, and other players' private details. Other players appear
+            only as a match shows them to you. In the audit records, whoever made a change shows only as you, staff,
+            another account or app, or the system, and no reason is shown.
           </li>
         </ul>
         <p><a href="#contents">Back to contents</a></p>
@@ -1613,8 +1664,9 @@
           </li>
           <li>Change your details in your profile.</li>
           <li>
-            In the app, under Settings, then Password and security, you can see and end your sessions, and add two-factor
-            sign-in or passkeys.
+            In the app, under Settings, then Password and security, you can see and end your sessions, and add
+            two-factor sign-in or passkeys. Once sign-in with Google is turned on, you will also be able to connect or
+            disconnect Google there.
           </li>
           <li>
             In the app, under Settings, then Connected apps, you can see the apps you linked to your account and remove
