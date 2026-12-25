@@ -1,6 +1,6 @@
 # Back while a page changes its own address (issue #965)
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. It changes existing behavior on six pages, depends on timing, and is about history, which a unit test can't fully exercise.
 
@@ -20,10 +20,10 @@ The other order is already right: a Back during the page's own `goto` cancels th
 
 ## Acceptance criteria
 
-- [ ] Back or Forward pressed while one of these pages is changing its address opens the page the player asked for, and no history entry is lost.
-- [ ] With no such press, each page still replaces its own entry, so Back never lands on it again.
-- [ ] The pages share one way to do this, and a test that fails today covers it: Back on each of the six pages, and Forward on one.
-- [ ] `pnpm check:size` passes with no limit raised.
+- [x] Back or Forward pressed while one of these pages is changing its address opens the page the player asked for, and no history entry is lost.
+- [x] With no such press, each page still replaces its own entry, so Back never lands on it again.
+- [x] The pages share one way to do this, and a test that fails today covers it: Back on each of the six pages, and Forward on one.
+- [x] `pnpm check:size` passes with no limit raised.
 
 ## Files that change
 
@@ -78,3 +78,12 @@ Received, rankings 0 each time:
 ```
 
 With a `sendOn` that only called `goto`, the three component tests about a navigation under way failed.
+
+**Green.** `e2e/back-while-sent-on.spec.ts --repeat-each=10 --workers=4`: 130 of 130, at a load of 18 to 37. `pnpm e2e`: 1437 passed. `pnpm e2e:pwa`: 16. `pnpm test:coverage`: 11344. `pnpm check:size`: Sign in 201.6 KB of 203, Home 226.9 KB of 228.
+
+**Live drive** (mock builds in Chromium, Pixel 7 size):
+
+- Check your chance reloaded, then one Back after the router listened, 32 tries each, the two builds taking turns at a load of 31 to 79. The Players entry was lost, 100ms after: 11 on `main`, 0 with the fix. 150ms after: 2 on `main`, 0 with the fix. The page had often left before the press, when nothing can be lost: 4 and 2 of the 32 at 100ms, 19 and 26 at 150ms (`main`, then the fix). So the 150ms numbers say little.
+- A plain visit to each of the six pages, by a reload and by a link in the app: it goes to its target, `history.length` is 5 before and after the reload, and Back opens Players. Compare with your code in small letters and `?format=singles` still goes to the usual form of the code and keeps the format.
+- A Back after the page's own `goto` began, a double Back, and a link pressed while the page waits: the page the player asked for shows, and no entry is lost.
+- A failed read: each page stays at its address, and all but `/matches` show an error. `/matches` stays on "Opening your matches…", and does so on `main` too. That isn't changed here.
