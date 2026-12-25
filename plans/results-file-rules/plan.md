@@ -61,7 +61,7 @@ In `app/`:
 - `src/lib/features/record-match/`: new `components/win-by-and-cap.svelte`, `components/record-form.svelte`, `form.svelte.ts` (and wherever `capOf` goes), `index.ts`.
 - `src/lib/features/organizer/`: `upload-form.svelte.ts`, `services.ts`, `copy.ts`, `components/upload-form.svelte`, `components/upload-review.svelte`, `components/results-report.svelte`, `testing.ts`.
 - `src/lib/mocks/`: `validation.ts`, `handlers/events.ts`, `results-files.ts`, `results-csv.ts`.
-- Tests beside each, and a new `e2e/results-win-by-cap.spec.ts`.
+- Tests beside each, and a new `e2e/results-win-by-cap.spec.ts`. `e2e/organizer-results-files.spec.ts` (the keyboard walk has one stop more) and `e2e/results-review-panel.spec.ts` (see Decisions).
 - `AGENTS.md` and `README.md` where a line on results files needs it, and one line each in `plans/win-by-score-cap/plan.md` and `plans/review-before-recording/plan.md`, whose "Not in this" lists name this.
 
 ## Order of work
@@ -113,3 +113,4 @@ Measured on the default branch:
 
 - 2026-12-24 (Claude, not reviewed by Brad): the note about every match sits in the open row, not beside it, so the closed form gains one line only.
 - 2026-12-24 (Claude, not reviewed by Brad): the review and the report always show all three rules.
+- 2026-12-24 (Claude, not reviewed by Brad): the two lines more put the review's list 56px lower. On a 390 x 844 phone it now starts just under the middle of the room between the bars, so Tab onto it moves its start to the top, as it does for any list that starts there (`show-start.ts`). `results-review-panel.spec.ts` checks a list that starts higher, so it uses a 932px tall phone now.
