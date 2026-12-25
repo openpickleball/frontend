@@ -39,7 +39,7 @@ Issue #962 names the first two. Its comment names the third, in light and dark. 
 - [x] `breadcrumbs.spec.ts`: "Settings pages go to Settings" becomes one test for each of the five `[path, title]` pairs, titled for example "Profile details goes to Settings".
 - [x] `matches.spec.ts`: one test for each of the eight addresses (no pill, six pills, two pills), each in dark, then in light, in the same page as now. The titles name the pill and keep "has no WCAG 2.1 AA violations" and "in either theme". Keep the `range` check before each accessibility check.
 - [x] `void-disputes.spec.ts`: in the loop over the two themes, one test for the player (three checks: the dispute dialog, after the dispute, the Disputed list) and one for the organizer (three checks: Organize, the refused restore and the settle page). The organizer's test starts signed out in a new context, so it drops the code that cleared the cookies and the session. `seedVoid` sets every field that the player's half had changed. The shared `check`, theme and 320 x 640 size apply to both.
-- [ ] Measure before and after side by side (see Proof), and write the times here.
+- [x] Measure before and after side by side (see Proof), and write the times here.
 
 ## Risks
 
@@ -66,3 +66,15 @@ Before, `main` at 1ff25df0, 3 repeats, 2 workers, load 28 to 38 on 24 cores:
 | breadcrumbs, Settings | 16.9s, 16.2s, 12.6s |
 
 The load moves the times a lot, so the comparison that counts runs both at once: copy the three files from `origin/main` to untracked `app/e2e/old-*.spec.ts`, run old and new tests in one command, then delete the copies.
+
+Side by side, old and new in one command, 2 repeats, 2 workers. The 1-minute load was 17 at the start and 13 at the end, below the 25 to 45 in criterion 1. Each cell is the shortest, median and longest single test. The sum is the time of all the tests in a group, for one repeat.
+
+| Old test | Old | New tests | New, single test | Old sum | New sum |
+| --- | --- | --- | --- | --- | --- |
+| breadcrumbs, Insights | 16.1s, 16.3s, 16.5s | 7 | 1.2s, 3.2s, 3.4s | 16.3s | 20.6s |
+| matches, accessibility | 10.2s, 10.3s, 10.4s | 8 | 1.6s, 1.9s, 2.2s | 10.3s | 15.1s |
+| void-disputes, dark | 6.2s, 6.2s, 6.3s | 2 | 3.1s, 3.3s, 3.7s | 6.2s | 6.7s |
+| void-disputes, light | 5.8s, 6.0s, 6.3s | 2 | 3.2s, 3.5s, 3.5s | 6.0s | 6.9s |
+| breadcrumbs, Settings | 12.2s, 12.3s, 12.4s | 5 | 2.8s, 2.9s, 3.0s | 12.3s | 14.4s |
+
+Because that load was low, the new tests also ran alone with 12 workers and 6 repeats. The 1-minute load went from 13 to 44. All passed, and the longest single test took 11.0s (void-disputes, organizer, dark). The longest in the other files were 8.6s (Insights), 6.6s (Settings) and 8.9s (matches). This run has no old tests in it, so it shows only that the new ones stay under 15 seconds, not how much faster they are.
