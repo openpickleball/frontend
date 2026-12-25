@@ -1594,6 +1594,29 @@ export const MATCHES: readonly FixtureMatch[] = [
 ];
 
 /**
+ * What would bring a rating to Reliable, as the engine estimates it: nothing for an established
+ * rating, and made-up counts otherwise.
+ */
+function reliabilityPath(established: boolean, measuredAt: string): RatingOut['reliability_path'] {
+	return {
+		target: 60,
+		matches_needed_new_contacts: established ? 0 : 8,
+		matches_needed_same_contacts: established ? 0 : 15,
+		verified_matches_needed: established ? 0 : 3,
+		connectivity_capped: false,
+		assumed_match: {
+			match_type: 'league',
+			best_of: 3,
+			games_played: 3,
+			game_target: 11,
+			effective_weight: 1.116,
+			played_on: measuredAt.slice(0, 10)
+		},
+		engine_version: '1.0.0'
+	};
+}
+
+/**
  * A made-up demonstration rating in `format`. Reliability is 0 to 100, as the backend sends it.
  * `official` and `reliability_level` follow from the format and the other fields.
  */
@@ -1618,7 +1641,11 @@ function demo(
 		last_played: lastPlayed,
 		...more
 	};
-	return { ...base, ...ratingLabels(format, base) };
+	return {
+		...base,
+		...ratingLabels(format, base),
+		reliability_path: reliabilityPath(base.established, updatedAt)
+	};
 }
 
 /**

@@ -39,7 +39,8 @@ describe('toPlayerRatings', () => {
 			demonstration: true,
 			spec_version: '1.0.0rc1',
 			updated_at: '2026-11-17T09:00:00Z',
-			reliability_level: 'reliable'
+			reliability_level: 'reliable',
+			reliability_path: null
 		} as const;
 		const found = toPlayerRatings({
 			code: 'ABCD-1234',
@@ -68,7 +69,8 @@ describe('toPlayerRatings', () => {
 			reliability_level: 'reliable',
 			official: true,
 			matches_played: 31,
-			last_played: '2026-11-15'
+			last_played: '2026-11-15',
+			reliability_path: null
 		} as const;
 		const lookup = toPlayerRatings({
 			code: 'ABCD-1234',
@@ -106,7 +108,8 @@ describe('reliability level', () => {
 			updated_at: '2026-11-17T09:00:00Z',
 			official: true,
 			matches_played: 3,
-			last_played: '2026-11-15'
+			last_played: '2026-11-15',
+			reliability_path: null
 		} as const;
 		const found = toPlayerRatings({
 			code: 'ABCD-1234',
