@@ -56,16 +56,16 @@ Each page keeps its comment on why it sends the player on. No text a player sees
 
 ## Not done
 
-- Other places that replace the address (sign in, sign out, provider return, invites, leaving an organizer or club, the picks on a recap, Players' search). They follow a press or an account change, not a read as the page opens, and aren't in the issue.
+- Other places that replace the address (sign in, sign out, provider return, invites, leaving an organizer or club, the picks on a recap, Players' search). They aren't in the issue, and weren't tested for this fault. Most follow a press or an account change. The provider return also goes on by itself, once it has read the session.
 - No change to `early-back.ts`, and no patch to SvelteKit.
 - A page that has its answer before the first navigation after a reload ends: still the limit already listed for `early-back.ts` (`plans/toast-height-and-early-back/`).
 - A double Back whose first press goes to a step of another page (a shallow entry, such as a Simple match step) can still lose that entry, through how SvelteKit handles the second press. Found by reading, not reproduced.
-- `/matches` stays on "Opening your matches…" after a failed read of the player. It is a fault of its own, on `main` too, and has its own issue.
+- `/matches` stays on "Opening your matches…" after a failed read of the player. It is a fault of its own, on `main` too, and has its own issue, frontend#968.
 
 ## Proof
 
 - `e2e/back-while-sent-on.spec.ts`, forced and not timed. The player goes from Players to a player's page, whose entry then gets the address, and reloads, so Players' code isn't loaded. (Going to the address in the app would send the player on at once, because the app knows their code by then.) The read of the player (`/me/player`) is held by the spec's own wrapper around `fetch`. Every file under `/_app/immutable/` is held with `page.context().route`. Back is pressed, and the test waits until the app asks for a file. Then the read is let go, the test waits until the page has had its answer and acted on it, and only then the files are let go. It then checks: Players shows, at its own address; Forward opens the address again, which goes on to its target; Back from there shows Players. Forward has one test the same way. Each page also has a check with no press: it goes to its target, and Back opens Players.
-- On `main`, each Back test must fail because the target shows, not Players. Record the output here.
+- On `main`, each Back test must fail because the target shows, not Players.
 - `send-on.svelte.test.ts`: no target, a target, a target while a navigation is under way, that navigation ending with the page still there, and its own `goto` under way (called once).
 - Live drive on a mock build in Chromium, beside `main`: the example in the issue, a Back 100ms and 150ms after the router listens, and a plain visit to each page with the history length.
 
