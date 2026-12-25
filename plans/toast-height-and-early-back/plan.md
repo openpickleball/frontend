@@ -24,7 +24,7 @@ Both tests fail because of a real fault in the app, not a slow machine. When thi
 - [x] No timeout is raised and no retry is added.
 - [ ] `toaster-thanks.svelte.test.ts` and "a reload reads the first page again" are unchanged and pass 60 times in a row on a busy machine. The PR gives the counts and the load.
 - [x] The front toast keeps its text inside its shape when the text takes more lines while a pointer is over it.
-- [x] One press of Back or Forward while a reloaded page still starts opens the page of that entry, and the entry the player left is still there for Forward or Back. (Brad accepted the limit for a second press on 2026-12-24, see Not done. A few pages that change their own address are not covered in a rare case, also under Not done.)
+- [x] One press of Back or Forward while a reloaded page still starts opens the page of that entry, and the entry the player left is still there for Forward or Back. (Brad accepted the limit for a second press on 2026-12-24, see Not done. A page that changes its own address is not covered, also under Not done.)
 - [x] A page start with no early Back or Forward changes nothing: no extra navigation, read or history entry.
 
 ## Files that change
@@ -57,7 +57,7 @@ Both tests fail because of a real fault in the app, not a slow machine. When thi
 - A front toast that grows while the toasts are expanded can cover part of the one behind it, because Sonner keeps the offsets it measured.
 - A second press while the reloaded page first draws: after SvelteKit's first navigation wrote its page, and before our timer runs. The player still gets the page they asked for, but the entry of the first press stays overwritten and shows the page they reloaded. Fixing it would need extra jumps through the history. Brad accepted this limit on 2026-12-24.
 - If the app itself opens another page as it starts, so the first navigation that finishes isn't an `enter`, the early press is dropped and the page the app opened stays.
-- A page that changes its own address once it knows whose page it is. Check your chance does, when it turns out to be another player's page, and so do Find even teams, Season recap, a player's Matches and your own Compare, read from the code. The page's `goto` wins over a Back that is still opening the page before, and writes over that entry. It is a fault of its own, and not only for an early press: see Proof. It takes an address the player can't normally be on, such as after another account signed in. Brad hasn't been asked about it.
+- A page that changes its own address in an effect, with `goto` and `replaceState`, once it has read what it needs. Check your chance does so when it turns out to be another player's page. While a Back is still opening the page before, that `goto` wins and writes over its entry. It is a fault of its own, and not only for an early press: see Proof. A player is on such an address only until that read is done, so it should be rare. Only Check your chance was measured. Brad hasn't been asked about it.
 - No change to the two flaky tests, and no wait for the font or for the router in them: that would hide both faults.
 - No patch to SvelteKit or Sonner.
 
