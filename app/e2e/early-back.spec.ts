@@ -43,7 +43,9 @@ async function openPlayer(page: Page) {
 	await expect(rankings(page)).toHaveCount(25);
 	await rankings(page).first().click();
 	await expect(page).toHaveURL(/\/players\/P-/);
-	const name = await page.getByRole('heading', { level: 1 }).textContent();
+	const title = page.locator('h1#player-title');
+	await expect(title).not.toHaveText('Player');
+	const name = await title.textContent();
 	return { path: new URL(page.url()).pathname, name: name!.trim() };
 }
 
