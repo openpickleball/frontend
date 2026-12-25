@@ -1,6 +1,6 @@
 # Two flaky tests: a toast's shape and Back after a reload (issue #960)
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. Small, but it changes existing behavior, depends on timing at app start, and touches history on every page.
 
@@ -22,7 +22,7 @@ Both tests fail because of a real fault in the app, not a slow machine. When thi
 
 - [x] The cause of each is known, and fixed in the app where the app is at fault. (What set off the toast in the CI run can't be shown, see Proof.)
 - [x] No timeout is raised and no retry is added.
-- [ ] `toaster-thanks.svelte.test.ts` and "a reload reads the first page again" are unchanged and pass 60 times in a row on a busy machine. The PR gives the counts and the load.
+- [x] `toaster-thanks.svelte.test.ts` and "a reload reads the first page again" are unchanged and pass 60 times in a row on a busy machine. The PR gives the counts and the load.
 - [x] The front toast keeps its text inside its shape when the text takes more lines while a pointer is over it.
 - [x] One press of Back or Forward while a reloaded page still starts opens the page of that entry, and the entry the player left is still there for Forward or Back. (Brad accepted the limit for a second press on 2026-12-24, see Not done. A page that changes its own address is not covered, also under Not done.)
 - [x] A page start with no early Back or Forward changes nothing: no extra navigation, read or history entry.
@@ -88,6 +88,7 @@ The corrected test still catches the defect. In a worktree at the merge base, 94
 - `toaster-thanks.svelte.test.ts`: 60 of 60 separate runs, load 61 to 54.
 - `toast-grows.svelte.test.ts`: 20 of 20 separate runs, load 54 to 48.
 - `early-back.spec.ts` as corrected, `--repeat-each=60`: 120 of 120, load 51 to 57.
+- Again on the final code, rebased onto 4af6a193, at a load of about 20: 60 of 60, 60 of 60, and 40 of 40 for `early-back.spec.ts`. Before the rebase, the first two also passed 60 of 60 at a load of 64 to 84.
 - The scratch files for the toast: 5 of 5 with no font delay and 5 of 5 with 100ms.
 
 **Live drive.** From a player and from a match, an early Back and an early Forward opened the right page and the way back still worked. A normal reload of Players, a player and a match sent the same reads as `main`, each once, with the same `history.length` and the same history state. `pnpm check:size` went from 201.6 to 202.0 KB for Sign in and from 227.0 to 227.3 KB for Home.
