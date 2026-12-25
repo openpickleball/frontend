@@ -61,6 +61,29 @@ async function seedVoid(page: Page, { disputed = false, playedOn = '2026-11-18' 
 	);
 }
 
+/**
+ * The organizer's unread notification about the dispute, as the mocks make it when a player disputes
+ * a void (`makeNotification`). `seedVoid` edits only the match, so it makes none.
+ */
+async function seedVoidDisputedNotice(page: Page) {
+	await page.evaluate(
+		([email, match]) =>
+			window.__openMock!.edit((state) => {
+				const counter = (state.notificationCounter ?? 0) + 1;
+				state.notificationCounter = counter;
+				(state.notifications ??= []).push({
+					email,
+					handle: `mock-notice-new-${counter}`,
+					kind: 'match_void_disputed',
+					match,
+					createdAt: Math.floor(Date.now() / 1000),
+					readAt: null
+				});
+			}),
+		[ORGANIZER_EMAIL, CODE] as const
+	);
+}
+
 const panel = (page: Page) => page.getByTestId('status-panel');
 const myVoids = (page: Page) => page.getByRole('region', { name: 'Disputed voids' });
 const toSettle = (page: Page) => page.getByRole('region', { name: 'Disputed voids to settle' });
@@ -223,8 +246,13 @@ for (const scheme of ['dark', 'light'] as const) {
 		await smallScreen(page, scheme);
 		await signIn(page, ORGANIZER_EMAIL);
 		await seedVoid(page, { disputed: true, playedOn: '2026-10-25' });
+		await seedVoidDisputedNotice(page);
 		await page.goto('/organizer');
 		await expect(toSettle(page)).toBeVisible();
+		// The dispute told the organizer, so the checks cover the bell with its dot.
+		await expect(
+			page.getByRole('link', { name: 'Notifications, unread', exact: true })
+		).toBeVisible();
 		await checkPage(page);
 		await page.goto(MATCH);
 		await settle(page).getByRole('button', { name: 'Keep or restore' }).click();

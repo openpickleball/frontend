@@ -38,7 +38,7 @@ Issue #962 names the first two. Its comment names the third, in light and dark. 
 - [x] `breadcrumbs.spec.ts`, inside the same `describe`: one test, "your Insights start at Home", opens Insights and expects the steps Home and Insights. Then one test for each of the six pages under it, made in a loop at `describe` level over the same list of `[sub, name]` pairs, titled for example "your Rating history goes to your Insights, then Home". Each opens its page, expects the three steps, and expects the same walk up. Nothing in them needed Insights opened first, because each page was opened by address.
 - [x] `breadcrumbs.spec.ts`: "Settings pages go to Settings" becomes one test for each of the five `[path, title]` pairs, titled for example "Profile details goes to Settings".
 - [x] `matches.spec.ts`: one test for each of the eight addresses (no pill, six pills, two pills), each in dark, then in light, in the same page as now. The titles name the pill and keep "has no WCAG 2.1 AA violations" and "in either theme". Keep the `range` check before each accessibility check.
-- [x] `void-disputes.spec.ts`: in the loop over the two themes, one test for the player (three checks: the dispute dialog, after the dispute, the Disputed list) and one for the organizer (three checks: Organize, the refused restore and the settle page). The organizer's test starts signed out in a new context, so it drops the code that cleared the cookies and the session. `seedVoid` sets every field that the player's half had changed. The shared `check`, theme and 320 x 640 size apply to both.
+- [x] `void-disputes.spec.ts`: in the loop over the two themes, one test for the player (three checks: the dispute dialog, after the dispute, the Disputed list) and one for the organizer (three checks: Organize, the refused restore and the settle page). The organizer's test starts signed out in a new context, so it drops the code that cleared the cookies and the session. `seedVoid` sets every field of the match that the player's half had changed. The player's dispute also gave the organizer an unread notification, so the test adds that one itself and expects the bell to say "Notifications, unread" before its first check. The shared `check`, theme and 320 x 640 size apply to both.
 - [x] Measure before and after side by side (see Proof), and write the times here.
 
 ## Risks
@@ -49,6 +49,7 @@ Issue #962 names the first two. Its comment names the third, in light and dark. 
 
 ## Decisions
 
+- Review found that the first split of `void-disputes.spec.ts` lost a state: the organizer's three checks ran without the unread dot on the bell, because `seedVoid` edits only the match. The organizer's 320px test now adds the notification. The other tests that call `seedVoid` stay as they were. Review also corrected the median in the full run under Proof, from 6.0s to 6.25s.
 - Criterion 1 first asked for a load of 25 to 45 with 2 workers. The machine was quieter than that when old and new ran side by side. The runs that show it are busier, so it now asks for 25 or more, with any number of workers.
 - `walkUp` keeps its wait at a page with no trail. Ending early at a known tab would be faster, but it would stop checking that the tab shows no trail.
 - The theme stays inside the test on Matches. Eight tests with two pages each are short enough, and 16 would sign in 16 times.
@@ -80,4 +81,4 @@ Side by side, old and new in one command, 2 repeats, 2 workers. The 1-minute loa
 
 Because that load was low, the new tests also ran alone with 12 workers and 6 repeats. The 1-minute load went from 13 to 44. All passed, and the longest single test took 11.0s (void-disputes, organizer, dark). The longest in the other files were 8.6s (Insights), 6.6s (Settings) and 8.9s (matches). This run has no old tests in it, so it shows only that the new ones stay under 15 seconds, not how much faster they are.
 
-The full e2e run, in three parts with the default workers, passed all 1443 tests at a load that rose from 17 to 66. The 24 new tests took 2.9s to 8.7s there, with a median of 6.0s.
+The full e2e run, in three parts with the default workers, passed all 1443 tests at a load that rose from 17 to 66. The 24 new tests took 2.9s to 8.7s there, with a median of 6.25s.
