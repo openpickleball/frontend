@@ -30,10 +30,11 @@ Both tests fail because of a real fault in the app, not a slow machine. When thi
 ## Files that change
 
 - `app/src/lib/ui/sonner/sonner.svelte`: the front toast has `height: auto` while expanded, with a comment that says why. Only the front one: it has no height animation between collapsed and expanded today (`auto` to a length doesn't animate), and the toasts behind it keep theirs.
-- `app/src/lib/early-back.ts` (new, in no layer, like `pilot.ts`): two functions and one variable. `watchEarlyBack()` listens for `popstate` with a state and keeps the last one with its address. `replayEarlyBack(type)` runs once, at the first finished navigation: it stops listening, and if that navigation is `enter` and something was kept, then in a `setTimeout(0)` it puts the entry back (`history.replaceState(state, '', address)`) and dispatches a `popstate` event with that state, so SvelteKit's own handler does the navigation, scroll and snapshots included.
+- `app/src/lib/early-back.ts` (new, in no layer, like `pilot.ts`): two functions and one variable. `watchEarlyBack()` listens for `popstate` with a state and keeps the last one with its address. A return to the entry the page started on clears what was kept: replaying it after a guard redirect would put the guarded address over the page that shows. `replayEarlyBack(type)` runs once, at the first finished navigation. In a `setTimeout(0)` it stops listening (not before, so no press falls between it and SvelteKit's listener), and if that navigation is `enter` and something was kept, it puts the entry back (`history.replaceState(state, '', address)`) and dispatches a `popstate` event with that state, so SvelteKit's own handler does the navigation, scroll and snapshots included.
 - `app/src/hooks.client.ts`: `init` calls `watchEarlyBack()` as its last step, on every path out of it. SvelteKit reads which entry it is on right after `init`, so a Back before then already works and must not be kept.
 - `app/src/routes/+layout.svelte`: `afterNavigate(({ type }) => replayEarlyBack(type))`.
 - `app/src/lib/ui/sonner/toast-grows.svelte.test.ts` (new), `app/e2e/early-back.spec.ts` (new), and a unit test `app/src/lib/early-back.test.ts` (new).
+- `app/src/routes/root-layout*.svelte.test.ts`: their mock of `$app/navigation` gets an `afterNavigate`, because the layout now imports it. No assertion changes.
 - `app/AGENTS.md`: a short note for each.
 
 ## Order of work

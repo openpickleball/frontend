@@ -1,7 +1,7 @@
 <script lang="ts">
 	import './layout.css';
 	import favicon from '#lib/assets/favicon.svg';
-	import { goto, invalidateAll } from '$app/navigation';
+	import { afterNavigate, goto, invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { onDestroy, onMount, untrack } from 'svelte';
@@ -43,6 +43,7 @@
 	import { ROUTES } from '#lib/domain/index.js';
 	import { forgetOwnPlayerRead, initials, isPreview, myCode } from '#lib/features/players/index.js';
 	import { simpleView, simpleViewOffered } from '#lib/features/simple-view/index.js';
+	import { replayEarlyBack } from '#lib/early-back.js';
 	import { AppShell, focusAccountTrigger } from '#lib/ui/app-shell/index.js';
 	import { Toaster } from '#lib/ui/sonner/index.js';
 	import type { LayoutProps } from './$types';
@@ -51,6 +52,9 @@
 
 	// The first page has read what it needs by now: a child mounts before its layout.
 	onMount(appOpened);
+
+	// A Back or Forward pressed before the router listened (frontend#960).
+	afterNavigate(({ type }) => replayEarlyBack(type));
 
 	// The account menu's name, before the player's details are read. The button names the account.
 	let signOutDialog = $state<ReturnType<typeof SignOutButton>>();

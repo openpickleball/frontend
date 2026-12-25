@@ -17,7 +17,11 @@ import RootLayout from './+layout.svelte';
 
 const where = vi.hoisted(() => ({ url: new URL('http://localhost/') }));
 
-vi.mock('$app/navigation', () => ({ invalidateAll: vi.fn(), goto: vi.fn() }));
+vi.mock('$app/navigation', () => ({
+	afterNavigate: vi.fn(),
+	invalidateAll: vi.fn(),
+	goto: vi.fn()
+}));
 vi.mock('$app/state', () => ({ page: where }));
 vi.mock('#lib/features/auth/services.js', async (importOriginal) => ({
 	...(await importOriginal<Record<string, unknown>>()),

@@ -7,7 +7,11 @@ import { page } from '$app/state';
 import { reauthPrompt, session } from '#lib/features/auth/index.js';
 import RootLayout from './+layout.svelte';
 
-vi.mock('$app/navigation', () => ({ invalidateAll: vi.fn(), goto: vi.fn() }));
+vi.mock('$app/navigation', () => ({
+	afterNavigate: vi.fn(),
+	invalidateAll: vi.fn(),
+	goto: vi.fn()
+}));
 // The page URL is reactive, so a test can move the player to another page, as a navigation does.
 vi.mock('$app/state', async () => {
 	const { SvelteURL } = await import('svelte/reactivity');

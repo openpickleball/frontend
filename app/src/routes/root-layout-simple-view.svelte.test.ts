@@ -13,7 +13,11 @@ vi.mock('#lib/features/simple-view/flag.js', () => ({
 	SIMPLE_VIEW_RELEASED: false,
 	simpleViewOffered: true
 }));
-vi.mock('$app/navigation', () => ({ invalidateAll: vi.fn(), goto: vi.fn() }));
+vi.mock('$app/navigation', () => ({
+	afterNavigate: vi.fn(),
+	invalidateAll: vi.fn(),
+	goto: vi.fn()
+}));
 vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/') } }));
 vi.mock('#lib/features/notifications/services.js', async (importOriginal) => ({
 	...(await importOriginal<Record<string, unknown>>()),

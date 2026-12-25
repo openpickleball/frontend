@@ -13,7 +13,11 @@ import RootLayout from './+layout.svelte';
 
 const queue = vi.hoisted(() => ({ send: vi.fn() }));
 
-vi.mock('$app/navigation', () => ({ invalidateAll: vi.fn(), goto: vi.fn(async () => {}) }));
+vi.mock('$app/navigation', () => ({
+	afterNavigate: vi.fn(),
+	invalidateAll: vi.fn(),
+	goto: vi.fn(async () => {})
+}));
 vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/') } }));
 vi.mock('#lib/features/auth/services.js', async (importOriginal) => ({
 	...(await importOriginal<Record<string, unknown>>()),

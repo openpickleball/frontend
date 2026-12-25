@@ -14,7 +14,11 @@ import { myCode } from '#lib/features/players/index.js';
 import { keepRanking, recallRanking } from '#lib/features/rankings/kept-rankings.js';
 import RootLayout from './+layout.svelte';
 
-vi.mock('$app/navigation', () => ({ invalidateAll: vi.fn(), goto: vi.fn() }));
+vi.mock('$app/navigation', () => ({
+	afterNavigate: vi.fn(),
+	invalidateAll: vi.fn(),
+	goto: vi.fn()
+}));
 vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/') } }));
 // Keep the real store, and catch what the layout runs on a sign out.
 let cleanUp: (email: string | null) => unknown = () => {
