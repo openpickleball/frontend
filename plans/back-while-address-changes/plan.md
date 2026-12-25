@@ -59,7 +59,7 @@ Each page keeps its comment on why it sends the player on. No text a player sees
 - Other places that replace the address (sign in, sign out, provider return, invites, leaving an organizer or club, the picks on a recap, Players' search). They aren't in the issue, and weren't tested for this fault. Most follow a press or an account change. The provider return also goes on by itself, once it has read the session.
 - No change to `early-back.ts`, and no patch to SvelteKit.
 - A page that has its answer before the first navigation after a reload ends: still the limit already listed for `early-back.ts` (`plans/toast-height-and-early-back/`).
-- A double Back whose first press goes to a step of another page (a shallow entry, such as a Simple match step) can still lose that entry, through how SvelteKit handles the second press. Found by reading, not reproduced.
+- A double Back whose first press goes to a step of another page (a shallow entry, such as a Simple match step) can still lose the entry of the second press. SvelteKit then takes that press for a change of state only and leaves the page on screen. Found by reading, not reproduced.
 - `/matches` stays on "Opening your matches…" after a failed read of the player. It is a fault of its own, on `main` too, and has its own issue, frontend#968.
 
 ## Proof
@@ -88,5 +88,5 @@ With a `sendOn` that only called `goto`, the three component tests about a navig
 
 - Check your chance reloaded, then one Back after the router listened, 32 tries each, the two builds taking turns at a load of 31 to 79. The Players entry was lost, 100ms after: 11 on `main`, 0 with the fix. 150ms after: 2 on `main`, 0 with the fix. The page had often left before the press, when nothing can be lost: 4 and 2 of the 32 at 100ms, 19 and 26 at 150ms (`main`, then the fix). So the 150ms numbers say little.
 - A plain visit to each of the six pages, by a reload and by a link in the app: it goes to its target, `history.length` is 5 before and after the reload, and Back opens Players. Compare with your code in small letters and `?format=singles` still goes to the usual form of the code and keeps the format.
-- A Back after the page's own `goto` began, a double Back, and a link pressed while the page waits: the page the player asked for shows, and no entry is lost.
+- A Back after the page's own `goto` began, a double Back over whole pages (to Home), and a link pressed while the page waits: the page the player asked for shows, and no entry is lost.
 - A failed read: each page stays at its address, and all but `/matches` show an error. `/matches` stays on "Opening your matches…", and does so on `main` too. That isn't changed here.
