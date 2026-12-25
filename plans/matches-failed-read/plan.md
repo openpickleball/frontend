@@ -1,6 +1,6 @@
 # Matches when the player's read fails (issue #968)
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. The change is small, but it alters what `/matches` does and depends on the order of two reads and a sign out.
 
@@ -38,7 +38,7 @@ The page waits for `myCode`, but nothing on it calls `myCode.load()`. The root l
 
 ## Risks
 
-- **A second read of the player.** `load()` from `idle` joins the read that `peek()` has out (`readOwnPlayer`). The test counts one read, and `e2e/read-once.spec.ts` covers other pages. The live drive counts the reads on `/matches`.
+- **A second read of the player.** `load()` from `idle` joins the read that `peek()` has out (`readOwnPlayer`). `own-player-read.test.ts` covers that join. No automated test counts the reads when `/matches` goes on to the player's list, so the live drive does.
 - **A read during a sign out.** The effect returns while `signOutPending` is true, and runs again when it ends.
 - **A loop after a failure.** The status is then `error`, not `idle`, so the effect doesn't run again. Only Try again reads.
 
@@ -46,7 +46,7 @@ Not done: no shared helper for the effect, which `OwnCodeGate` and the player's 
 
 ## Proof
 
-The four cases of `page-failed-read.svelte.test.ts` cover the first three criteria. `e2e/back-while-sent-on.spec.ts` and `e2e/breadcrumbs.spec.ts` cover the redirect. The live drive, on a mock build at phone size, must show: a 500 and no connection, each with Try again, which then works; no player, with the form; a sign out from the page; and the redirect with its query kept and one read of the player.
+The four cases of `page-failed-read.svelte.test.ts` cover the first three criteria. `e2e/back-while-sent-on.spec.ts` and `e2e/breadcrumbs.spec.ts` cover the redirect, the second with `?show=` kept. That `?format=` is kept and that the player is read once rest on the live drive alone. The live drive, on a mock build at phone size, must show: a 500 and no connection, each with Try again, which then works; no player, with the form; a sign out from the page; and the redirect with its query kept and one read of the player.
 
 Red run, without the fix (2026-12-25). The first two cases fail together, on the same line:
 
