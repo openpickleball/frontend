@@ -232,6 +232,8 @@ test('the upload form works by keyboard alone', async ({ page }) => {
 	await page.keyboard.press('ArrowRight');
 	await expect(page.getByRole('radio', { name: '15' })).toBeChecked();
 	await page.keyboard.press('Tab');
+	await expect(page.locator('summary').filter({ hasText: 'Win by and score cap' })).toBeFocused();
+	await page.keyboard.press('Tab');
 	await expect(page.getByLabel('Location (optional)')).toBeFocused();
 	await page.keyboard.press('Tab');
 	await expect(button).toBeFocused();

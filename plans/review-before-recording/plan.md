@@ -99,7 +99,7 @@ Each step: a failing test, then the code. Commit each step.
 ## Not in this change
 
 - Editing or leaving out a row in the app (the issue leaves both out).
-- Win by and score cap as options: the form doesn't have them today, and both requests use the backend's defaults.
+- Win by and score cap as options: the form doesn't have them today, and both requests use the backend's defaults. Added later in `plans/results-file-rules/` (frontend#956).
 - The Back button closing the review. It leaves the Event page, and nothing was saved.
 
 ## Proof

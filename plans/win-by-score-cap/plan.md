@@ -82,7 +82,7 @@ A player can record a game that ended at a score cap (15-14), or one won by a si
 
 ## Not in this PR
 
-- Win-by and a cap for an organizer's results file, and showing them in its report.
+- Win-by and a cap for an organizer's results file, and showing them in its report. Done later in `plans/results-file-rules/` (frontend#956).
 - Organizer match changes and the words for a voided match (frontend#573). Criterion 7 only keeps the list working.
 
 ## Proof

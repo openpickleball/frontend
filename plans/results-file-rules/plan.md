@@ -1,6 +1,6 @@
 # Win by and a score cap for a results file (issue #956)
 
-**Status:** in progress
+**Status:** done
 
 Risk tier: High. The settings apply to every match in a file, so a wrong or lost one stores many other players' matches under the wrong rules, or refuses them. The change touches stateful UI, alters what every upload sends, shares a part of the Record a match form, and spans more than a few files.
 
