@@ -131,7 +131,7 @@ describe('with an average', () => {
 		await userEvent.keyboard('{Home}');
 		expect(focused()).toMatch(/^1 Oct 2026/);
 		const tip = () => words(section().getByTestId('chart-tooltip').element());
-		await expect.poll(tip).toBe('+5.8 in every 100 58.1% actual, 52.3% predicted 1 Oct 2026');
+		await expect.poll(tip).toBe('+5.8 in every 100 1 Oct 2026');
 		await userEvent.keyboard('{End}');
 		expect(focused()).toMatch(/^6 Oct 2026/);
 	});
@@ -275,7 +275,7 @@ describe('while there is no answer', () => {
 	});
 });
 
-it('holds the axis labels and every tooltip at 200% text on a 320px phone', async () => {
+it('holds the axis labels and every tooltip at 200% text on a 320px phone, clear of its dot', async () => {
 	document.documentElement.style.fontSize = '200%';
 	await show(
 		await loaded({ ...FULL, matches: matchesWith(1, -1, 0.305, -0.284, 0.0001, 0.5) }),
@@ -291,7 +291,14 @@ it('holds the axis labels and every tooltip at 200% text on a 320px phone', asyn
 		dot.focus();
 		await expect.poll(() => figure.querySelector('[data-testid="chart-tooltip"]')).not.toBeNull();
 		const tip = figure.querySelector('[data-testid="chart-tooltip"]')!.getBoundingClientRect();
-		expect(tip.bottom, words(dot)).toBeLessThanOrEqual(frame.bottom);
+		expect(tip.bottom, dot.getAttribute('aria-label')!).toBeLessThanOrEqual(frame.bottom);
 		expect(tip.right).toBeLessThanOrEqual(frame.right + 1);
+		// The ring is 10px around the dot. The widest first line, "+100.0 in every 100", wraps.
+		const circle = dot.querySelector('circle[r="4"]')!;
+		const y = frame.top + Number(circle.getAttribute('cy'));
+		expect(
+			tip.bottom <= y - 10 || tip.top >= y + 10,
+			`covered: ${dot.getAttribute('aria-label')}`
+		).toBe(true);
 	}
 });

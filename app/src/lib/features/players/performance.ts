@@ -120,7 +120,7 @@ export function resultsNote({ matches, matchesCompared, matchesLeftOut }: Perfor
 }
 
 /** "58.1% actual, 52.3% predicted". */
-export const sharesText = ({ actualShare, expectedShare }: PerformanceMatch) =>
+const sharesText = ({ actualShare, expectedShare }: PerformanceMatch) =>
 	`${shareText(actualShare)} actual, ${shareText(expectedShare)} predicted`;
 
 /** The name of a dot, which links to its match. */

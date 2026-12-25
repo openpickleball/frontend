@@ -31,6 +31,7 @@ Domain skills:
 - **Numbers are "points in every 100".** `difference` 0.058 shows as "+5.8", -0.031 as "−3.1" (U+2212, as rating changes have it), and what rounds to zero as "0.0" with no sign. Shares show as "58.1%" with `shareText`. The difference is the API's, rounded for display, never the two shown shares subtracted.
 - **Dots around a zero line.** Each match is one dot at its difference, evenly spaced in the order sent. The line at 0 is stronger than the grid. The axis always holds 0. Dots are all in one tone: green and red are for a rating change only, and place says above or below. Each dot links to its match.
 - **The latest 30 matches are drawn**, as Points won does, so dots never crowd at 320px. The average is the API's, over all of them, and the note says so when there are more. The table holds the matches drawn.
+- **The tooltip never covers its dot.** `ChartTooltip` takes an optional `y` and `height`: the box is at the bottom of the chart for a mark in the upper half, and at the top otherwise. This chart passes them and no other does, so the others stay as they are. The tooltip has two lines, because the two shares are in the dot's name and the table. The chart's height grows with the text from about 109%, so the box fits in half of it at 200%.
 - **The average is the summary sentence**, not a second line in the chart, which would sit almost on the zero line.
 - **Sparse (1 to 4) draws the dots and the table, with no average**, as the Insights plan has it.
 - **Provisional matches are not marked.** Past values can change too, so one note says it for all.
@@ -51,7 +52,7 @@ Domain skills:
   | Note, over 30 | (first) The chart shows your latest 30 matches. The average covers all 48. |
   | Note, some left out | (last, with a chart) 2 more matches that count aren't compared. / 1 more match that counts isn't compared. |
   | Chart, for a screen reader | 12 {Format} matches against what the ratings predicted, oldest first. |
-  | Tooltip | +5.8 in every 100 / 58.1% actual, 52.3% predicted / 8 Nov 2026 |
+  | Tooltip | +5.8 in every 100 / 8 Nov 2026 |
   | Table caption | Your {Format} results against what the ratings predicted, newest first |
   | Table | Date, Predicted, Actual, Difference |
   | Dot's name | 8 Nov 2026: 5.8 more points in every 100 than predicted, 58.1% actual, 52.3% predicted |
@@ -90,6 +91,7 @@ All under `app/` unless noted. New files in `src/lib/features/players/` unless n
 - `results-against-rating.svelte`: the section with its states, on `ChartSection` and the shared chart parts. In the sparse state it draws `ChartNumbers` itself, since `ChartSection` has the table only when full.
 - `index.ts`: the exports. `src/routes/players/[code]/insights/+page.svelte`: the view, loaded as How you play's is, and the section.
 - `src/lib/mocks/fixtures.ts`, `store.ts`: `expectedShare`, a made-up number for Tamsin's team, on her counted matches except one in Doubles. Its side of the actual share agrees in sign with `ratingDelta` where a match has both. New `src/lib/mocks/handlers/performance.ts`, registered in `handlers/index.ts`: 401 signed out, 404 for any other code, 422 for a wrong format or range, the default range of 366 days (reuse the range code in `handlers/insights.ts`), matches with no `expectedShare` or an inactive player only counted.
+- `src/lib/ui/chart/chart-tooltip.svelte`: `y` and `height`, with `chart-tooltip.svelte.test.ts` and `chart-tooltip-fixture.test.svelte`. New `e2e/results-tooltip-clear.spec.ts`: no focused dot's ring is under the tooltip.
 - `how-you-play.ts`: exports the 30 it draws, so both charts share it. `src/lib/mocks/handlers/insights-summary.ts` and `insights.ts` export their format and range checks.
 - Tests: `performance-testing.ts` (made-up answers), `own-format-view.test.ts`, `performance.test.ts`, `performance-view.test.ts`, `results-against-rating.svelte.test.ts`, `src/lib/mocks/performance.test.ts` and `src/lib/mocks/performance-side.test.ts` (another player's side of the share), new `e2e/results-against-rating.spec.ts`. `e2e/insights.spec.ts` and `e2e/match-chance.spec.ts`: the section order lists only. `e2e/profile-preview.spec.ts`: the reads of your own Insights have the new one, and those of the preview stay as they were. `e2e/large-text.spec.ts`: wait for the section on Insights.
 - `AGENTS.md`: the Insights bullet and the list of labelled sections, a few sentences.
@@ -109,6 +111,7 @@ All under `app/` unless noted. New files in `src/lib/features/players/` unless n
 - One more section above How you play moves what is below it while it loads. It holds a loading line from the start, as its neighbors do.
 - A new "chart-summary", "chart-unlock" or tooltip on the page can make an unscoped locator ambiguous. Narrow the locator without changing what it checks.
 - The mock's matches are in 2026 and the range is the last year, so e2e tests that show figures fix the clock.
+- The other charts keep the tooltip at the top, where it can cover a dot on a phone. That is as before, and not part of this issue.
 - An axis with labels such as "+25" needs room at 200% text.
 
 ## Proof

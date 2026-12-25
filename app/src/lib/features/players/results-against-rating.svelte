@@ -34,8 +34,7 @@
 		resultsRows,
 		resultsState,
 		resultsSummary,
-		resultsUnlock,
-		sharesText
+		resultsUnlock
 	} from './performance.js';
 	import type { PerformanceView } from './performance-view.svelte.js';
 	import { FORMAT_LABELS, formatPlayedOn } from './ratings.js';
@@ -55,8 +54,8 @@
 	let width = $state(0);
 	// The labels are in rem and the drawing in pixels, so it needs the size of the player's text.
 	let rem = $state(16);
-	// Grows with the text, so the tooltip fits in it.
-	const height = $derived(Math.max(192, rem * 8));
+	// Grows with the text, so the tooltip fits in half of it, clear of the dot it is about.
+	const height = $derived(Math.max(192, rem * 11));
 
 	const matches = $derived(view.answer ? latestMatches(view.answer) : []);
 	const axis = $derived(resultsAxis(matches));
@@ -175,14 +174,13 @@
 			{/snippet}
 			{#snippet tooltip()}
 				{#if tip}
-					<ChartTooltip x={tip.x} {width}>
+					<ChartTooltip x={tip.x} y={tip.y} {width} {height}>
 						<span class="flex flex-wrap gap-x-2 tabular-nums">
 							<span class="font-semibold text-secondary">
 								{differenceText(tip.match.difference)}
 							</span>
 							<span class="text-muted">in every 100</span>
 						</span>
-						<span class="text-muted tabular-nums">{sharesText(tip.match)}</span>
 						<span class="text-muted">{formatPlayedOn(tip.match.playedOn)}</span>
 					</ChartTooltip>
 				{/if}
