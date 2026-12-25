@@ -6,7 +6,7 @@
 	import { Button } from '#lib/ui/button/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import { windowClosed } from '../change-window.js';
-	import { CHECK_AGAIN } from '../copy.js';
+	import { CHECK_AGAIN, UPLOAD_ANCHOR } from '../copy.js';
 	import type { PollerPhase } from '../poller.svelte.js';
 	import {
 		CORRECTED_STAND,
@@ -100,7 +100,7 @@
 						<Button
 							variant="link"
 							size="inline"
-							href={resolve('/organizer/events/[code]', { code: event.code })}
+							href="{resolve('/organizer/events/[code]', { code: event.code })}#{UPLOAD_ANCHOR}"
 						>
 							{UPLOAD_NOW[1]}
 						</Button>

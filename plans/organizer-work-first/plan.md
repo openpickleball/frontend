@@ -166,6 +166,7 @@ All under `app/` unless it says otherwise.
 - `src/lib/features/matches/settle.ts` and `components/organizer-disputes.svelte`: the split note, and the line and link in place of the form. Keep `CodeGate` for every other state of `myCode`, so it still starts the read, also after an account change.
 - `src/lib/features/organizer/components/upload-form.svelte`: the section, the new order, and two snippets, `above` and `below`, drawn around the form only while no review shows. They replace the `reviewing` binding, so Matches goes in the same update as the review comes. With the binding, Matches would still be above the review when the review scrolls to its own start.
 - `src/lib/features/organizer/components/event-page.svelte` and `src/routes/organizer/events/[code]/+page.svelte`: Matches above, Uploads below, the jump to the form, and the title "Event" (not "Upload results") while the Event loads or when it isn't found, because the page is no longer only about uploading.
+- `src/lib/features/organizer/keep-place.ts` (new, with a test): keeps the form's place while something above it loads.
 - `src/lib/features/organizer/components/event-matches.svelte`: the two buttons.
 - `src/lib/features/organizer/components/void-progress.svelte` and `results-report.svelte`: their links go to the form.
 - `src/lib/features/organizer/upload-form.svelte.ts`: `focusFirstError` brings the message into view.
@@ -184,13 +185,19 @@ All under `app/` unless it says otherwise.
 
 The browser and SvelteKit look for the `#` target when the page opens, and the form isn't there yet, because the Event is read first. So the Event page does it: `afterNavigate` says when a navigation with that `#` happened and of which `type`, and for any type but `popstate` the page goes to the section once it is in the page. Without the type, an organizer who opens a match from the list and presses Back would land on the form. The section has `id="upload-results"` and `tabindex="-1"`, so a press on the button in Matches is a plain link that the browser handles.
 
-Matches is read again each time it is made, so it grows above the form after the jump. Chromium keeps the place by itself in most cases (scroll anchoring), except at the very top of the page. Safari may not. So the page does it: when the height above the form changes while focus is in the form's section, it scrolls by as much as the section moved, measured so that it does nothing when the browser already did it. No timer decides it. Test it in Chromium and in WebKit (`pnpm e2e:webkit`), with a delayed matches read.
+Back or Forward can also load the whole page again. SvelteKit calls that `enter`, so the browser's own record of the load (`back_forward`) says it then.
+
+Matches is read again each time it is made, so it grows above the form after the jump. Chromium keeps the place by itself in most cases (scroll anchoring), except at the very top of the page, and so does the WebKit that Playwright has. An older Safari may not. So `keepPlace` (`src/lib/features/organizer/keep-place.ts`), attached to the form's section, does it: when where the section starts on the page changes while focus is in the section, it scrolls by as much. It turns the browser's own way off meanwhile (`overflow-anchor: none` on the root), so only one of the two ever scrolls. That is simpler than measuring whether the browser did it already. No timer decides it.
+
+An organizer can scroll back up to the matches with focus still in the section. So after a scroll that isn't the page's own, it keeps the place only while the section starts in the upper half of the screen or above it. WebKit scrolls to a focused field some time after the focus, which looks like the organizer's own scroll, so Cancel scrolls to the file field first and then focuses it.
+
+Tested in Chromium and in WebKit (`pnpm e2e:webkit`), with a delayed matches read (`e2e/organizer-upload-jump.spec.ts`).
 
 ### Risks (the build)
 
 - A rule gets lost. A test compares the page's text with the full list of today's sentences, written out in the test, not read from the constants.
 - The page fights a player who scrolls. It moves only on a change of the height above, and only while focus is in the section.
-- Chromium's scroll anchoring and ours both correct the same shift. The e2e test measures the section's place before and after.
+- The browser's scroll anchoring and ours both correct the same shift. Ours turns the browser's off while focus is in the section. The e2e test measures the section's place before and after.
 - `e2e/results-review-panel.spec.ts` depends on how far down the review's list starts. The review keeps its margin and has nothing above it, so it must pass unchanged.
 - `Disputes to settle` never reads the player's code, because the gate that starts the read is gone. The gate stays for every state but the two.
 

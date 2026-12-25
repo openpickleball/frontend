@@ -49,6 +49,7 @@
 		WIN_BY_AND_CAP_NOTE
 	} from '../copy.js';
 	import { CHECK_FILE, CHECK_FIRST } from '../review-copy.js';
+	import { keepPlace } from '../keep-place.js';
 	import { UploadForm } from '../upload-form.svelte.js';
 	import UploadProblem from './upload-problem.svelte';
 	import UploadReview from './upload-review.svelte';
@@ -61,10 +62,21 @@
 	 *
 	 * `above` and `below` are the page's other sections. The form draws them, because they have to go
 	 * in the same update as the review comes: it scrolls to its own start then. They are made again
-	 * after the review, so they are fresh.
+	 * after the review, so they are fresh. `above` can grow while it loads, so the section keeps its
+	 * place on the screen (`keepPlace`).
 	 */
-	let { event, above, below }: { event: OrganizerEvent; above?: Snippet; below?: Snippet } =
-		$props();
+	let {
+		event,
+		above,
+		below,
+		section = $bindable(null)
+	}: {
+		event: OrganizerEvent;
+		above?: Snippet;
+		below?: Snippet;
+		/** The form's section, or null while the review shows. */
+		section?: HTMLElement | null;
+	} = $props();
 
 	// The Event page mounts this form for one Event, so its code is fixed for the form's life.
 	const form = new UploadForm((() => event.code)());
@@ -125,7 +137,10 @@
 	async function cancel() {
 		if (leaving || !form.cancel()) return;
 		await tick();
-		document.getElementById(id('file'))?.focus();
+		// WebKit scrolls some time after a focus, which `keepPlace` would take for the organizer's own.
+		const field = document.getElementById(id('file'));
+		field?.scrollIntoView({ block: 'nearest' });
+		field?.focus({ preventScroll: true });
 	}
 </script>
 
@@ -141,7 +156,14 @@
 	/>
 {:else}
 	{@render above?.()}
-	<Section title={UPLOAD_RESULTS} id={UPLOAD_ANCHOR} tabindex={-1} class="outline-none">
+	<Section
+		title={UPLOAD_RESULTS}
+		id={UPLOAD_ANCHOR}
+		tabindex={-1}
+		bind:ref={section}
+		class="outline-none"
+		{@attach keepPlace}
+	>
 		<form method="post" onsubmit={check} novalidate class="grid gap-8">
 			<div class="grid max-w-md gap-4">
 				<p class="text-base text-muted">{CHECK_FIRST}</p>

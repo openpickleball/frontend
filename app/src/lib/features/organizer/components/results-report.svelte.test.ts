@@ -128,7 +128,7 @@ describe('ResultsReport rows', () => {
 		await render(ResultsReport, { file: sampleResultsFile() });
 		await expect
 			.element(page.getByRole('link', { name: 'Upload a fixed file' }))
-			.toHaveAttribute('href', '/organizer/events/E-SEED-0002');
+			.toHaveAttribute('href', '/organizer/events/E-SEED-0002#upload-results');
 		await expect
 			.element(page.getByRole('link', { name: 'Back to Organize' }))
 			.toHaveAttribute('href', '/organizer');

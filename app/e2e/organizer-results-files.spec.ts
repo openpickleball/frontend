@@ -100,7 +100,7 @@ test('a match manager uploads a file, reads the report, and uploads it again', a
 	await signInWithCode(page, MANAGER_EMAIL);
 	await page.goto('/organizer');
 	await page.getByRole('link', { name: 'Upload results for Larkspur Fall Classic' }).click();
-	await expect(page).toHaveURL(new RegExp(`${EVENT_PATH}$`));
+	await expect(page).toHaveURL(new RegExp(`${EVENT_PATH}#upload-results$`));
 	await expect(
 		page.getByRole('heading', { level: 1, name: 'Larkspur Fall Classic' })
 	).toBeVisible();
@@ -141,7 +141,7 @@ test('a match manager uploads a file, reads the report, and uploads it again', a
 
 	// The same file again: the review says so, and there is nothing to record.
 	await page.getByRole('link', { name: 'Upload a fixed file' }).click();
-	await expect(page).toHaveURL(new RegExp(`${EVENT_PATH}$`));
+	await expect(page).toHaveURL(new RegExp(`${EVENT_PATH}#upload-results$`));
 	await fillUpload(page);
 	await check(page).click();
 	await expect(tab(page, 'Ready (0)')).toBeVisible();
