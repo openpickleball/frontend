@@ -28,6 +28,7 @@
 		ROWS_LABEL,
 		ROWS_TABLE_LABEL,
 		SUMMARY_TITLE,
+		UPLOAD_ANCHOR,
 		UPLOAD_FIXED,
 		WARNING,
 		fileErrorCopy,
@@ -147,7 +148,9 @@
 {/if}
 
 <div class="mt-12 flex flex-wrap gap-3">
-	<Button href={resolve('/organizer/events/[code]', { code: file.event })}>{UPLOAD_FIXED}</Button>
+	<Button href="{resolve('/organizer/events/[code]', { code: file.event })}#{UPLOAD_ANCHOR}">
+		{UPLOAD_FIXED}
+	</Button>
 	<Button
 		href={resolve('/organizer/events/[code]/uploads/[file]', { code: file.event, file: file.code })}
 		variant="outline"

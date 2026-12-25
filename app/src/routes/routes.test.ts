@@ -56,7 +56,7 @@ const expected: Record<string, string> = {
 	'./clubs/invites/[key]/+page.svelte': 'Club invite',
 	'./clubs/[code]/admins/+page.svelte': 'Admins',
 	'./clubs/[code]/organizers/+page.svelte': 'Organizers',
-	'./organizer/events/[code]/+page.svelte': 'Upload results',
+	'./organizer/events/[code]/+page.svelte': 'Event',
 	'./organizer/events/[code]/matches/[match]/+page.svelte': 'Match',
 	'./organizer/events/[code]/matches/[match]/correct/+page.svelte': 'Correct this match',
 	'./organizer/events/[code]/matches/new/+page.svelte': 'Add a match',
@@ -222,7 +222,7 @@ describe('route pages', () => {
 		const event = render(pages['./organizer/events/[code]/+page.svelte'].default, {
 			props: propsFor('./organizer/events/[code]/+page.svelte')
 		});
-		expect(event.head).toContain('<title>Upload results · OPEN Pickleball</title>');
+		expect(event.head).toContain('<title>Event · OPEN Pickleball</title>');
 		const report = render(pages['./organizer/results-files/[code]/+page.svelte'].default, {
 			props: propsFor('./organizer/results-files/[code]/+page.svelte')
 		});

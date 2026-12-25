@@ -1,8 +1,11 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
-	import type { Match, PlayerCode } from '#lib/domain/index.js';
+	import { resolve } from '$app/paths';
+	import { ROUTES, type Match, type PlayerCode } from '#lib/domain/index.js';
 	import { session } from '#lib/features/auth/index.js';
 	import { myCode } from '#lib/features/players/index.js';
+	import { Button } from '#lib/ui/button/index.js';
+	import { Disclosure, WHAT_THIS_MEANS } from '#lib/ui/disclosure/index.js';
 	import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '#lib/ui/empty/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import { matchCache } from '../cache.svelte.js';
@@ -18,9 +21,13 @@
 		DISPUTES_EMPTY_TITLE,
 		DISPUTES_LABEL,
 		DISPUTES_LIST,
+		DISPUTES_NEED_PROFILE,
 		DISPUTES_NEED_TWO_FACTOR,
 		DISPUTES_TITLE,
+		DISPUTES_TRIAL_ABOUT,
+		DISPUTES_TRIAL_MORE,
 		DISPUTES_TRIAL_NOTE,
+		FINISH_PROFILE,
 		HOLDS_LOADING,
 		HOLDS_PAGES,
 		HOLDS_PAST_THE_END,
@@ -54,6 +61,13 @@
 	// Ask once the account may list them, and again if that changes (two-factor turned on).
 	const allowed = $derived(mayListOrganizerDisputes());
 	const you = $derived(myCode.status === 'ready' ? myCode.code : null);
+	/**
+	 * The gate would show the details form here, among the Events and the lists. Profile details has
+	 * the same form. The gate stays for every other state, so it still starts the read of the code.
+	 */
+	const noProfile = $derived(
+		myCode.status === 'needs-details' || myCode.status === 'confirm-details'
+	);
 	$effect(() => {
 		const player = you;
 		if (allowed && player) untrack(() => void view.load(player));
@@ -63,10 +77,22 @@
 {#if session.isOrganizer}
 	<Section title={DISPUTES_TITLE} tabindex={-1} class="outline-none">
 		{#if session.organizers?.some((m) => m.in_trial)}
-			<p class="mb-4 max-w-md text-base text-muted">{DISPUTES_TRIAL_NOTE}</p>
+			<div class="mb-4 max-w-md text-base text-muted">
+				<p>{DISPUTES_TRIAL_NOTE}</p>
+				<Disclosure title={WHAT_THIS_MEANS} about={DISPUTES_TRIAL_ABOUT}>
+					<p>{DISPUTES_TRIAL_MORE}</p>
+				</Disclosure>
+			</div>
 		{/if}
 		{#if session.mfaEnrolled === false}
 			<p class="max-w-md text-muted">{DISPUTES_NEED_TWO_FACTOR}</p>
+		{:else if noProfile}
+			<div class="grid max-w-md justify-items-start gap-2 text-base text-muted">
+				<p>{DISPUTES_NEED_PROFILE}</p>
+				<Button variant="link" size="inline" href={resolve(ROUTES.profileDetails)}>
+					{FINISH_PROFILE}
+				</Button>
+			</div>
 		{:else}
 			<CodeGate>
 				{#snippet children(you: PlayerCode)}

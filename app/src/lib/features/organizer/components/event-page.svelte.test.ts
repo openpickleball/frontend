@@ -62,7 +62,10 @@ describe('EventPage', () => {
 		await render(EventPage, { code: 'E-NONE-0000' });
 		await expect.element(page.getByText(EVENT_NOT_FOUND)).toBeVisible();
 		await expect.element(back()).toBeVisible();
-		await expect.element(heading()).toHaveTextContent('Upload results');
+		await expect
+			.element(page.getByRole('heading', { level: 1, name: 'Event', exact: true }))
+			.toBeVisible();
+		expect(document.title).toBe('Event · OPEN Pickleball');
 		await expect
 			.element(page.getByRole('button', { name: 'Check the file' }))
 			.not.toBeInTheDocument();
@@ -72,7 +75,9 @@ describe('EventPage', () => {
 		find.mockImplementation(() => new Promise(() => undefined));
 		await render(EventPage, { code: EVENT.code });
 		await expect.element(page.getByText('Loading the Event…')).toBeInTheDocument();
-		await expect.element(heading()).toHaveTextContent('Upload results');
+		await expect
+			.element(page.getByRole('heading', { level: 1, name: 'Event', exact: true }))
+			.toBeVisible();
 	});
 
 	it('offers Try again after a failed read', async () => {
@@ -101,6 +106,20 @@ describe('EventPage', () => {
 		await expect
 			.element(page.getByRole('button', { name: 'Check the file' }))
 			.not.toBeInTheDocument();
+	});
+
+	it('keeps the way to two-factor when a later read of the memberships fails', async () => {
+		session.mfaEnrolled = false;
+		find.mockResolvedValue(EVENT);
+		await render(EventPage, { code: EVENT.code });
+		const link = page.getByRole('link', { name: 'Set up two-factor' });
+		await expect.element(link).toBeVisible();
+		session.organizers = [];
+		session.organizersFailed = true;
+		await expect
+			.element(page.getByText('Organizer actions need two-factor authentication.'))
+			.not.toBeInTheDocument();
+		await expect.element(link).toHaveAttribute('href', '/profile/two-factor');
 	});
 
 	it('changes nothing when the answer lands for an account that is gone', async () => {

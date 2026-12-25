@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { createRawSnippet } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { session, type OrganizerMembership } from '../session.svelte.js';
 import OrganizerMfaPrompt from './organizer-mfa-prompt.svelte';
@@ -30,6 +31,17 @@ describe('OrganizerMfaPrompt', () => {
 			.toBeVisible();
 		// The section or page around it has the way to set two-factor up.
 		expect(screen.getByRole('link').query()).toBeNull();
+	});
+
+	it('holds the action it is given', async () => {
+		signedIn([MEMBERSHIP], false);
+		const action = createRawSnippet(() => ({
+			render: () => '<a href="/profile/two-factor">Set up two-factor</a>'
+		}));
+		const screen = await render(OrganizerMfaPrompt, { action });
+		await expect
+			.element(screen.getByRole('status').getByRole('link', { name: 'Set up two-factor' }))
+			.toBeVisible();
 	});
 
 	it.each([

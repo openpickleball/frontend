@@ -1,8 +1,7 @@
 <script lang="ts">
-	import { onDestroy, tick } from 'svelte';
+	import { onDestroy, tick, type Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import {
 		GAME_TARGETS,
 		RESULTS_LOCATION_MAX,
@@ -12,6 +11,7 @@
 	} from '#lib/domain/index.js';
 	import { WinByAndCap } from '#lib/features/record-match/index.js';
 	import { Button } from '#lib/ui/button/index.js';
+	import { Disclosure } from '#lib/ui/disclosure/index.js';
 	import {
 		Field,
 		FieldDescription,
@@ -22,6 +22,7 @@
 	} from '#lib/ui/field/index.js';
 	import { Input } from '#lib/ui/input/index.js';
 	import { NEW_TAB } from '#lib/ui/legal.js';
+	import { Section } from '#lib/ui/section/index.js';
 	import { Segmented } from '#lib/ui/segmented/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import {
@@ -30,6 +31,8 @@
 		CSV_FORMAT_URL,
 		CSV_TEMPLATE_LINK,
 		CSV_TEMPLATE_URL,
+		DUPLICATES_TITLE,
+		DUPLICATE_NOTES,
 		FILE_HINT,
 		FILE_LABEL,
 		GAME_TARGET_HINT,
@@ -40,24 +43,40 @@
 		SAME_DAY_REPORT_INTRO,
 		SAME_DAY_REPORT_NOTES,
 		SAME_DAY_TITLE,
-		UPLOAD_NOTES,
+		UPLOAD_ANCHOR,
+		UPLOAD_KEY_RULES,
+		UPLOAD_RESULTS,
 		WIN_BY_AND_CAP_NOTE
 	} from '../copy.js';
 	import { CHECK_FILE, CHECK_FIRST } from '../review-copy.js';
+	import { keepPlace } from '../keep-place.js';
 	import { UploadForm } from '../upload-form.svelte.js';
 	import UploadProblem from './upload-problem.svelte';
 	import UploadReview from './upload-review.svelte';
 
 	/**
-	 * The upload form for one Event. It says first what an upload records and has the backend check
-	 * the file. The review of its matches then takes the form's place, and Record there goes to the
+	 * The upload form for one Event, a section of its page. It has the backend check the file. The
+	 * review of its matches then takes the form's place, and Record there goes to the
 	 * report once the backend took the file. Display only: the backend decides who may upload and
 	 * checks every row, at the recording too.
 	 *
-	 * `reviewing` tells the page that the review shows.
+	 * `above` and `below` are the page's other sections. The form draws them, because they have to go
+	 * in the same update as the review comes: it scrolls to its own start then. They are made again
+	 * after the review, so they are fresh. `above` can grow while it loads, so the section keeps its
+	 * place on the screen (`keepPlace`).
 	 */
-	let { event, reviewing = $bindable(false) }: { event: OrganizerEvent; reviewing?: boolean } =
-		$props();
+	let {
+		event,
+		above,
+		below,
+		section = $bindable(null)
+	}: {
+		event: OrganizerEvent;
+		above?: Snippet;
+		below?: Snippet;
+		/** The form's section, or null while the review shows. */
+		section?: HTMLElement | null;
+	} = $props();
 
 	// The Event page mounts this form for one Event, so its code is fixed for the form's life.
 	const form = new UploadForm((() => event.code)());
@@ -74,13 +93,7 @@
 		form.gameTarget = Number(target) as GameTarget;
 	});
 
-	$effect(() => {
-		reviewing = form.review !== null;
-	});
-	onDestroy(() => {
-		reviewing = false;
-		form.leave();
-	});
+	onDestroy(() => form.leave());
 	// After a recording the review stays busy until the report opens.
 	let leaving = $state(false);
 
@@ -124,7 +137,10 @@
 	async function cancel() {
 		if (leaving || !form.cancel()) return;
 		await tick();
-		document.getElementById(id('file'))?.focus();
+		// WebKit scrolls some time after a focus, which `keepPlace` would take for the organizer's own.
+		const field = document.getElementById(id('file'));
+		field?.scrollIntoView({ block: 'nearest' });
+		field?.focus({ preventScroll: true });
 	}
 </script>
 
@@ -139,135 +155,146 @@
 		oncancel={cancel}
 	/>
 {:else}
-	<form method="post" onsubmit={check} novalidate class="grid gap-8">
-		<div class="grid max-w-md gap-2 text-base text-muted">
-			<p>{CHECK_FIRST}</p>
-			{#each UPLOAD_NOTES as note (note)}
-				<p>{note}</p>
-			{/each}
-			<ul class="grid gap-1">
-				<!-- eslint-disable svelte/no-navigation-without-resolve -- the partner docs site, not in the app -->
-				<li>
-					<a
-						href={CSV_FORMAT_URL}
-						target="_blank"
-						rel="noopener"
-						class="text-secondary underline underline-offset-4 hover:text-muted"
-					>
-						{CSV_FORMAT_LINK}<span class="sr-only">{NEW_TAB}</span>
-					</a>
-				</li>
-				<li>
-					<a
-						href={CSV_TEMPLATE_URL}
-						target="_blank"
-						rel="noopener"
-						class="text-secondary underline underline-offset-4 hover:text-muted"
-					>
-						{CSV_TEMPLATE_LINK}<span class="sr-only">{NEW_TAB}</span>
-					</a>
-				</li>
-				<!-- eslint-enable svelte/no-navigation-without-resolve -->
-			</ul>
-			<details class="group/same-day">
-				<summary
-					class="flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold text-secondary [&::-webkit-details-marker]:hidden"
-				>
-					<ChevronDownIcon
-						class="size-5 shrink-0 text-muted transition-transform group-open/same-day:rotate-180 motion-reduce:transition-none"
-						aria-hidden="true"
+	{@render above?.()}
+	<Section
+		title={UPLOAD_RESULTS}
+		id={UPLOAD_ANCHOR}
+		tabindex={-1}
+		bind:ref={section}
+		class="outline-none"
+		{@attach keepPlace}
+	>
+		<form method="post" onsubmit={check} novalidate class="grid gap-8">
+			<div class="grid max-w-md gap-4">
+				<p class="text-base text-muted">{CHECK_FIRST}</p>
+				<Field>
+					<FieldLabel for={id('file')}>{FILE_LABEL}</FieldLabel>
+					<Input
+						id={id('file')}
+						type="file"
+						name="file"
+						accept=".csv,text/csv"
+						required
+						bind:ref={box}
+						onchange={readBox}
+						oncancel={readBox}
+						class="h-auto py-3"
+						{...fileA11y.attrs}
 					/>
-					{SAME_DAY_TITLE}
-				</summary>
-				<div class="mt-2 grid gap-2">
-					{#each SAME_DAY_NOTES as note (note)}
-						<p>{note}</p>
-					{/each}
-					<p>{SAME_DAY_REPORT_INTRO}</p>
-					<ul class="grid list-disc gap-1 pl-4">
-						{#each SAME_DAY_REPORT_NOTES as note (note)}
-							<li>{note}</li>
-						{/each}
-					</ul>
-				</div>
-			</details>
-		</div>
-
-		<div class="grid max-w-md gap-4">
-			<Field>
-				<FieldLabel for={id('file')}>{FILE_LABEL}</FieldLabel>
-				<Input
-					id={id('file')}
-					type="file"
-					name="file"
-					accept=".csv,text/csv"
-					required
-					bind:ref={box}
-					onchange={readBox}
-					oncancel={readBox}
-					class="h-auto py-3"
-					{...fileA11y.attrs}
-				/>
-				{#if form.errors.file}
-					<FieldError id={fileA11y.errorId}>{form.errors.file}</FieldError>
-				{:else}
-					<FieldDescription id={fileA11y.hintId}>{FILE_HINT}</FieldDescription>
-				{/if}
-			</Field>
-
-			<div class="grid gap-2">
-				<Segmented
-					id={id('game_target')}
-					name="game_target"
-					label={GAME_TARGET_LABEL}
-					options={targets}
-					bind:value={target}
-					{...targetA11y.attrs}
-				/>
-				{#if form.errors.game_target}
-					<FieldError id={targetA11y.errorId}>{form.errors.game_target}</FieldError>
-				{:else}
-					<FieldDescription id={targetA11y.hintId}>{GAME_TARGET_HINT}</FieldDescription>
-				{/if}
+					{#if form.errors.file}
+						<FieldError id={fileA11y.errorId}>{form.errors.file}</FieldError>
+					{:else}
+						<FieldDescription id={fileA11y.hintId}>{FILE_HINT}</FieldDescription>
+					{/if}
+				</Field>
 			</div>
 
-			<WinByAndCap
-				id="upload-win-by-and-cap"
-				winById={id('win_by')}
-				scoreCapId={id('score_cap')}
-				bind:winBy={form.winBy}
-				bind:scoreCap={form.scoreCap}
-				winByError={form.winByError}
-				scoreCapError={form.scoreCapError}
-				note={WIN_BY_AND_CAP_NOTE}
-			/>
+			<div class="grid max-w-md gap-4 text-base text-muted">
+				<ul class="grid list-disc gap-1 pl-4">
+					{#each UPLOAD_KEY_RULES as rule (rule)}
+						<li>{rule}</li>
+					{/each}
+				</ul>
+				<ul class="grid gap-1">
+					<!-- eslint-disable svelte/no-navigation-without-resolve -- the partner docs site, not in the app -->
+					<li>
+						<a
+							href={CSV_FORMAT_URL}
+							target="_blank"
+							rel="noopener"
+							class="text-secondary underline underline-offset-4 hover:text-muted"
+						>
+							{CSV_FORMAT_LINK}<span class="sr-only">{NEW_TAB}</span>
+						</a>
+					</li>
+					<li>
+						<a
+							href={CSV_TEMPLATE_URL}
+							target="_blank"
+							rel="noopener"
+							class="text-secondary underline underline-offset-4 hover:text-muted"
+						>
+							{CSV_TEMPLATE_LINK}<span class="sr-only">{NEW_TAB}</span>
+						</a>
+					</li>
+					<!-- eslint-enable svelte/no-navigation-without-resolve -->
+				</ul>
+				<div class="grid gap-4">
+					<Disclosure title={DUPLICATES_TITLE}>
+						{#each DUPLICATE_NOTES as note (note)}
+							<p>{note}</p>
+						{/each}
+					</Disclosure>
+					<Disclosure title={SAME_DAY_TITLE}>
+						{#each SAME_DAY_NOTES as note (note)}
+							<p>{note}</p>
+						{/each}
+						<p>{SAME_DAY_REPORT_INTRO}</p>
+						<ul class="grid list-disc gap-1 pl-4">
+							{#each SAME_DAY_REPORT_NOTES as note (note)}
+								<li>{note}</li>
+							{/each}
+						</ul>
+					</Disclosure>
+				</div>
+			</div>
 
-			<TextField
-				id={id('location')}
-				name="location"
-				label={LOCATION_LABEL}
-				autocomplete="off"
-				maxlength={RESULTS_LOCATION_MAX}
-				bind:value={form.location}
-				error={form.errors.location}
-				hint={LOCATION_HINT}
-			/>
-		</div>
+			<div class="grid max-w-md gap-4">
+				<div class="grid gap-2">
+					<Segmented
+						id={id('game_target')}
+						name="game_target"
+						label={GAME_TARGET_LABEL}
+						options={targets}
+						bind:value={target}
+						{...targetA11y.attrs}
+					/>
+					{#if form.errors.game_target}
+						<FieldError id={targetA11y.errorId}>{form.errors.game_target}</FieldError>
+					{:else}
+						<FieldDescription id={targetA11y.hintId}>{GAME_TARGET_HINT}</FieldDescription>
+					{/if}
+				</div>
 
-		{#if form.formError}<UploadProblem problem={form.formError} />{/if}
+				<WinByAndCap
+					id="upload-win-by-and-cap"
+					winById={id('win_by')}
+					scoreCapId={id('score_cap')}
+					bind:winBy={form.winBy}
+					bind:scoreCap={form.scoreCap}
+					winByError={form.winByError}
+					scoreCapError={form.scoreCapError}
+					note={WIN_BY_AND_CAP_NOTE}
+				/>
 
-		<div>
-			{#if form.windowClosed}
-				<!-- The Event takes no more files: the way back, not another upload. -->
-				<Button href={resolve(ROUTES.organizer)} variant="outline">
-					{BACK_TO_ORGANIZE}
-				</Button>
-			{:else}
-				<Button type="submit" aria-disabled={form.checking} aria-busy={form.checking}>
-					{#if form.checking}<Spinner />{/if}
-					{CHECK_FILE}
-				</Button>
-			{/if}
-		</div>
-	</form>
+				<TextField
+					id={id('location')}
+					name="location"
+					label={LOCATION_LABEL}
+					autocomplete="off"
+					maxlength={RESULTS_LOCATION_MAX}
+					bind:value={form.location}
+					error={form.errors.location}
+					hint={LOCATION_HINT}
+				/>
+			</div>
+
+			{#if form.formError}<UploadProblem problem={form.formError} />{/if}
+
+			<div>
+				{#if form.windowClosed}
+					<!-- The Event takes no more files: the way back, not another upload. -->
+					<Button href={resolve(ROUTES.organizer)} variant="outline">
+						{BACK_TO_ORGANIZE}
+					</Button>
+				{:else}
+					<Button type="submit" aria-disabled={form.checking} aria-busy={form.checking}>
+						{#if form.checking}<Spinner />{/if}
+						{CHECK_FILE}
+					</Button>
+				{/if}
+			</div>
+		</form>
+	</Section>
+	{@render below?.()}
 {/if}

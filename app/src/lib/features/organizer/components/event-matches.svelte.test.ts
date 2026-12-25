@@ -1,11 +1,14 @@
 /** The Matches section of the Event page (plan `organizer-event-matches`, criterion 1). */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import { AppError } from '#lib/api/index.js';
 import { session } from '#lib/features/auth/index.js';
 import * as services from '../services.js';
+import { CHANGES_IN_TRIAL } from '../event-match-copy.js';
 import {
+	DURING,
+	IN_TRIAL,
 	LEAGUE,
 	eventMatch,
 	matchCode,
@@ -33,6 +36,29 @@ const networkError = () =>
 	new AppError({ kind: 'network', status: null, code: 'network', message: 'x', fields: {} });
 
 describe('EventMatches', () => {
+	it('starts with the way to the form, then Add a match', async () => {
+		vi.setSystemTime(DURING);
+		onTestFinished(() => void vi.useRealTimers());
+		list.mockResolvedValue({ items: [eventMatch()], count: 1 });
+		await render(EventMatches, { event: LEAGUE });
+		await expect.element(rows().first()).toBeVisible();
+		const [upload, add] = section().getByRole('link').elements();
+		expect(upload.textContent.trim()).toBe('Upload results');
+		expect(upload.getAttribute('href')).toBe('#upload-results');
+		expect(add.textContent.trim()).toBe('Add a match');
+	});
+
+	it('keeps the way to the form, with the note in place of Add a match, in the trial', async () => {
+		signInMember(IN_TRIAL);
+		list.mockResolvedValue({ items: [], count: 0 });
+		await render(EventMatches, { event: LEAGUE });
+		await expect.element(section().getByText(CHANGES_IN_TRIAL)).toBeVisible();
+		await expect.element(section().getByRole('link', { name: 'Upload results' })).toBeVisible();
+		await expect
+			.element(section().getByRole('link', { name: 'Add a match' }))
+			.not.toBeInTheDocument();
+	});
+
 	it('shows each match with both teams, the score, the date and the status, and opens its page', async () => {
 		const statuses = ['pending', 'confirmed', 'disputed', 'voided'] as const;
 		const items = statuses.map((status, i) =>

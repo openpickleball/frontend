@@ -152,7 +152,10 @@ export class UploadForm {
 		return `upload-${field}`;
 	}
 
-	/** Moves focus to the first field with an error, once the page has updated. */
+	/**
+	 * Moves focus to the first field with an error, once the page has updated, and brings its message
+	 * into view. By itself a browser shows only the field, and the message can be behind the tab bar.
+	 */
 	focusFirstError(): void {
 		const field = UPLOAD_FIELDS.find((name) => this.errors[name]);
 		if (typeof document === 'undefined') return;
@@ -164,7 +167,14 @@ export class UploadForm {
 			const radio =
 				element?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]') ??
 				element?.querySelector<HTMLElement>('[role="radio"]');
-			(radio ?? element)?.focus();
+			const control = radio ?? element;
+			// The label, the field and its message together. Large text can make them taller than the
+			// room between the bars: then the message and the field come first.
+			const message = document.getElementById(`${target}-error`);
+			for (const part of [message?.parentElement, message, control]) {
+				part?.scrollIntoView({ block: 'nearest' });
+			}
+			control?.focus({ preventScroll: true });
 		});
 	}
 

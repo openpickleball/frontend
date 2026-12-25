@@ -100,7 +100,7 @@ test('a match manager uploads a file, reads the report, and uploads it again', a
 	await signInWithCode(page, MANAGER_EMAIL);
 	await page.goto('/organizer');
 	await page.getByRole('link', { name: 'Upload results for Larkspur Fall Classic' }).click();
-	await expect(page).toHaveURL(new RegExp(`${EVENT_PATH}$`));
+	await expect(page).toHaveURL(new RegExp(`${EVENT_PATH}#upload-results$`));
 	await expect(
 		page.getByRole('heading', { level: 1, name: 'Larkspur Fall Classic' })
 	).toBeVisible();
@@ -141,7 +141,7 @@ test('a match manager uploads a file, reads the report, and uploads it again', a
 
 	// The same file again: the review says so, and there is nothing to record.
 	await page.getByRole('link', { name: 'Upload a fixed file' }).click();
-	await expect(page).toHaveURL(new RegExp(`${EVENT_PATH}$`));
+	await expect(page).toHaveURL(new RegExp(`${EVENT_PATH}#upload-results$`));
 	await fillUpload(page);
 	await check(page).click();
 	await expect(tab(page, 'Ready (0)')).toBeVisible();
@@ -227,8 +227,17 @@ test('the upload form works by keyboard alone', async ({ page }) => {
 	const toFifteen = [HEADER, ...ROWS].join('\n').replace(',,,11,', ',,,15,');
 	await file.setInputFiles({ ...CSV, buffer: Buffer.from(toFifteen) });
 	await file.focus();
-	await page.keyboard.press('Tab');
-	await expect(page.getByRole('radio', { name: '11' })).toBeFocused();
+	const title = (text: string) => page.locator('summary').filter({ hasText: text });
+	for (const stop of [
+		page.getByRole('link', { name: /The CSV format/ }),
+		page.getByRole('link', { name: /A template to start from/ }),
+		title('Duplicates and uploading a file again'),
+		title('Two matches of the same teams on one day'),
+		page.getByRole('radio', { name: '11' })
+	]) {
+		await page.keyboard.press('Tab');
+		await expect(stop).toBeFocused();
+	}
 	await page.keyboard.press('ArrowRight');
 	await expect(page.getByRole('radio', { name: '15' })).toBeChecked();
 	await page.keyboard.press('Tab');

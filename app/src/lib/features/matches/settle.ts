@@ -201,5 +201,12 @@ export function settleProblem(
 }
 
 /** Above the disputes list while an organizer is in its trial, which the list leaves out (backend#376). */
-export const DISPUTES_TRIAL_NOTE =
-	"Matches recorded during your trial aren't listed here. Only their players can settle a dispute on them, by withdrawing it. Once the trial ends, you can settle disputes on matches recorded after it.";
+export const DISPUTES_TRIAL_NOTE = "Matches recorded during your trial aren't listed here.";
+/** Behind "What this means" under it. */
+export const DISPUTES_TRIAL_MORE =
+	'Only their players can settle a dispute on them, by withdrawing it. Once the trial ends, you can settle disputes on matches recorded after it.';
+export const DISPUTES_TRIAL_ABOUT = 'for disputes in the trial';
+/** In place of the lists for a member with no player profile, with the link to make one. */
+export const DISPUTES_NEED_PROFILE =
+	'You need a player profile to see disputes and held matches here.';
+export const FINISH_PROFILE = 'Finish your player profile';

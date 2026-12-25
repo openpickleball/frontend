@@ -291,7 +291,7 @@ describe('the void', () => {
 		expect(mocked.noteVoidedUpload).toHaveBeenCalled();
 		await expect
 			.element(progress().getByRole('link', { name: 'upload the right file' }))
-			.toHaveAttribute('href', `/organizer/events/${LEAGUE.code}`);
+			.toHaveAttribute('href', `/organizer/events/${LEAGUE.code}#upload-results`);
 	});
 
 	it('follows one that was running when the page opened', async () => {

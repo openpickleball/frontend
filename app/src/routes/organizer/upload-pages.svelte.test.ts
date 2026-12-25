@@ -40,7 +40,11 @@ vi.mock('#lib/api/index.js', async (importOriginal) => {
 		})
 	};
 });
-vi.mock('$app/navigation', () => ({ invalidateAll: vi.fn(async () => {}), goto: vi.fn() }));
+vi.mock('$app/navigation', () => ({
+	invalidateAll: vi.fn(async () => {}),
+	goto: vi.fn(),
+	afterNavigate: vi.fn()
+}));
 
 const uploads: string[] = [];
 

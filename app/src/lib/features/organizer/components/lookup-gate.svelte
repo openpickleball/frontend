@@ -39,6 +39,10 @@
 	const view = $derived(lookup.view);
 </script>
 
+{#snippet setUpTwoFactor()}
+	<Button variant="outline" size="sm" href={resolve(ROUTES.twoFactor)}>{TWO_FACTOR_LINK}</Button>
+{/snippet}
+
 {#if view.kind === 'loading'}
 	<LoadingState label={forMatch ? LOADING_MATCH : LOADING_EVENT} variant="page" />
 {:else if view.kind === 'missing'}
@@ -59,12 +63,12 @@
 {:else}
 	{@render intro?.(view.event)}
 	{#if session.mfaEnrolled === false}
-		<div class="mt-8 grid justify-items-start gap-4">
-			<OrganizerMfaPrompt />
-			<Button variant="outline" size="sm" href={resolve(ROUTES.twoFactor)}>
-				{TWO_FACTOR_LINK}
-			</Button>
-		</div>
+		{#if session.isOrganizer}
+			<OrganizerMfaPrompt class="mt-8" action={setUpTwoFactor} />
+		{:else}
+			<!-- The page stays when a later read of the memberships fails, but the notice doesn't. -->
+			<div class="mt-8">{@render setUpTwoFactor()}</div>
+		{/if}
 	{:else}
 		{@render children(view.event, view.match)}
 	{/if}

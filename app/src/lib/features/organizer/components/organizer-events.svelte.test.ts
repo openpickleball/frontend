@@ -1,19 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { AppError } from '#lib/api/index.js';
 import type { OrganizerEvent } from '#lib/domain/index.js';
 import { session, type OrganizerMembership } from '#lib/features/auth/index.js';
 import * as services from '../services.js';
-import {
-	DELETE_PROTECTED,
-	LIST_EMPTY_TITLE,
-	LIST_ERROR,
-	TRIAL_TEXT,
-	trialEnd,
-	trialTitle,
-	waitingForVerification
-} from '../copy.js';
+import { DELETE_PROTECTED, LIST_EMPTY_TITLE, LIST_ERROR, waitingForVerification } from '../copy.js';
 import { APPLY, notVerifiedYet } from '../verification-copy.js';
 import OrganizerEvents from './organizer-events.svelte';
 
@@ -99,8 +91,40 @@ describe('OrganizerEvents list', () => {
 		mocked.listOrganizerEvents.mockResolvedValue({ items: [event()], count: 1 });
 		await render(OrganizerEvents, { page: 1 });
 		const link = list().getByRole('link', { name: 'Upload results for Larkspur Winter League' });
-		await expect.element(link).toHaveAttribute('href', '/organizer/events/E-SEED-0001');
+		await expect
+			.element(link)
+			.toHaveAttribute('href', '/organizer/events/E-SEED-0001#upload-results');
 		await expect.element(link).toHaveTextContent('Upload results');
+	});
+
+	it("links each Event's name to its page", async () => {
+		mocked.listOrganizerEvents.mockResolvedValue({ items: [event()], count: 1 });
+		await render(OrganizerEvents, { page: 1 });
+		await expect
+			.element(list().getByRole('link', { name: 'Larkspur Winter League', exact: true }))
+			.toHaveAttribute('href', '/organizer/events/E-SEED-0001');
+	});
+
+	it('has no Newer and Older, and no range, when one page is all', async () => {
+		mocked.listOrganizerEvents.mockResolvedValue({
+			items: Array.from({ length: 20 }, (_, i) => event({ code: `E-SEED-${1000 + i}` })),
+			count: 20
+		});
+		await render(OrganizerEvents, { page: 1 });
+		await expect.element(list().getByRole('listitem').first()).toBeVisible();
+		await expect.element(page.getByRole('navigation', { name: 'Pages' })).not.toBeInTheDocument();
+		await expect.element(page.getByTestId('range')).not.toBeInTheDocument();
+		await expect.element(page.getByText('Newer')).not.toBeInTheDocument();
+		await expect.element(page.getByText('Older')).not.toBeInTheDocument();
+	});
+
+	it('has the range, Newer and Older on the first of two pages', async () => {
+		mocked.listOrganizerEvents.mockResolvedValue({ items: [event()], count: 21 });
+		await render(OrganizerEvents, { page: 1 });
+		await expect.element(page.getByTestId('range')).toHaveTextContent('1–1 of 21');
+		await expect
+			.element(page.getByRole('link', { name: 'Older' }))
+			.toHaveAttribute('href', '/organizer?page=2');
 	});
 
 	it('reads the page it is given, 20 at a time, with Newer and Older', async () => {
@@ -141,7 +165,7 @@ describe('OrganizerEvents list', () => {
 });
 
 describe('OrganizerEvents callouts', () => {
-	it('shows the trial, its progress and its earliest end for a membership in trial', async () => {
+	it('says the trial in one sentence, with the rest behind "What this means"', async () => {
 		session.organizers = [
 			{
 				...LARKSPUR,
@@ -151,13 +175,35 @@ describe('OrganizerEvents callouts', () => {
 		];
 		mocked.listOrganizerEvents.mockResolvedValue({ items: [event()], count: 1 });
 		await render(OrganizerEvents, { page: 1 });
-		await expect.element(page.getByText(trialTitle('Larkspur Paddle League'))).toBeVisible();
-		await expect.element(page.getByText(TRIAL_TEXT)).toBeVisible();
-		await expect.element(page.getByText('3 of 10')).toBeVisible();
-		const bar = page.getByRole('progressbar', { name: /Larkspur Paddle League/ });
+		await expect
+			.element(
+				page.getByText('Larkspur Paddle League is in its trial: 3 of 10 matches confirmed.', {
+					exact: true
+				})
+			)
+			.toBeVisible();
+		// Written out, so a sentence that gets lost or changed fails.
+		const rest = [
+			'Every new organizer starts with a trial. During it, a match from your Events counts once a player on each team confirms it, or an OPEN moderator releases it.',
+			"The trial can end on 28 Dec 2026 at the earliest. The date alone doesn't end it. It also needs all 10 matches confirmed, and no open dispute or possible duplicate hold on your matches."
+		];
+		for (const text of rest) {
+			await expect.element(page.getByText(text, { exact: true })).not.toBeVisible();
+		}
+		const summary = document.querySelector<HTMLElement>('summary')!;
+		expect(summary.textContent.replace(/\s+/g, ' ').trim()).toBe(
+			"What this means for Larkspur Paddle League's trial"
+		);
+		summary.focus();
+		await userEvent.keyboard('{Enter}');
+		for (const text of rest) {
+			await expect.element(page.getByText(text, { exact: true })).toBeVisible();
+		}
+		const bar = page.getByRole('progressbar', {
+			name: 'Larkspur Paddle League: matches confirmed in the trial'
+		});
 		await expect.element(bar).toHaveAttribute('max', '10');
 		await expect.element(bar).toHaveAttribute('value', '3');
-		await expect.element(page.getByText(trialEnd('28 Dec 2026', 10))).toBeVisible();
 		await expect.element(list()).toBeVisible();
 	});
 
@@ -219,16 +265,20 @@ describe('OrganizerEvents callouts', () => {
 		expect(document.body.textContent).not.toContain('See request');
 	});
 
-	it('shows the two-factor prompt and its link when two-factor is off', async () => {
+	it('shows the two-factor notice with its link inside when two-factor is off', async () => {
 		session.mfaEnrolled = false;
 		mocked.listOrganizerEvents.mockResolvedValue({ items: [], count: 0 });
 		await render(OrganizerEvents, { page: 1 });
 		await expect
 			.element(page.getByText('Organizer actions need two-factor authentication.'))
 			.toBeVisible();
+		const notice = page
+			.getByRole('status')
+			.filter({ hasText: 'Organizer actions need two-factor authentication.' });
 		await expect
-			.element(page.getByRole('link', { name: 'Set up two-factor' }))
+			.element(notice.getByRole('link', { name: 'Set up two-factor' }))
 			.toHaveAttribute('href', '/profile/two-factor');
+		expect(page.getByRole('link', { name: 'Set up two-factor' }).elements()).toHaveLength(1);
 	});
 
 	it('has no New Event button when no organizer is verified', async () => {

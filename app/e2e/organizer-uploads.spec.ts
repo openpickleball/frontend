@@ -112,7 +112,7 @@ test('opens an upload from the Event, corrects a match, and voids the rest with 
 	await expect(page.getByTestId('now-voided')).toHaveText('3');
 	await expect(control(page)).toHaveCount(0);
 	await progress(page).getByRole('link', { name: 'upload the right file' }).click();
-	await expect(page).toHaveURL(LEAGUE);
+	await expect(page).toHaveURL(`${LEAGUE}#upload-results`);
 });
 
 test('another member sees how many rows failed, and asks for no report', async ({ page }) => {
