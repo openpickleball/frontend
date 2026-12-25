@@ -273,6 +273,8 @@ export function toResultsFile(dto: ResultsFileDto): ResultsFile {
 		duplicates: dto.duplicates,
 		failed: dto.failed,
 		gameTarget: dto.game_target,
+		winBy: dto.win_by ?? DEFAULT_WIN_BY,
+		scoreCap: dto.score_cap ?? null,
 		location: dto.location,
 		createdAt: dto.created_at,
 		processedAt: dto.processed_at ?? null,

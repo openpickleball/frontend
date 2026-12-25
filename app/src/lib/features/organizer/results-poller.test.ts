@@ -21,6 +21,8 @@ function file(overrides: Partial<ResultsFile> = {}): ResultsFile {
 		duplicates: 0,
 		failed: 0,
 		gameTarget: 11,
+		winBy: 2,
+		scoreCap: null,
 		location: '',
 		createdAt: '2026-11-28T10:00:00Z',
 		processedAt: null,
