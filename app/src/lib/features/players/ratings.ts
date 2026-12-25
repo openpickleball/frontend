@@ -85,11 +85,11 @@ export const RATING_TERMS = {
 	},
 	raises: {
 		term: 'What raises reliability',
-		text: 'It goes up with play. Matches from a tournament, a league or verified recreational play count more than self-reported matches. Playing with and against different people also helps.'
+		text: 'It goes up with play. Matches from a tournament, a league or verified recreational play count more than self-reported matches. Playing with and against different people also helps. Self-reported matches alone never bring a rating to Reliable.'
 	},
 	lowers: {
 		term: 'What lowers reliability',
-		text: 'It goes down slowly during a break from play. The rules for players with only self-reported matches will tighten later, so their reliability may drop.'
+		text: 'It goes down slowly during a break from play.'
 	},
 	isNot: {
 		term: 'What reliability is not',
