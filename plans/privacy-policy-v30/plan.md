@@ -1,6 +1,6 @@
 # Plan: Privacy Policy version 30 (issue #778)
 
-**Status:** in progress
+**Status:** done
 
 Risk tier: Medium. It is static text, but it makes promises to players, and `site/` has no automated tests. The steward signs off on the wording before merging.
 
