@@ -36,7 +36,7 @@ On their own Home, a player whose Doubles or Singles rating is not yet Reliable 
 - `app/src/lib/features/players/ratings.ts`: `toRating` keeps the fields the text uses, a pure `nextStepText(rating): string | null`, and `ratingTerms` takes whether the ratings are the player's own.
 - `app/src/lib/features/players/ratings-card.svelte`: passes `yours`.
 - `app/src/lib/mocks/fixtures.ts`: `demo()` sends a path, all counts 0 for an established rating and made-up counts otherwise. Any other mock that builds a `RatingOut` or `LookupRatingOut` gets the field the types now require.
-- Tests: `ratings.test.ts`, `rating-terms.test.ts`, `ratings-card.svelte.test.ts`, `reliability-copy.test.ts`, `e2e/home-ratings.spec.ts`. `reliability-path-testing.ts` holds the made-up rating that three of them share, and `format-groups.test.ts` gets the field its type now requires.
+- Tests: `ratings.test.ts`, `rating-terms.test.ts`, `ratings-card.svelte.test.ts`, `reliability-copy.test.ts`, `e2e/home-ratings.spec.ts`. `reliability-path-testing.ts` holds the made-up rating that three of them share, and `format-groups.test.ts` gets the field its type now requires. `services.test.ts` expects the new part of a mapped rating.
 - `app/AGENTS.md`: the popover's description on Home.
 - `plans/reliability-help/plan.md`: a line under Decisions that points here.
 
