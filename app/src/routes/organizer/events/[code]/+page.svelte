@@ -10,7 +10,9 @@
 
 <EventPage code={params.code}>
 	{#snippet matches(event)}
-		<EventUploads {event} />
 		<EventMatches {event} />
+	{/snippet}
+	{#snippet uploads(event)}
+		<EventUploads {event} />
 	{/snippet}
 </EventPage>

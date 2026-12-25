@@ -62,7 +62,10 @@ describe('EventPage', () => {
 		await render(EventPage, { code: 'E-NONE-0000' });
 		await expect.element(page.getByText(EVENT_NOT_FOUND)).toBeVisible();
 		await expect.element(back()).toBeVisible();
-		await expect.element(heading()).toHaveTextContent('Upload results');
+		await expect
+			.element(page.getByRole('heading', { level: 1, name: 'Event', exact: true }))
+			.toBeVisible();
+		expect(document.title).toBe('Event · OPEN Pickleball');
 		await expect
 			.element(page.getByRole('button', { name: 'Check the file' }))
 			.not.toBeInTheDocument();
@@ -72,7 +75,9 @@ describe('EventPage', () => {
 		find.mockImplementation(() => new Promise(() => undefined));
 		await render(EventPage, { code: EVENT.code });
 		await expect.element(page.getByText('Loading the Event…')).toBeInTheDocument();
-		await expect.element(heading()).toHaveTextContent('Upload results');
+		await expect
+			.element(page.getByRole('heading', { level: 1, name: 'Event', exact: true }))
+			.toBeVisible();
 	});
 
 	it('offers Try again after a failed read', async () => {

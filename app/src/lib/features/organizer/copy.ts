@@ -126,6 +126,8 @@ export function eventErrorCopy(error: unknown, action: EventAction): EventErrorC
 
 // CSV results files: the Event page with the upload form, and the report.
 
+/** The Event page's title while the Event is read, or when it isn't found. */
+export const EVENT_TITLE = 'Event';
 export const UPLOAD_RESULTS = 'Upload results';
 /** The id of the Event page's Upload results section, for links to the form. */
 export const UPLOAD_ANCHOR = 'upload-results';
@@ -137,11 +139,15 @@ export const EVENT_LOAD_ERROR = "We couldn't load this Event.";
 export const LOADING_EVENT = 'Loading the Event…';
 export const TRY_AGAIN = 'Try again';
 
-/** What the form says before the file field. */
-export const UPLOAD_NOTES = [
-	'Every player needs an OPEN player ID.',
+/** The rules every file has to keep, always shown under the file field. */
+export const UPLOAD_KEY_RULES = [
+	'Every player needs an OPEN Code.',
 	`Upload each match within ${MATCH_MAX_AGE_DAYS} days of the day it was played.`,
-	'Only rows without problems are recorded.',
+	'Only rows without problems are recorded.'
+] as const;
+/** What a file that repeats matches does, under its own title. */
+export const DUPLICATES_TITLE = 'Duplicates and uploading a file again';
+export const DUPLICATE_NOTES = [
 	'A row is a duplicate when OPEN already has its match, from an upload or a confirmed player report. A new matchNumber still makes it a duplicate, unless the file also lists the match OPEN has.',
 	`So you can upload a fixed file again: the rows already recorded show as duplicates, or as too old after ${MATCH_MAX_AGE_DAYS} days.`,
 	"A row whose match you corrected or voided here is recorded again. If you don't want that, take the row out first."

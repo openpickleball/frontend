@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Api } from '#lib/api/index.js';
-import { UPLOAD_NOTES } from './copy.js';
+import { DUPLICATE_NOTES } from './copy.js';
 import {
 	DURING,
 	LEAGUE,
@@ -81,7 +81,7 @@ it.each(['voided', 'corrected'] as const)(
 );
 
 it('is what the upload page warns about', () => {
-	expect(UPLOAD_NOTES).toContain(
+	expect(DUPLICATE_NOTES).toContain(
 		"A row whose match you corrected or voided here is recorded again. If you don't want that, take the row out first."
 	);
 });

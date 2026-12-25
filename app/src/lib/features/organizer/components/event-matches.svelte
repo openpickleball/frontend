@@ -14,7 +14,7 @@
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import { addBlocked } from '../change-window.js';
-	import { BACK_TO_NEWEST } from '../copy.js';
+	import { BACK_TO_NEWEST, UPLOAD_ANCHOR, UPLOAD_RESULTS } from '../copy.js';
 	import {
 		ADD_MATCH,
 		LOADING_MATCHES,
@@ -32,7 +32,8 @@
 	/**
 	 * The Event page's Matches section: every match of the Event, in any status, newest first, 20
 	 * at a time. A row reads the same for a member who played in the match, and opens the match's
-	 * page for its organizer. The page is in-page state, as on "Disputes to settle".
+	 * page for its organizer. It is the first section, so it has the way to the upload form below it.
+	 * The page is in-page state, as on "Disputes to settle".
 	 */
 	let { event }: { event: OrganizerEvent } = $props();
 
@@ -50,17 +51,19 @@
 </script>
 
 <Section title={MATCHES_TITLE} tabindex={-1} class="outline-none">
-	<div class="mb-4">
-		{#if blocked}
-			<p class="max-w-md text-base text-muted">{blocked}</p>
-		{:else}
-			<Button
-				variant="outline"
-				href={resolve('/organizer/events/[code]/matches/new', { code: event.code })}
-			>
-				{ADD_MATCH}
-			</Button>
-		{/if}
+	<div class="@container mb-4 grid gap-4">
+		<div class="flex flex-wrap gap-3">
+			<Button href="#{UPLOAD_ANCHOR}">{UPLOAD_RESULTS}</Button>
+			{#if !blocked}
+				<Button
+					variant="outline"
+					href={resolve('/organizer/events/[code]/matches/new', { code: event.code })}
+				>
+					{ADD_MATCH}
+				</Button>
+			{/if}
+		</div>
+		{#if blocked}<p class="max-w-md text-base text-muted">{blocked}</p>{/if}
 	</div>
 	{#if list.status === 'error'}
 		<LoadError kind={list.errorKind} onretry={list.retry} own={false} />

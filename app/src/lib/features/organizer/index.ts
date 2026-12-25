@@ -11,8 +11,8 @@
  * - `pageFromSearch`: `?page=` from the address, as on the Matches page.
  * - `EventPage`: the `/organizer/events/{code}` page body, the Event, its results upload form
  *   and the review of a chosen file.
- * - `EventMatches`: the Event page's Matches section, which its route passes to `EventPage`.
- * - `EventUploads`: the Event page's Uploads section, before Matches. `UploadPage`: the
+ * - `EventMatches`: the Event page's Matches section, above its form. Its route passes both to `EventPage`.
+ * - `EventUploads`: the Event page's Uploads section, below its form. `UploadPage`: the
  *   `/organizer/events/{code}/uploads/{file}` page body, one upload with its matches as they stand
  *   now. `upload-copy.ts` has the strings of both.
  * - `EventMatchPage`: the `/organizer/events/{code}/matches/{match}` page body, one match for the
