@@ -69,26 +69,28 @@ const PAGES = [
 ];
 
 for (const scheme of ['light', 'dark'] as const) {
-	test(`large text and axe, with everything open (${scheme})`, async ({ page }) => {
-		await page.setViewportSize({ width: 320, height: 568 });
-		await page.emulateMedia({ colorScheme: scheme });
-		await page.clock.setFixedTime(DURING);
-		await signInWithCode(page, MANAGER_EMAIL);
-		await seedUpload(page, { matches: [{ code: uploadedMatch(1) }], failed: 1 });
-		for (const { name, path } of PAGES) {
+	for (const { name, path } of PAGES) {
+		test(`${name} fits large text and passes axe, with everything open (${scheme})`, async ({
+			page
+		}) => {
+			await page.setViewportSize({ width: 320, height: 568 });
+			await page.emulateMedia({ colorScheme: scheme });
+			await page.clock.setFixedTime(DURING);
+			await signInWithCode(page, MANAGER_EMAIL);
+			await seedUpload(page, { matches: [{ code: uploadedMatch(1) }], failed: 1 });
 			await page.goto(path);
-			await expect(page.getByRole('main').getByRole('listitem').first(), name).toBeVisible();
-			await expect(page.getByRole('main').locator('[aria-busy="true"]'), name).toHaveCount(0);
+			await expect(page.getByRole('main').getByRole('listitem').first()).toBeVisible();
+			await expect(page.getByRole('main').locator('[aria-busy="true"]')).toHaveCount(0);
 			const summaries = page.getByRole('main').locator('summary');
-			expect(await summaries.count(), name).toBeGreaterThanOrEqual(2);
+			expect(await summaries.count()).toBeGreaterThanOrEqual(2);
 			for (const summary of await summaries.all()) {
-				expect((await summary.boundingBox())!.height, name).toBeGreaterThanOrEqual(44);
+				expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 				await summary.click();
 			}
 			await expectNoAxeViolations(page, { settle: 'finite' });
 			await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
 			await expectNoSidewaysScroll(page);
 			await expectNoAxeViolations(page, { settle: 'finite' });
-		}
-	});
+		});
+	}
 }
