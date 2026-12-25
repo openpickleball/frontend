@@ -149,11 +149,9 @@ describe('RATING_TERMS', () => {
 
 	it('says what raises it, what lowers it, and that it is not skill', () => {
 		expect(RATING_TERMS.raises.text).toBe(
-			'It goes up with play. Matches from a tournament, a league or verified recreational play count more than self-reported matches. Playing with and against different people also helps.'
+			'It goes up with play. Matches from a tournament, a league or verified recreational play count more than self-reported matches. Playing with and against different people also helps. Self-reported matches alone never bring a rating to Reliable.'
 		);
-		expect(RATING_TERMS.lowers.text).toBe(
-			'It goes down slowly during a break from play. The rules for players with only self-reported matches will tighten later, so their reliability may drop.'
-		);
+		expect(RATING_TERMS.lowers.text).toBe('It goes down slowly during a break from play.');
 		expect(RATING_TERMS.isNot.text).toBe(
 			'It is not a measure of skill and does not change the rating.'
 		);
