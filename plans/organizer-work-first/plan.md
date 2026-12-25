@@ -68,7 +68,7 @@ Alternative "B": Upload results, Uploads, Matches. The file field is then in the
   3. Three key rules: every player needs an OPEN Code, the 30 days, and only rows without problems are recorded.
   4. The two links, The CSV format and A template to start from.
   5. Two closed `<details>`: "Duplicates and uploading a file again" (the other three rules), and "Two matches of the same teams on one day" (as today).
-  6. Game target, Location and Check the file, as today.
+  6. Game target, "Win by and score cap", Location and Check the file, as today. The row came after the mocks were drawn (frontend#956, `plans/results-file-rules/`), so they don't show it.
 - **Uploads** is as today, right under the form that fills it.
 
 ### Measured

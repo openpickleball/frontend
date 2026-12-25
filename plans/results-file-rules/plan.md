@@ -57,12 +57,12 @@ In the backend (`origin/main`): a cap at or below the target is a 422 on `form.s
 
 In `app/`:
 
-- `src/lib/domain/`: `scores.ts`, `results-file.ts`, `mappers.ts`, `index.ts`.
+- `src/lib/domain/`: `scores.ts`, `results-file.ts`, `mappers.ts`.
 - `src/lib/features/record-match/`: new `components/win-by-and-cap.svelte`, `components/record-form.svelte`, `form.svelte.ts` (and wherever `capOf` goes), `index.ts`.
 - `src/lib/features/organizer/`: `upload-form.svelte.ts`, `services.ts`, `copy.ts`, `components/upload-form.svelte`, `components/upload-review.svelte`, `components/results-report.svelte`, `testing.ts`.
 - `src/lib/mocks/`: `validation.ts`, `handlers/events.ts`, `results-files.ts`, `results-csv.ts`.
 - Tests beside each, and a new `e2e/results-win-by-cap.spec.ts`. `e2e/organizer-results-files.spec.ts` (the keyboard walk has one stop more) and `e2e/results-review-panel.spec.ts` (see Decisions).
-- `AGENTS.md` and `README.md` where a line on results files needs it, and one line each in `plans/win-by-score-cap/plan.md` and `plans/review-before-recording/plan.md`, whose "Not in this" lists name this.
+- `AGENTS.md` and `README.md` where a line on results files needs it, and one line each in `plans/win-by-score-cap/plan.md` and `plans/review-before-recording/plan.md`, whose "Not in this" lists name this. The same in `plans/organizer-event-matches/plan.md`, and the row in the list of the form's parts in `plans/organizer-work-first/plan.md` (#870).
 
 ## Order of work
 
@@ -96,9 +96,9 @@ Each step: a failing test, then the code, then a commit.
 | --- | --- |
 | 1 | the unchanged Record a match tests and specs; component tests of the upload form |
 | 2 | component test: the note shows in the open row, and both controls are described by it |
-| 3 | `results-services.test.ts`: the names and values in both bodies, with and without a cap; `upload-form.test.ts`: the settings change after the review, and the recording sends the reviewed ones |
-| 4, 5, 6 | `upload-form.test.ts` and component tests: a cap below, at and above the target, not a number, after a target change, together with no file; a 422 on each field; focus and the open row |
-| 7, 8 | `upload-form.test.ts` for both settings |
+| 3 | `results-services.test.ts`: the names and values in both bodies, with and without a cap; `upload-form-win-by-cap.test.ts`: the settings change after the review, and the recording sends the reviewed ones |
+| 4, 5, 6 | `upload-form-win-by-cap.test.ts` and component tests: a cap below, at and above the target, not a number, after a target change, together with no file; a 422 on each field; focus and the open row |
+| 7, 8 | `upload-form-win-by-cap.test.ts` for both settings |
 | 9 | component tests of the review and the report; the mapper's tests |
 | 10 | mock tests and `e2e/results-win-by-cap.spec.ts`, through to the stored match; the same rows with neither setting changed |
 | 11 | `e2e/results-win-by-cap.spec.ts`: 320px, 200% text, axe, both themes |

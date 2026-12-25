@@ -87,7 +87,7 @@ Each step: failing tests, committed red, then the code.
 ## Not in this change
 
 - Players disputing an organizer's void, which is on the backend's `main` and not released yet (backend#586). `plans/void-disputes/` has since added it to the app.
-- Win-by and cap for a results file.
+- Win-by and cap for a results file. Added later in `plans/results-file-rules/` (frontend#956).
 - Filtering or searching an event's matches.
 
 ## Decisions
