@@ -21,7 +21,7 @@ The page waits for `myCode`, but nothing on it calls `myCode.load()`. The root l
 - [x] After a failed read of the player, `/matches` shows the failure and Try again.
 - [x] An account with no player gets the details form there.
 - [x] Nothing is read while a sign out is pending.
-- [ ] A player whose read works still goes to `/players/{code}/matches`, with `?show=` and `?format=` kept, and the player is read once.
+- [x] A player whose read works still goes to `/players/{code}/matches`, with `?show=` and `?format=` kept, and the player is read once.
 
 ## Files that change
 
@@ -34,7 +34,7 @@ The page waits for `myCode`, but nothing on it calls `myCode.load()`. The root l
 - [x] Cherry-pick e0c44ff3, the test alone.
 - [x] Change line 54 of it from `toHaveTextContent(advice)` to `toMatchTextContent(advice)`, and nothing else, in a commit of its own. Run it without the fix: all four cases must fail because the page keeps loading or never reads. Record the output under Proof. The test is frozen from here.
 - [x] Apply the page fix. All four cases must pass. The checks after line 54 have never run, so a failure there is new information: stop and report it, and don't change the test.
-- [ ] The full gate, then the live drive.
+- [x] The full gate, then the live drive.
 
 ## Risks
 
@@ -61,6 +61,10 @@ FAIL  reads nothing while a sign out is pending, and reads once the player stays
   expected +0 to be 1 (reads.length, page-failed-read.svelte.test.ts:82)
 Tests  4 failed (4)
 ```
+
+Live drive (2026-12-25, mock build, Pixel 7 size). A 500 and no connection each show their own advice and Try again, which works once the read answers. An account with no player gets the details form. No read goes out while a sign out is pending, nor after one that the backend didn't confirm. `/matches?show=needs-you&format=doubles` goes to the player's list with both kept, after one read, and Back skips `/matches`.
+
+After a confirmed sign out, `/matches` sends one more read before Sign in shows, and gets a 401 with nothing on screen. Home and the player's own list already do the same, so this change leaves it.
 
 ## Decisions
 
