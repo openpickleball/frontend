@@ -1,6 +1,5 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { AccountError } from '#lib/features/matches/index.js';
@@ -12,6 +11,7 @@
 	} from '#lib/features/players/index.js';
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
+	import { sendOn } from '../../../../send-on.svelte.js';
 
 	/**
 	 * The frame of the season, month and event recap pages: the trail, the player's header, and what
@@ -38,10 +38,7 @@
 
 	const insights = $derived(`${resolve(ROUTES.playerInsights, { code })}${owner.query(format)}`);
 	const away = $derived(owner.status === 'ready' && !owner.yours);
-	$effect(() => {
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above
-		if (away) void goto(insights, { replaceState: true });
-	});
+	sendOn(() => (away ? insights : null));
 </script>
 
 <svelte:head>

@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { ROUTES, parsePlayerCode } from '#lib/domain/index.js';
 	import { EvenTeamsLink, MatchChance, PAGE_NAME } from '#lib/features/match-chance/index.js';
@@ -13,6 +12,7 @@
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { addressPick } from '../address-pick.svelte.js';
+	import { sendOn } from '../../../../send-on.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { params, data }: PageProps = $props();
@@ -33,10 +33,7 @@
 	// others see it (`?preview=1`), go to that player's Insights. A failed read says nothing about
 	// whose page it is, so it never sends anyone away.
 	const away = $derived(owner.status === 'ready' && !owner.yours);
-	$effect(() => {
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above
-		if (away) void goto(insights, { replaceState: true });
-	});
+	sendOn(() => (away ? insights : null));
 
 	const own = $derived(owner.yours && owner.viewer ? parsePlayerCode(owner.viewer) : null);
 </script>
