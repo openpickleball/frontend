@@ -7,7 +7,6 @@ import { session, type OrganizerMembership } from '#lib/features/auth/index.js';
 import { myCode } from '#lib/features/players/index.js';
 import { matchCache } from '../cache.svelte.js';
 import * as services from '../services.js';
-import { DISPUTES_TRIAL_NOTE } from '../settle.js';
 import { KIT, sampleMatch } from '../testing.js';
 import OrganizerDisputes from './organizer-disputes.svelte';
 
@@ -64,8 +63,60 @@ describe('OrganizerDisputes', () => {
 		];
 		list.mockResolvedValue({ items: [disputed('7QK2H9WD3NF')], count: 1 });
 		await render(OrganizerDisputes);
-		await expect.element(section().getByText(DISPUTES_TRIAL_NOTE)).toBeVisible();
+		const first = section().getByText("Matches recorded during your trial aren't listed here.", {
+			exact: true
+		});
+		await expect.element(first).toBeVisible();
+		const rest = section().getByText(
+			'Only their players can settle a dispute on them, by withdrawing it. Once the trial ends, you can settle disputes on matches recorded after it.',
+			{ exact: true }
+		);
+		await expect.element(rest).not.toBeVisible();
+		const summary = section().element().querySelector('summary')!;
+		expect(summary.textContent.replace(/\s+/g, ' ').trim()).toBe(
+			'What this means for disputes in the trial'
+		);
+		summary.click();
+		await expect.element(rest).toBeVisible();
 	});
+
+	it.each(['needs-details', 'confirm-details'] as const)(
+		'sends a member who is asked for player details to them, with no form (%s)',
+		async (status) => {
+			myCode.code = null;
+			myCode.status = status;
+			if (status === 'confirm-details') {
+				myCode.signupDetails = {
+					firstName: 'Made-up',
+					lastName: 'Manager',
+					birthMonth: 5,
+					birthYear: 1980,
+					genderDivision: 'womens',
+					city: '',
+					region: ''
+				};
+			}
+			list.mockResolvedValue({ items: [], count: 0 });
+			await render(OrganizerDisputes);
+			await expect
+				.element(
+					section().getByText('You need a player profile to see disputes and held matches here.')
+				)
+				.toBeVisible();
+			await expect
+				.element(section().getByRole('link', { name: 'Finish your player profile' }))
+				.toHaveAttribute('href', '/profile/details');
+			await expect.element(section().getByRole('textbox')).not.toBeInTheDocument();
+			await expect.element(section().getByRole('button')).not.toBeInTheDocument();
+			expect(list).not.toHaveBeenCalled();
+
+			// The profile is made on that page, or in another view of the same store.
+			myCode.code = KIT;
+			myCode.status = 'ready';
+			await expect.element(section().getByText('No disputes to settle')).toBeVisible();
+			expect(list).toHaveBeenCalledWith(0);
+		}
+	);
 
 	it('has no trial note when no organizer is in its trial', async () => {
 		list.mockResolvedValue({ items: [disputed('7QK2H9WD3NF')], count: 1 });

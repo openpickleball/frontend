@@ -19,7 +19,10 @@ export const waitingForVerification = (name: string) =>
 	`${name} is waiting for verification. You can create Events once OPEN verifies it.`;
 
 /** The trial every new organizer starts with (backend#376). Numbers and the date come from the backend. */
-export const trialTitle = (name: string) => `${name} is in its trial`;
+export const trialTitle = (name: string, confirmed: number, required: number) =>
+	`${name} is in its trial: ${confirmed} of ${required} matches confirmed.`;
+/** What the trial's "What this means" is about, for a screen reader. */
+export const trialAbout = (name: string) => `for ${name}'s trial`;
 export const TRIAL_TEXT =
 	'Every new organizer starts with a trial. During it, a match from your Events counts once a player on each team confirms it, or an OPEN moderator releases it.';
 export const trialProgressLabel = (name: string) => `${name}: matches confirmed in the trial`;
@@ -124,6 +127,8 @@ export function eventErrorCopy(error: unknown, action: EventAction): EventErrorC
 // CSV results files: the Event page with the upload form, and the report.
 
 export const UPLOAD_RESULTS = 'Upload results';
+/** The id of the Event page's Upload results section, for links to the form. */
+export const UPLOAD_ANCHOR = 'upload-results';
 export const uploadResultsFor = (name: string) => `Upload results for ${name}`;
 export const BACK_TO_ORGANIZE = 'Back to Organize';
 export const EVENT_NOT_FOUND =

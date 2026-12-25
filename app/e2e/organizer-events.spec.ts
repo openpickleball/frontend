@@ -97,9 +97,13 @@ test('an admin without two-factor sees the list and the prompt, and create is re
 test('a match manager creates, changes and deletes an Event', async ({ page }) => {
 	await signInWithCode(page, MANAGER_EMAIL);
 	await openEvents(page);
-	await expect(page.getByText('Larkspur Paddle League is in its trial')).toBeVisible();
-	await expect(page.getByText('3 of 10')).toBeVisible();
-	await expect(page.getByText(/The trial can end on 28 Dec 2026 at the earliest/)).toBeVisible();
+	await expect(
+		page.getByText('Larkspur Paddle League is in its trial: 3 of 10 matches confirmed.')
+	).toBeVisible();
+	const end = page.getByText(/The trial can end on 28 Dec 2026 at the earliest/);
+	await expect(end).toBeHidden();
+	await page.locator('summary').filter({ hasText: "for Larkspur Paddle League's trial" }).click();
+	await expect(end).toBeVisible();
 	await expect(
 		page.getByText(
 			'Thistle Bay Social is waiting for verification. You can create Events once OPEN verifies it.'

@@ -12,6 +12,7 @@
 	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Badge } from '#lib/ui/badge/index.js';
 	import { Button } from '#lib/ui/button/index.js';
+	import { Disclosure, WHAT_THIS_MEANS } from '#lib/ui/disclosure/index.js';
 	import {
 		Empty,
 		EmptyContent,
@@ -33,7 +34,9 @@
 		PAST_THE_END_TITLE,
 		TRIAL_TEXT,
 		TWO_FACTOR_LINK,
+		UPLOAD_ANCHOR,
 		UPLOAD_RESULTS,
+		trialAbout,
 		trialEnd,
 		trialProgressLabel,
 		trialTitle,
@@ -190,32 +193,31 @@
 					{const trial = $derived(membership.trial!)}
 					<Alert>
 						<ClockIcon aria-hidden="true" />
-						<AlertTitle>{trialTitle(membership.name)}</AlertTitle>
-						<AlertDescription class="grid gap-2">
-							<p>{TRIAL_TEXT}</p>
-							<p class="text-secondary">
-								<strong>{trial.confirmed_matches} of {trial.matches_required}</strong> matches confirmed.
-							</p>
-							<progress
-								class="h-1 w-full appearance-none overflow-hidden rounded-full bg-line [&::-moz-progress-bar]:bg-secondary [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-secondary"
-								aria-label={trialProgressLabel(membership.name)}
-								value={trial.confirmed_matches}
-								max={trial.matches_required}
-							></progress>
-							<p>{trialEnd(formatDate(trial.earliest_end), trial.matches_required)}</p>
+						<AlertTitle>
+							{trialTitle(membership.name, trial.confirmed_matches, trial.matches_required)}
+						</AlertTitle>
+						<AlertDescription>
+							<Disclosure title={WHAT_THIS_MEANS} about={trialAbout(membership.name)}>
+								<p>{TRIAL_TEXT}</p>
+								<progress
+									class="h-1 w-full appearance-none overflow-hidden rounded-full bg-line [&::-moz-progress-bar]:bg-secondary [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-secondary"
+									aria-label={trialProgressLabel(membership.name)}
+									value={trial.confirmed_matches}
+									max={trial.matches_required}
+								></progress>
+								<p>{trialEnd(formatDate(trial.earliest_end), trial.matches_required)}</p>
+							</Disclosure>
 						</AlertDescription>
 					</Alert>
 				{/each}
 				{#if session.mfaEnrolled === false}
-					<OrganizerMfaPrompt />
-					<Button
-						variant="outline"
-						size="sm"
-						class="justify-self-start"
-						href={resolve(ROUTES.twoFactor)}
-					>
-						{TWO_FACTOR_LINK}
-					</Button>
+					<OrganizerMfaPrompt>
+						{#snippet action()}
+							<Button variant="outline" size="sm" href={resolve(ROUTES.twoFactor)}>
+								{TWO_FACTOR_LINK}
+							</Button>
+						{/snippet}
+					</OrganizerMfaPrompt>
 				{/if}
 			</div>
 		{/if}
@@ -270,9 +272,12 @@
 			<section aria-label="Page {current} of {Math.ceil(count / EVENTS_PAGE_SIZE)}">
 				<ul class="grid border-y border-line" aria-label={LIST_LABEL}>
 					{#each items as event (event.code)}
+						{const href = $derived(resolve('/organizer/events/[code]', { code: event.code }))}
 						<li class="grid gap-2 border-t border-line py-4 first:border-t-0">
 							<div class="flex flex-wrap items-center justify-between gap-3">
-								<span class="text-base font-semibold text-secondary">{event.name}</span>
+								<Button variant="link" size="inline" class="text-left wrap-anywhere" {href}>
+									{event.name}
+								</Button>
 								<Badge>{EVENT_KIND_LABELS[event.kind]}</Badge>
 							</div>
 							<p class="text-base text-muted">
@@ -282,7 +287,7 @@
 								<Button
 									variant="outline"
 									size="sm"
-									href={resolve('/organizer/events/[code]', { code: event.code })}
+									href="{href}#{UPLOAD_ANCHOR}"
 									aria-label={uploadResultsFor(event.name)}
 								>
 									{UPLOAD_RESULTS}
@@ -307,19 +312,21 @@
 						</li>
 					{/each}
 				</ul>
-				<nav class="mt-4 flex flex-wrap items-center justify-between gap-3" aria-label="Pages">
-					<span class="text-base text-muted" data-testid="range">
-						{rangeLabel(offset, items.length, count)}
-					</span>
-					<div class="flex flex-wrap gap-2">
-						<Button variant="outline" size="sm" href={pageHref(current - 1)} disabled={!hasNewer}>
-							Newer
-						</Button>
-						<Button variant="outline" size="sm" href={pageHref(current + 1)} disabled={!hasOlder}>
-							Older
-						</Button>
-					</div>
-				</nav>
+				{#if hasNewer || hasOlder}
+					<nav class="mt-4 flex flex-wrap items-center justify-between gap-3" aria-label="Pages">
+						<span class="text-base text-muted" data-testid="range">
+							{rangeLabel(offset, items.length, count)}
+						</span>
+						<div class="flex flex-wrap gap-2">
+							<Button variant="outline" size="sm" href={pageHref(current - 1)} disabled={!hasNewer}>
+								Newer
+							</Button>
+							<Button variant="outline" size="sm" href={pageHref(current + 1)} disabled={!hasOlder}>
+								Older
+							</Button>
+						</div>
+					</nav>
+				{/if}
 			</section>
 		{/if}
 	</div>
