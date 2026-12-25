@@ -46,7 +46,7 @@ Not done: no shared helper for the effect, which `OwnCodeGate` and the player's 
 
 ## Proof
 
-The four cases of `page-failed-read.svelte.test.ts` cover the first three criteria. `e2e/back-while-sent-on.spec.ts` and `e2e/breadcrumbs.spec.ts` cover the redirect, the second with `?show=` kept. That `?format=` is kept and that the player is read once rest on the live drive alone. The live drive, on a mock build at phone size, must show: a 500 and no connection, each with Try again, which then works; no player, with the form; a sign out from the page; and the redirect with its query kept and one read of the player.
+The four cases of `page-failed-read.svelte.test.ts` cover the first three criteria. `e2e/back-while-sent-on.spec.ts` and `e2e/breadcrumbs.spec.ts` cover the redirect, the second with `?show=` kept. `list-address.test.ts` covers that the address keeps `?format=`. No automated test opens `/matches` with it, or counts the reads of the player there when the read works, so the live drive does both. The live drive, on a mock build at phone size, must show: a 500 and no connection, each with Try again, which then works; no player, with the form; a sign out from the page; and the redirect with its query kept and one read of the player.
 
 Red run, without the fix (2026-12-25). The first two cases fail together, on the same line:
 
