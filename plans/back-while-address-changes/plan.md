@@ -32,7 +32,7 @@ The other order is already right: a Back during the page's own `goto` cancels th
 - `app/src/routes/players/[code]/insights/chance/teams/+page.svelte`
 - `app/src/routes/players/[code]/insights/recap/own-recap-page.svelte` (season, month and event recaps)
 - `app/src/routes/players/[code]/matches/+page.svelte`
-- `app/src/routes/players/[code]/compare/+page.svelte`: the read of your code sets a state, true once the address is known to hold your own code and reset when the address changes, and `sendOn` gets the address from it.
+- `app/src/routes/players/[code]/compare/+page.svelte`: the read of your code sets a state, your code once the address is known to hold it and null again when the address changes, and `sendOn` gets the address from it (in its usual form, as before).
 - `app/src/routes/matches/+page.svelte`
 - `app/src/routes/send-on.svelte.test.ts` (new) and `app/e2e/back-while-sent-on.spec.ts` (new).
 - `app/AGENTS.md`: a short note beside the one on an early Back.
@@ -61,7 +61,20 @@ Each page keeps its comment on why it sends the player on. No text a player sees
 
 ## Proof
 
-- `e2e/back-while-sent-on.spec.ts`, forced and not timed. The player goes from Players to the address, then reloads it, so Players' code isn't loaded. The read of the player (`/me/player`) is held with the mock rules, as `e2e/profile-preview.spec.ts` does. Every file under `/_app/immutable/` is held with `page.context().route`. Back is pressed, and the test waits until the app asks for a file. Then the read is let go, the test waits until the page has had its answer and acted on it, and only then the files are let go. It then checks: Players shows, at its own address; Forward opens the address again, which goes on to its target; Back from there shows Players. Forward has one test the same way. Each page also has a check with no press: it goes to its target, and Back opens Players.
+- `e2e/back-while-sent-on.spec.ts`, forced and not timed. The player goes from Players to a player's page, whose entry then gets the address, and reloads, so Players' code isn't loaded. (Going to the address in the app would send the player on at once, because the app knows their code by then.) The read of the player (`/me/player`) is held with the mock rules, as `e2e/profile-preview.spec.ts` does. Every file under `/_app/immutable/` is held with `page.context().route`. Back is pressed, and the test waits until the app asks for a file. Then the read is let go, the test waits until the page has had its answer and acted on it, and only then the files are let go. It then checks: Players shows, at its own address; Forward opens the address again, which goes on to its target; Back from there shows Players. Forward has one test the same way. Each page also has a check with no press: it goes to its target, and Back opens Players.
 - On `main`, each Back test must fail because the target shows, not Players. Record the output here.
 - `send-on.svelte.test.ts`: no target, a target, a target while a navigation is under way, that navigation ending with the page still there, and its own `goto` under way (called once).
 - Live drive on a mock build in Chromium, beside `main`: the example in the issue, a Back 100ms and 150ms after the router listens, and a plain visit to each page with the history length.
+
+**Red, on the code before the fix.** `E2E_PORT=4265 pnpm e2e e2e/back-while-sent-on.spec.ts --repeat-each=3 --workers=4`: 21 failed, 18 passed. The 21 are the six Back tests and the Forward test, 3 of 3 each. The 18 are the checks with no press. Each failure is the same check, that Players shows at its own address, and names the page's target instead:
+
+```
+Expected: { "address": "/players", "rankings": 25 }
+Received, rankings 0 each time:
+  /players/P-9HJD-3XKB/insights  Check your chance, Find even teams, Season recap, and Forward (3 each)
+  /players/P-9HJD-3XKB           another player's matches (3)
+  /players/P-4RWN-8TQ3/insights  Compare with yourself (3)
+  /players/P-4RWN-8TQ3/matches   Matches at its old address (3)
+```
+
+With a `sendOn` that only called `goto`, the three component tests about a navigation under way failed.

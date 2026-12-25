@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { HistoryView, matchesAddress } from '#lib/features/matches/index.js';
 	import { myCode } from '#lib/features/players/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
+	import { sendOn } from '../send-on.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -13,11 +13,7 @@
 	// and `?format=`. It replaces the history entry, so Back never lands here again.
 	const waiting = $derived(myCode.status === 'idle' || myCode.status === 'loading');
 	const goingTo = $derived(myCode.status === 'ready' && myCode.code ? myCode.code : null);
-	$effect(() => {
-		if (goingTo === null) return;
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- matchesAddress() resolves it
-		void goto(matchesAddress(goingTo, page.url.search), { replaceState: true });
-	});
+	sendOn(() => (goingTo === null ? null : matchesAddress(goingTo, page.url.search)));
 </script>
 
 <svelte:head>

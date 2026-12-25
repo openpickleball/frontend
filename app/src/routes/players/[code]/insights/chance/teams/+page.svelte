@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { ROUTES, parsePlayerCode } from '#lib/domain/index.js';
 	import {
@@ -18,6 +17,7 @@
 	} from '#lib/features/players/index.js';
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
+	import { sendOn } from '../../../../../send-on.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { params, data }: PageProps = $props();
@@ -32,10 +32,7 @@
 	// The backend answers only about a match you play in, so another player's page, and your own as
 	// others see it, go to that player's Insights, as Check your chance does.
 	const away = $derived(owner.status === 'ready' && !owner.yours);
-	$effect(() => {
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above
-		if (away) void goto(insights, { replaceState: true });
-	});
+	sendOn(() => (away ? insights : null));
 
 	const own = $derived(owner.yours && owner.viewer ? parsePlayerCode(owner.viewer) : null);
 </script>

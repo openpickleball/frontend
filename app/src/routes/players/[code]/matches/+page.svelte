@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { session } from '#lib/features/auth/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { AccountError, OwnMatches } from '#lib/features/matches/index.js';
 	import { myCode, pageOwner } from '#lib/features/players/index.js';
+	import { sendOn } from '../../../send-on.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { params, data }: PageProps = $props();
@@ -28,12 +28,9 @@
 	// own as others see it (`?preview=1`), go to that player's profile, which has their matches.
 	// A failed read says nothing about whose page it is, so it never sends anyone away.
 	const away = $derived(owner.status === 'ready' && !owner.yours);
-	$effect(() => {
-		if (!away) return;
-		const target = `${resolve(ROUTES.player, { code })}${data.preview ? '?preview=1' : ''}`;
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above
-		void goto(target, { replaceState: true });
-	});
+	sendOn(() =>
+		away ? `${resolve(ROUTES.player, { code })}${data.preview ? '?preview=1' : ''}` : null
+	);
 </script>
 
 <svelte:head>

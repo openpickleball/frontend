@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { ROUTES, parsePlayerCode } from '#lib/domain/index.js';
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
@@ -15,6 +14,7 @@
 		viewerCode
 	} from '#lib/features/players/index.js';
 	import { addressPick } from '../insights/address-pick.svelte.js';
+	import { sendOn } from '../../../send-on.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { params, data }: PageProps = $props();
@@ -36,22 +36,23 @@
 
 	// Comparing with yourself has nothing to show, so a direct link to your own compare page goes
 	// to your own Insights page instead, replacing the address. Only once your code is known.
+	let yourself = $state<string | null>(null);
 	$effect(() => {
 		const them = parsePlayerCode(code);
 		let live = true;
 		untrack(() => {
 			void viewerCode(myCode.code).then((mine) => {
-				if (!live || mine === null || !them.ok || them.value !== mine) return;
-				// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved just above, then the pick's query is added
-				void goto(`${resolve(ROUTES.playerInsights, { code: mine })}${pick.query}`, {
-					replaceState: true
-				});
+				if (live && them.ok && them.value === mine) yourself = mine;
 			});
 		});
 		return () => {
 			live = false;
+			yourself = null;
 		};
 	});
+	sendOn(() =>
+		yourself ? `${resolve(ROUTES.playerInsights, { code: yourself })}${pick.query}` : null
+	);
 </script>
 
 <PlayerProfile
