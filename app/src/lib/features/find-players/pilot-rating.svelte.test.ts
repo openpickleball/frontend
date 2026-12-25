@@ -1,17 +1,15 @@
 /**
- * Finding a player once the pilot is open (frontend#911). The ratings in a search are other players',
+ * Finding a player (frontend#911). The ratings in a search are other players',
  * so nothing there says "your". Made-up players only.
  */
 import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- the sizes need the app styles
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import { PILOT_ANY, labelSays } from '#lib/ui/demonstration-badge/testing.js';
 import PlayersSearch from './players-search.svelte';
 import type { SearchResult } from './search.js';
 import { KIT, openSearch } from './testing/simple-find.js';
-
-vi.mock('#lib/pilot.js', () => ({ PILOT_OPEN: true }));
 
 afterEach(async () => {
 	await cleanup();
@@ -30,7 +28,7 @@ const found = (demonstration = true): SearchResult => ({
 	]
 });
 
-describe('finding a player with the pilot open', () => {
+describe('finding a player', () => {
 	const search = (demonstration: boolean) =>
 		render(PlayersSearch, {
 			search: async () => found(demonstration),

@@ -92,7 +92,7 @@ async function addDoubles() {
 }
 
 const answer = () => page.getByRole('region', { name: 'Your estimated chance' });
-const badge = () => page.getByRole('button', { name: 'Demonstration, what this means' });
+const badge = () => page.getByRole('button', { name: 'Pilot rating, what this means' });
 
 afterEach(() => cleanup());
 
@@ -179,7 +179,7 @@ describe('the answer', () => {
 		for (const text of [
 			'Your team has an estimated 62% chance to win.',
 			'For one game to 11, win by 2, with side-out scoring.',
-			'This is an estimate from demonstration ratings, not a promise. It can change when ratings do.'
+			'This is an estimate from pilot ratings, not a promise. It can change when ratings do.'
 		]) {
 			await expect.element(answer()).toMatchTextContent(text);
 		}
@@ -243,7 +243,7 @@ describe('the answer', () => {
 		expect(badge().elements()).toHaveLength(1);
 	});
 
-	it('has no Demonstration label when no rating shows', async () => {
+	it('has no Pilot rating label when no rating shows', async () => {
 		await open({
 			format: 'singles',
 			fetch: async (question) => answerTo(question, [ME, ADA])

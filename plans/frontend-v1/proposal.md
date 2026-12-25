@@ -100,7 +100,6 @@ routes/         thin: load functions call feature services, pages compose featur
 | `mocks` | `api`, `domain` |
 | `routes` | `features/*/index.ts`, `domain`, `ui`. Never `api` directly |
 
-- **The pilot setting (frontend#912):** `src/lib/pilot.ts` is in no layer and imports nothing, so `ui`, `domain`, `features` and `routes` may all import it. See "The pilot setting" in `app/AGENTS.md`.
 - **Late code (frontend#863):** the rules above are the same for code loaded with `import()`. A feature keeps the `import()` inside itself, or exports it from its `index.ts` as a function, so no other layer imports a feature's inner files. See "First download" in `app/AGENTS.md`.
 - **Enforcement:** `eslint-plugin-boundaries` (7.4) with these element types. It's cheap if it resolves our `#lib/*` alias through the TS resolver. If that turns out to be fiddly, we fall back to `no-restricted-imports` patterns per folder (an hour's work). Because `domain/` and `api/` have no Svelte imports, a later Expo app can lift them into a shared package, as the stack decision wants.
 

@@ -38,7 +38,7 @@ async function setup(
 }
 
 describe('PlayersSearch', () => {
-	it('shows the place, every rating the backend sent and one Demonstration notice', async () => {
+	it('shows the place, every rating the backend sent and one Pilot rating notice', async () => {
 		const { screen, box } = await setup({
 			ok: true,
 			items: [
@@ -71,22 +71,22 @@ describe('PlayersSearch', () => {
 		}
 		// One label above the results, not one per player.
 		expect(
-			screen.getByRole('button', { name: 'Demonstration, what this means' }).elements()
+			screen.getByRole('button', { name: 'Pilot rating, what this means' }).elements()
 		).toHaveLength(1);
 		await expect
-			.element(screen.getByRole('button', { name: 'Demonstration, what this means' }))
+			.element(screen.getByRole('button', { name: 'Pilot rating, what this means' }))
 			.toBeVisible();
 		// A player with nothing to show has just the name.
 		const rosa = screen.getByRole('link', { name: 'Rosa Fenwick' });
 		await expect.element(rosa).not.toHaveTextContent('Reliability');
 	});
 
-	it('shows no Demonstration notice when no result has a rating', async () => {
+	it('shows no Pilot rating notice when no result has a rating', async () => {
 		const { screen, box } = await setup();
 		await box.fill('mar');
 		await expect.element(screen.getByRole('link', { name: 'Bea Marlowe' })).toBeVisible();
 		expect(
-			screen.getByRole('button', { name: 'Demonstration, what this means' }).elements()
+			screen.getByRole('button', { name: 'Pilot rating, what this means' }).elements()
 		).toHaveLength(0);
 	});
 

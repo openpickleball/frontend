@@ -1,4 +1,4 @@
-/** Once OPEN's pilot is open, a match that waited offline is thanked for when it is sent (frontend#912). */
+/** A match that waited offline is thanked for when it is sent (frontend#912). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRawSnippet } from 'svelte';
 import { cleanup, render } from 'vitest-browser-svelte';
@@ -13,7 +13,6 @@ import RootLayout from './+layout.svelte';
 
 const queue = vi.hoisted(() => ({ send: vi.fn() }));
 
-vi.mock('#lib/pilot.js', () => ({ PILOT_OPEN: true }));
 vi.mock('$app/navigation', () => ({
 	afterNavigate: vi.fn(),
 	invalidateAll: vi.fn(),
@@ -89,7 +88,7 @@ afterEach(async () => {
 	session.reset();
 });
 
-describe('a match that waited offline, with the pilot open', () => {
+describe('a match that waited offline,', () => {
 	it('says so for one match, with View to open it', async () => {
 		await sendKept(sent);
 		await vi.waitFor(() =>

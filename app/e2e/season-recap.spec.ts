@@ -126,7 +126,7 @@ test('shows the figures and the ratings of the year', async ({ page }) => {
 		/3\.30\s+Building/,
 		/3\.41\s+Reliable/
 	]);
-	await expect(page.getByRole('button', { name: /^Demonstration/ })).toHaveCount(1);
+	await expect(page.getByRole('button', { name: /^Pilot rating/ })).toHaveCount(1);
 });
 
 test('the year switcher changes the page and the address, with no new history entry', async ({
@@ -324,7 +324,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 				],
 				[
 					DOUBLES,
-					'Doubles rating. Before 2026: 3.88, Reliability: Building. Latest in 2026: 3.80, Reliability: Reliable. Demonstration rating. openpb.org'
+					'Doubles rating. Before 2026: 3.88, Reliability: Building. Latest in 2026: 3.80, Reliability: Reliable. Pilot rating. openpb.org'
 				]
 			]) {
 				const entry = page.getByRole('button', { name: title });

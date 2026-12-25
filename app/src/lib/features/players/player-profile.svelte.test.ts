@@ -189,7 +189,7 @@ describe('PlayerProfile', () => {
 		expect(screen.container.textContent).not.toMatch(/hidden|private|null/i);
 	});
 
-	it('shows the current ratings with reliability and the Demonstration badge', async () => {
+	it('shows the current ratings with reliability and the Pilot rating badge', async () => {
 		const screen = await render(PlayerProfile, { code: CODE, deps: deps() });
 		await expect
 			.element(screen.getByRole('heading', { level: 2, name: 'Current ratings' }))
@@ -203,11 +203,11 @@ describe('PlayerProfile', () => {
 		expect(tile.element().textContent).toContain('3.84');
 		await expect.element(tile.getByRole('img', { name: 'Reliability: Reliable' })).toBeVisible();
 		// One label for the section, by its title, not one per tile.
-		expect(tile.element().textContent).not.toContain('Demonstration');
+		expect(tile.element().textContent).not.toContain('Pilot rating');
 		await expect
-			.element(page.getByRole('button', { name: 'Demonstration, what this means' }))
+			.element(page.getByRole('button', { name: 'Pilot rating, what this means' }))
 			.toBeVisible();
-		expect(screen.getByText('Demonstration', { exact: true }).elements()).toHaveLength(1);
+		expect(screen.getByText('Pilot rating', { exact: true }).elements()).toHaveLength(1);
 		expect(screen.container.textContent).not.toMatch(/OPEN rating/i);
 	});
 

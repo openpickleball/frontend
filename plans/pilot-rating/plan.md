@@ -1,6 +1,22 @@
-# Call ratings "Pilot rating" once the pilot opens
+# Call ratings "Pilot rating"
 
-**Status:** active. The app's words are done and off: they change with `PILOT_OPEN`, which stays `false`. Turning it on, openpb.org and the other repositories are later changes (see "Left for the pilot opening").
+**Status:** active. The app says "Pilot rating" with no switch. openpb.org and the other repositories are left (see "Changed on 2026-12-25").
+
+## Changed on 2026-12-25
+
+Brad decided to ship the new name now and to drop the switch: nobody uses the app yet, and not everything should land on the day the pilot opens. This replaces what the rest of this plan says about `PILOT_OPEN`, the setting off, and the approved explanations. The rest is kept as the record of the first step.
+
+- `PILOT_OPEN` and `app/src/lib/pilot.ts` are gone, with the tests of the words before the pilot. The thanks (`plans/thank-players/`) shows from now on too.
+- The explanation leaves out that confirmed matches will count when official ratings launch. Everything recorded before the pilot opens will be erased (backend#711), so that is not true yet. It also says "match results" and not "real matches", because production still holds made-up matches.
+  - Your own ratings: "Your pilot rating is calculated from your match results. It is for testing, and it may change as we refine the system. Every match that counts helps build and improve OPEN."
+  - Everywhere else: "Pilot ratings are calculated from match results. They are for testing, and they may change as we refine the system. Every match that counts helps build and improve OPEN."
+- The invite and the welcome say "pilot rating" and keep the erasure notice.
+
+Left:
+
+- openpb.org: the copy and the screenshots with their alt texts, together with frontend#822, once the app release is live.
+- `openpickleball/.github`, the backend, the partner docs and the developer site, and the policy pages through #778.
+- When the reset is done: the lines that say everything will be erased. The sentence that confirmed matches will count can come back then.
 
 Plan for issue #911. Risk tier: Medium. It touches nearly every section that shows a rating, and one popover gets a much longer text. With the setting off nothing changes, and component tests in a real browser cover the setting on.
 

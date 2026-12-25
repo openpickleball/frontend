@@ -5,7 +5,6 @@
 	import { page } from '$app/state';
 	import { ROUTES, type MatchCode } from '#lib/domain/index.js';
 	import {
-		MATCH_THANKS,
 		RecordMatchForm,
 		withThanks,
 		type SubmitResult
@@ -29,7 +28,7 @@
 
 	async function recorded(result: SubmitResult) {
 		doneFixing();
-		toast(MATCH_THANKS ? withThanks('Match submitted') : 'Match recorded');
+		toast(withThanks('Match submitted'));
 		// Hand the match to its page so it opens from the cache. The backend recorded the player's
 		// team confirmation with the match, so it waits on the other team only.
 		rememberMatch(result.match);

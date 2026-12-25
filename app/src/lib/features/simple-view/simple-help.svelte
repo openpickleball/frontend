@@ -3,7 +3,6 @@
 	import CopyIcon from '@lucide/svelte/icons/copy';
 	import MailIcon from '@lucide/svelte/icons/mail';
 	import { LEVEL_MEANINGS } from '#lib/features/players/index.js';
-	import { PILOT_OPEN } from '#lib/pilot.js';
 	import { OWN_DEMONSTRATION_TEXT } from '#lib/ui/demonstration-badge/index.js';
 	import { HELP_EMAIL, HELP_LINKS } from '#lib/ui/help.js';
 	import { ReliabilityMeter, type ReliabilityLevel } from '#lib/ui/reliability-meter/index.js';
@@ -89,9 +88,7 @@
 			</div>
 
 			<div class="grid gap-4">
-				<h3 class="font-semibold">
-					{PILOT_OPEN ? 'What is a pilot rating?' : 'Why does my rating say Demonstration?'}
-				</h3>
+				<h3 class="font-semibold">What is a pilot rating?</h3>
 				<p class="max-w-md">No OPEN rating is live yet. {OWN_DEMONSTRATION_TEXT}</p>
 			</div>
 

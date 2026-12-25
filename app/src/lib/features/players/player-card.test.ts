@@ -35,7 +35,7 @@ describe('playerCardSpec', () => {
 				{ format: 'Doubles', rating: '3.62', level: 'reliable', levelLabel: 'Reliable' },
 				{ format: 'Singles', rating: '3.41', level: 'building', levelLabel: 'Building' }
 			],
-			label: 'Demonstration ratings',
+			label: 'Pilot ratings',
 			host: 'openpb.org'
 		});
 		expect(rows()).toEqual([
@@ -51,14 +51,14 @@ describe('playerCardSpec', () => {
 			'Profile picture. Riley Marsh. Austin, TX. ' +
 				'Doubles rating 3.62. Reliability: Reliable. 48 matches, 29 won, 19 lost, 53% of points won, best run 6 wins. ' +
 				'Singles rating 3.41. Reliability: Building. 12 matches, 7 won, 5 lost, 51% of points won, best run 3 wins. ' +
-				'Demonstration ratings. openpb.org'
+				'Pilot ratings. openpb.org'
 		);
 	});
 
 	it('counts one match and one win in the singular', () => {
 		const one = only({ matchesPlayed: 1, wins: 1, losses: 0, pointsWonPercentage: 55 }, 1);
 		expect(playerCardSpec(cardInput(one)).description).toContain(
-			'1 match, 1 won, 0 lost, 55% of points won, best run 1 win. Demonstration rating. '
+			'1 match, 1 won, 0 lost, 55% of points won, best run 1 win. Pilot rating. '
 		);
 	});
 
@@ -114,7 +114,7 @@ describe('playerCardSpec', () => {
 		const spec = playerCardSpec(cardInput({ ratings: [SINGLES] }));
 		expect(spec.columns.map(({ format }) => format)).toEqual(['Singles']);
 		expect(spec.rows[0]).toEqual({ label: 'Matches', values: ['12'] });
-		expect(spec.label).toBe('Demonstration rating');
+		expect(spec.label).toBe('Pilot rating');
 		expect(JSON.stringify(spec)).not.toContain('Doubles');
 	});
 
@@ -140,9 +140,9 @@ describe('playerCard', () => {
 		const card = playerCard(cardInput());
 		expect(card.title).toBe('Share your player card');
 		expect(card.fileName).toBe('open-player-card.png');
-		expect(card.text).toBe('My player card on OPEN. The ratings are demonstration ratings.');
+		expect(card.text).toBe('My player card on OPEN. The ratings are pilot ratings.');
 		expect(playerCard(cardInput({ ratings: [DOUBLES] })).text).toBe(
-			'My player card on OPEN. The rating is a demonstration rating.'
+			'My player card on OPEN. The rating is a pilot rating.'
 		);
 	});
 

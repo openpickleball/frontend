@@ -78,10 +78,10 @@ describe('a ready recap', () => {
 		);
 		expect(items('Your 2026 so far')).toEqual(['23 matches played', '18 days played']);
 		expect(region('Your ratings in 2026').elements()).toHaveLength(0);
-		await expect.element(page.getByText('Demonstration')).not.toBeInTheDocument();
+		await expect.element(page.getByText('Pilot rating')).not.toBeInTheDocument();
 	});
 
-	it('shows each rating with its own label and level, Doubles first, and one Demonstration label', async () => {
+	it('shows each rating with its own label and level, Doubles first, and one Pilot rating label', async () => {
 		await show(await loaded(recapOf()));
 		const ratings = region('Your ratings in 2026');
 		await expect.element(ratings).toBeVisible();
@@ -96,7 +96,7 @@ describe('a ready recap', () => {
 			'Reliability: New'
 		]);
 		expect(
-			page.getByRole('button', { name: 'Demonstration, what this means' }).elements()
+			page.getByRole('button', { name: 'Pilot rating, what this means' }).elements()
 		).toHaveLength(1);
 	});
 

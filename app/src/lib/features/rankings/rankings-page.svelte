@@ -9,7 +9,6 @@
 	import { session } from '#lib/features/auth/index.js';
 	import {
 		FORMAT_LABELS,
-		PLAYERS_DEMO,
 		PlayerRow,
 		StatsAlert,
 		mySettingsSaves,
@@ -278,7 +277,7 @@
 	{:else}
 		<div class="grid gap-8">
 			{#if feed.demonstration}
-				<div><DemonstrationBadge text={PLAYERS_DEMO} /></div>
+				<div><DemonstrationBadge /></div>
 			{/if}
 			<div>
 				<ItemGroup aria-label={title}>

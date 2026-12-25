@@ -44,18 +44,18 @@ describe('a player page in Simple view', () => {
 		await vi.waitFor(() => expect(document.title).toBe('Tamsin Vale · OPEN Pickleball'));
 	});
 
-	it('shows one Demonstration notice over the ratings', async () => {
+	it('shows one Pilot rating notice over the ratings', async () => {
 		await openPlayer();
-		await expect.element(page.getByText('Demonstration', { exact: true })).toBeVisible();
-		expect(page.getByText('Demonstration', { exact: true }).elements()).toHaveLength(1);
+		await expect.element(page.getByText('Pilot rating', { exact: true })).toBeVisible();
+		expect(page.getByText('Pilot rating', { exact: true }).elements()).toHaveLength(1);
 	});
 
-	it('shows no Demonstration notice when the backend says the ratings are not one', async () => {
+	it('shows no Pilot rating notice when the backend says the ratings are not one', async () => {
 		await openPlayer({
 			ratings: { demonstration: false, ratings: [rating('doubles', 3.51, 'building', false)] }
 		});
 		await expect.element(page.getByText('Doubles rating', { exact: true })).toBeVisible();
-		expect(page.getByText('Demonstration', { exact: true }).elements()).toHaveLength(0);
+		expect(page.getByText('Pilot rating', { exact: true }).elements()).toHaveLength(0);
 	});
 
 	it('shows Doubles alone when the player has no Singles rating', async () => {

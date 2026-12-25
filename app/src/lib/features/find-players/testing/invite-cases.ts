@@ -12,7 +12,7 @@ import { myCode } from '#lib/features/players/index.js';
 const CODE = buildCode('player', '4RWN8TQ') as PlayerCode;
 const LINK = `https://app.openpb.org/players/${CODE}`;
 const TEXT =
-	"Join me on OPEN, the free, open-source pickleball rating system. Create an account and we can record our matches together. Today every rating is a demonstration. All accounts and matches will be erased before OPEN's pilot opens, so you'll need to sign up again then.";
+	"Join me on OPEN, the free, open-source pickleball rating system. Create an account and we can record our matches together. Today every rating is a pilot rating, and it can change. All accounts and matches will be erased before OPEN's pilot opens, so you'll need to sign up again then.";
 
 export function inviteCases(Offer: Component) {
 	const share = vi.fn(async (data: ShareData) => void data);

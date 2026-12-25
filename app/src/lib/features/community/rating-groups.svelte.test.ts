@@ -25,7 +25,7 @@ const show = (charts: RatingGroups[], format: RatingGroups['format'] = 'doubles'
 const section = () => page.getByRole('region', { name: 'Ratings by age and gender' });
 const byAge = () => section().getByRole('group', { name: 'By age' });
 const byGender = () => section().getByRole('group', { name: 'By gender' });
-const badge = () => page.getByRole('button', { name: 'Demonstration, what this means' });
+const badge = () => page.getByRole('button', { name: 'Pilot rating, what this means' });
 const charts = () => section().getByTestId('rating-groups');
 const text = (words: string) => section().getByText(words, { exact: true });
 const HOW_TO_READ = 'The line in each bar is the median';

@@ -1,8 +1,8 @@
 /**
- * Check your chance and Find even teams once the pilot is open (frontend#911). Both answers list
+ * Check your chance and Find even teams (frontend#911). Both answers list
  * other players' ratings too, so neither says "your". Made-up players, ratings and chances.
  */
-import { expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import { buildCode, type PlayerCode } from '#lib/domain/index.js';
@@ -13,8 +13,6 @@ import EvenTeams from './even-teams.svelte';
 import { fetchEvenTeams } from './even-teams.js';
 import MatchChanceForm from './match-chance.svelte';
 import type { ChanceQuestion, MatchChance } from './services.js';
-
-vi.mock('#lib/pilot.js', () => ({ PILOT_OPEN: true }));
 
 const code = (random: string) => buildCode('player', random) as PlayerCode;
 const ME = code('4RWN8TQ');

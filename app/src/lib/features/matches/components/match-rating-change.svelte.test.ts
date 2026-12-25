@@ -19,14 +19,14 @@ const change = (delta: number, demonstration = true) => ({
 });
 
 describe('MatchRatingChange', () => {
-	it('shows a gain as sent, in the success color, with the Demonstration label', async () => {
+	it('shows a gain as sent, in the success color, with the Pilot rating label', async () => {
 		await show(change(0.04));
 		await expect.element(page.getByRole('region', { name: 'Your rating' })).toBeVisible();
 		const line = page.getByTestId('match-rating');
 		await expect.element(line).toHaveTextContent('Rating +0.04');
 		expect(line.element().className).toContain('text-success');
 		await expect
-			.element(page.getByRole('button', { name: 'Demonstration, what this means' }))
+			.element(page.getByRole('button', { name: 'Pilot rating, what this means' }))
 			.toBeVisible();
 	});
 
@@ -41,22 +41,22 @@ describe('MatchRatingChange', () => {
 		[0, 'No rating change'],
 		[-0.004, 'Rating change under 0.01']
 	] as const) {
-		it(`says "${words}" for ${sent}, uncolored, with the Demonstration label`, async () => {
+		it(`says "${words}" for ${sent}, uncolored, with the Pilot rating label`, async () => {
 			await show(change(sent));
 			const line = page.getByTestId('match-rating');
 			await expect.element(line).toHaveTextContent(words);
 			expect(line.element().className).not.toMatch(/text-(success|danger)/);
 			await expect
-				.element(page.getByRole('button', { name: 'Demonstration, what this means' }))
+				.element(page.getByRole('button', { name: 'Pilot rating, what this means' }))
 				.toBeVisible();
 		});
 	}
 
-	it('leaves out the Demonstration label when the backend does not say demonstration', async () => {
+	it('leaves out the Pilot rating label when the backend does not say demonstration', async () => {
 		await show(change(0.04, false));
 		await expect.element(page.getByTestId('match-rating')).toBeVisible();
 		await expect
-			.element(page.getByRole('button', { name: 'Demonstration, what this means' }))
+			.element(page.getByRole('button', { name: 'Pilot rating, what this means' }))
 			.not.toBeInTheDocument();
 	});
 
@@ -66,13 +66,13 @@ describe('MatchRatingChange', () => {
 		['disputed', 'Not rated'],
 		['voided', 'Not rated']
 	] as const) {
-		it(`says "${words}" on a ${status} match with no change, with no Demonstration label`, async () => {
+		it(`says "${words}" on a ${status} match with no change, with no Pilot rating label`, async () => {
 			await show(null, status);
 			await expect.element(page.getByRole('region', { name: 'Your rating' })).toBeVisible();
 			const line = page.getByTestId('match-rating');
 			await expect.element(line).toHaveTextContent(words);
 			expect(line.element().className).not.toMatch(/text-(success|danger)/);
-			await expect.element(page.getByText('Demonstration')).not.toBeInTheDocument();
+			await expect.element(page.getByText('Pilot rating')).not.toBeInTheDocument();
 		});
 	}
 

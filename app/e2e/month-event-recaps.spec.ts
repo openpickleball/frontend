@@ -394,7 +394,7 @@ const CARDS = [
 		ready: 'Your ratings in September 2026',
 		title: 'Share your Doubles rating in September 2026',
 		words:
-			'Doubles rating, September 2026. Before September: 3.88, Reliability: Building. Latest in September: 3.80, Reliability: Reliable. Demonstration rating. openpb.org',
+			'Doubles rating, September 2026. Before September: 3.88, Reliability: Building. Latest in September: 3.80, Reliability: Reliable. Pilot rating. openpb.org',
 		switches: 1
 	},
 	{

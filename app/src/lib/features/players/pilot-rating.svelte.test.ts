@@ -1,9 +1,9 @@
 /**
- * The labels on a player's pages once the pilot is open (frontend#911): "your" only on your own
+ * The labels on a player's pages (frontend#911): "your" only on your own
  * view, never on another player's page, in the preview, or before the app knows whose page it is.
  * Made-up players and numbers.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import { buildCode } from '#lib/domain/index.js';
@@ -23,8 +23,6 @@ import SeasonRecapPage from './season-recap.svelte';
 import { STATS } from './stats-testing.js';
 import { PlayerStatsView } from './stats.svelte.js';
 import type { RatingChange } from './types.js';
-
-vi.mock('#lib/pilot.js', () => ({ PILOT_OPEN: true }));
 
 const OREN = buildCode('player', '9HJD3XK');
 const TAMSIN = buildCode('player', '4RWN8TQ');

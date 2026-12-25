@@ -107,33 +107,33 @@ describe('RankingsPage', () => {
 		for (const row of rows().elements()) expect(row.textContent).not.toContain('May still change');
 	});
 
-	it('shows no Demonstration label when the backend says the figures are not demonstration ones', async () => {
+	it('shows no Pilot rating label when the backend says the figures are not demonstration ones', async () => {
 		await show(async () => rankingPage(range(0, 3), { demonstration: false }), { filter: false });
 		await expect.element(rows().first()).toBeVisible();
 		expect(
-			page.getByRole('button', { name: 'Demonstration, what this means' }).elements()
+			page.getByRole('button', { name: 'Pilot rating, what this means' }).elements()
 		).toHaveLength(0);
 	});
 
-	it('shows exactly one Demonstration label when the backend says they are', async () => {
+	it('shows exactly one Pilot rating label when the backend says they are', async () => {
 		await show(async () => rankingPage(range(0, 3), { demonstration: true }), { filter: false });
 		await expect.element(rows().first()).toBeVisible();
 		expect(
-			page.getByRole('button', { name: 'Demonstration, what this means' }).elements()
+			page.getByRole('button', { name: 'Pilot rating, what this means' }).elements()
 		).toHaveLength(1);
 	});
 
 	it('says the figures are demonstration ones, and never calls them OPEN rankings', async () => {
 		// The badge is outside the popover, which can cover it when a wide font wraps the header.
 		await show(thirty, { filter: false });
-		const label = page.getByRole('button', { name: 'Demonstration, what this means' });
+		const label = page.getByRole('button', { name: 'Pilot rating, what this means' });
 		await expect.element(label).toBeVisible();
-		expect(page.getByText('Demonstration', { exact: true }).elements()).toHaveLength(1);
+		expect(page.getByText('Pilot rating', { exact: true }).elements()).toHaveLength(1);
 		await label.click();
 		await expect
 			.element(
 				page.getByText(
-					'These ranks and ratings are for trying things out while the rating method is being built.'
+					'Pilot ratings are calculated from match results. They are for testing, and they may change as we refine the system. Every match that counts helps build and improve OPEN.'
 				)
 			)
 			.toBeVisible();
@@ -219,7 +219,7 @@ describe('RankingsPage', () => {
 			.element(page.getByRole('status').getByText('No one is ranked in Singles yet.'))
 			.toBeVisible();
 		await expect
-			.element(page.getByRole('button', { name: 'Demonstration, what this means' }))
+			.element(page.getByRole('button', { name: 'Pilot rating, what this means' }))
 			.not.toBeInTheDocument();
 	});
 
@@ -581,7 +581,7 @@ describe('RankingsPage', () => {
 				.element(page.getByRole('heading', { level: 2, name: 'Doubles rankings · Reno' }))
 				.toBeVisible();
 			await expect
-				.element(page.getByRole('button', { name: 'Demonstration, what this means' }))
+				.element(page.getByRole('button', { name: 'Pilot rating, what this means' }))
 				.not.toBeInTheDocument();
 			const back = page.getByRole('button', { name: 'Show everywhere' });
 			(back.element() as HTMLElement).focus();

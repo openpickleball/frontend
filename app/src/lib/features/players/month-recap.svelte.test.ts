@@ -60,7 +60,7 @@ afterEach(async () => {
 });
 
 describe('a ready month', () => {
-	it('shows each figure and rating as sent, with one Demonstration label', async () => {
+	it('shows each figure and rating as sent, with one Pilot rating label', async () => {
 		await show(await loaded(monthOf()));
 		await expect.element(september()).toMatchTextContent(/on hold matches are left out/);
 		expect(items('Your September 2026')).toEqual([
@@ -75,7 +75,7 @@ describe('a ready month', () => {
 			'Singles Latest in September 2.95 New'
 		]);
 		expect(
-			page.getByRole('button', { name: 'Demonstration, what this means' }).elements()
+			page.getByRole('button', { name: 'Pilot rating, what this means' }).elements()
 		).toHaveLength(1);
 	});
 

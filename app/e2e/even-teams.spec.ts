@@ -27,7 +27,7 @@ const FOURTH = 'Fourth player: name or OPEN Code';
 const find = (page: Page) => page.getByRole('button', { name: 'Find even teams' });
 const answer = (page: Page) => page.getByRole('region', { name: 'Three ways to split' });
 const wayIn = (page: Page) => page.getByRole('region', { name: 'Even teams' });
-const badge = (page: Page) => page.getByRole('button', { name: 'Demonstration, what this means' });
+const badge = (page: Page) => page.getByRole('button', { name: 'Pilot rating, what this means' });
 const group = (page: Page, name: string) =>
 	page.getByRole('list', { name, exact: true }).getByRole('listitem');
 

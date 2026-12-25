@@ -29,7 +29,7 @@ const group = (name: string) => section().getByRole('group', { name });
 const byMonth = () => group('Matches by month');
 const byDay = () => group('Matches by day of the week');
 const byFormat = () => group('Doubles and singles');
-const badge = () => page.getByRole('button', { name: 'Demonstration, what this means' });
+const badge = () => page.getByRole('button', { name: 'Pilot rating, what this means' });
 const charts = () => section().getByTestId('count-bars');
 /** The rows drawn in one group: its texts, and the width of its bar, or null with no bar. */
 const drawn = (inGroup: ReturnType<typeof group>) =>

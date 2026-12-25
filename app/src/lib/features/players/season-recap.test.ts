@@ -227,13 +227,11 @@ describe('recapRatings', () => {
 		).toEqual(['singles']);
 	});
 
-	it('has a card that shows the same, with the Demonstration label', () => {
+	it('has a card that shows the same, with the Pilot rating label', () => {
 		const [{ card }] = recapRatings(recapOf(), NOW);
 		expect(card.title).toBe('Share your Doubles rating in 2026');
 		expect(card.fileName).toBe('open-2026-doubles-rating.png');
-		expect(card.text).toBe(
-			'My Doubles rating on OPEN in 2026 so far. It is a demonstration rating.'
-		);
+		expect(card.text).toBe('My Doubles rating on OPEN in 2026 so far. It is a pilot rating.');
 		expect(card.spec(null)).toMatchObject({
 			name: null,
 			format: 'Doubles',
@@ -241,9 +239,9 @@ describe('recapRatings', () => {
 				{ label: 'Before 2026', rating: '3.30', level: 'building', levelLabel: 'Building' },
 				{ label: 'Latest in 2026', rating: '3.41', level: 'reliable', levelLabel: 'Reliable' }
 			],
-			pill: 'Demonstration rating',
+			pill: 'Pilot rating',
 			description:
-				'Doubles rating. Before 2026: 3.30, Reliability: Building. Latest in 2026: 3.41, Reliability: Reliable. Demonstration rating. openpb.org'
+				'Doubles rating. Before 2026: 3.30, Reliability: Building. Latest in 2026: 3.41, Reliability: Reliable. Pilot rating. openpb.org'
 		});
 		expect(card.spec('Riley Marsh').name).toBe('Riley Marsh');
 		expect(card.spec('Riley Marsh').description).toMatch(/^Riley Marsh\. Doubles rating\. /);

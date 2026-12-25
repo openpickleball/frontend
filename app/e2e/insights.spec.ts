@@ -554,7 +554,7 @@ test('Where you stand shows first after the picker, then goes with Singles and c
 		'Your doubles rating is higher than 64% of ranked players.'
 	);
 	await expect(
-		standing(page).getByRole('button', { name: 'Demonstration, what this means' })
+		standing(page).getByRole('button', { name: 'Pilot rating, what this means' })
 	).toHaveCount(1);
 	await expect(standing(page).getByTestId('standing-marker')).toBeVisible();
 	// The first section after the picker, before the rating history.
@@ -1053,7 +1053,7 @@ test('When you play is near the end of your own Insights, and a format pick leav
 		'Season recap',
 		'Community'
 	]);
-	await expect(activity(page).getByRole('button', { name: /Demonstration/ })).toHaveCount(0);
+	await expect(activity(page).getByRole('button', { name: /Pilot rating/ })).toHaveCount(0);
 	expect(reads).toHaveLength(1);
 
 	await picker(page).getByRole('radio', { name: 'Singles' }).click();

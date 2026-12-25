@@ -148,7 +148,7 @@ describe('How you play, with enough of both', () => {
 		expect(rows(table.element())).toHaveLength(7);
 	});
 
-	it('has no Demonstration label, since it shows no rating', async () => {
+	it('has no Pilot rating label, since it shows no rating', async () => {
 		await show(await loaded(FULL));
 		await expect.element(close()).toBeVisible();
 		expect(section().getByRole('button').elements()).toHaveLength(0);

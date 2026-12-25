@@ -48,7 +48,7 @@ test('finds a player by name from Simple Home, reads their ratings, and Back kee
 	const found = result(page, oren.displayName);
 	await expect(found).toHaveAttribute('href', `/players/${oren.code}`);
 	await expect(found).toContainText('Doubles');
-	await expect(page.getByText('Demonstration', { exact: true })).toHaveCount(1);
+	await expect(page.getByText('Pilot rating', { exact: true })).toHaveCount(1);
 
 	await found.click();
 	await expect(page).toHaveURL(`/players/${oren.code}`);
@@ -125,5 +125,5 @@ test('opens a player with no rating, and one whose ratings are hidden', async ({
 	);
 	await result(page, rosa.displayName).click();
 	await expect(page.getByText(`Ratings for ${rosa.displayName} are not shown.`)).toBeVisible();
-	await expect(page.getByText('Demonstration', { exact: true })).toHaveCount(0);
+	await expect(page.getByText('Pilot rating', { exact: true })).toHaveCount(0);
 });

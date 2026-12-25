@@ -1,5 +1,5 @@
 /**
- * The rating notices in Simple view once the pilot is open (frontend#911): "your" on Home and Get
+ * The rating notices in Simple view (frontend#911): "your" on Home and Get
  * help, never on a player's page, your own code included. Made-up players and ratings.
  */
 import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- the sizes need the app styles
@@ -13,7 +13,6 @@ import SimpleHelp from './simple-help.svelte';
 import SimpleHome from './simple-home.svelte';
 import { BOTH, openPlayer, owner } from './testing/simple-player.js';
 
-vi.mock('#lib/pilot.js', () => ({ PILOT_OPEN: true }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}) }));
 
 const openHome = (ratings: typeof BOTH) =>
@@ -52,7 +51,7 @@ const fits = () => {
 	expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth);
 };
 
-describe('Simple view with the pilot open, at 320px with 200% text', () => {
+describe('Simple view at 320px with 200% text', () => {
 	it('explains your own ratings on Home', async () => {
 		await openHome(BOTH);
 		expect(await notice()).toBe(`Pilot rating ${PILOT_OWN}`);

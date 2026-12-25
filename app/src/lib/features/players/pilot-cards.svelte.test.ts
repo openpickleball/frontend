@@ -1,5 +1,5 @@
 /**
- * The share pictures once the pilot is open (frontend#911): what they say, the text sent with them,
+ * The share pictures (frontend#911): what they say, the text sent with them,
  * and that the label fits. Every name, place and number is made up.
  */
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -16,8 +16,6 @@ import {
 	ratingCard,
 	readCardColors
 } from './share-card.js';
-
-vi.mock('#lib/pilot.js', () => ({ PILOT_OPEN: true }));
 
 beforeAll(() => loadCardFonts());
 
@@ -52,7 +50,7 @@ const only = (words: Words[], text: string) => {
 
 const recap = () => recapRatings(recapOf(), 2026)[0].card;
 
-describe('the rating and recap pictures with the pilot open', () => {
+describe('the rating and recap pictures', () => {
 	it('say pilot rating in the text sent, the description and the pill', () => {
 		const rating = ratingCard(DOUBLES);
 		expect(rating.text).toBe('My Doubles rating on OPEN. It is a pilot rating.');
@@ -71,7 +69,7 @@ describe('the rating and recap pictures with the pilot open', () => {
 	});
 });
 
-describe('the player card with the pilot open', () => {
+describe('the player card', () => {
 	it.each([
 		['one rating', [DOUBLES], 'Pilot rating', 'The rating is a pilot rating.'],
 		['two ratings', [DOUBLES, SINGLES], 'Pilot ratings', 'The ratings are pilot ratings.']

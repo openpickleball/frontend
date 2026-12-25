@@ -62,7 +62,7 @@ test('records a doubles match and lands on its page', async ({ page }) => {
 	await page.getByRole('button', { name: 'Record and confirm score' }).click();
 
 	await expect(page).toHaveURL(MATCH_URL);
-	await expect(page.getByText('Match recorded')).toBeVisible();
+	await expect(page.getByText('Match submitted. Thanks for helping build OPEN.')).toBeVisible();
 });
 
 test('opens the new match from the cache, waiting for the other team', async ({ page }) => {
@@ -300,7 +300,7 @@ test('records a doubles match by finding the players by name', async ({ page }) 
 	await page.getByLabel("Game 1, opponents' points").fill('6');
 	await page.getByRole('button', { name: 'Record and confirm score' }).click();
 	await expect(page).toHaveURL(MATCH_URL);
-	await expect(page.getByText('Match recorded')).toBeVisible();
+	await expect(page.getByText('Match submitted. Thanks for helping build OPEN.')).toBeVisible();
 });
 
 test('says so when no player has that name, and Escape closes the list', async ({ page }) => {

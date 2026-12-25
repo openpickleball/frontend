@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { Button } from '#lib/ui/button/index.js';
 	import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from '#lib/ui/card/index.js';
-	import { PILOT_OPEN } from '#lib/pilot.js';
 	import { PILOT_NOTICE } from '../forms.js';
 
 	/**
@@ -34,11 +33,8 @@
 			Player profiles are only for signed-in players. Create an account or sign in to go on.
 		</CardDescription>
 		<CardDescription>
-			{#if PILOT_OPEN}
-				Today every rating in the app is a pilot rating, and it can change as we refine the system.
-			{:else}
-				Today every rating in the app is a demonstration. {PILOT_NOTICE}
-			{/if}
+			Today every rating in the app is a pilot rating, and it can change as we refine the system.
+			{PILOT_NOTICE}
 		</CardDescription>
 	</CardHeader>
 	<CardFooter class="@container">

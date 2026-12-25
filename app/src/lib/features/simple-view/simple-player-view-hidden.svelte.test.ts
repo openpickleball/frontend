@@ -35,7 +35,7 @@ describe('a Simple player page without what was not sent', () => {
 		await expect
 			.element(page.getByText('Ratings for Tamsin Vale are not shown.', { exact: true }))
 			.toBeVisible();
-		expect(page.getByText('Demonstration', { exact: true }).elements()).toHaveLength(0);
+		expect(page.getByText('Pilot rating', { exact: true }).elements()).toHaveLength(0);
 	});
 
 	it('says the player has no rating yet', async () => {
@@ -48,7 +48,7 @@ describe('a Simple player page without what was not sent', () => {
 				)
 			)
 			.toBeVisible();
-		expect(page.getByText('Demonstration', { exact: true }).elements()).toHaveLength(0);
+		expect(page.getByText('Pilot rating', { exact: true }).elements()).toHaveLength(0);
 	});
 
 	it('says there is no doubles rating when only Singles was sent', async () => {
@@ -59,7 +59,7 @@ describe('a Simple player page without what was not sent', () => {
 			.element(page.getByText('Tamsin Vale has no doubles rating yet.', { exact: true }))
 			.toBeVisible();
 		await expect.element(page.getByText('Singles rating', { exact: true })).toBeVisible();
-		await expect.element(page.getByText('Demonstration', { exact: true })).toBeVisible();
+		await expect.element(page.getByText('Pilot rating', { exact: true })).toBeVisible();
 	});
 });
 

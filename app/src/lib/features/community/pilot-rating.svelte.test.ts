@@ -1,8 +1,8 @@
 /**
- * The labels on Community once the pilot is open (frontend#911). The ratings there are everybody's.
+ * The labels on Community (frontend#911). The ratings there are everybody's.
  * The predictions are a published test and no ratings, so they have words of their own.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { COMMUNITY_INSIGHTS } from '#lib/mocks/community.js';
 import { PREDICTION_RESULTS } from '#lib/mocks/predictions.js';
@@ -16,9 +16,7 @@ import { toRatingGroups } from './rating-groups.js';
 import RatingSpread from './rating-spread.svelte';
 import { toRatingSpreads } from './rating-spread.js';
 
-vi.mock('#lib/pilot.js', () => ({ PILOT_OPEN: true }));
-
-describe('the labels on Community with the pilot open', () => {
+describe('the labels on Community', () => {
 	it('explains how ratings are spread, with no "your"', async () => {
 		await render(RatingSpread, {
 			format: 'doubles',

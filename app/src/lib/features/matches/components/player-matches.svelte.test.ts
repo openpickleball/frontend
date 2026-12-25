@@ -62,8 +62,8 @@ describe('PlayerMatches', () => {
 		await expect.element(page.getByTestId('feed-shown')).not.toBeInTheDocument();
 	});
 
-	describe('Demonstration label', () => {
-		const badge = () => page.getByRole('button', { name: 'Demonstration, what this means' });
+	describe('Pilot rating label', () => {
+		const badge = () => page.getByRole('button', { name: 'Pilot rating, what this means' });
 		const withChange = (index: number, demonstration: boolean): Match =>
 			sampleMatch({
 				code: buildCode('match', `FEED${String(index).padStart(7, '0')}`) as MatchCode,

@@ -53,19 +53,19 @@ describe('canShareCard', () => {
 describe('cardSpec', () => {
 	const base = { format: 'doubles', value: 3.4, level: 'building', name: null } as const;
 
-	it('shows the format, two decimals, the level and the Demonstration label', () => {
+	it('shows the format, two decimals, the level and the Pilot rating label', () => {
 		const spec = cardSpec(base);
 		expect(spec).toMatchObject({
 			format: 'Doubles',
 			rating: '3.40',
 			level: 'building',
 			levelLabel: 'Building',
-			pill: 'Demonstration rating',
+			pill: 'Pilot rating',
 			host: 'openpb.org',
 			name: null
 		});
 		expect(spec.description).toBe(
-			'Doubles rating 3.40. Reliability: Building. Demonstration rating. openpb.org'
+			'Doubles rating 3.40. Reliability: Building. Pilot rating. openpb.org'
 		);
 	});
 
@@ -115,7 +115,7 @@ describe('ratingCard', () => {
 		const card = ratingCard(rating);
 		expect(card.title).toBe('Share your Singles rating');
 		expect(card.fileName).toBe('open-singles-rating.png');
-		expect(card.text).toBe('My Singles rating on OPEN. It is a demonstration rating.');
+		expect(card.text).toBe('My Singles rating on OPEN. It is a pilot rating.');
 		for (const name of [null, 'Riley Marsh']) {
 			expect(card.spec(name)).toEqual(
 				cardSpec({ format: 'singles', value: 3.4, level: 'building', name })

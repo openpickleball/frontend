@@ -59,7 +59,7 @@ const show = (more: Partial<Seams> = {}) => render(RatingSpreadSection, props(mo
 const section = () => page.getByRole('region', { name: 'How ratings are spread' });
 const chart = () => section().getByTestId('rating-spread');
 const text = (words: string) => section().getByText(words, { exact: true });
-const badges = () => page.getByRole('button', { name: 'Demonstration, what this means' });
+const badges = () => page.getByRole('button', { name: 'Pilot rating, what this means' });
 const loading = () => section().getByRole('status');
 const box = (selector: string) =>
 	chart().element().querySelector(selector)?.getBoundingClientRect() ?? null;

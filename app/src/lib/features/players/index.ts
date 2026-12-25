@@ -413,7 +413,6 @@ export { FORMAT_PARAM, FormatPick, parseFormat } from './format-pick.svelte.js';
 export { default as FormatPicker } from './format-picker.svelte';
 export { default as EveryChange } from './every-change.svelte';
 export { default as StatsAlert } from './stats-alert.svelte';
-export { PLAYERS_DEMO } from './players-demo.js';
 export { default as PartnerRecords } from './partner-records.svelte';
 export type {
 	HeadToHead,

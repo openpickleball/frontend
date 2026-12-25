@@ -159,11 +159,11 @@ describe('RatingHistoryChart summary and numbers', () => {
 			.toBeVisible();
 	});
 
-	it('keeps one Demonstration label on the section', async () => {
+	it('keeps one Pilot rating label on the section', async () => {
 		const series = await loaded(HISTORY);
 		await render(PlayerRatingHistory, { series, player: PLAYER, mine: PLAYER, format: 'doubles' });
 		await expect.element(page.getByTestId('chart-summary')).toBeVisible();
-		expect(page.getByText('Demonstration', { exact: true }).elements()).toHaveLength(1);
+		expect(page.getByText('Pilot rating', { exact: true }).elements()).toHaveLength(1);
 		expect(document.body.textContent).not.toContain('OPEN rating');
 	});
 });

@@ -115,21 +115,21 @@ describe('RatingHistoryChart', () => {
 		);
 	});
 
-	it('leaves the Demonstration label to its section, and never calls it an OPEN rating', async () => {
+	it('leaves the Pilot rating label to its section, and never calls it an OPEN rating', async () => {
 		const series = await loaded(DOUBLES_AND_SINGLES);
 		const screen = await render(RatingHistoryChart, {
 			series,
 			linkMatches: false
 		});
-		expect(page.getByText('Demonstration', { exact: true }).elements()).toHaveLength(0);
+		expect(page.getByText('Pilot rating', { exact: true }).elements()).toHaveLength(0);
 		expect(screen.container.textContent).not.toMatch(/OPEN rating/i);
 	});
 
-	it('shows no Demonstration label when no change is one', async () => {
+	it('shows no Pilot rating label when no change is one', async () => {
 		const series = await loaded([change({ demonstration: false })]);
 		await render(RatingHistoryChart, { series, linkMatches: false });
 		await expect.element(page.getByTestId('rating-chart')).toBeVisible();
-		expect(page.getByText('Demonstration', { exact: true }).elements()).toHaveLength(0);
+		expect(page.getByText('Pilot rating', { exact: true }).elements()).toHaveLength(0);
 	});
 
 	it('shows no current reliability line next to the chart: the strip and the tiles carry it', async () => {

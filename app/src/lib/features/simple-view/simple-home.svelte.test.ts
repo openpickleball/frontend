@@ -97,7 +97,7 @@ describe('Simple Home with ratings', () => {
 		}
 	});
 
-	it('shows each rating with its level and what the level means, and one Demonstration notice', async () => {
+	it('shows each rating with its level and what the level means, and one Pilot rating notice', async () => {
 		await open();
 		await expect.element(page.getByText('3.51', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('3.20', { exact: true })).toBeVisible();
@@ -109,11 +109,11 @@ describe('Simple Home with ratings', () => {
 		await expect
 			.element(page.getByText('Only a few matches so far.', { exact: true }))
 			.toBeVisible();
-		expect(page.getByText('Demonstration', { exact: true }).elements()).toHaveLength(1);
+		expect(page.getByText('Pilot rating', { exact: true }).elements()).toHaveLength(1);
 		expect(
 			page
 				.getByText(
-					'These numbers are for trying things out while the rating method is being built.',
+					'Your pilot rating is calculated from your match results. It is for testing, and it may change as we refine the system. Every match that counts helps build and improve OPEN.',
 					{ exact: true }
 				)
 				.elements()
@@ -144,7 +144,7 @@ describe('Simple Home with ratings', () => {
 		expect(page.getByText('Your doubles rating', { exact: true }).elements()).toHaveLength(0);
 	});
 
-	it('says there is no rating yet, with no Demonstration notice, when there is none', async () => {
+	it('says there is no rating yet, with no Pilot rating notice, when there is none', async () => {
 		for (const none of [{ demonstration: true, ratings: [] }, null]) {
 			const screen = await open(none);
 			await expect
@@ -155,7 +155,7 @@ describe('Simple Home with ratings', () => {
 					)
 				)
 				.toBeVisible();
-			expect(page.getByText('Demonstration', { exact: true }).elements()).toHaveLength(0);
+			expect(page.getByText('Pilot rating', { exact: true }).elements()).toHaveLength(0);
 			expect(page.getByText('Your doubles rating', { exact: true }).elements()).toHaveLength(0);
 			await screen.unmount();
 		}

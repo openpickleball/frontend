@@ -51,12 +51,12 @@ describe('EveryChange', () => {
 		await expect.element(section().getByText('Removed', { exact: true })).toBeVisible();
 	});
 
-	it('shows one Demonstration label by the title, not one per change', async () => {
+	it('shows one Pilot rating label by the title, not one per change', async () => {
 		await shown([change({}), change({ recordedAt: '2026-11-08T09:00:00Z' })]);
 		await expect
-			.element(section().getByRole('button', { name: 'Demonstration, what this means' }))
+			.element(section().getByRole('button', { name: 'Pilot rating, what this means' }))
 			.toBeVisible();
-		expect(section().getByText('Demonstration', { exact: true }).elements()).toHaveLength(1);
+		expect(section().getByText('Pilot rating', { exact: true }).elements()).toHaveLength(1);
 	});
 
 	it('shows each change as sent, as "Rating +0.04"', async () => {

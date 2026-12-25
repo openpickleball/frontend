@@ -7,8 +7,6 @@ import './layout.css';
 import { withThanks } from '#lib/features/record-match/index.js';
 import { Toaster } from '#lib/ui/sonner/index.js';
 
-vi.mock('#lib/pilot.js', () => ({ PILOT_OPEN: true }));
-
 const shown = () => document.querySelector<HTMLElement>('[data-sonner-toast]');
 
 afterEach(async () => {

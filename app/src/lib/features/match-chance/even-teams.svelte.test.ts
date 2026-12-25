@@ -106,7 +106,7 @@ async function press() {
 
 const answer = () => page.getByRole('region', { name: 'Three ways to split' });
 const alert = () => page.getByRole('alert');
-const badge = () => page.getByRole('button', { name: 'Demonstration, what this means' });
+const badge = () => page.getByRole('button', { name: 'Pilot rating, what this means' });
 const status = () => page.getByTestId('teams-status');
 const text = (element: Element) => element.textContent!.replace(/\s+/g, ' ').trim();
 const rows = (list: string) =>
@@ -169,7 +169,7 @@ describe('the answer', () => {
 		for (const line of [
 			`Each percentage is your team's estimated chance to win. ${CLOSER}`,
 			'For one game to 11, win by 2, with side-out scoring.',
-			'This is an estimate from demonstration ratings, not a promise. It can change when ratings do.'
+			'This is an estimate from pilot ratings, not a promise. It can change when ratings do.'
 		]) {
 			expect(text(answer().element())).toContain(line);
 		}

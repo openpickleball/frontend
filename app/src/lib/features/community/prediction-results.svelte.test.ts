@@ -16,7 +16,7 @@ const show = (results: PredictionResults) =>
 	render(PredictionResultsSection, { fetch: async () => results });
 
 const section = () => page.getByRole('region', { name: 'How our predictions turned out' });
-const badge = () => page.getByRole('button', { name: 'Demonstration, what this means' });
+const badge = () => page.getByRole('button', { name: 'Test results, what this means' });
 const chart = () => page.getByTestId('prediction-chart');
 const drawn = (testId: string) => [
 	...chart().element().querySelectorAll<SVGElement>(`[data-testid="${testId}"]`)

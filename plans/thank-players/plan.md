@@ -1,6 +1,6 @@
 # Thank players for a match
 
-**Status:** done. It shows once `PILOT_OPEN` is turned on, which is a later change.
+**Status:** done. The switch below, `PILOT_OPEN`, was removed on 2026-12-25 (see `plans/pilot-rating/`), so the thanks always shows.
 
 Plan for issue #912. Risk tier: Medium. It changes what a player reads after sending a match, in two views and in the offline toast, and #911 builds on the setting it adds. With the setting off nothing changes, and component tests in a real browser cover the setting on.
 

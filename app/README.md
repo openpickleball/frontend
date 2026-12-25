@@ -38,7 +38,7 @@ Settings go in `app/.env`, which git ignores. There are two. `PUBLIC_API_MOCK` p
 | `PUBLIC_API_MOCK=missing` | Only the endpoints the backend does not have yet, and City suggestions, are mocked. Today that is only City suggestions. |
 | `PUBLIC_API_MOCK=all`     | The whole API is mocked in the browser, with made-up players. No backend needed.                                         |
 
-Anything else counts as `off`. The value is fixed when the dev server starts, so restart `pnpm dev` after you change it. Ratings on the profile page have the app's label in every mode: Demonstration, or Pilot rating once the pilot opens (`PILOT_OPEN` in `src/lib/pilot.ts`). In `all` they are made up.
+Anything else counts as `off`. The value is fixed when the dev server starts, so restart `pnpm dev` after you change it. Ratings on the profile page have the app's label, "Pilot rating", in every mode. In `all` they are made up.
 
 `PUBLIC_STATUS_URL` is the address of OPEN's status page, which Settings > Help and about links to. Unset, it is `https://status.openpb.org/`. Set it only to point a build somewhere else, such as staging. The value is fixed in the same way, and a value that is not an `http:` or `https:` address counts as unset.
 

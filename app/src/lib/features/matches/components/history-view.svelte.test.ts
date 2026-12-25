@@ -163,8 +163,8 @@ describe('HistoryView tags', () => {
 	});
 });
 
-describe('HistoryView Demonstration label', () => {
-	const badge = () => page.getByRole('button', { name: 'Demonstration, what this means' });
+describe('HistoryView Pilot rating label', () => {
+	const badge = () => page.getByRole('button', { name: 'Pilot rating, what this means' });
 
 	async function showWith(ratingChange: Match['ratingChange']) {
 		matchCache.setOwnerSource(() => myCode.code);

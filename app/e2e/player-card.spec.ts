@@ -67,7 +67,7 @@ test('shows the exact card, sends nothing until Share, and holds no code', async
 
 	await opener(page).click();
 	await expect(card(page)).toHaveAccessibleName(
-		/^Profile picture\. Tamsin Vale\. Doubles rating 3\.41\. Reliability: Reliable\. \d+ matches, .*Demonstration ratings?\. openpb\.org$/
+		/^Profile picture\. Tamsin Vale\. Doubles rating 3\.41\. Reliability: Reliable\. \d+ matches, .*Pilot ratings?\. openpb\.org$/
 	);
 	await toggle(page, 'Show my name').click();
 	await expect(card(page)).not.toHaveAccessibleName(/Tamsin/);
