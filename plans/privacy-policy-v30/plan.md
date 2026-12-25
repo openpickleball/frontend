@@ -10,7 +10,10 @@ Cover a player's recaps of a month and of an event, and the pictures made from t
 
 ## Sign-off
 
-Brad asked for this draft on 2026-12-25. **Brad has not signed off on the wording.** The limit of one new version a week also needs an exception from Brad if this goes out with Saturday's releases.
+Brad's decisions on 2026-12-25, after pull request #966 was open:
+
+- **The wording is signed off** as it is at e194c8e2.
+- **Version 30 is an exception to the limit of one version a week.** It goes out with the releases of Saturday, December 26, 2026.
 
 ## Acceptance criteria
 
