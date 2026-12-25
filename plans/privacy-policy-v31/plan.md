@@ -42,6 +42,7 @@ The Terms need no change: they never say how a player signs in. No cookie, stora
 - **Added: the audit record** keeps that Google was connected or disconnected, also after the account is deleted, and never the ID or the address.
 - **Added: Ages, the account with no player profile.** The page says that it has a password hash. An account made with Google has none.
 - **Added: What the copy leaves out.** The export has the ID and when it was connected, not the last sign-in with it.
+- **Added: a player with no password.** Deleting your account and Getting a copy of your data say that the app may ask for a password, a two-factor code or a passkey. An account made with Google may have none of these, and a sign-in with Google doesn't count as a confirmation, so the app asks the player to set a password first (`NO_WAY_TO_CONFIRM`).
 
 ## The text
 
@@ -62,6 +63,7 @@ The Terms need no change: they never say how a player signs in. No cookie, stora
 > - **What OPEN will store:** that ID, when you connected the account, and when you last signed in with it. If you sign up with Google, OPEN will suggest its email address, which you can change, and will store the address you sign up with. If Google has verified that address, OPEN won't email you to confirm it. While a sign-up or sign-in with Google isn't finished, your sign-in session will also hold the address Google sent. OPEN will keep no key to your Google account.
 > - **Who will see it:** you will see in the app that Google is connected. Other players won't.
 > - **How long:** until you disconnect Google in Password and security, or delete your OPEN account. A password reset will usually disconnect it too. The one exception is a player with no password who opens the reset link in the browser where they are signed in with Google. A session you signed in to with Google will also hold the ID until that session ends. The audit record will keep that you connected or disconnected Google, and when, even after you delete your account. It will never hold the ID or the address.
+> - **If you have no password:** the app may ask you to set one, or to use a two-factor code or a passkey, before it deletes your account or makes a copy of your data. That is how it will check that it's you.
 
 **3. What you give us, Email address.** After "such as the message that confirms your address.", new:
 
