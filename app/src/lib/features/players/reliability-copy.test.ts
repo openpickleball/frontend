@@ -1,7 +1,8 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { RATING_TERMS, ratingTerms } from './ratings.js';
+import { RATING_TERMS, nextStepText, ratingTerms } from './ratings.js';
+import { ratingWithPath } from './reliability-path-testing.js';
 import type { InfoTerm } from '#lib/ui/info-popover/index.js';
 import type { Rating } from './types.js';
 
@@ -65,6 +66,26 @@ describe('reliability copy', () => {
 			const words = [item.term, item.text, item.link?.text ?? ''].flatMap(bannedWords);
 			expect(words, item.term).toEqual([]);
 		}
+	});
+
+	it('has no banned word in the next step, in any state', () => {
+		const counts = [null, 1, 8];
+		const types = ['tournament', 'league', 'rec_verified', 'self_reported'] as const;
+		let said = 0;
+		for (const format of ['doubles', 'singles'] as const)
+			for (const newContacts of counts)
+				for (const sameContacts of counts)
+					for (const verifiedNeeded of [0, 1, 3])
+						for (const type of types) {
+							const assumedMatch = { type, bestOf: 3, gameTarget: 11 };
+							const path = { newContacts, sameContacts, verifiedNeeded, assumedMatch };
+							const text = nextStepText(ratingWithPath(path, { format }));
+							if (text === null) continue;
+							said += 1;
+							expect(bannedWords(text), text).toEqual([]);
+						}
+		// Every state but the two formats' "no count and no verified match" has a text.
+		expect(said).toBe(2 * 4 * (3 * 3 * 3 - 1));
 	});
 
 	it('has no banned word in any app file that mentions reliability', () => {

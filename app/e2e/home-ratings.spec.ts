@@ -148,3 +148,44 @@ test('explains reliability in four terms and links to how it is calculated at th
 	await expect(link).toHaveAttribute('target', '_blank');
 	await expect(link).toHaveAttribute('rel', 'noopener');
 });
+
+test('says what would bring a rating to Reliable, on your own Home only', async ({ page }) => {
+	const oren = PLAYERS.find((p) => p.key === 'oren')!;
+	// Neither Doubles rating is Reliable, and the mocks send a path with both.
+	await page.evaluate(
+		(codes) => {
+			window.__openMock!.edit((state) => {
+				for (const code of codes) {
+					const doubles = state.ratings[code].doubles!;
+					doubles.reliability = 45;
+					doubles.reliability_level = 'building';
+					doubles.established = false;
+					const path = doubles.reliability_path!;
+					path.matches_needed_new_contacts = 8;
+					path.matches_needed_same_contacts = 15;
+					path.verified_matches_needed = 3;
+				}
+			});
+		},
+		[tamsin.code, oren.code]
+	);
+	const popover = page.getByRole('dialog', { name: 'About these ratings' });
+	const open = async (address: string) => {
+		await page.goto(address);
+		await expect(tile(page).first()).toContainText('Building');
+		await page.getByRole('button', { name: 'About these ratings' }).tap();
+		await expect(popover).toContainText('matches. Last played');
+	};
+
+	await open('/');
+	await expect(popover.locator('dt').last()).toHaveText('Next step for Doubles');
+	await expect(popover.locator('dd').last()).toHaveText(
+		'About 8 more matches with new partners and opponents to reach Reliable, or about 15 with the same people. Of those, at least 3 must be from a tournament, a league or verified recreational play. This is an estimate for league matches, best of 3 games to 11. Other matches can count for more or less.'
+	);
+
+	// The preview of your own profile, then another player's.
+	for (const code of [tamsin.code, oren.code]) {
+		await open(`/players/${code}`);
+		await expect(popover).not.toContainText('Next step');
+	}
+});
