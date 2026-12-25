@@ -4,7 +4,7 @@
 
 Issue: frontend#576 (wording only). Branch `issue-576-self-reported-line`. The PR says "Refs #576", not "Closes": the next step from openpickleball/backend#567 stays in the issue. The first part of the help is in `plan.md` beside this file.
 
-Risk tier: Low. One sentence of copy in one constant, which unit and component tests pin. No behavior, API or layout change.
+Risk tier: Low. One sentence replaced by another in one constant, which unit and component tests pin. No behavior, API or layout change.
 
 Domain skills: superpowers:test-driven-development, invoke. Frontend design, impeccable and Svelte docs, not applicable because no markup, style or component changes. Backend, Django, data, payments and email skills, not applicable because only `app/` copy changes.
 
@@ -37,12 +37,12 @@ The changed expectation and the copy go in one commit: this is a planned change 
 
 ## Risks
 
-- **Live too early.** The PR is held until a backend release with engine 1.1.0 is live and ratings have been recomputed. A backend deploy builds the app from frontend `main`, so a merge before that deploy can publish the wording before the recompute.
+- **Live too early.** The PR is held until a backend release with engine 1.1.0 is live and ratings have been recomputed. A backend deploy and an app release tag both publish frontend `main`, so an early merge can put the wording live before the recompute.
 - **Not approved.** The sentence comes from a suggestion on the issue. Brad has not approved it, and the PR says so.
 
 ## Decisions
 
-- **The sentence is true of the backend's level.** `reliability_level` (`apps/ratings/reliability.py`) says `reliable` only for an established rating, and the engine needs 3 matches from a tournament, a league or verified recreational play for that. That was already so on engine 1.0.0. What 1.1.0 changes is the 0 to 100 number, which the app does not show. So merging early would not make the new sentence false: it would take away the warning that reliability may drop before the drop happens.
+- **The sentence is true of the backend's level.** `reliability_level` (`apps/ratings/reliability.py`) says `reliable` only for an established rating, and the engine needs 3 matches from a tournament, a league or verified recreational play for that. That was already so on engine 1.0.0. The new cap in 1.1.0 changes only the 0 to 100 number, which the app does not show. But 1.1.0 also makes the same two teams share one limit on repeated self-reported matches across the doubles formats, so the recompute can move ratings, and a level could drop. So merging early would not make the new sentence false: it would take away the warning that reliability may drop before the recompute.
 - **It moves to "What raises reliability".** The old sentence was about a drop, so it sat under "What lowers reliability". The new one is about how far reliability can rise.
 - **No "3 matches".** The rules in #576 allow no threshold in the copy.
 
