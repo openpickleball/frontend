@@ -17,7 +17,7 @@ Name Google in the policy, so that sign-in with Google (#766) can be turned on a
 ## Acceptance criteria
 
 1. The page has a part, "Signing in with Google", that says what Google will learn, what OPEN will get and store, who will see it and how long OPEN will keep it.
-2. Every other line that sign-in with Google would make false or incomplete is changed (items 3 to 14 under The text).
+2. Every other line that sign-in with Google would make false or incomplete is changed (items 3 to 15 under The text).
 3. Each new statement is true on the day the page is published, with Google still off, and stays true once Google is on. So the text says "once sign-in with Google is turned on" and "will", as the page does for other things that aren't on yet.
 4. Each statement matches backend `main` and frontend `main`.
 5. The page shows "Version 31 · Effective January 30, 2027". The Terms page is unchanged, at version 9.
@@ -64,7 +64,7 @@ The Terms need no change: they never say how a player signs in. No cookie, stora
 > - **What Google will learn:** that you sign in to OPEN, and when. If you press "Continue with Google", or connect Google in Password and security, your browser will open Google's own page. [Google's privacy policy](https://policies.google.com/privacy) covers what happens there. The button itself will load nothing from Google.
 > - **What OPEN will get from Google:** the ID of your Google account, its email address, and whether Google has verified that address. OPEN will never ask Google for your name or your picture.
 > - **What OPEN will store:** that ID, when you connected the account, and when you last signed in with it. If you sign up with Google, OPEN will suggest its email address, which you can change, and will store the address you sign up with. If Google has verified that address, OPEN won't email you to confirm it. OPEN will keep no key to your Google account.
-> - **If you don't finish:** while a sign-up or sign-in with Google isn't finished, your sign-in session will hold the ID, the email address and whether Google has verified it, until you finish or that session ends. This is also true if you leave the page, or if we refuse a signup because of age.
+> - **If you don't finish:** while a sign-up or sign-in with Google isn't finished, your sign-in session will hold the ID, the email address and whether Google has verified it, until you finish in that browser, log out, or that session ends. This is also true if you leave the page, or if we refuse a signup because of age.
 > - **Who will see it:** you will see in the app that Google is connected. Other players won't.
 > - **How long:** until you disconnect Google in Password and security, or delete your OPEN account. A password reset will usually disconnect it too. The one exception is a player with no password who opens the reset link in the browser where they are signed in with Google. A session you signed in to with Google will also hold the ID until that session ends. The audit record will keep that you signed up with, connected or disconnected Google, and when, even after you delete your account. It will never hold the ID or the address.
 > - **If you have no password:** the app may ask you to set one, or to use a two-factor code or a passkey, before it deletes your account or makes a copy of your data. That is how it will check that it's you. If Google is the only account you connected, you will also need a password before you can disconnect it.
@@ -120,6 +120,10 @@ Also, after "It stays if you log out, and lasts until the session ends.", new:
 **14. What OPEN records, the item that starts "Your signup details, kept with your account".** After "When you confirm your email, OPEN uses them to create your player profile, on any device.", new:
 
 > If you sign up with Google, once that is turned on, and don't need to confirm your email, OPEN will create it right away.
+
+**15. What OPEN records, the item that starts "Your sign-in session."** After "it holds a one-time challenge.", new:
+
+> For what it will hold if you use Google, see [Signing in with Google](#google-sign-in) below.
 
 ## Files that change
 
