@@ -5,7 +5,7 @@ const rowCount = (count: number) => (count === 1 ? '1 row' : `${count} rows`);
 
 /** The upload form's button. It checks the file and records nothing. */
 export const CHECK_FILE = 'Check the file';
-/** What the form says first, before the notes of the file itself. */
+/** What the form says first, right above the file field. */
 export const CHECK_FIRST = 'You see every match in the file before anything is recorded.';
 export const CHANGED_WHILE_CHECKING =
 	'You changed the file or an option while it was being checked. Check it again.';

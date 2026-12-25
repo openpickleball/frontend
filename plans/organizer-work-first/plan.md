@@ -117,7 +117,7 @@ A script opens every screen of the prototype in Chromium: criteria 2 to 6, and n
 - Each "What this means" needs hidden text that says what it is about, because the trial page has two or more.
 - `app/AGENTS.md` says where Uploads and Your organizers are, so it changes with the order.
 - "OPEN player ID" is also in made-up answers of the mocks, which copy the backend's words. They change only when the backend does.
-- Tests that pin today's order: `organizer-page-order.test.ts`, `organizer-events.svelte.test.ts`, `event-page*.test.ts`, `upload-form*.test.ts`, and the organizer specs in `e2e/`. `e2e/organizer-disputes.spec.ts` and `e2e/organizer-held-matches.spec.ts` fill in the profile form.
+- Tests that pin today's order: `organizer-page-order.test.ts`, `organizer-events.svelte.test.ts`, `event-page*.test.ts`, `upload-form*.test.ts`, and the organizer specs in `e2e/`. `e2e/organizer-disputes.spec.ts` and `e2e/organizer-held-matches.spec.ts` fill in the profile form too, but on Home, so they don't change.
 - The two `organizer-events-*` screenshots on openpb.org show Organize, so building this means taking them again (#822).
 
 ## Steps
@@ -194,6 +194,8 @@ An organizer can scroll back up to the matches with focus still in the section. 
 
 Tested in Chromium and in WebKit (`pnpm e2e:webkit`), with a delayed matches read (`e2e/organizer-upload-jump.spec.ts`).
 
+A reload counts as a full load of the address, so it goes to the form again when the address still has the `#`. A signed-out organizer who opens such an address lands at the top of the Event after signing in, because `next` never keeps a `#` (`guard.ts`), as for every page.
+
 ### Risks (the build)
 
 - A rule gets lost. A test compares the page's text with the full list of today's sentences, written out in the test, not read from the constants.
@@ -206,7 +208,7 @@ Tested in Chromium and in WebKit (`pnpm e2e:webkit`), with a delayed matches rea
 
 Component tests cover 1, 2, 4 to 9 and 12. E2e covers 3, 10, 11, 13 and 14, with 11 in WebKit too. 15: `git diff` shows no new call, and `e2e/read-once.spec.ts` passes. The live drive shows both pages at 390 x 844 and 320 x 568 in both themes, for a verified and a trial organizer, a member with no player profile and one without two-factor, then the four ways to the form, Cancel after a review with a slow matches read, and Back.
 
-What today's code does, for each text that a test will say is gone (all on the base, a554a6a6): `upload-form.svelte.test.ts` sees "Every player needs an OPEN player ID." in the form, `organizer-held-matches.spec.ts` sees the heading "Finish your player profile" on Organize, and `organizer-events.svelte` draws Newer and Older for any list with a row. So each of these tests fails before the change.
+What today's code does, for each text that a test will say is gone (all on the base, a554a6a6): `upload-form.svelte.test.ts` sees "Every player needs an OPEN player ID." in the form, `organizer-disputes.svelte` draws `CodeGate`, which shows the "Finish your player profile" form, in every state of the code (no test there saw it on Organize), and `organizer-events.svelte` draws Newer and Older for any list with a row. So each of these tests fails before the change.
 
 ### Not done here
 
