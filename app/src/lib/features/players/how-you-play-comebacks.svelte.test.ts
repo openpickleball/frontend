@@ -138,7 +138,7 @@ describe('Comebacks and Deciding games, with enough of each', () => {
 		]);
 	});
 
-	it('have no Demonstration label, since neither is a rating', async () => {
+	it('have no Pilot rating label, since neither is a rating', async () => {
 		await show(summary());
 		expect(page.getByRole('button').elements()).toHaveLength(0);
 	});

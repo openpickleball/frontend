@@ -87,21 +87,21 @@ describe('the results of a Simple search', () => {
 		expect(text(page.getByRole('link', { name: /Kit Arbel/ }))).toBe('Kit Arbel Ostrevain');
 	});
 
-	it('shows one Demonstration notice for demonstration Doubles ratings', async () => {
+	it('shows one Pilot rating notice for demonstration Doubles ratings', async () => {
 		await searchFor([
 			{ code: KIT, name: 'Kit Arbel', ratings: [doubles(3.4)] },
 			{ code: ROSA, name: 'Rosa Quill', ratings: [doubles(3.1)] }
 		]);
-		await expect.element(page.getByText('Demonstration', { exact: true })).toBeVisible();
-		expect(page.getByText('Demonstration', { exact: true }).elements()).toHaveLength(1);
+		await expect.element(page.getByText('Pilot rating', { exact: true })).toBeVisible();
+		expect(page.getByText('Pilot rating', { exact: true }).elements()).toHaveLength(1);
 	});
 
-	it('shows no Demonstration notice when no Doubles rating shown is one', async () => {
+	it('shows no Pilot rating notice when no Doubles rating shown is one', async () => {
 		await searchFor([
 			{ code: KIT, name: 'Kit Arbel', ratings: [singles(3.05)] },
 			{ code: ROSA, name: 'Rosa Quill', ratings: [doubles(3.1, false)] }
 		]);
-		await expect.element(page.getByText('Demonstration', { exact: true })).not.toBeInTheDocument();
+		await expect.element(page.getByText('Pilot rating', { exact: true })).not.toBeInTheDocument();
 	});
 
 	it('marks the signed-in player own result with You', async () => {

@@ -398,7 +398,7 @@ describe('the drawn picture', () => {
 		expectColumnGap(data, painted(data).lines);
 	});
 
-	it('has no Demonstration pill or reliability ring', () => {
+	it('has no Pilot rating pill or reliability ring', () => {
 		const data = draw(closeGames(5, 3).spec(null));
 		let blue = 0;
 		let green = 0;

@@ -58,7 +58,7 @@ test.describe('with no share sheet', () => {
 		await expect(dialog).toBeVisible();
 		const card = dialog.getByTestId('share-card');
 		await expect(card).toHaveAccessibleName(
-			'Doubles rating 3.41. Reliability: Reliable. Demonstration rating. openpb.org'
+			'Doubles rating 3.41. Reliability: Reliable. Pilot rating. openpb.org'
 		);
 		// Only Save picture, as the filled button, and the note that says why.
 		await expect(dialog.getByRole('button', { name: 'Share', exact: true })).toHaveCount(0);

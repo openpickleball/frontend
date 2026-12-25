@@ -1,4 +1,4 @@
-/** Once OPEN's pilot is open, the record page thanks a player whose match was sent (frontend#912). */
+/** The record page thanks a player whose match was sent (frontend#912). */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from 'vitest-browser-svelte';
 import { toast } from 'svelte-sonner';
@@ -8,7 +8,6 @@ import { Toaster } from '#lib/ui/sonner/index.js';
 import { captured } from './record-capture-stub.test.svelte';
 import Page from './+page.svelte';
 
-vi.mock('#lib/pilot.js', () => ({ PILOT_OPEN: true }));
 vi.mock('$app/state', () => ({
 	page: { url: new URL('http://localhost/record'), state: {} }
 }));
@@ -48,7 +47,7 @@ afterEach(async () => {
 	vi.mocked(goto).mockClear();
 });
 
-describe('the record page with the pilot open', () => {
+describe('the record page', () => {
 	it('says "Match submitted. Thanks for helping build OPEN." once a match is sent, and opens it', async () => {
 		const form = await open();
 		await form.onrecorded({ match: { code: RECORDED } as unknown as Match });

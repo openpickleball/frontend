@@ -1883,7 +1883,7 @@ test.describe('Your rating on a match page', () => {
 			const section = page.getByRole('region', { name: 'Your rating' });
 			await expect(section.getByTestId('match-rating')).toHaveText(text);
 			await expect(
-				section.getByRole('button', { name: 'Demonstration, what this means' })
+				section.getByRole('button', { name: 'Pilot rating, what this means' })
 			).toBeVisible();
 			const order = await page.locator('main section h2').allTextContents();
 			expect(order.indexOf('Your rating')).toBe(order.indexOf('Score') + 1);
@@ -1894,11 +1894,11 @@ test.describe('Your rating on a match page', () => {
 		});
 	}
 
-	test('says Not rated on a pending match, with no Demonstration label', async ({ page }) => {
+	test('says Not rated on a pending match, with no Pilot rating label', async ({ page }) => {
 		await page.goto(`/matches/${WAITING_ON_ME}`);
 		const section = page.getByRole('region', { name: 'Your rating' });
 		await expect(section.getByTestId('match-rating')).toHaveText('Not rated');
-		await expect(section.getByRole('button', { name: /^Demonstration/ })).toHaveCount(0);
+		await expect(section.getByRole('button', { name: /^Pilot rating/ })).toHaveCount(0);
 	});
 
 	/** Set the made-up change a match made to her rating, or none, for the next page load. */

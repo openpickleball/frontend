@@ -86,11 +86,11 @@ describe('When you play, with two days or more', () => {
 		]);
 	});
 
-	it('has no Demonstration label, since it shows no rating', async () => {
+	it('has no Pilot rating label, since it shows no rating', async () => {
 		await drawn(await loaded(YEAR), 672);
 		expect(
 			section()
-				.getByRole('button', { name: /Demonstration/ })
+				.getByRole('button', { name: /Pilot rating/ })
 				.elements()
 		).toHaveLength(0);
 	});

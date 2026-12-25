@@ -5,7 +5,6 @@ import { page } from 'vitest/browser';
 import { session } from '#lib/features/auth/index.js';
 import { button, fullDraft, h1, openRecord, recorded } from './simple-record-testing.js';
 
-vi.mock('#lib/pilot.js', () => ({ PILOT_OPEN: true }));
 // The router and the page state are stand-ins: `simple-record-history` keeps a made-up history.
 vi.mock('$app/navigation', async () => ({
 	goto: (await import('./simple-record-history.svelte.js')).fakeGoto
@@ -22,7 +21,7 @@ afterEach(() => {
 	document.documentElement.style.fontSize = '';
 });
 
-describe('the end of a sent match with the pilot open, at 320px with 200% text', () => {
+describe('the end of a sent match at 320px with 200% text', () => {
 	it('fits, and keeps the thanks on the page', async () => {
 		await page.viewport(320, 568);
 		document.documentElement.style.fontSize = '200%';

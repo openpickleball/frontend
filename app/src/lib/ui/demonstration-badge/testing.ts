@@ -4,10 +4,10 @@ import { page, userEvent } from 'vitest/browser';
 
 /** The explanation beside the signed-in player's own ratings. */
 export const PILOT_OWN =
-	'Your pilot rating is calculated from your real matches. Every match that counts helps build and improve OPEN, and your confirmed matches will count when official ratings launch. Your number may change as we refine the system.';
+	'Your pilot rating is calculated from your match results. It is for testing, and it may change as we refine the system. Every match that counts helps build and improve OPEN.';
 /** The explanation everywhere else. */
 export const PILOT_ANY =
-	'Pilot ratings are calculated from real matches. Every match that counts helps build and improve OPEN, and confirmed matches will count when official ratings launch. These numbers may change as we refine the system.';
+	'Pilot ratings are calculated from match results. They are for testing, and they may change as we refine the system. Every match that counts helps build and improve OPEN.';
 
 /**
  * Checks that the section with this title has exactly one label, or the whole page with none, and

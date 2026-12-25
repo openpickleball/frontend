@@ -108,7 +108,7 @@ describe('PlayerProfile stats', () => {
 		expect(section.compareDocumentPosition(below) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 	});
 
-	it('shows Singles and Doubles as sent, with the Demonstration label', async () => {
+	it('shows Singles and Doubles as sent, with the Pilot rating label', async () => {
 		await profileWith(async () => STATS);
 		await expect.element(statsSection()).toBeVisible();
 		expect(
@@ -116,9 +116,9 @@ describe('PlayerProfile stats', () => {
 				.elements()
 				.map((block) => block.getAttribute('data-format'))
 		).toEqual(['doubles', 'singles']);
-		expect(statsSection().element().textContent).toContain('Demonstration');
+		expect(statsSection().element().textContent).toContain('Pilot rating');
 		for (const block of blocks().elements())
-			expect(block.textContent).not.toContain('Demonstration');
+			expect(block.textContent).not.toContain('Pilot rating');
 		expect(statsSection().element().textContent).toContain('Average partner rating');
 		expect(statsSection().element().textContent).not.toMatch(/OPEN rating|official/i);
 	});

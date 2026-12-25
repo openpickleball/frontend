@@ -52,7 +52,7 @@ describe('HeadToHead', () => {
 			'Doubles Wins 7 Losses 5 Played 12'
 		]);
 		expect(section().element().textContent).not.toMatch(
-			/Overall|Mixed|Men's|Women's|Demonstration|Reliability|OPEN rating|official/i
+			/Overall|Mixed|Men's|Women's|Pilot rating|Reliability|OPEN rating|official/i
 		);
 	});
 

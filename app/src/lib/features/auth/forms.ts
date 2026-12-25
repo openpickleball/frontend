@@ -126,7 +126,7 @@ export function parseMfaCode(raw: string, kind: CodeKind): CodeParse {
 	return { success: true, data: { code } };
 }
 
-/** What every new account hears first. Change it when the pilot opens (see `site/AGENTS.md`). */
+/** What every new account hears first. Change it when the reset is done (see `site/AGENTS.md`). */
 export const PILOT_NOTICE =
 	"We'll erase all accounts and matches before OPEN's pilot opens, so you'll need to sign up again then.";
 

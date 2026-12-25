@@ -78,7 +78,7 @@ test.describe('signed in', () => {
 			)
 		).toBeVisible();
 		await expect(spread.getByText('You are here', { exact: true })).toBeVisible();
-		await expect(spread.getByRole('button', { name: /^Demonstration/ })).toHaveCount(1);
+		await expect(spread.getByRole('button', { name: /^Pilot rating/ })).toHaveCount(1);
 		await spread.locator('summary').click();
 		await expect(
 			spread.getByRole('row', { name: '3.0 to 3.5 (you are here) 120 or more' })
@@ -101,14 +101,14 @@ test.describe('signed in', () => {
 		await expect(
 			groups.getByText("doesn't mean that age or gender causes it.", { exact: false })
 		).toBeVisible();
-		await expect(groups.getByRole('button', { name: /^Demonstration/ })).toHaveCount(1);
+		await expect(groups.getByRole('button', { name: /^Pilot rating/ })).toHaveCount(1);
 		await groups.locator('summary').first().click();
 		await expect(
 			groups.getByRole('row', { name: '60 and over 20 to 49 3.1 2.7 to 3.5' })
 		).toBeVisible();
 		await page.getByTestId('format-picker').getByText('Singles').click();
 		await expect(groups.getByText('Not enough players yet', { exact: false })).toHaveCount(2);
-		await expect(groups.getByRole('button', { name: /^Demonstration/ })).toHaveCount(0);
+		await expect(groups.getByRole('button', { name: /^Pilot rating/ })).toHaveCount(0);
 	});
 
 	test('keeps the rest of the page when the API sends no chart by age or by gender', async ({
@@ -149,7 +149,7 @@ test.describe('signed in', () => {
 		await expect(sparse).toBeVisible();
 		await expect(spread.getByText('30 or more so far.')).toBeVisible();
 		await expect(spread.getByText("You don't have a singles rating yet.")).toBeVisible();
-		await expect(spread.getByRole('button', { name: /^Demonstration/ })).toHaveCount(0);
+		await expect(spread.getByRole('button', { name: /^Pilot rating/ })).toHaveCount(0);
 		await page.reload();
 		await expect(sparse).toBeVisible();
 		await expect(
@@ -169,7 +169,7 @@ test.describe('signed in', () => {
 			'Most matches are doubles: 490 or more, against 90 or more in singles.'
 		]);
 		await expect(matches.getByText('Dec so far', { exact: true })).toBeVisible();
-		await expect(matches.getByRole('button', { name: /^Demonstration/ })).toHaveCount(0);
+		await expect(matches.getByRole('button', { name: /^Pilot rating/ })).toHaveCount(0);
 	});
 
 	// Which read fails, how many tables are left, and how many Try again there are. The spread, the

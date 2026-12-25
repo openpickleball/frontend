@@ -109,10 +109,10 @@ describe('Milestones', () => {
 		await expect.element(next()).toBeVisible();
 	});
 
-	it('shows no rating, no Demonstration label and no word of an award or a best run', async () => {
+	it('shows no rating, no Pilot rating label and no word of an award or a best run', async () => {
 		const screen = await show(MILESTONES, RILEY);
 		expect(screen.container.textContent).not.toMatch(
-			/Demonstration|Reliability|rating|badge|achievement|level|point|best run/i
+			/Pilot rating|Reliability|rating|badge|achievement|level|point|best run/i
 		);
 	});
 

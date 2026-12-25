@@ -78,7 +78,7 @@ describe('RatingHistory', () => {
 		const first = textOf(list.getByRole('listitem').first().element());
 		expect(first).toMatch(/^After a match 15 Nov 2026/);
 		expect(first).not.toMatch(/Rating after|Reliability: 65 out of 100/);
-		expect(list.getByText('Demonstration', { exact: true }).elements()).toHaveLength(0);
+		expect(list.getByText('Pilot rating', { exact: true }).elements()).toHaveLength(0);
 		expect(screen.container.textContent).not.toMatch(/external rating/);
 		expect(screen.container.textContent).not.toMatch(/OPEN rating|replay|engine/i);
 	});

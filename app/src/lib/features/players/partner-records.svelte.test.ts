@@ -68,7 +68,7 @@ describe('PartnerRecords', () => {
 			name: NAME
 		});
 		expect(screen.container.textContent).not.toMatch(
-			/total|Demonstration|Reliability|OPEN rating|official/i
+			/total|Pilot rating|Reliability|OPEN rating|official/i
 		);
 	});
 

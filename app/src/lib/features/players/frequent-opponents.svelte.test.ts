@@ -91,9 +91,9 @@ describe('FrequentOpponents', () => {
 			.toHaveAttribute('href', `/players/${OREN}/compare`);
 	});
 
-	it('shows no rating and no Demonstration label', async () => {
+	it('shows no rating and no Pilot rating label', async () => {
 		const screen = await show(OPPONENTS);
-		expect(screen.container.textContent).not.toMatch(/Demonstration|Reliability|rating/i);
+		expect(screen.container.textContent).not.toMatch(/Pilot rating|Reliability|rating/i);
 	});
 
 	it('shows the first 5, and Show all opponents focuses the 6th by keyboard', async () => {

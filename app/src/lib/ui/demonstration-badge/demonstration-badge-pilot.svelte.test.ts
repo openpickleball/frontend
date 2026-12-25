@@ -1,16 +1,14 @@
-/** The badge once the pilot is open (frontend#911): its words, and its long text on a small phone. */
+/** The badge (frontend#911): its words, and its long text on a small phone. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- the sizes need the app styles
 import DemonstrationBadge from './demonstration-badge.svelte';
 
-vi.mock('#lib/pilot.js', () => ({ PILOT_OPEN: true }));
-
 const OWN =
-	'Your pilot rating is calculated from your real matches. Every match that counts helps build and improve OPEN, and your confirmed matches will count when official ratings launch. Your number may change as we refine the system.';
+	'Your pilot rating is calculated from your match results. It is for testing, and it may change as we refine the system. Every match that counts helps build and improve OPEN.';
 const ANY =
-	'Pilot ratings are calculated from real matches. Every match that counts helps build and improve OPEN, and confirmed matches will count when official ratings launch. These numbers may change as we refine the system.';
+	'Pilot ratings are calculated from match results. They are for testing, and they may change as we refine the system. Every match that counts helps build and improve OPEN.';
 
 const NAME = 'Pilot rating, what this means';
 const badge = () => page.getByRole('button', { name: NAME, exact: true });
@@ -24,7 +22,7 @@ afterEach(async () => {
 	await page.viewport(1280, 800);
 });
 
-describe('the badge with the pilot open', () => {
+describe('the badge', () => {
 	it.each([
 		['the text without "your" when nothing says whose rating it is', {}, ANY],
 		['the own text beside your own rating', { yours: true }, OWN],

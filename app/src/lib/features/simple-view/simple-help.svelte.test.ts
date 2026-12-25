@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import { LEVEL_MEANINGS, RATING_TERMS } from '#lib/features/players/index.js';
-import { DEMONSTRATION_TEXT } from '#lib/ui/demonstration-badge/index.js';
+import { OWN_DEMONSTRATION_TEXT } from '#lib/ui/demonstration-badge/index.js';
 import { HELP_EMAIL, HELP_LINKS } from '#lib/ui/help.js';
 import { LEVEL_LABELS } from '#lib/ui/reliability-meter/index.js';
 import SimpleHelp from './simple-help.svelte';
@@ -70,7 +70,7 @@ describe('Get help in Simple view', () => {
 			.toBeVisible();
 		expect([...document.querySelectorAll('h3')].map(text)).toEqual([
 			'How do I go back to the standard view?',
-			'Why does my rating say Demonstration?',
+			'What is a pilot rating?',
 			'What do New, Building and Reliable mean?'
 		]);
 	});
@@ -88,10 +88,10 @@ describe('Get help in Simple view', () => {
 		).toBeTruthy();
 	});
 
-	it('explains Demonstration with the badge sentence, word for word', async () => {
+	it('explains Pilot rating with the badge sentence, word for word', async () => {
 		await open();
-		expect(answer('Why does my rating say Demonstration?')).toEqual([
-			`No OPEN rating is live yet. ${DEMONSTRATION_TEXT}`
+		expect(answer('What is a pilot rating?')).toEqual([
+			`No OPEN rating is live yet. ${OWN_DEMONSTRATION_TEXT}`
 		]);
 	});
 

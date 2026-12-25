@@ -10,7 +10,7 @@ const tamsin = PLAYERS.find((p) => p.key === 'tamsin')!;
 const oren = PLAYERS.find((p) => p.key === 'oren')!;
 const LINK = `https://app.openpb.org/players/${tamsin.code}`;
 const TEXT =
-	"Join me on OPEN, the free, open-source pickleball rating system. Create an account and we can record our matches together. Today every rating is a demonstration. All accounts and matches will be erased before OPEN's pilot opens, so you'll need to sign up again then.";
+	"Join me on OPEN, the free, open-source pickleball rating system. Create an account and we can record our matches together. Today every rating is a pilot rating, and it can change. All accounts and matches will be erased before OPEN's pilot opens, so you'll need to sign up again then.";
 const FRIEND = 'zzqxv';
 
 const invite = (page: Page) => page.getByRole('button', { name: 'Invite them to OPEN' });

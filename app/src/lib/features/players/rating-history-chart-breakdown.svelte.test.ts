@@ -76,7 +76,7 @@ describe('RatingHistoryChart without the doubles breakdown', () => {
 		await expect.element(page.getByTestId('rating-chart')).not.toBeInTheDocument();
 	});
 
-	it('takes the Demonstration label from Singles and Doubles only', async () => {
+	it('takes the Pilot rating label from Singles and Doubles only', async () => {
 		const series = await loaded(MIXED_NEWEST);
 		const screen = await render(RatingHistoryChart, {
 			series,
@@ -84,7 +84,7 @@ describe('RatingHistoryChart without the doubles breakdown', () => {
 		});
 		await expect.element(page.getByTestId('rating-chart')).toBeVisible();
 		// Only the mixed doubles change is a demonstration, and it is left out.
-		expect(page.getByText('Demonstration', { exact: true }).elements()).toHaveLength(0);
+		expect(page.getByText('Pilot rating', { exact: true }).elements()).toHaveLength(0);
 		expect(screen.container.textContent).not.toMatch(/Mixed doubles|3\.42/);
 	});
 

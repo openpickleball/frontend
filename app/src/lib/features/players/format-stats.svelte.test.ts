@@ -89,19 +89,19 @@ describe('FormatStats', () => {
 	it('labels the section once as a demonstration while the backend says so', async () => {
 		await render(FormatStats, { view: await loadedStats(STATS) });
 		await expect
-			.element(page.getByRole('button', { name: 'Demonstration, what this means' }))
+			.element(page.getByRole('button', { name: 'Pilot rating, what this means' }))
 			.toBeVisible();
-		expect(page.getByText('Demonstration', { exact: true }).elements()).toHaveLength(1);
+		expect(page.getByText('Pilot rating', { exact: true }).elements()).toHaveLength(1);
 		for (const block of blocks().elements()) {
-			expect(text(block)).not.toContain('Demonstration');
+			expect(text(block)).not.toContain('Pilot rating');
 		}
 	});
 
-	it('has no Demonstration label once the backend says otherwise', async () => {
+	it('has no Pilot rating label once the backend says otherwise', async () => {
 		const formats = STATS.formats.map((f) => ({ ...f, demonstration: false }));
 		await render(FormatStats, { view: await loadedStats({ demonstration: false, formats }) });
 		await expect.element(blocks().first()).toBeVisible();
-		await expect.element(page.getByText('Demonstration', { exact: true })).not.toBeInTheDocument();
+		await expect.element(page.getByText('Pilot rating', { exact: true })).not.toBeInTheDocument();
 	});
 
 	it('says so while it loads', async () => {
@@ -224,15 +224,15 @@ describe('FormatStats', () => {
 	});
 
 	describe('with one picked format (frontend#408)', () => {
-		it("shows that format's block alone, with no format heading, and labelled Demonstration by the Stats title", async () => {
+		it("shows that format's block alone, with no format heading, and labelled Pilot rating by the Stats title", async () => {
 			await render(FormatStats, { view: await loadedStats(STATS), format: 'singles' });
 			await expect.element(blocks().first()).toBeVisible();
 			expect(blocks().elements()).toHaveLength(1);
 			expect(blocks().element().getAttribute('data-format')).toBe('singles');
 			expect(page.getByRole('heading', { level: 3 }).elements()).toHaveLength(0);
 			const region = page.getByRole('region', { name: 'Stats' }).element();
-			expect(region.querySelector('h2')?.parentElement?.textContent).toContain('Demonstration');
-			expect(page.getByText('Demonstration', { exact: true }).elements()).toHaveLength(1);
+			expect(region.querySelector('h2')?.parentElement?.textContent).toContain('Pilot rating');
+			expect(page.getByText('Pilot rating', { exact: true }).elements()).toHaveLength(1);
 		});
 
 		it('says so when no match in it counted yet', async () => {

@@ -1,5 +1,5 @@
 /**
- * The label over matches once the pilot is open (frontend#911). Beside changes to your own rating it
+ * The label over matches (frontend#911). Beside changes to your own rating it
  * says "your". On a player's profile it says what the label means for any player (frontend#921).
  * Made-up matches.
  */
@@ -18,7 +18,6 @@ import HistoryView from './history-view.svelte';
 import MatchRatingChange from './match-rating-change.svelte';
 import PlayerMatches from './player-matches.svelte';
 
-vi.mock('#lib/pilot.js', () => ({ PILOT_OPEN: true }));
 vi.mock('../services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../services.js')>()),
 	listMyMatches: vi.fn(),
@@ -47,7 +46,7 @@ afterEach(() => {
 	session.reset();
 });
 
-describe('the label over matches with the pilot open', () => {
+describe('the label over matches', () => {
 	it('is on Recent matches', async () => {
 		const feed = new PlayerMatchFeed(async () => ({ items: [match()], count: 1 }));
 		await feed.load(TAMSIN);

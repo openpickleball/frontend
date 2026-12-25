@@ -137,14 +137,12 @@ describe('the ratings of a month', () => {
 		const { card } = doubles;
 		expect(card.title).toBe('Share your Doubles rating in September 2026');
 		expect(card.fileName).toBe('open-2026-09-doubles-rating.png');
-		expect(card.text).toBe(
-			'My Doubles rating on OPEN in September 2026. It is a demonstration rating.'
-		);
+		expect(card.text).toBe('My Doubles rating on OPEN in September 2026. It is a pilot rating.');
 		expect(card.spec(null)).toMatchObject({
 			format: 'Doubles · September 2026',
-			pill: 'Demonstration rating',
+			pill: 'Pilot rating',
 			description:
-				'Doubles rating, September 2026. Before September: 3.30, Reliability: Building. Latest in September: 3.41, Reliability: Reliable. Demonstration rating. openpb.org'
+				'Doubles rating, September 2026. Before September: 3.30, Reliability: Building. Latest in September: 3.41, Reliability: Reliable. Pilot rating. openpb.org'
 		});
 	});
 

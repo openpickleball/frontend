@@ -835,7 +835,7 @@ for (const scheme of ['light', 'dark'] as const) {
 			await open(page);
 			await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 			await page.goto('/players');
-			await expectPageFits(page, 'Players', 'Demonstration');
+			await expectPageFits(page, 'Players', 'Pilot rating');
 			await page.goto(`/players/${tamsin.code}/insights/history`);
 			await expectPageFits(page, 'Rating history', 'Recounted');
 

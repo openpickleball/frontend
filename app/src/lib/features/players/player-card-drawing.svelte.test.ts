@@ -147,7 +147,7 @@ describe('where the words are', () => {
 			...['Doubles', '3.62', 'Reliable', 'Singles', '3.41', 'Building'],
 			...['Matches', '48', '12', 'Won-Lost', '29-19', '7-5'],
 			...['Points won', '53%', '51%', 'Best run', '6', '3'],
-			'Demonstration ratings',
+			'Pilot ratings',
 			'openpb.org'
 		]);
 		for (const text of ['RM', 'Riley Marsh', 'Austin, TX', 'Matches', 'Best run']) {

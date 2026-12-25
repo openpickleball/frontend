@@ -43,14 +43,14 @@ describe('PlayerRatingHistory', () => {
 		await expect.element(page.getByTestId('rating-chart')).toBeVisible();
 	});
 
-	it('shows one Demonstration label by the section title, and none without one', async () => {
+	it('shows one Pilot rating label by the section title, and none without one', async () => {
 		const series = await loaded([CHANGE]);
 		await render(PlayerRatingHistory, { series, player: OREN, mine: TAMSIN });
 		const region = page.getByRole('region', { name: 'Rating history' });
 		await expect
-			.element(region.getByRole('button', { name: 'Demonstration, what this means' }))
+			.element(region.getByRole('button', { name: 'Pilot rating, what this means' }))
 			.toBeVisible();
-		expect(region.getByText('Demonstration', { exact: true }).elements()).toHaveLength(1);
+		expect(region.getByText('Pilot rating', { exact: true }).elements()).toHaveLength(1);
 	});
 
 	it("links no match on another player's profile", async () => {

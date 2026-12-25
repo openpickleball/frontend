@@ -91,7 +91,7 @@ describe('MatchView rating line after an action', () => {
 		await press('Confirm score');
 
 		await expect.element(line).toHaveTextContent('Rating +0.04');
-		await expect.element(section.getByRole('button', { name: /^Demonstration/ })).toBeVisible();
+		await expect.element(section.getByRole('button', { name: /^Pilot rating/ })).toBeVisible();
 		expect(mocked.getMatch).toHaveBeenLastCalledWith(A, { remember: false });
 		expect(reads()).toBe(2);
 		expect(toast).toHaveBeenCalledTimes(1);

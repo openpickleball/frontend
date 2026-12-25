@@ -67,9 +67,7 @@ test.describe('signed in', () => {
 		await expect(areaPicker(page)).toHaveValue('everywhere');
 		// No date of the last replay (owner decision).
 		await expect(page.locator('main')).not.toContainText('Updated');
-		await expect(
-			page.getByRole('button', { name: 'Demonstration, what this means' })
-		).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Pilot rating, what this means' })).toBeVisible();
 		await expect(page.locator('main')).not.toContainText(/OPEN (ranking|rating)/i);
 		await expect(page.getByRole('link', { name: 'Privacy settings' })).toHaveAttribute(
 			'href',
@@ -287,7 +285,7 @@ test.describe('signed in', () => {
 		await page.goto('/players?area=city');
 		await expect(title(page, 'Doubles', 'Zorvale')).toBeVisible();
 		await expect(page.getByText('Too few players in this area to rank them.')).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Demonstration, what this means' })).toHaveCount(
+		await expect(page.getByRole('button', { name: 'Pilot rating, what this means' })).toHaveCount(
 			0
 		);
 		await page.getByRole('button', { name: 'Show everywhere' }).click();

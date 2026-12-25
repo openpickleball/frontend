@@ -3,14 +3,12 @@
  * press of its button does. OPEN sends nothing and keeps nothing about the friend. The message is
  * a constant, so the name that was searched can't get in.
  */
-import { PILOT_OPEN } from '#lib/pilot.js';
 import { profileLink } from '#lib/features/players/index.js';
 import { canShareData, openShareMenu } from '#lib/ui/share.js';
 
-/** What is true of ratings and accounts today. It follows the pilot setting (frontend#911). */
-const TODAY = PILOT_OPEN
-	? 'Today every rating is a pilot rating, and it can change. Confirmed matches will count when official ratings launch.'
-	: "Today every rating is a demonstration. All accounts and matches will be erased before OPEN's pilot opens, so you'll need to sign up again then.";
+/** What is true of ratings and accounts today. Change it when the reset is done (backend#711). */
+const TODAY =
+	"Today every rating is a pilot rating, and it can change. All accounts and matches will be erased before OPEN's pilot opens, so you'll need to sign up again then.";
 
 export const INVITE_TEXT = `Join me on OPEN, the free, open-source pickleball rating system. Create an account and we can record our matches together. ${TODAY}`;
 

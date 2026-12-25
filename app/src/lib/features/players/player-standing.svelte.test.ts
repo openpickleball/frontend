@@ -52,17 +52,17 @@ describe('Where you stand', () => {
 			.toHaveTextContent('Your singles rating is higher than 12% of ranked players.');
 	});
 
-	it('shows one Demonstration badge when the rating is a demonstration', async () => {
+	it('shows one Pilot rating badge when the rating is a demonstration', async () => {
 		await shown();
 		expect(
-			section().getByRole('button', { name: 'Demonstration, what this means' }).elements()
+			section().getByRole('button', { name: 'Pilot rating, what this means' }).elements()
 		).toHaveLength(1);
 	});
 
-	it('shows no Demonstration badge when the rating is not a demonstration', async () => {
+	it('shows no Pilot rating badge when the rating is not a demonstration', async () => {
 		await shown({ demonstration: false });
 		expect(
-			section().getByRole('button', { name: 'Demonstration, what this means' }).elements()
+			section().getByRole('button', { name: 'Pilot rating, what this means' }).elements()
 		).toHaveLength(0);
 	});
 

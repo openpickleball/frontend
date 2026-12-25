@@ -148,14 +148,14 @@ describe('the switches', () => {
 				'Profile picture. Riley Marsh. ' +
 					'Doubles rating 3.62. Reliability: Reliable. 48 matches, 29 won, 19 lost, 53% of points won, best run 6 wins. ' +
 					'Singles rating 3.41. Reliability: Building. 12 matches, 7 won, 5 lost, 51% of points won, best run 3 wins. ' +
-					'Demonstration ratings. openpb.org'
+					'Pilot ratings. openpb.org'
 			);
 		for (const name of [PICTURE_ON, NAME, PLACE, STATS_ON]) await toggle(name).click();
 		await expect
 			.element(card())
 			.toHaveAccessibleName(
 				'Austin, TX. Doubles rating 3.62. Reliability: Reliable. ' +
-					'Singles rating 3.41. Reliability: Building. Demonstration ratings. openpb.org'
+					'Singles rating 3.41. Reliability: Building. Pilot ratings. openpb.org'
 			);
 		await dialog().getByRole('button', { name: 'Close' }).click();
 		await expect.element(dialog()).not.toBeInTheDocument();
@@ -215,7 +215,7 @@ describe('the switches', () => {
 			await expect.poll(() => share.mock.calls.length).toBe(1);
 			const [{ files, ...rest }] = share.mock.calls[0];
 			expect(rest).toEqual({
-				text: 'My player card on OPEN. The ratings are demonstration ratings.',
+				text: 'My player card on OPEN. The ratings are pilot ratings.',
 				url: 'https://openpb.org'
 			});
 			expect(files?.map(({ name, type }) => ({ name, type }))).toEqual([

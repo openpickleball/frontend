@@ -17,7 +17,7 @@ it('says what OPEN is, what is true today, and gives both ways on', async () => 
 	expect(text).toEqual([
 		'OPEN is a free, open-source pickleball rating system built by volunteers. No subscriptions, no ads.',
 		'Player profiles are only for signed-in players. Create an account or sign in to go on.',
-		"Today every rating in the app is a demonstration. We'll erase all accounts and matches before OPEN's pilot opens, so you'll need to sign up again then."
+		"Today every rating in the app is a pilot rating, and it can change as we refine the system. We'll erase all accounts and matches before OPEN's pilot opens, so you'll need to sign up again then."
 	]);
 	const link = (name: string) => screen.getByRole('link', { name, exact: true });
 	await expect.element(link('Create account')).toHaveAttribute('href', '/account/signup?next=b');

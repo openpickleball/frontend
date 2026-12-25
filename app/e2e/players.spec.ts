@@ -79,13 +79,13 @@ test.describe('signed in', () => {
 		for (const section of ['Current ratings', 'Matches']) {
 			const label = page
 				.getByRole('region', { name: section, exact: true })
-				.getByRole('button', { name: 'Demonstration, what this means' });
+				.getByRole('button', { name: 'Pilot rating, what this means' });
 			await expect(label).toHaveCount(1);
 		}
-		await expect(page.getByRole('button', { name: 'Demonstration, what this means' })).toHaveCount(
+		await expect(page.getByRole('button', { name: 'Pilot rating, what this means' })).toHaveCount(
 			2
 		);
-		await expect(tile).not.toContainText('Demonstration');
+		await expect(tile).not.toContainText('Pilot rating');
 		await expect(page.locator('main')).not.toContainText(/OPEN rating/i);
 	});
 
@@ -173,9 +173,9 @@ test.describe('signed in', () => {
 			await expect(blocks).toContainText('48');
 			await expect(blocks).toContainText('Average partner rating');
 			await expect(blocks).toContainText('3.42');
-			// The picker names the format, so no format heading; the Demonstration label is by the Stats title.
+			// The picker names the format, so no format heading; the Pilot rating label is by the Stats title.
 			await expect(stats.getByRole('heading', { level: 3 })).toHaveCount(0);
-			await expect(stats.getByText('Demonstration', { exact: true })).toBeVisible();
+			await expect(stats.getByText('Pilot rating', { exact: true })).toBeVisible();
 			await expect(stats).not.toContainText(/Men's doubles|Doubles breakdown|Reliability/);
 			await expect(page.locator('main')).not.toContainText(/OPEN rating|official/i);
 			expect(
@@ -354,7 +354,7 @@ test.describe('signed in', () => {
 		await expect(newest.first().evaluate((row) => row.tagName)).resolves.toBe('ARTICLE');
 	});
 
-	test("says what each match did to that player's rating, with one Demonstration label", async ({
+	test("says what each match did to that player's rating, with one Pilot rating label", async ({
 		page
 	}) => {
 		await page.goto(`/players/${oren.code}`);
@@ -370,7 +370,7 @@ test.describe('signed in', () => {
 			'No rating change',
 			'Rating change not available'
 		]);
-		await expect(feed.getByRole('button', { name: /^Demonstration/ })).toHaveCount(1);
+		await expect(feed.getByRole('button', { name: /^Pilot rating/ })).toHaveCount(1);
 	});
 
 	test("shows each player's own change on a match both played in", async ({ page }) => {
@@ -399,7 +399,7 @@ test.describe('signed in', () => {
 		const feed = page.getByTestId('player-matches');
 		await expect(feed.getByTestId('feed-row')).toHaveCount(7);
 		await expect(feed.getByTestId('feed-rating')).toHaveCount(0);
-		await expect(feed.getByRole('button', { name: /^Demonstration/ })).toHaveCount(0);
+		await expect(feed.getByRole('button', { name: /^Pilot rating/ })).toHaveCount(0);
 	});
 
 	test('shows the matches of a player who once kept them private (ADR 0097)', async ({ page }) => {
@@ -514,7 +514,7 @@ test.describe('signed in', () => {
 			await expect(h2h.getByRole('group', { name: 'You with Oren Quill as partner' })).toHaveCount(
 				0
 			);
-			await expect(h2h).not.toContainText(/Demonstration|Reliability|Overall|Mixed doubles/);
+			await expect(h2h).not.toContainText(/Pilot rating|Reliability|Overall|Mixed doubles/);
 			await expect(page.locator('main')).not.toContainText(/OPEN rating|official/i);
 			expect(
 				await page.evaluate(
@@ -659,7 +659,7 @@ test("charts another player's Singles and Doubles history with no match links", 
 	await expect(history.getByTestId('chart-removed')).toHaveText(
 		'All matches were counted again and this rating no longer applies.'
 	);
-	await expect(history.getByText('Demonstration', { exact: true })).toBeVisible();
+	await expect(history.getByText('Pilot rating', { exact: true })).toBeVisible();
 	await expect(chart.locator('a, [tabindex]')).toHaveCount(0);
 	// No Chart or Table switch: the table sits behind See the numbers, under the chart.
 	await expect(history.getByRole('radio', { name: 'Table' })).toHaveCount(0);

@@ -1,4 +1,4 @@
-/** Once OPEN's pilot is open, Simple view thanks a player whose match was sent (frontend#912). */
+/** Simple view thanks a player whose match was sent (frontend#912). */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { AppError } from '#lib/api/index.js';
@@ -15,7 +15,6 @@ import {
 	recorded
 } from './simple-record-testing.js';
 
-vi.mock('#lib/pilot.js', () => ({ PILOT_OPEN: true }));
 // The router and the page state are stand-ins: `simple-record-history` keeps a made-up history.
 vi.mock('$app/navigation', async () => ({
 	goto: (await import('./simple-record-history.svelte.js')).fakeGoto
@@ -56,7 +55,7 @@ async function expectThanked(line: string) {
 	await expect.element(page.getByRole('link', { name: 'See the match' })).toBeVisible();
 }
 
-describe('the thanks in Simple view with the pilot open', () => {
+describe('the thanks in Simple view', () => {
 	it('comes with a doubles match that was sent, and is read with the title', async () => {
 		await send({ answers: [recorded()] });
 		await expectThanked('The other team will be asked to check the score.');

@@ -27,7 +27,7 @@ const OPPONENT = 'Your opponent: name or OPEN Code';
 const check = (page: Page) => page.getByRole('button', { name: 'Check your chance' });
 const answer = (page: Page) => page.getByRole('region', { name: 'Your estimated chance' });
 const wayIn = (page: Page) => page.getByRole('region', { name: 'Your chance in a match' });
-const badge = (page: Page) => page.getByRole('button', { name: 'Demonstration, what this means' });
+const badge = (page: Page) => page.getByRole('button', { name: 'Pilot rating, what this means' });
 
 /** Every question this page sends to the backend, from now on. */
 function questions(page: Page): string[] {

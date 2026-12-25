@@ -406,7 +406,7 @@ test.describe('your own view and the preview', () => {
 		await expect(
 			feed.getByTestId('feed-row').filter({ hasText: 'Tue 27 Oct' }).getByTestId('feed-rating')
 		).toHaveText('Rating +0.04');
-		await expect(feed.getByRole('button', { name: /^Demonstration/ })).toHaveCount(1);
+		await expect(feed.getByRole('button', { name: /^Pilot rating/ })).toHaveCount(1);
 	});
 
 	const place = (page: Page) => main(page).getByText('Zorvale, Quenmarch');

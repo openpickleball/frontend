@@ -50,12 +50,12 @@ describe('RatingsCard: Doubles and Singles only', () => {
 		]);
 		await expect.element(page.getByText('Doubles breakdown')).not.toBeInTheDocument();
 		await expect.element(page.getByText('Mixed doubles')).not.toBeInTheDocument();
-		// The section has one Demonstration label, none in a tile.
+		// The section has one Pilot rating label, none in a tile.
 		for (const tile of tilesIn('ratings')) {
 			expect(tile.querySelector('[role="img"]')?.getAttribute('aria-label')).toMatch(
 				/^Reliability: (New|Building|Reliable)$/
 			);
-			expect(text(tile)).not.toContain('Demonstration');
+			expect(text(tile)).not.toContain('Pilot rating');
 		}
 	});
 

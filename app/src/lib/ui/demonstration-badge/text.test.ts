@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { DEMONSTRATION_TEXT } from './text.js';
+import * as words from './text.js';
 
-// The badge's popover and Simple Home's notice say the same sentence (frontend#759).
-describe('DEMONSTRATION_TEXT', () => {
-	it('is the Demonstration sentence', () => {
-		expect(DEMONSTRATION_TEXT).toBe(
-			'These numbers are for trying things out while the rating method is being built.'
-		);
+// The words for a rating (frontend#911), written out in full.
+describe('the rating words', () => {
+	it('calls a rating a pilot rating, and says "your" only in the own explanation', () => {
+		expect({ ...words }).toEqual({
+			DEMONSTRATION_LABEL: 'Pilot rating',
+			DEMONSTRATION_TEXT:
+				'Pilot ratings are calculated from match results. They are for testing, and they may change as we refine the system. Every match that counts helps build and improve OPEN.',
+			OWN_DEMONSTRATION_TEXT:
+				'Your pilot rating is calculated from your match results. It is for testing, and it may change as we refine the system. Every match that counts helps build and improve OPEN.',
+			RATING_KIND: 'pilot',
+			RATING_KIND_LABEL: 'Pilot rating'
+		});
 	});
 });

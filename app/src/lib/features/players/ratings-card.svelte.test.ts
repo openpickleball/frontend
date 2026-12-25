@@ -76,24 +76,24 @@ describe('RatingsCard', () => {
 			.toBeVisible();
 	});
 
-	it('shows one Demonstration button for the section, which explains itself', async () => {
+	it('shows one Pilot rating button for the section, which explains itself', async () => {
 		const screen = await render(RatingsCard, { engineVersion: noVersion, ratings: RATINGS });
-		const label = screen.getByRole('button', { name: 'Demonstration, what this means' });
+		const label = screen.getByRole('button', { name: 'Pilot rating, what this means' });
 		await expect.element(label).toBeVisible();
-		expect(screen.getByText('Demonstration', { exact: true }).elements()).toHaveLength(1);
+		expect(screen.getByText('Pilot rating', { exact: true }).elements()).toHaveLength(1);
 		await label.click();
 		await expect
-			.element(screen.getByText('These numbers are for trying things out', { exact: false }))
+			.element(screen.getByText('are calculated from match results', { exact: false }))
 			.toBeVisible();
 	});
 
-	it('shows no Demonstration label without ratings', async () => {
+	it('shows no Pilot rating label without ratings', async () => {
 		const screen = await render(RatingsCard, {
 			engineVersion: noVersion,
 			ratings: { demonstration: true, ratings: [] }
 		});
 		await expect
-			.element(screen.getByRole('button', { name: 'Demonstration, what this means' }))
+			.element(screen.getByRole('button', { name: 'Pilot rating, what this means' }))
 			.not.toBeInTheDocument();
 	});
 
@@ -102,7 +102,7 @@ describe('RatingsCard', () => {
 		await expect.element(screen.getByText('Doubles', { exact: true })).toBeVisible();
 		await expect.element(screen.getByText('3.42')).toBeVisible();
 		await expect.element(screen.getByRole('img', { name: 'Reliability: Building' })).toBeVisible();
-		expect(screen.getByText('Demonstration', { exact: true }).elements()).toHaveLength(1);
+		expect(screen.getByText('Pilot rating', { exact: true }).elements()).toHaveLength(1);
 	});
 
 	it('keeps the reliability when the backend sent no matches played or last played', async () => {

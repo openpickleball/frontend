@@ -46,9 +46,7 @@ describe('ShareRatingDialog', () => {
 			.toBeVisible();
 		await expect
 			.element(page.getByTestId('share-card'))
-			.toHaveAccessibleName(
-				'Doubles rating 3.62. Reliability: Building. Demonstration rating. openpb.org'
-			);
+			.toHaveAccessibleName('Doubles rating 3.62. Reliability: Building. Pilot rating. openpb.org');
 		await expect.element(page.getByRole('switch', { name: 'Show my name' })).not.toBeChecked();
 	});
 
