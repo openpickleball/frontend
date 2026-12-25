@@ -124,7 +124,7 @@ A script opens every screen of the prototype in Chromium: criteria 2 to 6, and n
 
 - [x] Mocks for both pages, posted on #870.
 - [x] A maintainer chooses the order of each page.
-- [ ] Build it (see "The build").
+- [x] Build it (see "The build").
 - [ ] Take the openpb.org screenshots again (#822).
 
 ## The build
