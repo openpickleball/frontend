@@ -1,6 +1,6 @@
 # Explain reliability in the ratings popover
 
-**Status:** active
+**Status:** done
 
 Issue: frontend#576 (help text only). Branch `issue-576-explain-reliability`. The PR says "Refs #576", not "Closes": the next step from openpickleball/backend#567 stays in the issue.
 

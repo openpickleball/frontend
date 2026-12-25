@@ -1,6 +1,6 @@
 # Show what would bring a rating to Reliable
 
-**Status:** active
+**Status:** done
 
 Issue: frontend#576 (the last part). Branch `issue-576-reliability-next-step`. The PR says "Closes #576". The first part of the help is in `plan.md` beside this file. The new line on self-reported matches is a PR of its own (#972).
 
