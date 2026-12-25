@@ -58,7 +58,7 @@ In the backend (`origin/main`): a cap at or below the target is a 422 on `form.s
 In `app/`:
 
 - `src/lib/domain/`: `scores.ts`, `results-file.ts`, `mappers.ts`.
-- `src/lib/features/record-match/`: new `components/win-by-and-cap.svelte`, `components/record-form.svelte`, `form.svelte.ts` (and wherever `capOf` goes), `index.ts`.
+- `src/lib/features/record-match/`: new `components/win-by-and-cap.svelte`, `components/record-form.svelte`, `form.svelte.ts`, new `score-cap.ts` (`capOf`), `index.ts`.
 - `src/lib/features/organizer/`: `upload-form.svelte.ts`, `services.ts`, `copy.ts`, `components/upload-form.svelte`, `components/upload-review.svelte`, `components/results-report.svelte`, `testing.ts`.
 - `src/lib/mocks/`: `validation.ts`, `handlers/events.ts`, `results-files.ts`, `results-csv.ts`.
 - Tests beside each, and a new `e2e/results-win-by-cap.spec.ts`. `e2e/organizer-results-files.spec.ts` (the keyboard walk has one stop more) and `e2e/results-review-panel.spec.ts` (see Decisions).
@@ -98,7 +98,8 @@ Each step: a failing test, then the code, then a commit.
 | 2 | component test: the note shows in the open row, and both controls are described by it |
 | 3 | `results-services.test.ts`: the names and values in both bodies, with and without a cap; `upload-form-win-by-cap.test.ts`: the settings change after the review, and the recording sends the reviewed ones |
 | 4, 5, 6 | `upload-form-win-by-cap.test.ts` and component tests: a cap below, at and above the target, not a number, after a target change, together with no file; a 422 on each field; focus and the open row |
-| 7, 8 | `upload-form-win-by-cap.test.ts` for both settings |
+| 7 | `upload-form.test.ts`, for both settings |
+| 8 | `upload-form-win-by-cap.test.ts`, and `upload-win-by-cap.svelte.test.ts` for the row after Cancel |
 | 9 | component tests of the review and the report; the mapper's tests |
 | 10 | mock tests and `e2e/results-win-by-cap.spec.ts`, through to the stored match; the same rows with neither setting changed |
 | 11 | `e2e/results-win-by-cap.spec.ts`: 320px, 200% text, axe, both themes |
