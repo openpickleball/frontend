@@ -23,6 +23,7 @@ export async function fetchMyPerformance(
 			})
 		);
 		return {
+			format: dto.format,
 			matches: dto.matches.map((match) => ({
 				code: match.code,
 				playedOn: match.played_on,

@@ -17,6 +17,7 @@ export const matchesWith = (...differences: number[]): PerformanceMatch[] =>
 
 /** Six matches and an average that is not the mean of their differences. */
 export const FULL: Performance = {
+	format: 'doubles',
 	matches: matchesWith(0.058, -0.031, 0.12, 0.0004, -0.084, 0.022),
 	matchesCompared: 6,
 	matchesLeftOut: 0,

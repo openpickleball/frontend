@@ -57,6 +57,7 @@ describe('fetchMyPerformance', () => {
 			})
 		);
 		await expect(fetchMyPerformance(PLAYER, 'singles', { api })).resolves.toEqual({
+			format: 'singles',
 			matches: [
 				{
 					code: 'M-AAAA-AAAA',

@@ -63,19 +63,19 @@ describe('resultsSummary', () => {
 			'On average, your team won about as many points as the ratings predicted, over 5 Doubles matches in the last year.'
 		]
 	])('says an average of %d as sent', (averageDifference, matchesCompared, text) => {
-		expect(resultsSummary(with_(FULL, { averageDifference, matchesCompared }), 'doubles')).toBe(
-			text
-		);
+		expect(resultsSummary(with_(FULL, { averageDifference, matchesCompared }))).toBe(text);
 	});
 });
 
 describe('resultsUnlock', () => {
 	it('says how many were compared, and how many more it takes', () => {
-		expect(resultsUnlock(SPARSE, 'doubles')).toEqual({
+		expect(resultsUnlock(SPARSE)).toEqual({
 			text: "We've compared 3 of your Doubles matches from the last year.",
 			unlock: 'Your average shows here after 2 more.'
 		});
-		expect(resultsUnlock(with_(SPARSE, { matchesCompared: 1, needed: 6 }), 'singles')).toEqual({
+		expect(
+			resultsUnlock(with_(SPARSE, { format: 'singles', matchesCompared: 1, needed: 6 }))
+		).toEqual({
 			text: "We've compared 1 of your Singles matches from the last year.",
 			unlock: 'Your average shows here after 6 more.'
 		});
@@ -83,11 +83,11 @@ describe('resultsUnlock', () => {
 
 	it('tells no match from no match to compare', () => {
 		const unlock = 'Your average shows here after 5 matches we can compare.';
-		expect(resultsUnlock(EMPTY, 'singles')).toEqual({
+		expect(resultsUnlock(with_(EMPTY, { format: 'singles' }))).toEqual({
 			text: 'You have no Singles matches that count in the last year.',
 			unlock
 		});
-		expect(resultsUnlock(with_(EMPTY, { matchesLeftOut: 1 }), 'doubles')).toEqual({
+		expect(resultsUnlock(with_(EMPTY, { matchesLeftOut: 1 }))).toEqual({
 			text: 'None of your Doubles matches from the last year can be compared with a prediction right now.',
 			unlock
 		});
@@ -172,9 +172,9 @@ it('never says more than the numbers do', () => {
 	const said = [
 		RESULTS_TITLE,
 		...[FULL, SPARSE, EMPTY, with_(EMPTY, { matchesLeftOut: 2 })].flatMap((one) => [
-			resultsSummary(one, 'doubles'),
+			resultsSummary(one),
 			resultsNote(with_(one, { matchesLeftOut: 2 })),
-			...Object.values(resultsUnlock(one, 'doubles')),
+			...Object.values(resultsUnlock(one)),
 			...one.matches.map(resultName)
 		]),
 		resultsCaption('doubles'),

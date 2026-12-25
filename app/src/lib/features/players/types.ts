@@ -456,6 +456,7 @@ export type PerformanceMatch = {
 
 /** Your matches of the last year in one format against what the ratings predicted, as sent. */
 export type Performance = {
+	format: MatchFormat;
 	/** Oldest first. */
 	matches: PerformanceMatch[];
 	matchesCompared: number;

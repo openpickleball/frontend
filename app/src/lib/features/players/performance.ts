@@ -67,10 +67,11 @@ function moreOrFewer(difference: number, size: string) {
 	return `${size} ${difference > 0 ? 'more' : 'fewer'} points in every 100 than`;
 }
 
-export function resultsSummary(
-	{ averageDifference, matchesCompared }: Performance,
-	format: MatchFormat
-): string {
+export function resultsSummary({
+	format,
+	averageDifference,
+	matchesCompared
+}: Performance): string {
 	const average = averageDifference ?? 0;
 	const { size, level } = rounded(average);
 	const won = level ? 'about as many points as' : moreOrFewer(average, size);
@@ -78,10 +79,13 @@ export function resultsSummary(
 }
 
 /** What shows under the backend's minimum. No text says why a match can't be compared. */
-export function resultsUnlock(
-	{ matchesCompared, matchesLeftOut, minimum, needed }: Performance,
-	format: MatchFormat
-): ChartUnlockProps {
+export function resultsUnlock({
+	format,
+	matchesCompared,
+	matchesLeftOut,
+	minimum,
+	needed
+}: Performance): ChartUnlockProps {
 	const matches = `${FORMAT_LABELS[format]} matches`;
 	if (matchesCompared > 0) {
 		return {

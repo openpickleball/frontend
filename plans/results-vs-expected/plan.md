@@ -50,6 +50,8 @@ Domain skills:
   | Note, with a chart | Each dot is one match. Above the line, your team won more of the points than the ratings predicted. Below it, fewer. These values can change when ratings are recalculated. |
   | Note, over 30 | (first) The chart shows your latest 30 matches. The average covers all 48. |
   | Note, some left out | (last, with a chart) 2 more matches that count aren't compared. / 1 more match that counts isn't compared. |
+  | Chart, for a screen reader | 12 {Format} matches against what the ratings predicted, oldest first. |
+  | Tooltip | +5.8 in every 100 / 58.1% actual, 52.3% predicted / 8 Nov 2026 |
   | Table caption | Your {Format} results against what the ratings predicted, newest first |
   | Table | Date, Predicted, Actual, Difference |
   | Dot's name | 8 Nov 2026: 5.8 more points in every 100 than predicted, 58.1% actual, 52.3% predicted |
@@ -88,7 +90,8 @@ All under `app/` unless noted. New files in `src/lib/features/players/` unless n
 - `results-against-rating.svelte`: the section with its states, on `ChartSection` and the shared chart parts. In the sparse state it draws `ChartNumbers` itself, since `ChartSection` has the table only when full.
 - `index.ts`: the exports. `src/routes/players/[code]/insights/+page.svelte`: the view, loaded as How you play's is, and the section.
 - `src/lib/mocks/fixtures.ts`, `store.ts`: `expectedShare`, a made-up number for Tamsin's team, on her counted matches except one in Doubles. Its side of the actual share agrees in sign with `ratingDelta` where a match has both. New `src/lib/mocks/handlers/performance.ts`, registered in `handlers/index.ts`: 401 signed out, 404 for any other code, 422 for a wrong format or range, the default range of 366 days (reuse the range code in `handlers/insights.ts`), matches with no `expectedShare` or an inactive player only counted.
-- Tests: `own-format-view.test.ts`, `performance.test.ts`, `performance-view.test.ts`, `results-against-rating.svelte.test.ts`, `src/lib/mocks/performance.test.ts`, new `e2e/results-against-rating.spec.ts`. `e2e/insights.spec.ts`: the section order list only. `e2e/large-text.spec.ts`: wait for the section on Insights.
+- `how-you-play.ts`: exports the 30 it draws, so both charts share it. `src/lib/mocks/handlers/insights-summary.ts` and `insights.ts` export their format and range checks.
+- Tests: `performance-testing.ts` (made-up answers), `own-format-view.test.ts`, `performance.test.ts`, `performance-view.test.ts`, `results-against-rating.svelte.test.ts`, `src/lib/mocks/performance.test.ts`, new `e2e/results-against-rating.spec.ts`. `e2e/insights.spec.ts`: the section order list only. `e2e/large-text.spec.ts`: wait for the section on Insights.
 - `AGENTS.md`: the Insights bullet and the list of labelled sections, a few sentences.
 - This plan.
 
