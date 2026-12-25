@@ -85,9 +85,9 @@ The Terms need no change: they never say how a player signs in. No cookie, stora
 
 > Signup asks for your email address and password first, then your birth month and year. If you sign up with Google, once that is turned on, it will ask for no password.
 
-Also, after "The note is only a flag, never your age or any other signup details.", new:
+Also, after "It stays if you log out, and lasts until the session ends.", new:
 
-> If you started with Google, the session will also still hold what Google sent (see [Signing in with Google](#google-sign-in) above).
+> If you started with Google, the session will also still hold what Google sent, until you log out or it ends (see [Signing in with Google](#google-sign-in) above).
 
 **7. Ages, third item.** Old: "Your account, with its email address and password hash, already exists at that point." New:
 
