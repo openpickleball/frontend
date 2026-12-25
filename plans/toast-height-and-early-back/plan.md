@@ -20,17 +20,17 @@ Both tests fail because of a real fault in the app, not a slow machine. When thi
 
 ## Acceptance criteria
 
-- [ ] The cause of each is known, and fixed in the app where the app is at fault.
-- [ ] No timeout is raised and no retry is added.
+- [x] The cause of each is known, and fixed in the app where the app is at fault. (What set off the toast in the CI run can't be shown, see Proof.)
+- [x] No timeout is raised and no retry is added.
 - [ ] `toaster-thanks.svelte.test.ts` and "a reload reads the first page again" are unchanged and pass 60 times in a row on a busy machine. The PR gives the counts and the load.
-- [ ] The front toast keeps its text inside its shape when the text takes more lines while a pointer is over it.
-- [ ] Back or Forward pressed while a reloaded page still starts opens the page of that entry, and the entry the player left is still there for Forward or Back.
-- [ ] A page start with no early Back or Forward changes nothing: no extra navigation, read or history entry.
+- [x] The front toast keeps its text inside its shape when the text takes more lines while a pointer is over it.
+- [x] One press of Back or Forward while a reloaded page still starts opens the page of that entry, and the entry the player left is still there for Forward or Back. (Brad accepted the limit for a second press on 2026-12-24, see Not done.)
+- [x] A page start with no early Back or Forward changes nothing: no extra navigation, read or history entry.
 
 ## Files that change
 
 - `app/src/lib/ui/sonner/sonner.svelte`: the front toast has `height: auto` while expanded, with a comment that says why. Only the front one: it has no height animation between collapsed and expanded today (`auto` to a length doesn't animate), and the toasts behind it keep theirs.
-- `app/src/lib/early-back.ts` (new, in no layer, like `pilot.ts`): two functions and one variable. `watchEarlyBack()` listens for `popstate` with a state and keeps the last one with its address. A return to the entry the page started on clears what was kept: replaying it after a guard redirect would put the guarded address over the page that shows. `replayEarlyBack(type)` runs once, at the first finished navigation. In a `setTimeout(0)` it stops listening (not before, so no press falls between it and SvelteKit's listener), and if that navigation is `enter` and something was kept, it puts the entry back (`history.replaceState(state, '', address)`) and dispatches a `popstate` event with that state, so SvelteKit's own handler does the navigation, scroll and snapshots included.
+- `app/src/lib/early-back.ts` (new, in no layer, like `pilot.ts`): two functions and two variables (the press that was kept, and how to stop listening). `watchEarlyBack()` listens for `popstate` with a state and keeps the last one with its address. A return to the entry the page started on clears what was kept: replaying it after a guard redirect would put the guarded address over the page that shows. `replayEarlyBack(type)` runs once, at the first finished navigation. In a `setTimeout(0)` it stops listening (not before, so no press falls between it and SvelteKit's listener), and if that navigation is `enter` and something was kept, it puts the entry back (`history.replaceState(state, '', address)`) and dispatches a `popstate` event with that state, so SvelteKit's own handler does the navigation, scroll and snapshots included.
 - `app/src/hooks.client.ts`: `init` calls `watchEarlyBack()` as its last step, on every path out of it. SvelteKit reads which entry it is on right after `init`, so a Back before then already works and must not be kept.
 - `app/src/routes/+layout.svelte`: `afterNavigate(({ type }) => replayEarlyBack(type))`.
 - `app/src/lib/ui/sonner/toast-grows.svelte.test.ts` (new), `app/e2e/early-back.spec.ts` (new), and a unit test `app/src/lib/early-back.test.ts` (new).
@@ -54,6 +54,9 @@ Both tests fail because of a real fault in the app, not a slow machine. When thi
 ## Not done
 
 - Toasts behind the front one keep Sonner's measured height, as they must to animate. The same late font while several toasts are expanded can still cut one of them, until the pointer leaves.
+- A front toast that grows while the toasts are expanded can cover part of the one behind it, because Sonner keeps the offsets it measured.
+- A second press while the reloaded page first draws: after SvelteKit's first navigation wrote its page, and before our timer runs. The player still gets the page they asked for, but the entry of the first press stays overwritten and shows the page they reloaded. Fixing it would need extra jumps through the history. Brad accepted this limit on 2026-12-24.
+- If the app itself opens another page as it starts, so the first navigation that finishes isn't an `enter`, the early press is dropped and the page the app opened stays.
 - No change to the two flaky tests, and no wait for the font or for the router in them: that would hide both faults.
 - No patch to SvelteKit or Sonner.
 
@@ -70,3 +73,18 @@ New tests: a hovered toast whose text grows (criterion 4), an early Back and the
 **A correction to the early Back test.** The committed test failed 2 of 40 runs at a load of about 61 to 65: `openPlayer` sometimes read the loading title, "Player", as the player's name, though the app had opened the right page. The test was frozen, so the question went to Brad. On 2026-12-24 they allowed this one change (passed on by the session that launched the run): the helper waits until the title is no longer "Player". The checks are the same, with no longer timeout and no retry. The test is frozen again from here.
 
 The corrected test still catches the defect. In a worktree at the merge base, 94beca49, with only this spec added, `npx playwright test e2e/early-back.spec.ts --project="Pixel 7"` failed both tests: after the early Back the rankings had 0 rows, not 25, and after the early Forward the title was "Players", not "Wren Hollis".
+
+**The limit for a second press**, driven on a mock build with entries Home, Players and a player, and a reload on the player. A script made the second press right after SvelteKit's first `replaceState` and blocked the page for 200ms. The log showed it arrive before our timer ran, in 2 of 2 runs of each case.
+
+- Back, then Back: Home shows, at `/`. Forward then shows the player where Players was, and Forward again the player.
+- Back, then Forward: the player shows, at their own address. Back then shows the player where Players was, and Back again Home.
+
+**Repeat runs with the fix**, none with a failure. The load is the 1-minute average before and after.
+
+- "a reload reads the first page again", `--repeat-each=60`: 60 of 60, load 57 to 65.
+- `toaster-thanks.svelte.test.ts`: 60 of 60 separate runs, load 61 to 54.
+- `toast-grows.svelte.test.ts`: 20 of 20 separate runs, load 54 to 48.
+- `early-back.spec.ts` as corrected, `--repeat-each=60`: 120 of 120, load 51 to 57.
+- The scratch files for the toast: 5 of 5 with no font delay and 5 of 5 with 100ms.
+
+**Live drive.** From a player and from a match, an early Back and an early Forward opened the right page and the way back still worked. A normal reload of Players, a player and a match sent the same reads as `main`, each once, with the same `history.length` and the same history state. `pnpm check:size` went from 201.6 to 202.0 KB for Sign in and from 227.0 to 227.3 KB for Home.

@@ -6,6 +6,10 @@
  * started on over the entry the player went to, so waiting does not help. So the app keeps the last
  * early press, puts its entry back once the router listens, and tells the router about it.
  *
+ * Known limit: only the last press is kept. If the player presses again after that first navigation
+ * wrote its page and before the timer below runs, they still get the page they asked for, but the
+ * entry of the first press stays overwritten and shows the page they reloaded.
+ *
  * Import nothing here. The file is in no layer, like `pilot.ts`.
  */
 type Entry = { state: unknown; address: string };
@@ -20,7 +24,8 @@ let stop = () => {};
 export function watchEarlyBack(): void {
 	const start = JSON.stringify(history.state);
 	const keep = ({ state }: PopStateEvent) => {
-		// Back where the page started, there is nothing to replay. No state: not an entry of the router.
+		// On the entry the page started on, the page that shows is already the right one. A replay after
+		// a guard redirect would put the guarded address over it. No state: not an entry of the router.
 		const same = JSON.stringify(state) === start;
 		pressed = state && !same ? { state, address: location.href } : null;
 	};
