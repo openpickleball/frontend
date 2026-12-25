@@ -8,7 +8,11 @@ import { render } from 'vitest-browser-svelte';
 import { agreements, session } from '#lib/features/auth/index.js';
 import RootLayout from './+layout.svelte';
 
-vi.mock('$app/navigation', () => ({ invalidateAll: vi.fn(), goto: vi.fn() }));
+vi.mock('$app/navigation', () => ({
+	afterNavigate: vi.fn(),
+	invalidateAll: vi.fn(),
+	goto: vi.fn()
+}));
 vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/') } }));
 vi.mock('#lib/features/auth/services.js', async (importOriginal) => ({
 	...(await importOriginal<Record<string, unknown>>()),

@@ -16,7 +16,11 @@ import { myCode } from '#lib/features/players/index.js';
 import type { PlayerCode } from '#lib/domain/index.js';
 import RootLayout from './+layout.svelte';
 
-vi.mock('$app/navigation', () => ({ invalidateAll: vi.fn(), goto: vi.fn() }));
+vi.mock('$app/navigation', () => ({
+	afterNavigate: vi.fn(),
+	invalidateAll: vi.fn(),
+	goto: vi.fn()
+}));
 vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/') } }));
 // The auth service is not under test. Keep the real store, and stop the layout's own calls.
 let mfaRequired: ((enrolled: boolean) => void) | null = null;

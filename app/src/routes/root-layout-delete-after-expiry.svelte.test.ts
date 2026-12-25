@@ -10,7 +10,11 @@ import { endDeletedAccount, session } from '#lib/features/auth/index.js';
 import { createOfflineQueue, offlineQueue } from '#lib/features/offline/index.js';
 import RootLayout from './+layout.svelte';
 
-vi.mock('$app/navigation', () => ({ invalidateAll: vi.fn(), goto: vi.fn() }));
+vi.mock('$app/navigation', () => ({
+	afterNavigate: vi.fn(),
+	invalidateAll: vi.fn(),
+	goto: vi.fn()
+}));
 vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/') } }));
 // The auth service is not under test. Keep the real store, and stop the layout's own calls.
 vi.mock('#lib/features/auth/services.js', async (importOriginal) => ({

@@ -6,6 +6,7 @@ import { dev } from '$app/env';
 import { toast } from 'svelte-sonner';
 // Not through the feature's index, which would load every sign-in form before the app starts.
 import { hideAddress } from './lib/features/auth/referrer.js';
+import { watchEarlyBack } from './lib/early-back.js';
 import { registerServiceWorker, shouldRegister } from './pwa/register';
 import { rememberDismissed, watchInstall, type InstallOffer } from './pwa/install';
 
@@ -21,7 +22,15 @@ import { rememberDismissed, watchInstall, type InstallOffer } from './pwa/instal
  */
 export const init: ClientInit = async () => {
 	// No document means no page, and so no address to hide, as in this file's tests.
-	if (typeof document !== 'undefined') hideAddress(window.location, document);
+	const inPage = typeof document !== 'undefined';
+	if (inPage) hideAddress(window.location, document);
+	await startWorkers();
+	// Last: a Back before this already works (see `early-back.ts`).
+	if (inPage) watchEarlyBack();
+};
+
+/** The app shell worker, or the API mocks with their own. */
+async function startWorkers() {
 	if (!__API_MOCKS__ || PUBLIC_API_MOCK === 'off') {
 		// The app shell worker. Never in the mock modes (MSW owns the worker there) or in dev.
 		// Not awaited: the app must not wait for it.
@@ -46,7 +55,7 @@ export const init: ClientInit = async () => {
 			error
 		);
 	}
-};
+}
 
 /** The "Update available" toast. It stays until the player acts on it. */
 function offerUpdate(apply: () => void) {
