@@ -46,6 +46,7 @@ The Terms need no change: they never say how a player signs in. No cookie, stora
 - **Added: an unfinished sign-up or sign-in** holds the ID too, and stays in the session when the player leaves. The app's age check (`SignupAgeCheckView` in the backend's `apps/accounts/headless_views.py`) refuses a signup without ending the waiting login, so the session of a refused player keeps it as well. The inventory says that it ends then. If the backend changes that before Google is on, take the words on age out of both places.
 - **Added: disconnecting needs a password** when Google is the only connected account and the player has no password (`lastWay` in `connected-accounts.svelte`).
 - **Added: the player profile is made right away** when Google verified the address (ADR 0151).
+- **Added: staff** whose role needs it can see the audit record (`apps/audit/admin.py`). They can't see the ID: the admin for connected accounts is unregistered.
 
 ## The text
 
@@ -65,7 +66,7 @@ The Terms need no change: they never say how a player signs in. No cookie, stora
 > - **What OPEN will get from Google:** the ID of your Google account, its email address, and whether Google has verified that address. OPEN will never ask Google for your name or your picture.
 > - **What OPEN will store:** that ID, when you connected the account, and when you last signed in with it. If you sign up with Google, OPEN will suggest its email address, which you can change, and will store the address you sign up with. If Google has verified that address, OPEN won't email you to confirm it. OPEN will keep no key to your Google account.
 > - **If you don't finish:** while a sign-up or sign-in with Google isn't finished, your sign-in session will hold the ID, the email address and whether Google has verified it, until you finish in that browser, log out, or that session ends. This is also true if you leave the page, or if we refuse a signup because of age.
-> - **Who will see it:** you will see in the app that Google is connected. Other players won't.
+> - **Who will see it:** you will see in the app that Google is connected. Other players won't. Staff whose role needs it can see in the audit record that you signed up with, connected or disconnected Google.
 > - **How long:** until you disconnect Google in Password and security, or delete your OPEN account. A password reset will usually disconnect it too. The one exception is a player with no password who opens the reset link in the browser where they are signed in with Google. A session you signed in to with Google will also hold the ID until that session ends. The audit record will keep that you signed up with, connected or disconnected Google, and when, even after you delete your account. It will never hold the ID or the address.
 > - **If you have no password:** the app may ask you to set one, or to use a two-factor code or a passkey, before it deletes your account or makes a copy of your data. That is how it will check that it's you. If Google is the only account you connected, you will also need a password before you can disconnect it.
 
@@ -169,4 +170,4 @@ Also, after "It stays if you log out, and lasts until the session ends.", new:
 - Criterion 7: `grep -nP '\x{2014}'` on the added lines finds nothing.
 - A script that parses the page finds balanced tags, no duplicate id, and no in-page link without a target.
 - `pnpm build` in `site/` passes.
-- Live drive: serve `site/public/` on port 4278, open `/privacy/` at 320 and 1280 wide, in black and ivory, with reduced motion, and at 320 with the root font size at 200%. Nothing scrolls sideways. Both links to `#google-sign-in` land on the new part, and `/privacy/#deleting-your-account` and `/privacy/#cookies` still land on theirs.
+- Live drive: serve `site/public/` on port 4278, open `/privacy/` at 320 and 1280 wide, in black and ivory, with reduced motion, and at 320 with the root font size at 200%. Nothing scrolls sideways. Every link to `#google-sign-in` lands on the new part, and `/privacy/#deleting-your-account` and `/privacy/#cookies` still land on theirs.
