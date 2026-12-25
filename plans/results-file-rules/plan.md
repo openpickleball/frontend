@@ -51,7 +51,7 @@ In the backend (`origin/main`): a cap at or below the target is a 422 on `form.s
 
 **New words** (the rest is Record a match's): "Both apply to every match in the file. Matches played under other rules need a file of their own."
 
-**Mocks.** `resultsUploadIssues` reads both and refuses as the backend does. `ResultsInput` and `MockResultsFile` get both (optional on the stored file, since an older snapshot in the session has none), `processResultsCsv` checks the games with them, `recordFileMatches` stores them on the match, and `resultsFileOut` sends them.
+**Mocks.** `resultsUploadIssues` reads both and refuses a wrong type or choice. `results-files.ts` compares the cap with the target after the two-factor step, the Event and the size, which is where the backend's model does. `ResultsInput` and `MockResultsFile` get both (optional on the stored file, since an older snapshot in the session has none), `processResultsCsv` checks the games with them, `recordFileMatches` stores them on the match, and `resultsFileOut` sends them.
 
 ## Files that change
 

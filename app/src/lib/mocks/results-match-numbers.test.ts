@@ -32,7 +32,7 @@ function upload(...rows: Row[]) {
 	const header = numbered ? `${HEADER},matchNumber` : HEADER;
 	const text = [header, ...rows.map((row) => line(row, numbered))].join('\n');
 	const bytes = new TextEncoder().encode(text);
-	const input = { bytes, gameTarget: 11, location: '' };
+	const input = { bytes, gameTarget: 11, winBy: 2, scoreCap: null, location: '' };
 	const result = createResultsFile(mockStore, MANAGER_EMAIL, 'E-SEED-0002', input);
 	if (!result.ok) throw new Error(result.kind);
 	return result.file;
@@ -100,7 +100,7 @@ describe('two matches of the same teams on one day', () => {
 
 	it('takes the header with no other 23rd column', () => {
 		const bytes = new TextEncoder().encode(`${HEADER},number\n${line(['11,7', '1'], true)}`);
-		const input = { bytes, gameTarget: 11, location: '' };
+		const input = { bytes, gameTarget: 11, winBy: 2, scoreCap: null, location: '' };
 		const result = createResultsFile(mockStore, MANAGER_EMAIL, 'E-SEED-0002', input);
 		expect(result).toMatchObject({ ok: true, file: { error: 'bad_header' } });
 	});

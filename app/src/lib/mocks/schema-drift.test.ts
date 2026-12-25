@@ -8,6 +8,7 @@ import {
 	MATCH_STATUSES,
 	MY_VOID_DISPUTES,
 	SCORING_TYPES,
+	WIN_BY_VALUES,
 	VOID_DISPUTE_RESULTS
 } from '../domain/models';
 import { MAX_SEPARATE_FROM } from '../domain/repeat-match';
@@ -93,6 +94,8 @@ describe('schema/open.json against the domain and the mock', () => {
 		};
 		const form = create.post.requestBody.content['multipart/form-data'].schema.properties;
 		expect([...(form.game_target.allOf?.[0].enum ?? [])].sort()).toEqual([...GAME_TARGETS].sort());
+		expect([...(form.win_by.allOf?.[0].enum ?? [])].sort()).toEqual([...WIN_BY_VALUES].sort());
+		expect(form).toHaveProperty('score_cap');
 		expect(form.location.maxLength).toBe(RESULTS_LOCATION_MAX);
 	});
 
