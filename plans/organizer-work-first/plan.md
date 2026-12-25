@@ -135,7 +135,7 @@ Domain skills: superpowers:test-driven-development (invoke). chrome-devtools-mcp
 
 This run was autonomous. Brad chose the order of both pages from the mocks, and nothing else. Nobody has approved this plan or any wording.
 
-The branch starts from #961 (frontend#956), which changes the same form, so #961 merges first.
+The branch started from #961 (frontend#956), which changes the same form and has merged since.
 
 ### Acceptance criteria (the build)
 
