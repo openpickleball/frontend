@@ -1,6 +1,7 @@
 import { normalizeCode } from '../../domain/codes';
 import type { components } from '../../api/generated/open';
 import { openHttp as http } from '../http';
+import { TAMSIN } from '../player-matches';
 import { notFound, unauthorized, validationError } from '../responses';
 import type { MockStore } from '../store';
 import { countedMatches, formatParam, summaryMatch, type Side } from './insights-summary';
@@ -13,20 +14,22 @@ const MINIMUM = 5;
 
 /** One match as sent, or null when it can't be compared. */
 function performanceOf(store: MockStore, side: Side): Schemas['MatchPerformanceOut'] | null {
-	const { match } = side;
+	const { match, own } = side;
 	const listed = [...match.teamA, ...match.teamB].every((code) => {
 		const player = store.playerByCode(code);
 		return player !== undefined && store.isListed(player);
 	});
 	if (match.expectedShare === undefined || !listed) return null;
 	const { points_won, points_lost } = summaryMatch(side);
+	// The fixtures hold the share of Tamsin's team, so the other team gets the rest.
+	const expected = own.includes(TAMSIN) ? match.expectedShare : 1 - match.expectedShare;
 	const actual = points_won / (points_won + points_lost);
 	return {
 		code: match.code,
 		played_on: match.playedOn,
-		expected_share: match.expectedShare,
+		expected_share: expected,
 		actual_share: actual,
-		difference: actual - match.expectedShare,
+		difference: actual - expected,
 		provisional: false
 	};
 }
