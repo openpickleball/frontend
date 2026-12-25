@@ -27,6 +27,8 @@ export function sampleResultsFile(overrides: Partial<ResultsFile> = {}): Results
 		duplicates: 1,
 		failed: 1,
 		gameTarget: 15,
+		winBy: 2,
+		scoreCap: null,
 		location: 'Made-up Courts',
 		createdAt: '2026-11-28T10:00:00Z',
 		processedAt: '2026-11-28T10:00:05Z',

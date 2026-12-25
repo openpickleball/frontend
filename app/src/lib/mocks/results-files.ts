@@ -1,7 +1,8 @@
 import type { components } from '../api/generated/open';
 import { buildCode } from '../domain/codes';
-import type { GameTarget } from '../domain/models';
+import type { GameTarget, WinBy } from '../domain/models';
 import { RESULTS_FILE_MAX_BYTES } from '../domain/results-file';
+import { scoreCapProblem } from '../domain/scores';
 import { counterCode, looseCode } from './codes';
 import { changeWindowClosed, eventPlace, managedEvent, type MockEvent } from './events';
 import { checkMatch, nextSeq, repeats, sameDayMatches } from './match-rules';
@@ -37,6 +38,9 @@ export type MockResultsFile = {
 	event: string;
 	uploader: string;
 	gameTarget: number;
+	/** Older snapshots have neither: win by 2 and no cap. */
+	winBy?: number;
+	scoreCap?: number | null;
 	location: string;
 	createdAt: string;
 	processedAt: string;
@@ -66,16 +70,23 @@ export type MockFileVoid = {
 	refused: number;
 };
 
-/** A results upload's refusal after the form checks: the step-up (403), 404, 413 and the
- * 409 once the Event's 30 days are over. */
+/** A results upload's refusal after the form checks: the step-up (403), 404, 413, the 422 for a
+ * score cap that isn't above the game target, and the 409 once the Event's 30 days are over. */
 export type ResultsRefusal = {
 	ok: false;
-	kind: 'reauthenticate' | 'not_found' | 'too_large' | 'change_window_closed';
+	kind:
+		'reauthenticate' | 'not_found' | 'too_large' | 'cap_not_above_target' | 'change_window_closed';
 };
 export type ResultsUploadResult = { ok: true; file: MockResultsFile } | ResultsRefusal;
 
 /** The file and options of an upload, and of its preview. */
-export type ResultsInput = { bytes: Uint8Array; gameTarget: number; location: string };
+export type ResultsInput = {
+	bytes: Uint8Array;
+	gameTarget: number;
+	winBy: number;
+	scoreCap: number | null;
+	location: string;
+};
 
 /**
  * The file as the API sends it: `accepted` is the 202, pending with no row processed yet;
@@ -103,8 +114,8 @@ export function resultsFileOut(
 		duplicates: count('duplicate'),
 		failed: count('failed'),
 		game_target: file.gameTarget,
-		win_by: 2,
-		score_cap: null,
+		win_by: file.winBy ?? 2,
+		score_cap: file.scoreCap ?? null,
 		location: file.location,
 		created_at: file.createdAt,
 		processed_at: pending ? null : file.processedAt,
@@ -191,7 +202,8 @@ export function listEventResultsFiles(
 
 /**
  * What the upload and its preview refuse after the form checks: the step-up, then the Event (404
- * for anyone who may not manage it), then the size, then the 30 days after the Event.
+ * for anyone who may not manage it), then the size, then the score cap against the game target,
+ * then the 30 days after the Event.
  */
 function checkedEvent(
 	store: MockStore,
@@ -203,6 +215,9 @@ function checkedEvent(
 	const event = managedEvent(store, email, eventCode);
 	if (!event) return { ok: false, kind: 'not_found' };
 	if (input.bytes.length > RESULTS_FILE_MAX_BYTES) return { ok: false, kind: 'too_large' };
+	if (scoreCapProblem(input.scoreCap, input.gameTarget) !== null) {
+		return { ok: false, kind: 'cap_not_above_target' };
+	}
 	// In the organizer's trial too.
 	if (changeWindowClosed(event)) return { ok: false, kind: 'change_window_closed' };
 	return { ok: true, event };
@@ -245,7 +260,11 @@ function processFile(
 					),
 			nextMatchCode
 		},
-		input.gameTarget as GameTarget
+		{
+			gameTarget: input.gameTarget as GameTarget,
+			winBy: input.winBy as WinBy,
+			scoreCap: input.scoreCap
+		}
 	);
 }
 
@@ -314,6 +333,8 @@ export function createResultsFile(
 		event: event.code,
 		uploader: email,
 		gameTarget: input.gameTarget,
+		winBy: input.winBy,
+		scoreCap: input.scoreCap,
 		location: input.location,
 		createdAt: at,
 		processedAt: at,
@@ -341,7 +362,12 @@ export function recordFileMatches(store: MockStore, file: MockResultsFile, event
 	for (const { match: code, body, number, label } of file.recorded) {
 		if (!body) continue;
 		// The report already judged the row's age, by the day of the upload.
-		const checked = checkMatch({ ...body, game_target: file.gameTarget as GameTarget }, undefined);
+		const rules = {
+			game_target: file.gameTarget as GameTarget,
+			win_by: file.winBy as WinBy | undefined,
+			score_cap: file.scoreCap
+		};
+		const checked = checkMatch({ ...body, ...rules }, undefined);
 		if (!checked.ok) continue;
 		// A numbered row the report recorded is another match than the uploaded ones like it.
 		const isThere = store.state.matches.some(

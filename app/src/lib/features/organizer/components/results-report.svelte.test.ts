@@ -21,6 +21,24 @@ describe('ResultsReport summary', () => {
 		await expect.element(page.getByText(ONLY_GOOD_ROWS)).toBeVisible();
 	});
 
+	it.each([
+		[{}, ['Game target: 15 points', 'Win by: 2 points', 'Score cap: None']],
+		[
+			{ gameTarget: 11, winBy: 1, scoreCap: 15 },
+			['Game target: 11 points', 'Win by: 1 point', 'Score cap: 15 points']
+		]
+	])('always shows the three rules, in order: %o', async (rules, shown) => {
+		await render(ResultsReport, { file: sampleResultsFile({ ...rules, location: '' }) });
+		const summary = page.getByRole('region', { name: 'Summary' });
+		await expect.element(summary).toBeVisible();
+		const [, facts] = summary.element().querySelectorAll('dl');
+		expect(
+			[...facts.children].map((item) =>
+				[...item.children].map((part) => part.textContent.trim()).join(': ')
+			)
+		).toEqual(shown);
+	});
+
 	it('leaves the location out when the upload set none', async () => {
 		await render(ResultsReport, { file: sampleResultsFile({ location: '' }) });
 		await expect.element(page.getByText('Location')).not.toBeInTheDocument();

@@ -50,6 +50,8 @@ const pending: ResultsFile = {
 	duplicates: 0,
 	failed: 0,
 	gameTarget: 11,
+	winBy: 2,
+	scoreCap: null,
 	location: '',
 	createdAt: '2026-11-28T10:00:00Z',
 	processedAt: null,
@@ -294,6 +296,8 @@ describe('UploadForm when something changes while the check is out', () => {
 	const change: [string, (form: UploadForm) => void][] = [
 		['the file', (form) => (form.file = csv(2))],
 		['the game target', (form) => (form.gameTarget = 21)],
+		['the win by', (form) => (form.winBy = 1)],
+		['the score cap', (form) => (form.scoreCap = '15')],
 		['the location', (form) => (form.location = 'Other Courts')]
 	];
 

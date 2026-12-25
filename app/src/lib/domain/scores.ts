@@ -220,6 +220,11 @@ export function validateGame(
 	return ok({ teamA: a, teamB: b });
 }
 
+/** What is wrong with a score cap for games to `target`, or null. No cap (`null`) is fine. */
+export function scoreCapProblem(cap: unknown, target: number): string | null {
+	return cap === null || (isInt(cap) && cap > target) ? null : SCORE_CAP_INVALID;
+}
+
 /** The index of the game that decides the match, or null if none does. */
 function decidingGame(winners: readonly Side[], bestOf: number): number | null {
 	const needed = Math.floor(bestOf / 2) + 1;
@@ -431,11 +436,12 @@ export function validateMatch(
 	let scoreCapValid = true;
 	if (draft.scoreCap != null) {
 		// Without a valid target, a cap is compared with the lowest one.
-		if (isInt(draft.scoreCap) && draft.scoreCap > (target ?? Math.min(...GAME_TARGETS))) {
-			scoreCap = draft.scoreCap;
+		const problem = scoreCapProblem(draft.scoreCap, target ?? Math.min(...GAME_TARGETS));
+		if (problem === null) {
+			scoreCap = draft.scoreCap as number;
 		} else {
 			scoreCapValid = false;
-			issues.push({ field: 'score_cap', code: 'invalid', message: SCORE_CAP_INVALID });
+			issues.push({ field: 'score_cap', code: 'invalid', message: problem });
 		}
 	}
 

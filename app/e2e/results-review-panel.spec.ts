@@ -86,7 +86,8 @@ for (const simple of [false, true]) {
 	test(`Tab onto a list that starts on screen moves nothing${simple ? ', Simple' : ''}`, async ({
 		page
 	}) => {
-		await review(page, Array<string>(60).fill(row), { width: 390, height: 844, simple });
+		// Tall enough that the list starts in the upper half of the room between the bars.
+		await review(page, Array<string>(60).fill(row), { width: 390, height: 932, simple });
 		await page.keyboard.press('Tab');
 		const before = await scrolled(page);
 		await page.keyboard.press('Tab');

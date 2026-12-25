@@ -5,7 +5,7 @@
 	import { Section } from '#lib/ui/section/index.js';
 	import { Switch } from '#lib/ui/switch/index.js';
 	import { Tabs, TabsContent, TabsList, TabsTrigger } from '#lib/ui/tabs/index.js';
-	import { GAME_TARGET_LABEL, LOCATION_SHOWN, targetPoints } from '../copy.js';
+	import { LOCATION_SHOWN, gameRules } from '../copy.js';
 	import {
 		NOTHING_RECORDED,
 		NOT_LINED_UP,
@@ -62,7 +62,7 @@
 
 	const details = $derived([
 		{ label: REVIEW_FILE, value: review.sent.file.name },
-		{ label: GAME_TARGET_LABEL, value: targetPoints(review.sent.gameTarget) },
+		...gameRules(review.sent),
 		...(review.sent.location ? [{ label: LOCATION_SHOWN, value: review.sent.location }] : [])
 	]);
 	const rowsOf = (id: ReviewTab): ReviewRow[] => review.rows.rows.filter((row) => row.tab === id);

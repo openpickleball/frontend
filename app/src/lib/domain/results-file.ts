@@ -102,6 +102,9 @@ export type ResultsFile = {
 	duplicates: number;
 	failed: number;
 	gameTarget: number;
+	winBy: number;
+	/** Null when the upload set no cap. */
+	scoreCap: number | null;
 	/** Empty when the upload set none. */
 	location: string;
 	createdAt: string;

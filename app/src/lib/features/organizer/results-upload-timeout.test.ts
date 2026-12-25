@@ -46,6 +46,8 @@ afterEach(() => {
 const input = {
 	file: new File(['matchType,scoreType\nS,RALLY'], 'r.csv', { type: 'text/csv' }),
 	gameTarget: 11,
+	winBy: 2,
+	scoreCap: null,
 	location: ''
 } as const;
 const upload = (api: Api) => createResultsFile('E-SEED-0002', input, { api });

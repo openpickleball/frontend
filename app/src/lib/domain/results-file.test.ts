@@ -43,6 +43,20 @@ function dto(overrides: Partial<ResultsFileDto> = {}): ResultsFileDto {
 }
 
 describe('toResultsFile', () => {
+	it('carries the win by and the score cap', () => {
+		expect(toResultsFile(dto({ win_by: 1, score_cap: 15 }))).toMatchObject({
+			winBy: 1,
+			scoreCap: 15
+		});
+	});
+
+	it('reads a file from an older backend, with neither, as win by 2 with no cap', () => {
+		const older: Partial<ResultsFileDto> = dto();
+		delete older.win_by;
+		delete older.score_cap;
+		expect(toResultsFile(older as ResultsFileDto)).toMatchObject({ winBy: 2, scoreCap: null });
+	});
+
 	it('renames the fields to camelCase and keeps the rows in order', () => {
 		expect(toResultsFile(dto())).toEqual({
 			code: 'F-MOCK-0001',
@@ -53,6 +67,8 @@ describe('toResultsFile', () => {
 			duplicates: 0,
 			failed: 1,
 			gameTarget: 11,
+			winBy: 2,
+			scoreCap: null,
 			location: 'Made-up Courts',
 			createdAt: '2026-11-28T10:00:00Z',
 			processedAt: '2026-11-28T10:00:05Z',

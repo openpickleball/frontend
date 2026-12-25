@@ -60,6 +60,11 @@ const EVENT_FORBIDDEN = "You may not manage this organizer's events.";
 const EVENT_LOCKED = 'This event has matches, so its name and dates cannot change.';
 const EVENT_PROTECTED = 'This event has matches or uploads, so it cannot be deleted.';
 const FILE_TOO_LARGE = 'The file is too large.';
+const CAP_NOT_ABOVE_TARGET = {
+	field: 'form.score_cap',
+	code: 'invalid',
+	message: 'The score cap must be above the game target.'
+};
 const UNKNOWN_RESULTS_FILE = {
 	field: 'query.results_file',
 	code: 'invalid',
@@ -93,9 +98,9 @@ export function createEventHandlers(store: MockStore) {
 		const form = await request.formData().catch(() => new FormData());
 		const shape = resultsUploadIssues(form);
 		if (!shape.ok) return { ok: false, refusal: validationError(shape.issues) };
-		const { file, gameTarget, location } = shape.value;
+		const { file, ...options } = shape.value;
 		const bytes = new Uint8Array(await file.arrayBuffer());
-		return { ok: true, email, input: { bytes, gameTarget, location } };
+		return { ok: true, email, input: { bytes, ...options } };
 	}
 
 	/** Why a results file is not taken, for its preview too. */
@@ -107,6 +112,8 @@ export function createEventHandlers(store: MockStore) {
 				return notFound();
 			case 'too_large':
 				return ninjaError(413, 'too_large', FILE_TOO_LARGE);
+			case 'cap_not_above_target':
+				return validationError([CAP_NOT_ABOVE_TARGET]);
 			case 'change_window_closed':
 				return organizerChangeRefusal(store, { ok: false, kind: refused.kind }, email);
 		}

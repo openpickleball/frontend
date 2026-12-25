@@ -248,6 +248,8 @@ describe('UploadFormView by keyboard', () => {
 		await userEvent.keyboard('{ArrowRight}');
 		await expect.element(page.getByRole('radio', { name: '15' })).toBeChecked();
 		await userEvent.tab();
+		expect(document.activeElement?.textContent.trim()).toBe('Win by and score cap');
+		await userEvent.tab();
 		await expect.element(page.getByLabelText('Location (optional)')).toHaveFocus();
 		await userEvent.tab();
 		await expect.element(submit()).toHaveFocus();

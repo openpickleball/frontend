@@ -10,7 +10,7 @@
 import type { components } from '../api/generated/open';
 import { normalizeCode } from '../domain/codes';
 import { csvRecords, isBlank, strip } from '../domain/csv-rows';
-import type { GameTarget } from '../domain/models';
+import type { GameTarget, WinBy } from '../domain/models';
 import { RESULTS_FILE_MAX_ROWS } from '../domain/results-file';
 import { TOO_OLD, earliestPlayedOn, isCalendarDate, todayLocal } from '../domain/scores';
 import { checkMatch } from './match-rules';
@@ -76,7 +76,10 @@ const SCORE_PATTERN = /^([0-9]{1,9}|-(?=[0-9]*[1-9])[0-9]{1,9})$/;
 
 type MatchBody = components['schemas']['MatchCreateIn'];
 
-/** A recorded row as `create_match` takes a match. The file's own game target is added later. */
+/** What the upload says its games were played by. */
+export type CsvRules = { gameTarget: GameTarget; winBy: WinBy; scoreCap: number | null };
+
+/** A recorded row as `create_match` takes a match. The file's own `CsvRules` are added later. */
 export type CsvMatch = Pick<
 	MatchBody,
 	'format' | 'played_on' | 'team_a' | 'team_b' | 'games' | 'scoring_type'
@@ -176,7 +179,7 @@ const gamesOf = (cells: readonly string[]) =>
 		.map(([a, b]) => ({ team_a: Number(a), team_b: Number(b) }));
 
 /** What `_parse_games` says of the ten score cells, then the score rules on the games they give. */
-function gameIssues(cells: readonly string[], target: GameTarget): ResultsIssueOut[] {
+function gameIssues(cells: readonly string[], rules: CsvRules): ResultsIssueOut[] {
 	const issues: ResultsIssueOut[] = [];
 	const last = cells.findLastIndex((cell) => cell !== '');
 	for (let game = 0; game * 2 <= last; game++) {
@@ -200,7 +203,9 @@ function gameIssues(cells: readonly string[], target: GameTarget): ResultsIssueO
 		team_a: [],
 		team_b: [],
 		games: gamesOf(cells),
-		game_target: target
+		game_target: rules.gameTarget,
+		win_by: rules.winBy,
+		score_cap: rules.scoreCap
 	};
 	const checked = checkMatch(body, undefined);
 	if (checked.ok) return [];
@@ -215,7 +220,7 @@ function gameIssues(cells: readonly string[], target: GameTarget): ResultsIssueO
 export function processResultsCsv(
 	bytes: Uint8Array,
 	lookup: CsvLookup,
-	gameTarget: GameTarget = 11
+	rules: CsvRules = { gameTarget: 11, winBy: 2, scoreCap: null }
 ): CsvOutcome {
 	let text: string;
 	try {
@@ -283,7 +288,7 @@ export function processResultsCsv(
 		}
 		const base = { row, sequence: index + 1 };
 		const games = Array.from({ length: 10 }, (_, i) => cell(12 + i));
-		issues.push(...gameIssues(games, gameTarget));
+		issues.push(...gameIssues(games, rules));
 		const key = matchKey(teams.a, teams.b, date, games);
 		const scoring_type: CsvMatch['scoring_type'] =
 			cell(1).toUpperCase() === 'RALLY' ? 'rally' : 'side_out';

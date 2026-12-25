@@ -58,6 +58,8 @@ it("keeps the form's message after a cancelled check", async () => {
 it.each([
 	['another file', (form: UploadForm) => (form.file = file())],
 	['another game target', (form: UploadForm) => (form.gameTarget = 21)],
+	['another win by', (form: UploadForm) => (form.winBy = 1)],
+	['another score cap', (form: UploadForm) => (form.scoreCap = '15')],
 	['another location', (form: UploadForm) => (form.location = 'Made-up Courts')]
 ])('does not bring back a message about what was there before %s', async (_, change) => {
 	const form = await refusedFile();

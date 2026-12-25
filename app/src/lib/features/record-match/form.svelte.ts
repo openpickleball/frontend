@@ -29,6 +29,7 @@ import {
 import { CodeNames, type LookupFn } from './code-names.js';
 import type { Draft, OrganizerDraft } from './draft.js';
 import { looksLikeCode } from '#lib/features/find-players/index.js';
+import { capOf } from './score-cap.js';
 import { duplicateMatchCode, submitMatch, type SubmitFn, type SubmitResult } from './service.js';
 
 /**
@@ -163,18 +164,6 @@ const emptySlot = (): Slot => ({
 function scoreOf(text: string): number {
 	const trimmed = text.trim();
 	return /^-?\d{1,3}$/.test(trimmed) ? Number(trimmed) : NaN;
-}
-
-/**
- * The score cap's text as a number, or null when it is empty. Anything else that is not a whole
- * number becomes NaN, which the rules refuse. The field and a stored draft hold at most three
- * digits. A correction starts from the match's own cap, which can be longer if another app recorded
- * it, so any length is read.
- */
-function capOf(text: string): number | null {
-	const trimmed = text.trim();
-	if (trimmed === '') return null;
-	return /^-?\d+$/.test(trimmed) ? Number(trimmed) : NaN;
 }
 
 /** A new match played too long ago. The backend words it for every sender, and this for a player. */

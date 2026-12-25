@@ -20,6 +20,7 @@ import {
 import { MAX_SEPARATE_FROM } from '../domain/repeat-match';
 import { RESULTS_LOCATION_MAX } from '../domain/results-file';
 import { emailError, normalizeEmail } from '../domain/schemas';
+import { DEFAULT_WIN_BY } from '../domain/scores';
 import { MEMBER_ROLES } from './fixtures';
 import type { FieldIssue } from './store';
 
@@ -529,12 +530,16 @@ export function disputeCorrectionIssues(body: unknown): FieldIssue[] {
 export type ResultsUploadForm = {
 	file: File;
 	gameTarget: number;
+	winBy: number;
+	scoreCap: number | null;
 	location: string;
 };
 
 /**
- * `create_results_file`'s parameters: `file` (required), `game_target` (11, 15 or 21, default 11)
- * and `location` (at most 200 characters). A stray `players_13_or_older` is ignored.
+ * `create_results_file`'s parameters: `file` (required), `game_target` (11, 15 or 21, default 11),
+ * `win_by` (1 or 2, default 2), `score_cap` (a whole number, or left out for none) and `location`
+ * (at most 200 characters). A stray `players_13_or_older` is ignored. `results-files.ts` compares
+ * the cap with the target later, as the backend does.
  */
 export function resultsUploadIssues(
 	form: FormData
@@ -553,6 +558,20 @@ export function resultsUploadIssues(
 			message: 'Input should be 11, 15 or 21'
 		});
 	}
+	const rawWinBy = form.get('win_by');
+	const winBy = typeof rawWinBy === 'string' ? Number(rawWinBy) : DEFAULT_WIN_BY;
+	if (!(WIN_BY_VALUES as readonly number[]).includes(winBy)) {
+		issues.push(enumIssue('form.win_by', WIN_BY_VALUES));
+	}
+	const rawCap = form.get('score_cap');
+	const scoreCap = typeof rawCap === 'string' ? Number(rawCap) : null;
+	if (typeof rawCap === 'string' && !/^-?\d+$/.test(rawCap)) {
+		issues.push({
+			field: 'form.score_cap',
+			code: 'int_parsing',
+			message: 'Input should be a valid integer, unable to parse string as an integer'
+		});
+	}
 	const rawLocation = form.get('location');
 	const location = typeof rawLocation === 'string' ? rawLocation : '';
 	if (location.length > RESULTS_LOCATION_MAX) {
@@ -563,7 +582,7 @@ export function resultsUploadIssues(
 		});
 	}
 	if (issues.length > 0) return { ok: false, issues };
-	return { ok: true, value: { file: file as File, gameTarget, location } };
+	return { ok: true, value: { file: file as File, gameTarget, winBy, scoreCap, location } };
 }
 
 /** Shared with the backend's `apps/clubs/schemas.py`: fixed texts, never the value sent. */

@@ -20,7 +20,6 @@
 		BACK_TO_ORGANIZE,
 		DUPLICATES_LABEL,
 		FAILED_ROWS_ONLY,
-		GAME_TARGET_LABEL,
 		LOCATION_SHOWN,
 		NO_MATCH,
 		ONLY_GOOD_ROWS,
@@ -32,7 +31,7 @@
 		UPLOAD_FIXED,
 		WARNING,
 		fileErrorCopy,
-		targetPoints
+		gameRules
 	} from '../copy.js';
 	import { SEE_UPLOAD, issueText } from '../upload-copy.js';
 
@@ -82,10 +81,12 @@
 		{/each}
 	</dl>
 	<dl class="mt-4 grid gap-1">
-		<div class="flex flex-wrap gap-x-2">
-			<dt class="text-base text-muted">{GAME_TARGET_LABEL}</dt>
-			<dd class="text-base text-secondary">{targetPoints(file.gameTarget)}</dd>
-		</div>
+		{#each gameRules(file) as { label, value } (label)}
+			<div class="flex flex-wrap gap-x-2">
+				<dt class="text-base text-muted">{label}</dt>
+				<dd class="text-base text-secondary">{value}</dd>
+			</div>
+		{/each}
 		{#if file.location}
 			<div class="flex flex-wrap gap-x-2">
 				<dt class="text-base text-muted">{LOCATION_SHOWN}</dt>

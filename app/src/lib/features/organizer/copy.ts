@@ -167,6 +167,9 @@ export const FILE_HINT = 'At most 1 MiB and 1000 match rows.';
 export const GAME_TARGET_LABEL = 'Game target';
 export const GAME_TARGET_HINT =
 	'The points a game is played to. It applies to every match in the file.';
+/** What "Win by and score cap" says first here. The rest of that row is Record a match's. */
+export const WIN_BY_AND_CAP_NOTE =
+	'Both apply to every match in the file. Matches played under other rules need a file of their own.';
 export const LOCATION_LABEL = 'Location (optional)';
 export const LOCATION_HINT = 'A court or park. It applies to every match in the file.';
 
@@ -199,7 +202,17 @@ export const ROWS_TABLE_LABEL = 'Rows table';
 export const SUMMARY_TITLE = 'Summary';
 export const DUPLICATES_LABEL = 'Duplicates';
 export const LOCATION_SHOWN = 'Location';
-export const targetPoints = (target: number) => `${target} points`;
+const points = (count: number) => (count === 1 ? '1 point' : `${count} points`);
+/** The rules a file's games were played by, as the review and the report always show them. */
+export const gameRules = (rules: {
+	gameTarget: number;
+	winBy: number;
+	scoreCap: number | null;
+}): { label: string; value: string }[] => [
+	{ label: GAME_TARGET_LABEL, value: points(rules.gameTarget) },
+	{ label: 'Win by', value: points(rules.winBy) },
+	{ label: 'Score cap', value: rules.scoreCap === null ? 'None' : points(rules.scoreCap) }
+];
 /** The report's column heads, in order. */
 export const REPORT_COLUMNS = {
 	row: 'Row',
@@ -237,7 +250,7 @@ export const fileErrorCopy = (code: string | null): string =>
 	(code && Object.hasOwn(FILE_ERRORS, code) ? FILE_ERRORS[code] : null) ?? FILE_ERROR_OTHER;
 
 /** The fields of the upload form, in the order it shows them, keyed as the backend's 422. */
-export const UPLOAD_FIELDS = ['file', 'game_target', 'location'] as const;
+export const UPLOAD_FIELDS = ['file', 'game_target', 'win_by', 'score_cap', 'location'] as const;
 export type UploadField = (typeof UPLOAD_FIELDS)[number];
 
 // Creating an organizer (#424): `/organizer/new`, from "Become an organizer" in Settings.
