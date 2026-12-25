@@ -1,7 +1,7 @@
 import type { components } from '../../api/generated/open';
 import { openHttp as http } from '../http';
 import { unauthorized, validationError } from '../responses';
-import type { MockMatch, MockStore } from '../store';
+import type { FieldIssue, MockMatch, MockStore } from '../store';
 
 type Schemas = components['schemas'];
 type MatchFormat = Schemas['MatchFormat'];
@@ -158,6 +158,19 @@ function insightsSummary(
 	};
 }
 
+/** The format a query asks for, or what is wrong with it. */
+export function formatParam(params: URLSearchParams): 'singles' | 'doubles' | FieldIssue {
+	const format = params.get('format');
+	if (format === 'singles' || format === 'doubles') return format;
+	return format === null
+		? { field: 'query.format', code: 'missing', message: 'Field required' }
+		: {
+				field: 'query.format',
+				code: 'invalid_choice',
+				message: "Input should be 'singles' or 'doubles'"
+			};
+}
+
 /**
  * `GET me/insights/summary`, after `get_my_insights` in the backend (backend#725): the signed-in
  * account's own matches that count in one format, with their close games, comebacks, deciding
@@ -170,20 +183,8 @@ export function createInsightsSummaryHandlers(store: MockStore) {
 		http.get('/api/v1/me/insights/summary', ({ request, response }) => {
 			const account = store.currentAccount();
 			if (!account) return response.untyped(unauthorized());
-			const format = new URL(request.url).searchParams.get('format');
-			if (format !== 'singles' && format !== 'doubles') {
-				return response.untyped(
-					validationError([
-						format === null
-							? { field: 'query.format', code: 'missing', message: 'Field required' }
-							: {
-									field: 'query.format',
-									code: 'invalid_choice',
-									message: "Input should be 'singles' or 'doubles'"
-								}
-					])
-				);
-			}
+			const format = formatParam(new URL(request.url).searchParams);
+			if (typeof format === 'object') return response.untyped(validationError([format]));
 			return response(200).json(
 				insightsSummary(store, store.playerOfAccount(account.email)?.code, format),
 				{ headers: { 'Cache-Control': 'no-store' } }
