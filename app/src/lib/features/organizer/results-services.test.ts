@@ -99,6 +99,8 @@ const csvFile = (text = `${HEADER}\n${ROW}`) =>
 const input = (overrides: Partial<Parameters<typeof createResultsFile>[1]> = {}) => ({
 	file: csvFile(),
 	gameTarget: 11 as const,
+	winBy: 2 as const,
+	scoreCap: null,
 	location: '',
 	...overrides
 });
@@ -263,7 +265,28 @@ describe('previewResultsFile', () => {
 			)
 		);
 		expect(previewed).toEqual(recorded);
-		expect(previewed.map(([name]) => name)).toEqual(['file', 'game_target', 'location']);
+		expect(previewed.slice(1)).toEqual([
+			['game_target', '21'],
+			['win_by', '2'],
+			['location', 'Made-up Courts']
+		]);
+	});
+
+	it('sends the win by and the cap with both, and OPEN stores them', async () => {
+		await signIn(MANAGER_EMAIL);
+		const forms: FormData[] = [];
+		server.events.on('request:start', async ({ request }) => {
+			if (request.method === 'POST') forms.push(await request.clone().formData());
+		});
+		const sent = input({ winBy: 1, scoreCap: 15 });
+		await previewResultsFile(EVENT, sent, { api });
+		const file = await createResultsFile(EVENT, sent, { api });
+		await vi.waitFor(() => expect(forms).toHaveLength(2));
+		server.events.removeAllListeners();
+		for (const form of forms) {
+			expect([form.get('win_by'), form.get('score_cap')]).toEqual(['1', '15']);
+		}
+		expect(file).toMatchObject({ winBy: 1, scoreCap: 15 });
 	});
 
 	it('asks for a code when the two-factor step is old, then sends once more', async () => {

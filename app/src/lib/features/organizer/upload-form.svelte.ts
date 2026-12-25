@@ -1,7 +1,7 @@
 /**
  * The state of the results upload form and of the review it opens. Every error is keyed like the
- * backend's 422 fields (`file`, `game_target`, `location`), so a client check and a server
- * answer land on the same field. The client checks are a convenience: the backend checks again.
+ * backend's 422 fields (`UPLOAD_FIELDS`), so a client check and a server answer land
+ * on the same field. The client checks are a convenience: the backend checks again.
  *
  * An upload is two presses. `check()` reads the file's bytes once and asks the backend what they
  * would do, which records nothing. `record()` then sends those same bytes with the same options,
@@ -13,11 +13,14 @@ import {
 	RESULTS_FILE_MAX_BYTES,
 	RESULTS_FILE_MAX_ROWS,
 	countMatchRows,
+	scoreCapProblem,
 	type GameTarget,
 	type ResultsFile,
-	type ResultsPreview
+	type ResultsPreview,
+	type WinBy
 } from '#lib/domain/index.js';
 import { ReauthCancelled, session } from '#lib/features/auth/index.js';
+import { capOf } from '#lib/features/record-match/index.js';
 import {
 	CHOOSE_FILE,
 	FILE_TOO_LARGE,
@@ -54,10 +57,22 @@ type FieldErrors = Partial<Record<UploadField, string>>;
 export type Review = Readonly<{ sent: ResultsUpload; preview: ResultsPreview; rows: ReviewRows }>;
 
 /** What a check is about: the chosen file and options. */
-type Chosen = Readonly<{ file: File | null; gameTarget: GameTarget; location: string }>;
+type Chosen = Readonly<{
+	file: File | null;
+	gameTarget: GameTarget;
+	winBy: WinBy;
+	/** As typed, without the spaces around it. */
+	scoreCap: string;
+	location: string;
+}>;
 
 const sameChoice = (a: Chosen | null, b: Chosen): boolean =>
-	a !== null && a.file === b.file && a.gameTarget === b.gameTarget && a.location === b.location;
+	a !== null &&
+	a.file === b.file &&
+	a.gameTarget === b.gameTarget &&
+	a.winBy === b.winBy &&
+	a.scoreCap === b.scoreCap &&
+	a.location === b.location;
 
 /** What both presses can end with when nothing was opened or sent. */
 type NoOutcome =
@@ -105,6 +120,9 @@ export class UploadForm {
 	readonly event: string;
 	file = $state<File | null>(null);
 	gameTarget = $state<GameTarget>(11);
+	winBy = $state<WinBy>(2);
+	/** The cap as typed. Empty means none. */
+	scoreCap = $state('');
 	location = $state('');
 	errors = $state<FieldErrors>({});
 	/** A problem that belongs to no field. The review shows it too, for a refused recording. */
@@ -123,7 +141,7 @@ export class UploadForm {
 	private taken = false;
 	private gone = false;
 	/** What the messages on the form are about. */
-	private about: Chosen | null = null;
+	private about = $state.raw<Chosen | null>(null);
 
 	constructor(event: string) {
 		this.event = event;
@@ -151,7 +169,25 @@ export class UploadForm {
 	}
 
 	private get chosen(): Chosen {
-		return { file: this.file, gameTarget: this.gameTarget, location: this.location.trim() };
+		return {
+			file: this.file,
+			gameTarget: this.gameTarget,
+			winBy: this.winBy,
+			scoreCap: this.scoreCap.trim(),
+			location: this.location.trim()
+		};
+	}
+
+	/** The message on the win by, or empty. It is about the margin it was given for, and no other. */
+	get winByError(): string {
+		return this.about?.winBy === this.winBy ? (this.errors.win_by ?? '') : '';
+	}
+
+	/** The message on the score cap, or empty. It is about that cap with that game target. */
+	get scoreCapError(): string {
+		const { gameTarget, scoreCap } = this.chosen;
+		const same = this.about?.gameTarget === gameTarget && this.about.scoreCap === scoreCap;
+		return same ? (this.errors.score_cap ?? '') : '';
 	}
 
 	/** Shows these errors and moves focus to the first. */
@@ -203,7 +239,8 @@ export class UploadForm {
 			return { kind: 'busy' };
 		}
 		const chosen = this.chosen;
-		const { file, gameTarget, location } = chosen;
+		const { file, gameTarget, winBy, location } = chosen;
+		const scoreCap = capOf(chosen.scoreCap);
 		const changed = () => !sameChoice(chosen, this.chosen);
 		const before = sameChoice(this.about, chosen)
 			? { errors: this.errors, formError: this.formError }
@@ -218,8 +255,13 @@ export class UploadForm {
 		this.show({});
 		this.about = chosen;
 		try {
-			if (!file) return refuse('invalid', { file: CHOOSE_FILE });
-			if (file.size > RESULTS_FILE_MAX_BYTES) return refuse('invalid', { file: FILE_TOO_LARGE });
+			// What needs no read of the file, so every message shows at once.
+			const wrong: FieldErrors = {};
+			if (!file) wrong.file = CHOOSE_FILE;
+			else if (file.size > RESULTS_FILE_MAX_BYTES) wrong.file = FILE_TOO_LARGE;
+			const wrongCap = scoreCapProblem(scoreCap, gameTarget);
+			if (wrongCap !== null) wrong.score_cap = wrongCap;
+			if (!file || Object.keys(wrong).length > 0) return refuse('invalid', wrong);
 			// The only read of the file. The browser can't read one that changed or moved after it was
 			// chosen, and may read one that changed as it is now, so everything after uses these bytes.
 			const bytes = await file.arrayBuffer().catch(() => null);
@@ -233,6 +275,8 @@ export class UploadForm {
 			const sent: ResultsUpload = Object.freeze({
 				file: new File([bytes], file.name, { type: file.type }),
 				gameTarget,
+				winBy,
+				scoreCap,
 				location
 			});
 			const preview = await previewResultsFile(this.event, sent, options);

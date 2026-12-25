@@ -42,7 +42,8 @@ import {
 	type ResultsPreview,
 	type UploadPage,
 	type UploadSummary,
-	type UploadVoid
+	type UploadVoid,
+	type WinBy
 } from '#lib/domain/index.js';
 import {
 	dropMembershipsRead,
@@ -1012,6 +1013,9 @@ function acceptedFile(text: string): ResultsFile {
 export type ResultsUpload = Readonly<{
 	file: File;
 	gameTarget: GameTarget;
+	winBy: WinBy;
+	/** Null for no cap. */
+	scoreCap: number | null;
 	location: string;
 }>;
 
@@ -1023,6 +1027,9 @@ function toFormData(fields: UploadFields, file: File): FormData {
 	const form = new FormData();
 	form.set('file', file, file.name);
 	if (fields.game_target !== undefined) form.set('game_target', String(fields.game_target));
+	if (fields.win_by !== undefined) form.set('win_by', String(fields.win_by));
+	// No cap is a field left out: a form has no null.
+	if (fields.score_cap != null) form.set('score_cap', String(fields.score_cap));
 	if (fields.location) form.set('location', fields.location);
 	return form;
 }
@@ -1032,6 +1039,8 @@ const uploadFields = (upload: ResultsUpload): UploadFields => ({
 	// Replaced by the file itself in `toFormData`.
 	file: upload.file.name,
 	game_target: upload.gameTarget,
+	win_by: upload.winBy,
+	score_cap: upload.scoreCap,
 	location: upload.location
 });
 

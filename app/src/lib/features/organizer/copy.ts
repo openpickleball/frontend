@@ -237,7 +237,7 @@ export const fileErrorCopy = (code: string | null): string =>
 	(code && Object.hasOwn(FILE_ERRORS, code) ? FILE_ERRORS[code] : null) ?? FILE_ERROR_OTHER;
 
 /** The fields of the upload form, in the order it shows them, keyed as the backend's 422. */
-export const UPLOAD_FIELDS = ['file', 'game_target', 'location'] as const;
+export const UPLOAD_FIELDS = ['file', 'game_target', 'win_by', 'score_cap', 'location'] as const;
 export type UploadField = (typeof UPLOAD_FIELDS)[number];
 
 // Creating an organizer (#424): `/organizer/new`, from "Become an organizer" in Settings.
