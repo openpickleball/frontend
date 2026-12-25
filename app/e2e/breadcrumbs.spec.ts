@@ -98,25 +98,27 @@ async function walkUp(page: Page): Promise<string[]> {
 const mine = `/players/${tamsin.code}/matches`;
 
 test.describe('breadcrumbs go up the fixed parent tree', () => {
-	test('your Insights, Rating history, Partners, Check your chance and the recaps start at Home', async ({
-		page
-	}) => {
-		const mine = `/players/${tamsin.code}/insights`;
-		await page.goto(mine);
+	test('your Insights start at Home', async ({ page }) => {
+		await page.goto(`/players/${tamsin.code}/insights`);
 		await expectSteps(page, ['Home', 'Insights']);
-		for (const [sub, name] of [
-			['/history', 'Rating history'],
-			['/partners', 'Partners'],
-			['/chance', 'Check your chance'],
-			['/recap', 'Season recap'],
-			['/recap/month', 'Month recap'],
-			['/recap/events/E-SEED-0001', 'Event recap']
-		]) {
+	});
+
+	// One test for each page, because every walk up waits 2 seconds at its end (frontend#962).
+	for (const [sub, name] of [
+		['/history', 'Rating history'],
+		['/partners', 'Partners'],
+		['/chance', 'Check your chance'],
+		['/recap', 'Season recap'],
+		['/recap/month', 'Month recap'],
+		['/recap/events/E-SEED-0001', 'Event recap']
+	]) {
+		test(`your ${name} goes to your Insights, then Home`, async ({ page }) => {
+			const mine = `/players/${tamsin.code}/insights`;
 			await page.goto(`${mine}${sub}`);
 			await expectSteps(page, ['Home', 'Insights', name]);
 			expect(await walkUp(page)).toEqual([`${mine}${sub}`, mine, '/']);
-		}
-	});
+		});
+	}
 
 	test('Find even teams goes to Check your chance, then your Insights', async ({ page }) => {
 		const mine = `/players/${tamsin.code}/insights`;
@@ -219,20 +221,19 @@ test.describe('breadcrumbs go up the fixed parent tree', () => {
 		expect(await walkUp(page)).toEqual([`${match}/correct`, match, mine, '/']);
 	});
 
-	test('Settings pages go to Settings', async ({ page }) => {
-		const titles: Record<string, string> = {
-			'/profile/details': 'Profile details',
-			'/profile/security': 'Password and security',
-			'/profile/passkeys': 'Passkeys',
-			'/profile/privacy': 'Profile visibility',
-			'/profile/connected-apps': 'Connected apps'
-		};
-		for (const [path, title] of Object.entries(titles)) {
+	for (const [path, title] of [
+		['/profile/details', 'Profile details'],
+		['/profile/security', 'Password and security'],
+		['/profile/passkeys', 'Passkeys'],
+		['/profile/privacy', 'Profile visibility'],
+		['/profile/connected-apps', 'Connected apps']
+	]) {
+		test(`${title} goes to Settings`, async ({ page }) => {
 			await page.goto(path);
 			await expectSteps(page, ['Settings', title]);
 			expect(await walkUp(page)).toEqual([path, '/settings']);
-		}
-	});
+		});
+	}
 
 	test('How community stats work goes to Profile visibility, then Settings', async ({ page }) => {
 		await page.goto('/community-stats');

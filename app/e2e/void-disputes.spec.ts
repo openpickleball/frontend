@@ -187,37 +187,45 @@ test('a refused restore says why and keeps the reason, and the right result sett
 	await expect(toSettle(page)).toHaveCount(0);
 });
 
+/** A 320px wide phone in this theme. */
+async function smallScreen(page: Page, scheme: 'dark' | 'light') {
+	await page.emulateMedia({ colorScheme: scheme });
+	await page.setViewportSize({ width: 320, height: 640 });
+}
+
+/** The page fits its width and has no accessibility violations. */
+async function checkPage(page: Page) {
+	await expectNoSidewaysScroll(page);
+	await expectNoAxeViolations(page, { settle: 'finite' });
+}
+
 for (const scheme of ['dark', 'light'] as const) {
-	test(`fits 320px with no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
-		const check = async () => {
-			await expectNoSidewaysScroll(page);
-			await expectNoAxeViolations(page, { settle: 'finite' });
-		};
-		await page.emulateMedia({ colorScheme: scheme });
-		await page.setViewportSize({ width: 320, height: 640 });
+	test(`a player's pages fit 320px with no WCAG 2.1 AA violations (${scheme})`, async ({
+		page
+	}) => {
+		await smallScreen(page, scheme);
 		await signIn(page, VERIFIED_EMAIL);
 		await seedVoid(page);
 		await page.goto(MATCH);
 		await page.getByRole('button', { name: 'Dispute this void' }).click();
-		await check();
+		await checkPage(page);
 		await page.getByRole('button', { name: 'Dispute void' }).click();
 		await expect(page.getByRole('button', { name: 'Withdraw my dispute' })).toBeVisible();
-		await check();
+		await checkPage(page);
 		await page.goto('/matches?show=disputed');
 		await expect(myVoids(page)).toBeVisible();
-		await check();
+		await checkPage(page);
+	});
 
-		await page.context().clearCookies();
-		await page.evaluate(() =>
-			window.__openMock!.edit((state) => {
-				state.session = null;
-			})
-		);
+	test(`an organizer's pages fit 320px with no WCAG 2.1 AA violations (${scheme})`, async ({
+		page
+	}) => {
+		await smallScreen(page, scheme);
 		await signIn(page, ORGANIZER_EMAIL);
 		await seedVoid(page, { disputed: true, playedOn: '2026-10-25' });
 		await page.goto('/organizer');
 		await expect(toSettle(page)).toBeVisible();
-		await check();
+		await checkPage(page);
 		await page.goto(MATCH);
 		await settle(page).getByRole('button', { name: 'Keep or restore' }).click();
 		await dialog(page)
@@ -226,9 +234,9 @@ for (const scheme of ['dark', 'light'] as const) {
 		await dialog(page).getByRole('textbox', { name: 'Reason' }).fill('Checked.');
 		await dialog(page).getByRole('button', { name: 'Settle the dispute' }).click();
 		await expect(dialog(page).getByRole('alert')).toBeVisible();
-		await check();
+		await checkPage(page);
 		await page.goto(`${MATCH}/settle`);
 		await expect(page.getByRole('heading', { name: 'First team' })).toBeVisible();
-		await check();
+		await checkPage(page);
 	});
 }
