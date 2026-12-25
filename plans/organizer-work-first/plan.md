@@ -194,7 +194,7 @@ An organizer can scroll back up to the matches with focus still in the section. 
 
 Tested in Chromium and in WebKit (`pnpm e2e:webkit`), with a delayed matches read (`e2e/organizer-upload-jump.spec.ts`).
 
-A reload counts as a full load of the address, so it goes to the form again when the address still has the `#`. A signed-out organizer who opens such an address lands at the top of the Event after signing in, because `next` never keeps a `#` (`guard.ts`), as for every page.
+A reload counts as a full load of the address, so it goes to the form again when the address still has the `#`. A signed-out organizer who opens such an address lands at the top of the Event after signing in, because the guard leaves the `#` out when it makes `next`, as for every page.
 
 ### Risks (the build)
 
@@ -208,7 +208,7 @@ A reload counts as a full load of the address, so it goes to the form again when
 
 Component tests cover 1, 2, 4 to 9 and 12. E2e covers 3, 10, 11, 13 and 14, with 11 in WebKit too. 15: `git diff` shows no new call, and `e2e/read-once.spec.ts` passes. The live drive shows both pages at 390 x 844 and 320 x 568 in both themes, for a verified and a trial organizer, a member with no player profile and one without two-factor, then the four ways to the form, Cancel after a review with a slow matches read, and Back.
 
-What today's code does, for each text that a test will say is gone (all on the base, a554a6a6): `upload-form.svelte.test.ts` sees "Every player needs an OPEN player ID." in the form, `organizer-disputes.svelte` draws `CodeGate`, which shows the "Finish your player profile" form, in every state of the code (no test there saw it on Organize), and `organizer-events.svelte` draws Newer and Older for any list with a row. So each of these tests fails before the change.
+What today's code does, for each text that a test will say is gone (all on the base, a554a6a6): `upload-form.svelte.test.ts` sees "Every player needs an OPEN player ID." in the form, `organizer-disputes.svelte` draws `CodeGate` in every state of the code, so a member with no profile gets the "Finish your player profile" form (no test saw it on Organize), and `organizer-events.svelte` draws Newer and Older for any list with a row. So each of these tests fails before the change.
 
 ### Not done here
 
