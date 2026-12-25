@@ -108,6 +108,20 @@ describe('EventPage', () => {
 			.not.toBeInTheDocument();
 	});
 
+	it('keeps the way to two-factor when a later read of the memberships fails', async () => {
+		session.mfaEnrolled = false;
+		find.mockResolvedValue(EVENT);
+		await render(EventPage, { code: EVENT.code });
+		const link = page.getByRole('link', { name: 'Set up two-factor' });
+		await expect.element(link).toBeVisible();
+		session.organizers = [];
+		session.organizersFailed = true;
+		await expect
+			.element(page.getByText('Organizer actions need two-factor authentication.'))
+			.not.toBeInTheDocument();
+		await expect.element(link).toHaveAttribute('href', '/profile/two-factor');
+	});
+
 	it('changes nothing when the answer lands for an account that is gone', async () => {
 		find.mockRejectedValue(new services.AccountChanged());
 		await render(EventPage, { code: EVENT.code });
