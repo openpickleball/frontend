@@ -1,0 +1,67 @@
+# Back while a page changes its own address (issue #965)
+
+**Status:** active
+
+Risk tier: High. It changes existing behavior on six pages, depends on timing, and is about history, which a unit test can't fully exercise.
+
+Brad asked for an autonomous run and hasn't reviewed this plan.
+
+Domain skills: test-driven-development and systematic-debugging, invoke. frontend-design, impeccable, Django, API, auth, payments and email skills, not applicable: no new design, copy or endpoint.
+
+## Goal
+
+Six pages send the player on to another address once they have read whose page it is. A Back or Forward pressed while they do so must win.
+
+## Cause
+
+Each page calls `goto(..., { replaceState: true })` in an effect. When Back is pressed, the browser is on the other entry at once, and SvelteKit (3.5.3, `client.js`, the `popstate` listener) moves its own index there before it loads that page. If the page still on screen calls `goto` with a replace meanwhile, that navigation takes over and writes its address over the entry the player went to.
+
+The other order is already right: a Back during the page's own `goto` cancels that `goto` before it writes.
+
+## Acceptance criteria
+
+- [ ] Back or Forward pressed while one of these pages is changing its address opens the page the player asked for, and no history entry is lost.
+- [ ] With no such press, each page still replaces its own entry, so Back never lands on it again.
+- [ ] The pages share one way to do this, and a test that fails today covers it: Back on each of the six pages, and Forward on one.
+- [ ] `pnpm check:size` passes with no limit raised.
+
+## Files that change
+
+- `app/src/routes/send-on.svelte.ts` (new, beside `leave-on-loss.svelte.ts`): `sendOn(target: () => string | null)`, called while the page initializes. One `$effect`: read `target()`, and `navigating.to` from `$app/state`. With no target, or while any navigation is under way, do nothing. Otherwise `goto(target, { replaceState: true })`, untracked. Both reads are tracked, so the effect runs again when the navigation ends: if the page is still there and still has a target (the navigation was cancelled, or it went to another address of the same page), it goes then.
+- `app/src/routes/players/[code]/insights/chance/+page.svelte`
+- `app/src/routes/players/[code]/insights/chance/teams/+page.svelte`
+- `app/src/routes/players/[code]/insights/recap/own-recap-page.svelte` (season, month and event recaps)
+- `app/src/routes/players/[code]/matches/+page.svelte`
+- `app/src/routes/players/[code]/compare/+page.svelte`: the read of your code sets a state, true once the address is known to hold your own code and reset when the address changes, and `sendOn` gets the address from it.
+- `app/src/routes/matches/+page.svelte`
+- `app/src/routes/send-on.svelte.test.ts` (new) and `app/e2e/back-while-sent-on.spec.ts` (new).
+- `app/AGENTS.md`: a short note beside the one on an early Back.
+- `plans/toast-height-and-early-back/plan.md`: one line under Not done, that this is fixed here.
+
+Each page keeps its comment on why it sends the player on. No text a player sees changes.
+
+## Order of work
+
+1. The e2e spec, red on every one of the six pages, committed alone. Frozen from there.
+2. The component test of `sendOn`, then `sendOn`, then the six pages.
+3. The docs, then the gate and the live drive.
+
+## Risks
+
+- **A loop.** The page's own `goto` sets `navigating`, which runs the effect again. It must do nothing then, which is why any navigation makes it wait, not only a Back or Forward. When the page's own `goto` is done, the page is gone before `navigating` is empty.
+- **Arriving by a link.** The page mounts while the navigation that brought it is still finishing, so `sendOn` waits for its end. `navigating` always becomes empty: at the end of a navigation, or after a Back that only changes the state.
+- **A link pressed while the page waits.** Today the `goto` cancels the player's link. With this change the link wins, as `addressPick` already does on the Insights pages. The page's own entry then stays in the history, and sends the player on again if they come back to it.
+- **`navigating` is set a few microtasks after the press.** No reroute hook exists, so nothing waits in between, and `popstate` is a task of its own. The app can't run an effect in the gap.
+- `addressPick` on Check your chance and Compare also replaces the address. It already waits for a navigation to another path.
+
+## Not done
+
+- Other places that replace the address (sign in, sign out, provider return, invites, leaving an organizer or club, the picks on a recap, Players' search). They follow a press or an account change, not a read as the page opens, and aren't in the issue.
+- No change to `early-back.ts`, and no patch to SvelteKit.
+
+## Proof
+
+- `e2e/back-while-sent-on.spec.ts`, forced and not timed. The player goes from Players to the address, then reloads it, so Players' code isn't loaded. The read of the player (`/me/player`) is held with the mock rules, as `e2e/profile-preview.spec.ts` does. Every file under `/_app/immutable/` is held with `page.context().route`. Back is pressed, and the test waits until the app asks for a file. Then the read is let go, the test waits until the page has had its answer and acted on it, and only then the files are let go. It then checks: Players shows, at its own address; Forward opens the address again, which goes on to its target; Back from there shows Players. Forward has one test the same way. Each page also has a check with no press: it goes to its target, and Back opens Players.
+- On `main`, each Back test must fail because the target shows, not Players. Record the output here.
+- `send-on.svelte.test.ts`: no target, a target, a target while a navigation is under way, that navigation ending with the page still there, and its own `goto` under way (called once).
+- Live drive on a mock build in Chromium, beside `main`: the example in the issue, a Back 100ms and 150ms after the router listens, and a plain visit to each page with the history length.
