@@ -3,24 +3,21 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { ROUTES } from '#lib/domain/index.js';
-	import { AccountError } from '#lib/features/matches/index.js';
 	import {
 		FormatPick,
-		PlayerDetail,
-		PlayerProfile,
 		RECAP_PAGE_NAME,
 		SeasonRecap,
 		SeasonRecapView,
 		canShareCard,
+		monthQuery,
 		myCode,
 		pageOwner,
 		parseRecapYear,
-		playerTrail,
+		recapMonths,
 		recapQuery,
 		recapYears
 	} from '#lib/features/players/index.js';
-	import { Trail } from '#lib/ui/breadcrumb/index.js';
-	import { LoadingState } from '#lib/ui/loading-state/index.js';
+	import OwnRecapPage from './own-recap-page.svelte';
 	import type { PageProps } from './$types';
 
 	let { params, data }: PageProps = $props();
@@ -31,16 +28,6 @@
 	// The recap counts singles and doubles together, so there is no picker: the format in the address
 	// is only kept for the way back to Insights.
 	const format = $derived(new FormatPick({ format: data.format }).query);
-	const insights = $derived(`${resolve(ROUTES.playerInsights, { code })}${owner.query(format)}`);
-
-	// The backend answers only about you. Another player's page, and your own as others see it
-	// (`?preview=1`), go to that player's Insights. A failed read says nothing about whose page it is,
-	// so it never sends anyone away.
-	const away = $derived(owner.status === 'ready' && !owner.yours);
-	$effect(() => {
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above
-		if (away) void goto(insights, { replaceState: true });
-	});
 
 	// The year follows the address after any navigation (a reload, Back, Forward). A pick replaces the
 	// address with no new history entry, so this only moves the year when a navigation brings another.
@@ -61,6 +48,13 @@
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above, then the query is added
 		void goto(`${path}${recapQuery(picked, format)}`, { replace: true, reset: false });
 	}
+	// The year's months (frontend#915): this month, or December of last year.
+	const months = $derived(
+		`${resolve(ROUTES.playerInsightsRecapMonth, { code })}${monthQuery(
+			recapMonths().find((month) => month.startsWith(String(year))) ?? '',
+			format
+		)}`
+	);
 
 	const view = new SeasonRecapView();
 	const own = $derived(owner.yours ? owner.viewer : null);
@@ -75,35 +69,6 @@
 	);
 </script>
 
-<svelte:head>
-	{#if !owner.yours}
-		<title>{RECAP_PAGE_NAME} · OPEN Pickleball</title>
-	{/if}
-</svelte:head>
-
-{#if own}
-	<PlayerProfile {code} detail={PlayerDetail} pageName={RECAP_PAGE_NAME} loadingDelay={250} {owner}>
-		{#snippet trail(profile)}
-			<Trail
-				items={playerTrail({
-					own: true,
-					code,
-					name: profile?.displayName ?? null,
-					steps: [{ label: 'Insights', href: insights }, { label: RECAP_PAGE_NAME }]
-				})}
-			/>
-		{/snippet}
-		<SeasonRecap {view} {years} {year} onyear={pick} {sharer} />
-	</PlayerProfile>
-{:else}
-	<h1 class="page-title">{RECAP_PAGE_NAME}</h1>
-	{#if owner.status === 'failed'}
-		<AccountError
-			kind={owner.errorKind}
-			code={owner.errorCode}
-			onretry={() => void owner.retry()}
-		/>
-	{:else}
-		<LoadingState label="Loading this page…" variant="page" />
-	{/if}
-{/if}
+<OwnRecapPage {code} {owner} pageName={RECAP_PAGE_NAME} {format}>
+	<SeasonRecap {view} {years} {year} onyear={pick} monthsHref={months} {sharer} />
+</OwnRecapPage>

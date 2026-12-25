@@ -41,6 +41,16 @@ const PAGES = [
 		path: `/players/${tamsin.code}/insights/recap`,
 		ready: 'Your ratings in 2026'
 	},
+	{
+		name: 'Month recap',
+		path: `/players/${tamsin.code}/insights/recap/month?month=2026-09`,
+		ready: 'matches played'
+	},
+	{
+		name: 'Event recap',
+		path: `/players/${tamsin.code}/insights/recap/events/E-SEED-0001`,
+		ready: 'A recap needs 2 matches.'
+	},
 	{ name: 'Notifications', path: '/notifications', ready: 'Mark all as read' },
 	{ name: 'Profile details', path: '/profile/details', ready: 'Add a picture' },
 	{ name: 'Community', path: '/insights/community', ready: "What these results don't show" },

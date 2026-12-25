@@ -35,6 +35,8 @@ export const ROUTES = {
 	playerInsightsChance: '/players/[code]/insights/chance',
 	playerInsightsEvenTeams: '/players/[code]/insights/chance/teams',
 	playerInsightsRecap: '/players/[code]/insights/recap',
+	playerInsightsRecapMonth: '/players/[code]/insights/recap/month',
+	playerInsightsRecapEvent: '/players/[code]/insights/recap/events/[event]',
 	organizer: '/organizer',
 	organizerNew: '/organizer/new',
 	organizerPlatforms: '/organizer/platforms/[code]',

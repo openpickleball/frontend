@@ -28,6 +28,9 @@ const PLAYER_ROUTE = `/players/${PLAYERS.find((p) => p.key === 'oren')!.code}`;
 
 // The signed-in player's own season recap, which nobody else has.
 const RECAP_ROUTE = `/players/${PLAYERS.find((p) => p.key === 'tamsin')!.code}/insights/recap`;
+const MONTH_RECAP_ROUTE = `${RECAP_ROUTE}/month?month=2026-09`;
+const EVENT_RECAP_ROUTE = `${RECAP_ROUTE}/events/E-SEED-0001`;
+const RECAP_ROUTES = [RECAP_ROUTE, MONTH_RECAP_ROUTE, EVENT_RECAP_ROUTE];
 
 // Every route. Dynamic segments get made-up values.
 const ROUTES = [
@@ -41,7 +44,7 @@ const ROUTES = [
 	'/players',
 	PLAYER_ROUTE,
 	`${PLAYER_ROUTE}/ratings`,
-	RECAP_ROUTE,
+	...RECAP_ROUTES,
 	'/profile',
 	'/settings',
 	'/profile/security',
@@ -64,7 +67,7 @@ const ROUTES = [
 
 // The signed-in routes send a signed-out visitor to sign in, so sign in to the mock backend first.
 const SIGNED_IN_ROUTES = new Set([
-	RECAP_ROUTE,
+	...RECAP_ROUTES,
 	'/',
 	'/record',
 	'/matches',
@@ -202,8 +205,8 @@ for (const scheme of ['dark', 'light'] as const) {
 	for (const route of ROUTES) {
 		test(`${route} has no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
 			await page.emulateMedia({ colorScheme: scheme });
-			// The mock's matches are in 2026, and the recap is by the year.
-			if (route === RECAP_ROUTE) {
+			// The mock's matches are in 2026, and the recaps are by the year and the month.
+			if (RECAP_ROUTES.includes(route)) {
 				await page.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'));
 			}
 			if (SIGNED_IN_ROUTES.has(route)) await signInAsPlayer(page);
@@ -213,6 +216,12 @@ for (const scheme of ['dark', 'light'] as const) {
 			if (route === RECAP_ROUTE) {
 				await expect(page.getByTestId('recap-figures')).toBeVisible();
 				await expect(page.getByTestId('recap-ratings')).toBeVisible();
+			}
+			if (route === MONTH_RECAP_ROUTE) {
+				await expect(page.getByTestId('recap-figures')).toBeVisible();
+			}
+			if (route === EVENT_RECAP_ROUTE) {
+				await expect(page.getByTestId('chart-unlock')).toBeVisible();
 			}
 
 			const results = await new AxeBuilder({ page })

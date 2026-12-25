@@ -34,7 +34,7 @@
 	 * the browser, from the words in `card`. The preview is that same canvas, so what the player
 	 * sees is what they share. Nothing leaves the device until Share is pressed, and the picture
 	 * follows the theme on screen when the dialog opens. The name is off until the player turns it
-	 * on. A card with switches of its own, the player card, gives them in `controls` and passes no
+	 * on, and so is the event's name on an event's card (frontend#915). A card with switches of its own, the player card, gives them in `controls` and passes no
 	 * name. The link is openpb.org and holds no player code. No cookie or storage name is used.
 	 */
 	let {
@@ -66,18 +66,20 @@
 	const SAVED = 'Picture saved.';
 
 	let showName = $state(false);
+	let showEvent = $state(false);
 	let canvas = $state<HTMLCanvasElement | null>(null);
 	let blob = $state<Blob | null>(null);
 	let canShare = $state(false);
 	let problem = $state<string | null>(null);
 	let sharing = $state(false);
 
-	const spec = $derived(card.spec(showName ? name : null));
+	const spec = $derived(card.spec(showName ? name : null, showEvent ? card.event : null));
 
-	// Each opening starts with the name off, so the choice is made each time.
+	// Each opening starts with both names off, so the choice is made each time.
 	$effect(() => {
 		if (open) return;
 		showName = false;
+		showEvent = false;
 		problem = null;
 		blob = null;
 	});
@@ -205,6 +207,15 @@
 			<div class="flex items-center justify-between gap-4">
 				<Label for="share-name">Show my name</Label>
 				<Switch id="share-name" bind:checked={showName} />
+			</div>
+		{/if}
+		{#if card.event}
+			<div class="grid gap-1">
+				<div class="flex items-center justify-between gap-4">
+					<Label for="share-event">Show the event's name</Label>
+					<Switch id="share-event" bind:checked={showEvent} aria-describedby="share-event-help" />
+				</div>
+				<p id="share-event-help" class="text-sm text-muted">It can show where you were.</p>
 			</div>
 		{/if}
 		{@render controls?.()}

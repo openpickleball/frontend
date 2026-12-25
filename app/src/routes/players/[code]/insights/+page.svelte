@@ -14,6 +14,8 @@
 		FrequentOpponentsView,
 		Milestones,
 		MilestonesView,
+		MonthRecapLink,
+		MonthRecapOffer,
 		PartnerStatsView,
 		PlayerDetail,
 		PlayerProfile,
@@ -30,6 +32,7 @@
 		pageOwner,
 		parseRange,
 		playerTrail,
+		recapMonths,
 		recapYears,
 		withRange,
 		type ChartRange
@@ -129,6 +132,15 @@
 		return () => recap.cancel();
 	});
 
+	// The month recap to link to (frontend#915), in the same way: this month's, or else last month's.
+	const monthRecap = new MonthRecapOffer();
+	const [thisMonth, lastMonth] = recapMonths();
+	$effect(() => {
+		const mine = you;
+		untrack(() => void monthRecap.load(mine, [thisMonth, lastMonth]));
+		return () => monthRecap.cancel();
+	});
+
 	// Whether "Your chance in a match" shows (frontend#804): on your own page only, once the backend
 	// says that it answers. Asked as soon as the page is known to be yours, so it seldom moves Stats.
 	let chanceOn = $state(false);
@@ -199,6 +211,9 @@
 	{#if owner.yours}<FrequentOpponents view={opponents} format={pick.group} />{/if}
 	{#if owner.yours && recap.year !== null}
 		<SeasonRecapLink {code} year={recap.year} thisYear={years[0]} query={pick.query} />
+	{/if}
+	{#if owner.yours && monthRecap.found !== null}
+		<MonthRecapLink {code} month={monthRecap.found} {thisMonth} query={pick.query} />
 	{/if}
 	{#if owner.yours}
 		<!-- Your own page only, not its preview: community stats are not about the player shown. -->

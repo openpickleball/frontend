@@ -40,7 +40,7 @@ function side(match: MockMatch, code: string) {
 		games: match.games.map((g) => (onA ? [g.a, g.b] : [g.b, g.a]))
 	};
 }
-type Side = ReturnType<typeof side>;
+export type Side = ReturnType<typeof side>;
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 /** How many games the player's team won by 1 to `margin` points. */

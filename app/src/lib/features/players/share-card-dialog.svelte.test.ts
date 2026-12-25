@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { tick } from 'svelte';
 import { cleanup, render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- the pictures need the app's fonts
@@ -16,7 +17,9 @@ import {
 } from './share-card.js';
 import { milestoneCard } from './milestones.js';
 import { recapRatings, recapTiles } from './season-recap.js';
-import { ratingOf, recapOf, storedOf } from './season-recap-testing.js';
+import { eventTiles } from './event-recap.js';
+import { monthRatings, monthTiles } from './month-recap.js';
+import { eventOf, monthOf, ratingOf, recapOf, storedOf } from './season-recap-testing.js';
 
 // The cards for close games and the best run (frontend#805), comebacks and deciding games (#918), and
 // milestones (#919). Made-up numbers and names.
@@ -86,6 +89,11 @@ const recapCard = (key: string, more: Parameters<typeof recapOf>[0] = {}) =>
 const yearCard = (...args: Parameters<typeof ratingOf>) =>
 	recapRatings(recapOf({ ratings: [ratingOf(...args)] }), 2026)[0].card;
 
+/** An event's card (frontend#915), whose name the player can put on the picture. */
+const eventCard = (key: string, name = 'Larkspur Winter League') =>
+	eventTiles(eventOf({ event: { code: 'E-AAAA-AAAA', name } })).find((tile) => tile.key === key)!
+		.card!;
+
 const share = vi.fn(async (data: ShareData) => void data);
 
 function stubShare(on: boolean) {
@@ -129,6 +137,90 @@ describe.each(CARDS)('$title', ({ card, title, words, text, file }) => {
 		expect(files?.map(({ name, type }) => ({ name, type }))).toEqual([
 			{ name: file, type: 'image/png' }
 		]);
+	});
+});
+
+describe("the event's name", () => {
+	const picture = () => page.getByTestId('share-card');
+	const toggle = () => page.getByRole('switch', { name: "Show the event's name" });
+	const OFF = 'Best run · One event. 3 wins in a row. openpb.org';
+	const ON = 'Best run · Larkspur Winter League. 3 wins in a row. openpb.org';
+
+	it('has a switch, off, that says what the name can show', async () => {
+		await render(ShareCardDialog, { card: eventCard('run'), name: 'Riley Marsh', open: true });
+		await expect.element(picture()).toHaveAccessibleName(OFF);
+		await expect.element(toggle()).not.toBeChecked();
+		await expect.element(toggle()).toHaveAccessibleDescription('It can show where you were.');
+		await toggle().click();
+		await expect.element(picture()).toHaveAccessibleName(ON);
+		await page.getByRole('switch', { name: 'Show my name' }).click();
+		await expect.element(picture()).toHaveAccessibleName(`Riley Marsh. ${ON}`);
+		await toggle().click();
+		await expect.element(picture()).toHaveAccessibleName(`Riley Marsh. ${OFF}`);
+	});
+
+	it('has no switch on a card with no event', async () => {
+		const [{ card }] = monthTiles(monthOf(), '2026-12');
+		await render(ShareCardDialog, { card: card!, name: 'Riley Marsh', open: true });
+		await expect.element(page.getByRole('switch', { name: 'Show my name' })).toBeVisible();
+		expect(page.getByRole('switch').elements()).toHaveLength(1);
+		await expect.element(page.getByText('It can show where you were.')).not.toBeInTheDocument();
+	});
+
+	it('is off again at the next opening', async () => {
+		const screen = await render(ShareCardDialog, {
+			card: eventCard('run'),
+			name: null,
+			testid: 'entry'
+		});
+		await screen.getByTestId('entry').click();
+		await toggle().click();
+		await expect.element(picture()).toHaveAccessibleName(ON);
+		await page.getByRole('button', { name: 'Close' }).click();
+		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+		await screen.getByTestId('entry').click();
+		await expect.element(toggle()).not.toBeChecked();
+		await expect.element(picture()).toHaveAccessibleName(OFF);
+	});
+
+	it('is in no shared text or file name, also while it is on', async () => {
+		stubShare(true);
+		await render(ShareCardDialog, { card: eventCard('run'), name: null, open: true });
+		await toggle().click();
+		await expect.element(picture()).toHaveAccessibleName(ON);
+		await page.getByRole('button', { name: 'Share', exact: true }).click();
+		await expect.poll(() => share.mock.calls.length).toBe(1);
+		const [{ files, ...rest }] = share.mock.calls[0];
+		expect(rest).toEqual({
+			text: 'My best run on OPEN at one event is 3 wins in a row.',
+			url: 'https://openpb.org'
+		});
+		expect(files?.map(({ name }) => name)).toEqual(['open-event-best-run.png']);
+	});
+
+	it('is never in the picture shared right after it was turned off', async () => {
+		stubShare(true);
+		await render(ShareCardDialog, { card: eventCard('run'), name: null, open: true });
+		const button = page.getByRole('button', { name: 'Share', exact: true });
+		/** What Share sends, once the picture is drawn. */
+		const sent = async () => {
+			const before = share.mock.calls.length;
+			await button.click();
+			await expect.poll(() => share.mock.calls.length).toBe(before + 1);
+			return [...new Uint8Array(await share.mock.calls[before][0].files![0].arrayBuffer())].join();
+		};
+		const without = await sent();
+		await toggle().click();
+		const withName = await sent();
+		expect(withName).not.toBe(without);
+
+		// In one go: the switch, then Share before the new picture is there.
+		(toggle().element() as HTMLElement).click();
+		await tick();
+		(button.element() as HTMLElement).click();
+		expect(share.mock.calls).toHaveLength(2);
+		await expect.element(button).toHaveAttribute('aria-disabled', 'false');
+		expect(await sent()).toBe(without);
 	});
 });
 
@@ -181,6 +273,18 @@ describe('the drawn picture', () => {
 			else lines.push([y, y]);
 		}
 		return { left, right, lines };
+	}
+
+	/** Nothing between the two columns, in the rows from the labels to the levels. */
+	function expectColumnGap(data: Uint8ClampedArray, lines: [number, number][]) {
+		const found: string[] = [];
+		for (let y = lines[2][0]; y <= lines[4][1]; y++) {
+			for (let x = 512; x < 568; x++) {
+				const i = (y * CARD_WIDTH + x) * 4;
+				if (data[i] < 255 || data[i + 1] < 255 || data[i + 2] < 255) found.push(`${x}, ${y}`);
+			}
+		}
+		expect(found).toEqual([]);
 	}
 
 	it.each([
@@ -240,19 +344,58 @@ describe('the drawn picture', () => {
 		expect(lines).toHaveLength(count);
 	});
 
+	it.each([
+		['the event off', eventCard('matches').spec(null, null), 4],
+		['the event on', eventCard('run').spec(LONG, 'Larkspur Winter League'), 5],
+		['a long event name', eventCard('matches').spec(null, `The 24th ${LONG} Invitational`), 4],
+		['a long event name on the best run', eventCard('run').spec(LONG, `The 24th ${LONG}`), 5],
+		['an event name with no spaces', eventCard('run').spec(null, 'W'.repeat(120)), 4]
+	])('keeps the event card with %s inside the margins', (_, spec, count) => {
+		const { left, right, lines } = painted(draw(spec));
+		expect(left).toBeGreaterThanOrEqual(76);
+		expect(right).toBeLessThanOrEqual(CARD_WIDTH - 76);
+		expect(lines).toHaveLength(count);
+	});
+
+	const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
+
+	it.each(MONTHS)('cuts no kicker of month %i, the one under way included', (month) => {
+		const now = `2026-${String(month).padStart(2, '0')}`;
+		const recap = monthOf({ month });
+		const specs = [
+			...monthTiles(recap, now).map(({ card }) => card!.spec(null)),
+			monthRatings(recap, now)[0].card.spec(null)
+		];
+		const ctx = document.createElement('canvas').getContext('2d')!;
+		ctx.font = '600 36px "Instrument Sans", sans-serif';
+		ctx.letterSpacing = '5px';
+		for (const spec of specs) {
+			const kicker = 'kicker' in spec ? spec.kicker : spec.format;
+			expect(ctx.measureText(kicker.toUpperCase()).width, kicker).toBeLessThanOrEqual(920);
+			const { left, right } = painted(draw(spec));
+			expect(left).toBeGreaterThanOrEqual(76);
+			expect(right).toBeLessThanOrEqual(CARD_WIDTH - 76);
+		}
+	});
+
+	it.each(MONTHS)('keeps the two ratings of month %i in their own columns', (month) => {
+		const wide = storedOf(18.88, 'reliable');
+		for (const firstRated of [true, false]) {
+			const ratings = [ratingOf('doubles', { firstRated, before: wide, after: wide })];
+			const [{ card }] = monthRatings(monthOf({ month, ratings }), '2026-12');
+			const data = draw(card.spec(null));
+			const { lines } = painted(data);
+			expect(lines).toHaveLength(6);
+			expectColumnGap(data, lines);
+		}
+	});
+
 	it('keeps the two ratings of a recap card in their own columns', () => {
 		const wide = storedOf(18.88, 'reliable');
 		const data = draw(
 			yearCard('doubles', { firstRated: true, before: wide, after: wide }).spec(null)
 		);
-		// The rows from the labels to the levels, and the gap between the two columns.
-		const { lines } = painted(data);
-		for (let y = lines[2][0]; y <= lines[4][1]; y++) {
-			for (let x = 512; x < 568; x++) {
-				const i = (y * CARD_WIDTH + x) * 4;
-				expect([data[i], data[i + 1], data[i + 2]], `${x}, ${y}`).toEqual([255, 255, 255]);
-			}
-		}
+		expectColumnGap(data, painted(data).lines);
 	});
 
 	it('has no Demonstration pill or reliability ring', () => {
