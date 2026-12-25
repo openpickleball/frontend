@@ -10,6 +10,7 @@
 		type GameTarget,
 		type OrganizerEvent
 	} from '#lib/domain/index.js';
+	import { WinByAndCap } from '#lib/features/record-match/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import {
 		Field,
@@ -39,7 +40,8 @@
 		SAME_DAY_REPORT_INTRO,
 		SAME_DAY_REPORT_NOTES,
 		SAME_DAY_TITLE,
-		UPLOAD_NOTES
+		UPLOAD_NOTES,
+		WIN_BY_AND_CAP_NOTE
 	} from '../copy.js';
 	import { CHECK_FILE, CHECK_FIRST } from '../review-copy.js';
 	import { UploadForm } from '../upload-form.svelte.js';
@@ -228,6 +230,17 @@
 					<FieldDescription id={targetA11y.hintId}>{GAME_TARGET_HINT}</FieldDescription>
 				{/if}
 			</div>
+
+			<WinByAndCap
+				id="upload-win-by-and-cap"
+				winById={id('win_by')}
+				scoreCapId={id('score_cap')}
+				bind:winBy={form.winBy}
+				bind:scoreCap={form.scoreCap}
+				winByError={form.winByError}
+				scoreCapError={form.scoreCapError}
+				note={WIN_BY_AND_CAP_NOTE}
+			/>
 
 			<TextField
 				id={id('location')}
