@@ -18,14 +18,14 @@ const failure = (kind: AppError['kind'] = 'server') =>
 
 const show = (charts: LivePredictions) =>
 	render(LivePredictionsSection, { fetch: async () => charts });
-const sparse = (atLeast: number | null): LiveChart => ({
-	...LIVE,
+/** As the backend sends it: with the method, and with no version, matches or groups. */
+const sparse = (atLeast: number | null, chart = LIVE): LiveChart => ({
+	...chart,
 	sparse: true,
 	engineVersion: null,
 	matches: null,
-	method: [],
 	groups: [],
-	progress: { soFar: { atLeast, fewerThan: atLeast === null ? 20 : null }, minimum: 200 }
+	progress: { soFar: { atLeast, fewerThan: atLeast === null ? 10 : null }, minimum: 200 }
 });
 const onlySmall = (chart: LiveChart): LiveChart => ({
 	...chart,
@@ -235,11 +235,16 @@ describe('LivePredictions', () => {
 		}
 		expect(turnout().element().querySelector('figure, details')).toBeNull();
 		await expect.element(upsets().getByTestId('count-bars')).toBeVisible();
+		// Only the full chart has a method, though both are sent with one.
+		const methods = section().getByText('How this chart is made', { exact: false });
+		expect(methods.elements().map((element) => element.textContent)).toEqual([
+			expect.stringContaining('How often the underdog wins')
+		]);
 		expect(badge().elements()).toHaveLength(1);
 	});
 
 	it('has no intro, method or badge when both are sparse', async () => {
-		await show({ live: sparse(30), upsets: sparse(30) });
+		await show({ live: sparse(30), upsets: sparse(30, UPSETS) });
 		await expect.element(turnout()).toBeVisible();
 		expect(intro().elements()).toHaveLength(0);
 		expect(section().getByText('How this chart is made', { exact: false }).elements()).toHaveLength(
@@ -249,7 +254,7 @@ describe('LivePredictions', () => {
 	});
 
 	it('has no badge when only a sparse chart is a demonstration', async () => {
-		await show({ live: { ...LIVE, demonstration: false }, upsets: sparse(30) });
+		await show({ live: { ...LIVE, demonstration: false }, upsets: sparse(30, UPSETS) });
 		await expect.element(turnout()).toBeVisible();
 		expect(badge().elements()).toHaveLength(0);
 	});

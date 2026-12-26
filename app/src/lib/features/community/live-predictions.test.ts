@@ -133,7 +133,7 @@ describe('liveUnlock', () => {
 
 	it.each([
 		[{ atLeast: 30, fewerThan: null }, 30],
-		[{ atLeast: null, fewerThan: 20 }, null]
+		[{ atLeast: null, fewerThan: 10 }, null]
 	])('gives the minimum and the progress as sent: %j', (soFar, atLeast) => {
 		expect(liveUnlock({ ...live, sparse: true, progress: { soFar, minimum: 200 } })).toEqual({
 			text: "There aren't enough predicted matches for this chart yet.",
