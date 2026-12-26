@@ -206,8 +206,8 @@
  *   reads `GET players/{code}/stats/performance`: each match of the last year against what the
  *   ratings predicted. The backend answers for the signed-in player's own code only, so only your
  *   own Insights page asks. `null` on a 404. `PerformanceView` reads each format once for one player
- *   and drops late answers (`OwnFormatView`, which `InsightsSummaryView` shares).
- *   `ResultsAgainstRating` is the section.
+ *   and drops late answers (`OwnFormatView`, the base of every view on your own Insights that reads
+ *   once per format). `ResultsAgainstRating` is the section.
  * - Highlights (`highlights.ts`, frontend#799). `fetchMyHighlights(format)` reads
  *   `GET me/insights/highlights`: upsets, best wins and results by rating gap. It answers for the
  *   signed-in player, whichever page asks, so only your own Insights page asks. `null` on a 404.

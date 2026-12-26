@@ -128,16 +128,22 @@ export function mapUnlock(map: MatchMap): ChartUnlockProps {
 	};
 }
 
-/** The moment a match is drawn at: the start of its day in UTC, as its date has no time. */
-export const playedAt = ({ playedOn }: MappedMatch) => Date.parse(playedOn);
+/**
+ * The moment a match is drawn at: the start of its day in the player's own time zone, where
+ * `formatRecordedAt` puts the days of the rating changes too. Its date has no time of its own.
+ */
+export function playedAt({ playedOn }: MappedMatch): number {
+	const [year, month, day] = playedOn.split('-').map(Number);
+	return new Date(year, month - 1, day).getTime();
+}
 
 /** One point of the line: when a change was recorded, and the rating after it, as sent. */
 export type LinePoint = { time: number; value: number };
 
 /**
  * The part of your rating history the map has room for, oldest first: the changes in its format
- * from the first match's day on. It breaks where a recount removed the rating. A change that
- * stands alone draws no line, so it is left out.
+ * from the start of the first match's day on. It breaks where a recount removed the rating. A
+ * change that stands alone draws no line, so it is left out.
  */
 export function mapLine(
 	history: readonly RatingChange[],

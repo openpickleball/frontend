@@ -47,7 +47,7 @@
 	} from './match-map.js';
 	import type { MatchMapView } from './match-map-view.svelte.js';
 	import type { RatingHistorySeries } from './rating-history-series.svelte.js';
-	import { FORMAT_LABELS, formatPlayedOn, formatRating } from './ratings.js';
+	import { FORMAT_LABELS, formatPlayedOn, formatRating, formatRecordedAt } from './ratings.js';
 	import StatsAlert from './stats-alert.svelte';
 	import type { MatchMap, MatchResult } from './types.js';
 
@@ -179,9 +179,7 @@
 {/snippet}
 
 {#snippet chart(map: MatchMap)}
-	{const [from, to] = $derived(
-		times.map((time) => formatPlayedOn(new Date(time).toISOString().slice(0, 10)))
-	)}
+	{const [from, to] = $derived(times.map((time) => formatRecordedAt(new Date(time).toISOString())))}
 	<div class="relative grid min-w-0 gap-4">
 		<!-- One rem wide, to read the text size from. -->
 		<span class="invisible absolute w-4" aria-hidden="true" bind:clientWidth={rem}></span>
