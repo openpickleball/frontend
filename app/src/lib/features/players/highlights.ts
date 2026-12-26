@@ -39,8 +39,17 @@ export const opponentNames = ({ opponents }: HighlightMatch) => opponents.join('
 export const UPSETS_TITLE = 'Upsets';
 export const UPSETS_WON = 'Upsets you won';
 export const UPSETS_LOST = 'Upsets for the other team';
-export const UPSETS_NOTE =
-	'An upset is a match won by a team with less than a 40% chance, going by the ratings just before it.';
+
+/**
+ * What an upset is. Then how many matches were not checked for one, as sent, when there are more
+ * than the section's own note counts.
+ */
+export function upsetsNote({ matchesLeftOut, upsets: { matchesLeftOut: notChecked } }: Highlights) {
+	const note =
+		'An upset is a match won by a team with less than a 40% chance, going by the ratings just before it.';
+	if (notChecked <= matchesLeftOut) return note;
+	return `${note} ${plural(notChecked, "match that counts wasn't", "matches that count weren't")} checked for upsets.`;
+}
 
 const upsets = (count: number) => plural(count, 'upset', 'upsets');
 

@@ -37,6 +37,7 @@ export async function fetchMyHighlights(
 				state: upsets.state,
 				wonCount: upsets.won_count,
 				lostCount: upsets.lost_count,
+				matchesLeftOut: upsets.matches_left_out,
 				won: upsets.won.map(toMatch),
 				lost: upsets.lost.map(toMatch)
 			},

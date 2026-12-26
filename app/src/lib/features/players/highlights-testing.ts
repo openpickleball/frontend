@@ -53,6 +53,7 @@ export const FULL: Highlights = {
 		state: 'ready',
 		wonCount: 12,
 		lostCount: 2,
+		matchesLeftOut: 0,
 		won: chances('W', 0.314, 0.2, 0.3996, 0.1, 0.25),
 		lost: chances('L', 0.68, 0.6004)
 	},
@@ -82,7 +83,7 @@ export const FULL: Highlights = {
 export const SPARSE: Highlights = {
 	...FULL,
 	matchesCompared: 4,
-	upsets: { state: 'empty', wonCount: 0, lostCount: 0, won: [], lost: [] },
+	upsets: { state: 'empty', wonCount: 0, lostCount: 0, matchesLeftOut: 0, won: [], lost: [] },
 	bestWins: { state: 'sparse', minimum: 3, needed: 1, winsCount: 2, matches: [] },
 	ratingGaps: gapsOf({
 		even: { state: 'sparse', needed: 4, matchesCount: 1, won: 0, lost: 1 },

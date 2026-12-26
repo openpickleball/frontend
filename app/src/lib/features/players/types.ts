@@ -490,6 +490,8 @@ export type Upsets = {
 	/** All of them. The lists hold only the newest. */
 	wonCount: number;
 	lostCount: number;
+	/** Matches that count and were not checked for upsets: the outer ones, and maybe more. */
+	matchesLeftOut: number;
 	/** Newest first. */
 	won: HighlightMatch[];
 	lost: HighlightMatch[];

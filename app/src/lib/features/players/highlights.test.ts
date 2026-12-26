@@ -17,7 +17,7 @@ import {
 	nothingCompared,
 	strongestFirst,
 	upsetRow,
-	UPSETS_NOTE,
+	upsetsNote,
 	upsetsSummary,
 	upsetsUnlock
 } from './highlights.js';
@@ -55,7 +55,7 @@ describe('upsets', () => {
 	});
 
 	it('says what an upset is, and what shows without one', () => {
-		expect(UPSETS_NOTE).toBe(
+		expect(upsetsNote(FULL)).toBe(
 			'An upset is a match won by a team with less than a 40% chance, going by the ratings just before it.'
 		);
 		expect(upsetsUnlock('singles')).toEqual({

@@ -56,7 +56,7 @@
 				<div class="relative grid min-w-0 grid-cols-1 gap-8">
 					<!-- One rem wide, to read the text size from. -->
 					<span class="invisible absolute w-4" aria-hidden="true" bind:clientWidth={rem}></span>
-					<Upsets part={view.answer.upsets} format={view.answer.format} />
+					<Upsets highlights={view.answer} />
 					<BestWins part={view.answer.bestWins} format={view.answer.format} />
 					<OpponentStrength highlights={view.answer} {rem} />
 					<p class="max-w-md text-sm text-muted">{highlightsNote(view.answer)}</p>

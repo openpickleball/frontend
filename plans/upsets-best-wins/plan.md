@@ -17,7 +17,7 @@ Domain skills:
 ## Background
 
 - `GET /api/v1/me/insights/highlights?format=singles|doubles` (`get_my_highlights`, openpickleball/backend#849) is on backend `main` (77d508a1) and in no release yet. The app's schema snapshot does not have it. It answers for the signed-in player only, over all time.
-- `upsets`: matches won by a team the engine gave under a 40% chance. `won` and `lost` are the newest 10 each, newest first. `won_count` and `lost_count` are full. `state` is `empty` or `ready`.
+- `upsets`: matches won by a team the engine gave under a 40% chance. `won` and `lost` are the newest 10 each, newest first. `won_count` and `lost_count` are full. `upsets.matches_left_out` counts the outer `matches_left_out` plus the matches the engine gave no chance for, which were not checked for upsets. `state` is `empty` or `ready`.
 - `best_wins`: at most 5 wins, highest `opponent_rating` first. The list is empty until `ready` (3 wins). `wins_count` is every win compared.
 - `rating_gaps`: always five groups, `much_lower` to `much_higher`: the other team's rating minus the player's team's. Each has `gap_from`, `gap_to`, `state`, `minimum` (5), `needed`, `matches_count`, `won`, `lost` and `share`. `share` is null under the minimum, and when no match in the group had a winner.
 - `win_chance` is always the player's own team's, so it is over 0.6 in an upset they lost.
@@ -47,6 +47,7 @@ Domain skills:
   | Upsets, more than listed | Your newest 10 are listed. (under that list, once every row of it shows) |
   | Upsets, empty | No upsets in your {Format} matches yet. / The first one shows here. |
   | Upsets, note | An upset is a match won by a team with less than a 40% chance, going by the ratings just before it. |
+  | Upsets, note, when `upsets.matches_left_out` is over the outer count | (last, in every state, the number as sent) 6 matches that count weren't checked for upsets. / 1 match that counts wasn't checked for upsets. |
   | Best wins, summary | Your wins against the highest-rated teams. ("players" in Singles) |
   | Best wins, row | 8 Nov 2026 · Team rating 4.12 ("Rating 4.12" in Singles) |
   | Best wins, sparse | You have 2 {Format} wins we can compare. / Your best wins show here after 1 more. |
@@ -84,7 +85,7 @@ Domain skills:
 4. Losses are worded kindly: the upset lists use the words above and one look for both sides.
 5. Each listed match opens by pointer and by keyboard.
 6. Loading, empty, nothing to compare, sparse, full and error states each have a test. A 404 leaves the section out.
-7. The app works out no chance, rating, gap, group or share. Matches left out are counted, never explained.
+7. The app works out no chance, rating, gap, group or share. Matches left out are counted, those not checked for upsets too, never explained.
 8. The section never shows, and its read is never sent, on another player's page or in the preview.
 9. Each format is read once, also after switching back. Try again reads again, and focus goes to the section, or to the page title when it is then left out.
 10. There is one Pilot rating label when a match is compared, and none otherwise.
@@ -103,7 +104,7 @@ All under `app/` unless noted. New files in `src/lib/features/players/` unless n
 - `highlights.svelte` (the section), `upsets.svelte`, `best-wins.svelte`, `opponent-strength.svelte`, `highlight-row.svelte`.
 - `index.ts`: the exports. `src/routes/players/[code]/insights/+page.svelte`: the view, loaded as Results against your rating is, and the section.
 - `src/lib/mocks/fixtures.ts`, `store.ts`: made-up `prediction` (`winChance` and both teams' ratings) for some of Tamsin's counted matches, from her team's side. New `src/lib/mocks/handlers/highlights.ts`, registered in `handlers/index.ts`: 401 signed out, 422 for a missing or wrong format, `no-store`, all parts empty for an account with no player, and a match with no values or an inactive player only counted. Gaps are compared at 6 decimals, as the backend does.
-- Tests: `highlights-testing.ts` (made-up answers), `highlights.test.ts`, `highlights-view.test.ts`, `highlights.svelte.test.ts`, `src/lib/mocks/highlights.test.ts`, new `e2e/highlights.spec.ts`. `e2e/insights.spec.ts`, `e2e/match-chance.spec.ts` and `e2e/results-against-rating.spec.ts`: the section order lists only. `e2e/profile-preview.spec.ts`: your own Insights has the new read, the preview does not. `e2e/large-text.spec.ts`: wait for the section on Insights.
+- Tests: `highlights-testing.ts` (made-up answers), `highlights.test.ts`, `highlights-view.test.ts`, `highlights.svelte.test.ts`, `highlights-not-checked.svelte.test.ts` (from the API's answer to the note), `src/lib/mocks/highlights.test.ts`, new `e2e/highlights.spec.ts`. `e2e/insights.spec.ts`, `e2e/match-chance.spec.ts` and `e2e/results-against-rating.spec.ts`: the section order lists only. `e2e/profile-preview.spec.ts`: your own Insights has the new read, the preview does not. `e2e/large-text.spec.ts`: wait for the section on Insights.
 - `AGENTS.md`: the Insights bullet and the list of labelled sections, a few sentences.
 - This plan.
 

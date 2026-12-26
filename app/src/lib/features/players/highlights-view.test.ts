@@ -99,6 +99,7 @@ describe('fetchMyHighlights', () => {
 				state: 'ready',
 				wonCount: 14,
 				lostCount: 6,
+				matchesLeftOut: 5,
 				won: [mapped('M-1', 0.3)],
 				lost: [mapped('M-2', 0.68)]
 			},

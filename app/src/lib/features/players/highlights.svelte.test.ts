@@ -150,7 +150,7 @@ describe('upsets', () => {
 			'Upsets you won'
 		]
 	])('leaves out the list %s with none', async (_, upsets, summary, missing) => {
-		await show(await loaded({ ...FULL, upsets: { state: 'ready', ...upsets } }));
+		await show(await loaded({ ...FULL, upsets: { state: 'ready', matchesLeftOut: 0, ...upsets } }));
 		await expect.element(group('Upsets')).toBeVisible();
 		expect(said(group('Upsets').element())[0]).toBe(summary);
 		expect(section().element().textContent).not.toContain(missing);

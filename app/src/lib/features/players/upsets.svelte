@@ -1,26 +1,27 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import type { MatchFormat } from '#lib/domain/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { ChartGroup } from '#lib/ui/chart/index.js';
 	import HighlightRow from './highlight-row.svelte';
 	import {
 		UPSETS_LOST,
-		UPSETS_NOTE,
 		UPSETS_TITLE,
 		UPSETS_WON,
 		newestListed,
+		upsetsNote,
 		upsetRow,
 		upsetsSummary,
 		upsetsUnlock
 	} from './highlights.js';
-	import type { Upsets } from './types.js';
+	import type { Highlights } from './types.js';
 
 	/**
 	 * "Upsets" in "Highlights" (frontend#799): the ones you won, then the ones that went to the other
 	 * team, in the same look. The first 3 of each show, and Show all shows the rest of the list.
 	 */
-	let { part, format }: { part: Upsets; format: MatchFormat } = $props();
+	let { highlights }: { highlights: Highlights } = $props();
+
+	const part = $derived(highlights.upsets);
 
 	/** Rows of a list shown before Show all. */
 	const FIRST = 3;
@@ -45,8 +46,8 @@
 	title={UPSETS_TITLE}
 	state={part.state === 'ready' ? 'full' : 'empty'}
 	summary={upsetsSummary(part)}
-	unlock={upsetsUnlock(format)}
-	note={UPSETS_NOTE}
+	unlock={upsetsUnlock(highlights.format)}
+	note={upsetsNote(highlights)}
 >
 	{#each lists as { key, title, matches, count } (key)}
 		{#if matches.length > 0}
