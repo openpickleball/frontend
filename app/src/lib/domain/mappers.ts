@@ -50,6 +50,8 @@ type Schemas = components['schemas'];
 export type MatchDto = Schemas['MatchOut'];
 /** A match from `GET me/matches`: a `MatchOut` plus the change it made to the player's rating. */
 export type MyMatchDto = Schemas['MyMatchOut'];
+/** A match from `GET matches/{code}`: a `MyMatchOut` plus the text about that change. */
+export type MyMatchPageDto = Schemas['MyMatchPageOut'];
 export type PagedMyMatchDto = Schemas['PagedMyMatchOut'];
 /** A match on a player's list: a `MatchOut` plus the change it made to the listed player's rating. */
 export type PlayerMatchDto = Schemas['PlayerMatchOut'];
@@ -113,7 +115,7 @@ function toVoidDispute(dto: Schemas['VoidDisputeOut']): VoidDispute {
 	};
 }
 
-export function toMatch(dto: MatchDto | MyMatchDto | PlayerMatchDto): Match {
+export function toMatch(dto: MatchDto | MyMatchDto | MyMatchPageDto | PlayerMatchDto): Match {
 	const code = parseMatchCode(dto.code);
 	if (!code.ok) throw new MappingError('The API sent a match with an invalid OPEN Code.');
 	const team = (side: Team['side'], players: readonly ParticipantDto[]): Team => ({
@@ -166,6 +168,10 @@ export function toMatch(dto: MatchDto | MyMatchDto | PlayerMatchDto): Match {
 							}
 						: null
 				}
+			: {}),
+		// Only `GET matches/{code}` sends it. Shown as sent.
+		...('rating_change_explanation' in dto
+			? { ratingExplanation: dto.rating_change_explanation }
 			: {})
 	};
 }
