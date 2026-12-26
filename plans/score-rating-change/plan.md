@@ -25,7 +25,7 @@ Domain skills:
 
 ## Decisions
 
-Approved with the plan.
+Approved with the plan, except two that the review added later: that a refusal goes with its question, and that an answer belongs to the account too.
 
 - **Where:** on Check your chance, under your team's estimated chance, only once that shows a percentage. So the players are already picked and checked, and every one has a rating. Two sections: "Try a score" (the form) and, after a press, "Your estimated change". Even teams stays last.
 - **Nothing shows when it is off.** When the first percentage shows, the app asks one question that is wrong on purpose (you on both sides), as Check your chance does for predictions: 422 is on, 404 is off, anything else is not known. Off shows no section and no words. Not known shows the form. The answer is kept for the page load, because the question uses one of the 100 a day.
@@ -95,9 +95,11 @@ Under `app/`. In `src/lib/features/match-chance/` unless noted.
 - `score-change.ts` (new): the types, `fetchScoreChange(question)`, and its availability.
 - `services.ts`: `createChanceAvailability` takes the wrong question to ask, so both features share one implementation.
 - `score-change.svelte.ts` (new): `ScoreCheck` on `EstimateCheck`.
+- `match-chance.svelte.ts`: `EstimateCheck` can ask whether the account is still the same, for Try a score only.
 - `score-change.svelte` (new): both sections. `match-chance.svelte` shows it after the percentage and gives it the `RecordForm`, so the score outlives a dropped chance.
 - `copy.ts`: the words, under the same check as `copy.test.ts`'s, in `score-copy.test.ts`. `index.ts`: the doc comment.
 - `src/lib/mocks/handlers/rating-simulation.ts` (new, with a test), `handlers/index.ts`, and `store.ts`: `simulationsOff` and a made-up answer a test can set. The backend's order of checks, the domain's score rules, and fixed changes, never worked out. The off handler goes with the predictions' one, before the sign-in gates.
+- `src/lib/mocks/handlers/match-prediction.ts`: its checks of the teams move to functions that both handlers use.
 - Tests beside each file, `e2e/score-change.spec.ts` (new), and `e2e/large-text.spec.ts` with the answer open.
 - `AGENTS.md`: the Check your chance bullet and the list of labelled sections. PRs #980 and #981 edit this file too.
 
