@@ -1,6 +1,6 @@
 # Plan: Show a match map (issue #920)
 
-**Status:** in progress. Approved by the maintainer on 2026-12-26 with option 2a (https://github.com/openpickleball/frontend/issues/920#issuecomment-8097416173).
+**Status:** done. Approved by the maintainer on 2026-12-26 with option 2a (https://github.com/openpickleball/frontend/issues/920#issuecomment-8097416173).
 
 Risk tier: High. No forced trigger applies. It starts at Low, and goes up for pointer, touch and layout behavior that a unit test cannot fully exercise, and for more than a few files. It only reads, and changes no auth, stored data or outward message. #799, a section of the same kind, was Medium.
 
@@ -28,7 +28,7 @@ Settled here. The maintainer can change any of them with the approval.
 
 - **Where:** a section named "Match map" on your own Insights only (`owner.yours`), after Highlights and before How you play. It follows the format pick, with one read per format (`OwnFormatView`), apart from the profile. A 404 leaves it out, with no word about it.
 - **Across is the date, not the order.** The line has dates of its own, so both need one time scale. It runs from the first match's day to the last match or rating change, whichever is later.
-- **Marks:** a win is a filled circle, a loss a hollow square, as in Streaks on the same page, and no winner a short dash. Wins use the `neutral` tone and the other two `subtle`, never green or red. A key names the marks and the line.
+- **Marks:** a win is a filled circle, a loss a hollow square, as in Streaks on the same page, and no winner a short dash. Wins use the `neutral` tone and the other two `subtle`, never green or red. A key names the marks and the line. In a chart with less than 2.5px across per mark (200 on a phone), the marks are drawn at three quarters of the size, because at full size they hid the line. Their targets stay as large.
 - **The line** is the history's changes in the picked format from the first match's day on, as sent, under the marks. It breaks where a recount removed the rating. No value is worked out to start or end it at the edge. When the history failed, has nothing in that time, or stopped at the latest 500, the marks still show, with the part of the line there is.
 - **One tab stop** and the arrow keys walk every match in the order sent, overlapping ones included.
 - **The pointer picks the nearest mark in both directions.** Today's charts go by x alone, which would hide all but one match of a day. A press opens that match.
@@ -41,11 +41,14 @@ Settled here. The maintainer can change any of them with the approval.
   | --- | --- |
   | Title | Match map |
   | Summary | 24 {Format} matches, against teams rated 3.12 to 4.05. ("rated 3.40" when both round to the same) |
+  | Chart's caption, for a screen reader | 24 {Format} matches by date and the other team's rating, oldest first, with your own rating as a line. (the end only with a line) |
+  | Chart's name, for a screen reader | Your {Format} matches by date |
+  | List where marks overlap | 3 matches at this spot, then each mark's name, newest first |
   | Key | Won / Lost / No winner (only when there is one) / Your rating (only with a line) |
   | Mark's name | 8 Nov 2026: Won, other team rated 3.41 |
   | Tooltip | 3.41 other team's rating / Won / 8 Nov 2026 |
   | Table caption | Your {Format} matches by the other team's rating, newest first |
-  | Note | Each mark is one match, as high as the other team's rating just before it. (Doubles: In doubles, that is the average of the two players.) The line is your own rating, by the day each change was recorded, so it can be later than the match. These values can change when ratings are recalculated. |
+  | Note | Each mark is one match, as high as the other team's rating just before it. (Doubles: In doubles, that is the average of the two players.) The line is your own rating, by the day each change was recorded, so it can be later than the match. These values can change when ratings are recalculated. (The sentence about the line only with a line.) |
   | Note, older matches | The map shows your newest 200 matches. 35 older ones aren't shown. ("1 older one isn't shown.") |
   | Left out, every state | 3 more matches that count aren't on the map. Their ratings may not be worked out yet, they may not have been rated, or a player's account may be inactive. (singular for 1) |
   | Sparse | You have 3 {Format} matches with ratings. / Your map shows here after 2 more. |
@@ -83,14 +86,14 @@ Under `app/`. New files in `src/lib/features/players/` unless noted.
 
 - `src/lib/api/schema/open.json`, `src/lib/api/generated/open.d.ts`: the backend's `openapi/openapi.json` at 1d83a1f0, with `BACKEND_DIR` at a copy of `origin/main` in a scratch directory, then `pnpm api:gen`. #769 and #806 need the same snapshot. PR #980 (#769) has the same snapshot from the same commit, so the two PRs overlap there on purpose. Backend `main` at f3920fee has no change to it.
 - `src/lib/mocks/handlers/open.ts`: the snapshot makes `rating_change_explanation` required on `GET matches/{code}`. Send null until #769 fills it.
-- `src/lib/ui/chart/chart-point.svelte`: a `shape` (`dot`, `square`, `dash`), `dot` when left out. `scale.ts` and `pointer.svelte.ts`: the nearest mark in x and y when the chart gives both, and x alone otherwise. Tests beside them.
+- `src/lib/ui/chart/chart-point.svelte`: a `shape` (`dot`, `square`, `dash`), `dot` when left out, and `small`. `scale.ts` and `pointer.svelte.ts`: the nearest mark in x and y when the chart gives both, and x alone otherwise. Tests beside them.
 - `types.ts`: `MatchMap`, `MappedMatch`.
 - `match-map-view.svelte.ts`: `fetchMyMatchMap(format)`, null on a 404, and `MatchMapView` on `OwnFormatView`.
 - `match-map.ts`: the words, rows, scales, the line's part of the history, and which marks overlap (centers within 8px).
 - `match-map.svelte`: the section. The list keeps to the chart's link: a plain press on an overlapped spot shows the list, and Ctrl-click still opens the nearest match. A format pick clears it.
 - `index.ts`, and `src/routes/players/[code]/insights/+page.svelte`: the view, loaded as Highlights is, with `series` for the line.
-- `src/lib/mocks/handlers/match-map.ts`, registered in `handlers/index.ts`: from the fixtures' `prediction`, as `handlers/highlights.ts` does. 401 signed out, 422 for a missing or wrong format, `no-store`, empty with no player, and a match with no values or an inactive player only counted. Add made-up matches only if the fixtures lack a spot with two on one day.
-- Tests: `match-map-testing.ts`, `match-map.test.ts`, `match-map-view.test.ts`, `match-map.svelte.test.ts`, `src/lib/mocks/match-map.test.ts`, new `e2e/match-map.spec.ts`. `e2e/insights.spec.ts`, `match-chance.spec.ts`, `results-against-rating.spec.ts` and `highlights.spec.ts`: the section order only, where they list it. `e2e/profile-preview.spec.ts`: the new read is yours only. `e2e/large-text.spec.ts`: wait for the section.
+- `src/lib/mocks/handlers/match-map.ts`, registered in `handlers/index.ts`: from the fixtures' `prediction`, as `handlers/highlights.ts` does. 401 signed out, 422 for a missing or wrong format, `no-store`, empty with no player, and a match with no values or an inactive player only counted. The fixtures have no two on one day, so the e2e spec moves one with `__openMock.edit` and no fixture changes.
+- Tests: `match-map-testing.ts`, `match-map.test.ts`, `match-map-view.test.ts`, `match-map.svelte.test.ts`, `src/lib/mocks/match-map.test.ts`, new `e2e/match-map.spec.ts`. `e2e/insights.spec.ts`, `match-chance.spec.ts` and `highlights.spec.ts`: the section order only, where they list it. `e2e/profile-preview.spec.ts`: the new read is yours only. `e2e/large-text.spec.ts`: wait for the section.
 - `AGENTS.md`: the Insights bullet, the list of labelled sections and the shared chart parts. PR #980 edits this file too, so whichever lands second rebases.
 
 ## Order of work
