@@ -38,7 +38,7 @@ Approved with the plan.
 - **The change** is a large "+0.02" or "−0.02", to two decimals like everywhere else (`formatDelta`), colored by its sign (`deltaClass`). One that rounds to 0.00 reads "Under 0.01", and its sentence still says up or down. Exactly 0 reads "No change". The new rating is never worked out (hard rule 2), and neither is who won.
 - **`explanation` shows exactly as sent**, right under the change, or in its place for `repeat_limit` and `not_counted`.
 - **The app says the facts of `note` in its own words** (option 2a, the maintainer's choice), as Check your chance does. The API's text says "demonstration ratings", and the app says pilot ratings. `note` itself isn't shown.
-- **An answer belongs to what it was asked for.** Another player, format, kind, target, margin or score drops it, a late one too. The typed score stays while the page is open. Nothing goes in the address, storage or a log.
+- **An answer belongs to what it was asked for.** Another player, format, kind, target, margin or score drops it, a late one too. A refusal goes the same way, so it is never copied to the form: any change lets the next press ask. The typed score stays while the page is open. Nothing goes in the address, storage or a log.
 - **One Pilot rating label**, by "Your estimated change", only with a change and `demonstration` true. "Your estimated chance" keeps its own, as each section has one.
 - **`provisional` is not shown apart.** The note says that the real change can differ.
 - **Simple view** gets no version, because it has no Insights.

@@ -169,6 +169,13 @@ describe('gameErrors', () => {
 		});
 	});
 
+	it('leaves out a game that has no row', () => {
+		expect(gameErrors(refusal({ 'query.games.7': ['Made up.'] }), 3)).toBeNull();
+		expect(
+			gameErrors(refusal({ 'query.games.3': ['Made up.'], 'query.games.2': ['Shown.'] }), 3)
+		).toEqual({ 'games.2': ['Shown.'] });
+	});
+
 	it('is null for anything else', () => {
 		expect(gameErrors(refusal({ 'query.team': ['Made up.'] }), 1)).toBeNull();
 		expect(gameErrors(refusal({}), 1)).toBeNull();

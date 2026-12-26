@@ -122,15 +122,17 @@ export const scoreAvailable = createScoreAvailability();
 
 /**
  * The backend's refusal of a score, by the game's row in the form, or null when it refused something
- * else. Games that don't finish the match are the last row's error. `rows` is how many there are.
+ * else, a game the form doesn't have included. Games that don't finish the match are the last row's
+ * error. `rows` is how many there are.
  */
 export function gameErrors(error: AppError, rows: number): FieldErrors | null {
 	if (error.kind !== 'validation') return null;
 	const errors: FieldErrors = {};
 	for (const [field, messages] of Object.entries(error.fields)) {
 		const row = /^query\.games\.(\d+)$/.exec(field)?.[1];
-		if (row !== undefined) errors[`games.${row}`] = messages;
-		else if (field === 'query.games' || field === 'query.best_of') {
+		if (row !== undefined) {
+			if (Number(row) < rows) errors[`games.${Number(row)}`] = messages;
+		} else if (field === 'query.games' || field === 'query.best_of') {
 			errors[`games.${rows - 1}`] ??= messages;
 		}
 	}

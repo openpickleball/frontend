@@ -83,7 +83,6 @@
 	onDestroy(() => {
 		check.stop();
 		// Back beside another chance, the score shows no error before a press.
-		form.showServerErrors({});
 		form.submitted = false;
 	});
 
@@ -103,14 +102,20 @@
 	/** Set by a press with no kind chosen. */
 	let pressed = $state(false);
 	const kindError = $derived(pressed && !kind ? KIND_MISSING : '');
-	/** The form's errors about the games, and no others: it holds the players and a date too. */
+	/**
+	 * The backend's refusal of the score, by its row. Never copied to the form: it belongs to the
+	 * question it answered, so it goes with `check.error` when any part of that changes.
+	 */
+	const refused = $derived(check.error && gameErrors(check.error, form.games.length));
+	/** What to show under the games. Of the form's own errors only those: it holds players and a date. */
 	const errors = $derived.by<FieldErrors>(() => {
 		const all = form.errors;
 		const shown: FieldErrors = {};
 		form.games.forEach((_, index) => {
 			const key = `games.${index}`;
 			// Games that don't finish the match are the last one's error.
-			const found = all[key] ?? (index === form.games.length - 1 ? all.best_of : undefined);
+			const own = all[key] ?? (index === form.games.length - 1 ? all.best_of : undefined);
+			const found = own ?? refused?.[key];
 			if (found) shown[key] = found;
 		});
 		return shown;
@@ -146,11 +151,7 @@
 		event.submitter?.focus({ preventScroll: true });
 		asked = true;
 		if (!(await check.ask(question))) return;
-		const refused = check.error && gameErrors(check.error, form.games.length);
-		if (refused) {
-			form.showServerErrors(refused);
-			return showWrong();
-		}
+		if (refused) return showWrong();
 		await tick();
 		// The form and its button are gone once it is turned off.
 		if (offBox) show(offBox, [offBox]);
@@ -240,7 +241,7 @@
 
 	{#if check.status === 'checking'}
 		<LoadingState label={SCORE_CHECKING} class="mt-8" />
-	{:else if check.error && !gameErrors(check.error, form.games.length)}
+	{:else if check.error && !refused}
 		{const problem = $derived(scoreProblem(check.error))}
 		<!-- An alert puts its text under its icon with large text, in a container. -->
 		<div class="@container mt-8" bind:this={answerBox}>
