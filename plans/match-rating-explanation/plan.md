@@ -41,7 +41,7 @@ A player who opens a match reads why it changed their rating, in the backend's o
 - `src/lib/features/matches/cache.svelte.ts`: `markCorrected` sets both to null.
 - `src/lib/mocks/`: a `myMatchPageOut` for `GET matches/{code}` only. `rating_change_explanation` follows the rules of the backend's `explanations.py`: null when the match does not count now, the "don't have" text with no change, the "can't explain" text while another player is inactive, and otherwise the sentences from the fixture's `expectedShare`, the score and the change. A small copy of those rules, in a file of its own, keeps the text in step when a test edits the change.
 - Tests beside each file, `e2e/matches.spec.ts`, `e2e/large-text.spec.ts`.
-- `app/AGENTS.md`: the bullet "What a match did to a rating", and the label bullet's words on the match page. PR #979 edits the label bullet too, so keep the edit there minimal and rebase after it merges.
+- `app/AGENTS.md`: the bullet "What a match did to a rating", and the label bullet's words on the match page. PR #979 edited the label bullet too. This branch was rebased on it and keeps both edits.
 
 `ratingLine` and `rowLabel` don't change.
 
@@ -67,7 +67,7 @@ A player who opens a match reads why it changed their rating, in the backend's o
 
 ## Hold
 
-The pull request waits for the backend release that has `rating_change_explanation` on `GET /api/v1/matches/{code}` (after v0.2.0), and for the app release of #954.
+The pull request waits for the backend release that has `rating_change_explanation` on `GET /api/v1/matches/{code}` (after v0.2.0), and for the app release that the order in #954 ends with (step 7 there).
 
 ## Proof
 
@@ -75,7 +75,7 @@ The pull request waits for the backend release that has `rating_change_explanati
 - Criterion 4: `match-view-rating-after-action.svelte.test.ts`, with the late-answer cases for the text too.
 - Criteria 3 and 4, a list that answers after the page's own read: `match-view-late-list.svelte.test.ts`.
 - Criterion 5: `cache.test.ts`.
-- The mock: every state, and the ADR's example sentences for a gain, a loss, a win that lowers and a loss that raises a rating.
+- The mock: every state in the table under criterion 2, and the ADR's example sentences for a gain, a loss, a win that lowers and a loss that raises a rating.
 - Criteria 1, 2, 4, 7, 8: e2e in the two specs.
 - Live drive (High): a gain, a loss, no change, an inactive player, pending, disputed, voided and held, Confirm and Withdraw, a failed read, an answer without the field, at 320, 375 and 1280, in both themes.
 
@@ -84,8 +84,10 @@ Measured on `origin/main` (09fc1c4f), 2026-12-26:
 - `PUBLIC_API_MOCK=off pnpm build`, then `pnpm check:size`: /account/login 202.2 of 203 KB, / 227.6 of 228 KB.
 - With only the new snapshot and types: `pnpm check` has 1 error, in `src/lib/mocks/handlers/open.ts`, line 193, because the mock's answer has no `rating_change_explanation`.
 
+Measured on this branch, 2026-12-26: `pnpm check:size` has /account/login at 202.2 of 203 KB and / at 227.5 of 228 KB. The live drive showed every state in the table with no sideways scroll.
+
 ## Decisions
 
 - 2026-12-26, maintainer: the plan is approved.
 - 2026-12-26, maintainer (1): a match that doesn't count now keeps today's status line, which #921 added on purpose, with no explanation. The section is not left out.
-- 2026-12-26, implementation: a made-up match with a change but no `expectedShare` gets the "can't explain" text in the mock. A guess at the share could contradict the change, and the backend sends that text too when it has no shares to give.
+- 2026-12-26, implementation: a made-up match with a change but no `expectedShare` gets the "can't explain" text in the mock. A guess at the share could contradict the change.
