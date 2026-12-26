@@ -142,6 +142,11 @@ test.describe('what the page asks for', () => {
 		];
 		// Results against your rating (frontend#798) is on your own Insights only, never the preview.
 		const own = [[...expected[0], '/stats/performance'], expected[1], expected[2]];
+		// So are your highlights (frontend#799), whose address names no player.
+		const highlights: string[] = [];
+		page.on('request', (request) => {
+			if (request.url().includes('/me/insights/highlights')) highlights.push(request.url());
+		});
 		for (const [index, path] of INSIGHTS.entries()) {
 			reads.length = 0;
 			await page.goto(`${path}?preview=1`);
@@ -150,6 +155,7 @@ test.describe('what the page asks for', () => {
 			await expect(note(page)).not.toContainText('Compare with you');
 			expect(names(reads)).toEqual(expected[index]);
 			expect(previewed(reads)).toEqual(reads);
+			expect(highlights).toEqual([]);
 
 			for (const search of ['', '?preview=0']) {
 				reads.length = 0;
@@ -159,6 +165,8 @@ test.describe('what the page asks for', () => {
 				// It loads apart from the profile, so its read can come later.
 				await expect.poll(() => names(reads)).toEqual(own[index]);
 				expect(previewed(reads)).toEqual([]);
+				await expect.poll(() => highlights.length).toBe(index === 0 ? 1 : 0);
+				highlights.length = 0;
 			}
 		}
 		reads.length = 0;

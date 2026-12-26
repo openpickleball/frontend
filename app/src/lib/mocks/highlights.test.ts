@@ -17,8 +17,10 @@ const [tamsin, oren, bea, kit, saul] = ['tamsin', 'oren', 'bea', 'kit', 'saul'].
 let api: Api;
 
 type Format = 'singles' | 'doubles';
-const ask = (query: { format: Format }) =>
-	api.open.GET('/api/v1/me/insights/highlights', { params: { query } });
+const ask = (query: object) =>
+	api.open.GET('/api/v1/me/insights/highlights', {
+		params: { query: query as { format: Format } }
+	});
 const highlights = (format: Format = 'doubles') => ask({ format });
 
 async function signIn(email: string) {
@@ -86,7 +88,7 @@ describe('signed in as Tamsin', () => {
 			[{ format: 'mixed_doubles' }, 'invalid_choice'],
 			[{}, 'missing']
 		] as const) {
-			const { error, response } = await ask(query as { format: Format });
+			const { error, response } = await ask(query);
 			expect(response.status).toBe(422);
 			expect(error).toMatchObject({ errors: [{ field: 'query.format', code }] });
 		}

@@ -43,7 +43,8 @@ Domain skills:
   | Upsets, summary | You won 3 upsets, and 2 went to the other team. ("You won 1 upset." and "1 upset went to the other team." when only one side has any) |
   | Upsets, list labels | Upsets you won / Upsets for the other team |
   | Upsets, row | 8 Nov 2026 · Your team's chance was 31.4% |
-  | Upsets, more than listed | Your newest 10 are listed. (under that list) |
+  | Upsets, Show all | Show all (a screen reader hears "Show all upsets you won" or "Show all upsets for the other team") |
+  | Upsets, more than listed | Your newest 10 are listed. (under that list, once every row of it shows) |
   | Upsets, empty | No upsets in your {Format} matches yet. / The first one shows here. |
   | Upsets, note | An upset is a match won by a team with less than a 40% chance, going by the ratings just before it. |
   | Best wins, summary | Your wins against the highest-rated teams. ("players" in Singles) |
@@ -59,6 +60,7 @@ Domain skills:
   | Group, sparse | Won 2, lost 1. 2 more matches to show a bar. |
   | Group, empty | No matches yet. |
   | Group, ready with no winner in any | 5 matches, none with a winner. |
+  | Table caption | Your {Format} results by opponent strength, strongest opponents first |
   | Table | Opponents, Matches, Won, Lost, Share won (a dash without a share) |
   | Nothing compared, some left out | None of your {Format} matches can be compared right now. (in place of the three groups) |
   | Nothing compared, none left out | You have no {Format} matches that count yet. (in place of the three groups) |
@@ -100,8 +102,8 @@ All under `app/` unless noted. New files in `src/lib/features/players/` unless n
 - `highlights.ts`: the words, group names, rows and states.
 - `highlights.svelte` (the section), `upsets.svelte`, `best-wins.svelte`, `opponent-strength.svelte`, `highlight-row.svelte`.
 - `index.ts`: the exports. `src/routes/players/[code]/insights/+page.svelte`: the view, loaded as Results against your rating is, and the section.
-- `src/lib/mocks/fixtures.ts`, `store.ts`: made-up `winChance` and team ratings for some of Tamsin's counted matches, from her team's side. New `src/lib/mocks/handlers/highlights.ts`, registered in `handlers/index.ts`: 401 signed out, 422 for a missing or wrong format, `no-store`, all parts empty for an account with no player, and a match with no values or an inactive player only counted. Gaps are compared at 6 decimals, as the backend does.
-- Tests: `highlights-testing.ts` (made-up answers), `highlights.test.ts`, `highlights-view.test.ts`, `highlights.svelte.test.ts`, `src/lib/mocks/highlights.test.ts`, new `e2e/highlights.spec.ts`. `e2e/insights.spec.ts` and `e2e/match-chance.spec.ts`: the section order lists only. `e2e/profile-preview.spec.ts`: your own Insights has the new read, the preview does not. `e2e/large-text.spec.ts`: wait for the section on Insights.
+- `src/lib/mocks/fixtures.ts`, `store.ts`: made-up `prediction` (`winChance` and both teams' ratings) for some of Tamsin's counted matches, from her team's side. New `src/lib/mocks/handlers/highlights.ts`, registered in `handlers/index.ts`: 401 signed out, 422 for a missing or wrong format, `no-store`, all parts empty for an account with no player, and a match with no values or an inactive player only counted. Gaps are compared at 6 decimals, as the backend does.
+- Tests: `highlights-testing.ts` (made-up answers), `highlights.test.ts`, `highlights-view.test.ts`, `highlights.svelte.test.ts`, `src/lib/mocks/highlights.test.ts`, new `e2e/highlights.spec.ts`. `e2e/insights.spec.ts`, `e2e/match-chance.spec.ts` and `e2e/results-against-rating.spec.ts`: the section order lists only. `e2e/profile-preview.spec.ts`: your own Insights has the new read, the preview does not. `e2e/large-text.spec.ts`: wait for the section on Insights.
 - `AGENTS.md`: the Insights bullet and the list of labelled sections, a few sentences.
 - This plan.
 
@@ -126,6 +128,6 @@ All under `app/` unless noted. New files in `src/lib/features/players/` unless n
 
 - Criteria 1 to 4, 7 and 10: unit tests of the words, and component tests per state that read the whole section and count labels. A fixture whose shares, counts and chances don't add up proves the app prints what was sent. A test checks the banned words, and that the upset lists have no "lost".
 - Criteria 5, 8, 9 and 11: e2e at the three widths in both themes with axe and the keyboard, a count of the reads, another player's page, the preview, and the large text spec.
-- Criterion 12: `pnpm check:size` against the baseline, and the neighbors' own tests unedited.
+- Criterion 12: `pnpm check:size` against the baseline, and the neighbors' own tests unedited, apart from the section order lists.
 - Live drive on the mock dev server: every state, a failure with Try again, Show all, at 320, 375 and 1280px in both themes and at 200% text, by keyboard.
 - Measured on `origin/main` (6da1e5f9), for "phrase absent": `git grep -n -i -E "upset|best wins|opponent strength|insights/highlights" origin/main -- app/src app/e2e ':!app/src/lib/api'` finds nothing. So a test that the section is absent can only fail on this change, and each one sits beside a test that it is present.
