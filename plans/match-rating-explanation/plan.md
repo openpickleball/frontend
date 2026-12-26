@@ -86,3 +86,4 @@ Measured on `origin/main` (09fc1c4f), 2026-12-26:
 
 - 2026-12-26, maintainer: the plan is approved.
 - 2026-12-26, maintainer (1): a match that doesn't count now keeps today's status line, which #921 added on purpose, with no explanation. The section is not left out.
+- 2026-12-26, implementation: a made-up match with a change but no `expectedShare` gets the "can't explain" text in the mock. A guess at the share could contradict the change, and the backend sends that text too when it has no shares to give.

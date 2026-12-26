@@ -904,6 +904,13 @@ for (const scheme of ['light', 'dark'] as const) {
 					[`/players/${tamsin.code}`, 'Your profile as others see it', 'feed-rating']
 				] as const) {
 					await page.goto(path);
+					if (rating === 'match-rating') {
+						// The page has the backend's text too, and only that when there is no change.
+						const why = delta === undefined ? "We don't have a rating change" : 'From the ratings';
+						await expect(page.getByTestId('match-rating-why'), name).toContainText(why);
+						await expectPageFits(page, `${name}, ${text}`, why);
+						if (delta === undefined) continue;
+					}
 					await expect(page.getByTestId(rating).first(), name).toHaveText(text);
 					await expectPageFits(page, `${name}, ${text}`, text);
 				}

@@ -1872,16 +1872,27 @@ test.describe('scroll position on the way back', () => {
 });
 
 test.describe('Your rating on a match page', () => {
-	// Made-up fixture data: counted matches with a change, and a pending one with none.
-	for (const [random, label, text] of [
-		['N3QH7DFR5KZ', 'gain', 'Rating +0.04'],
-		['D9PW5KXE7RM', 'loss', 'Rating −0.03']
+	const NO_CHANGE = "We don't have a rating change to show for this match.";
+	// Made-up fixture data: counted matches with a change, and a pending one with none. A player in
+	// the second has an inactive account, so the backend can't explain that change.
+	for (const [random, label, text, why] of [
+		[
+			'N3QH7DFR5KZ',
+			'gain',
+			'Rating +0.04',
+			'Your team won 53% of the points. From the ratings before the match, OPEN expected about ' +
+				'46%. You did better than expected, so your rating went up. Matches that players report ' +
+				'themselves move ratings less than league or tournament matches. When the same two teams ' +
+				'report several within 90 days, each one counts less than the one before.'
+		],
+		['D9PW5KXE7RM', 'loss', 'Rating −0.03', "We can't explain this change."]
 	] as const) {
 		test(`shows a ${label} between Score and Details, the same as on its row`, async ({ page }) => {
 			await page.setViewportSize({ width: 320, height: 740 });
 			await page.goto(`/matches/${matchCode(random)}`);
 			const section = page.getByRole('region', { name: 'Your rating' });
 			await expect(section.getByTestId('match-rating')).toHaveText(text);
+			await expect(section.getByTestId('match-rating-why')).toHaveText(why);
 			await expect(
 				section.getByRole('button', { name: 'Pilot rating, what this means' })
 			).toBeVisible();
@@ -1898,6 +1909,7 @@ test.describe('Your rating on a match page', () => {
 		await page.goto(`/matches/${WAITING_ON_ME}`);
 		const section = page.getByRole('region', { name: 'Your rating' });
 		await expect(section.getByTestId('match-rating')).toHaveText('Not rated');
+		await expect(section.getByTestId('match-rating-why')).toHaveCount(0);
 		await expect(section.getByRole('button', { name: /^Pilot rating/ })).toHaveCount(0);
 	});
 
@@ -1912,28 +1924,37 @@ test.describe('Your rating on a match page', () => {
 		);
 	}
 
-	for (const [delta, text] of [
-		[0, 'No rating change'],
-		[0.004, 'Rating change under 0.01'],
-		[undefined, 'Rating change not available']
+	// With no change, the match page has the backend's own words for it.
+	for (const [delta, text, onPage] of [
+		[0, 'No rating change', { id: 'match-rating', text: 'No rating change' }],
+		[0.004, 'Rating change under 0.01', { id: 'match-rating', text: 'Rating change under 0.01' }],
+		[undefined, 'Rating change not available', { id: 'match-rating-why', text: NO_CHANGE }]
 	] as const) {
-		test(`says "${text}" on Home, Matches and the match page`, async ({ page }) => {
+		test(`says "${text}" on Home and Matches, and "${onPage.text}" on the match page`, async ({
+			page
+		}) => {
 			const code = matchCode('D9PW5KXE7RM');
 			await setChange(page, code, delta);
 			await page.goto('/');
 			await expect(rowFor(page, code).getByTestId('feed-rating')).toHaveText(text);
 			await page.goto('/matches');
 			await expect(rowFor(page, code).getByTestId('row-rating')).toHaveText(text);
+			await expect(page.getByTestId('match-rating-why')).toHaveCount(0);
 			await page.goto(`/matches/${code}`);
-			await expect(page.getByTestId('match-rating')).toHaveText(text);
+			await expect(page.getByTestId(onPage.id)).toHaveText(onPage.text);
+			await expect(page.getByTestId('match-rating')).toHaveCount(delta === undefined ? 0 : 1);
 		});
 	}
 
-	test('shows the change after Confirm score, without a reload', async ({ page }) => {
+	test('shows the change and the text about it after Confirm score, without a reload', async ({
+		page
+	}) => {
 		await setChange(page, WAITING_ON_ME, 0.05);
 		await page.goto(`/matches/${WAITING_ON_ME}`);
 		await expect(page.getByTestId('match-rating')).toHaveText('Not rated');
 		await page.getByRole('button', { name: 'Confirm score' }).click();
 		await expect(page.getByTestId('match-rating')).toHaveText('Rating +0.05');
+		// This made-up match has no expected share.
+		await expect(page.getByTestId('match-rating-why')).toHaveText("We can't explain this change.");
 	});
 });
