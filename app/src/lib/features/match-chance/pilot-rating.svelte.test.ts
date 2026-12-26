@@ -12,6 +12,7 @@ import { noteSentences } from './copy.js';
 import EvenTeams from './even-teams.svelte';
 import { fetchEvenTeams } from './even-teams.js';
 import MatchChanceForm from './match-chance.svelte';
+import type { ScoreQuestion } from './score-change.js';
 import type { ChanceQuestion, MatchChance } from './services.js';
 
 const code = (random: string) => buildCode('player', random) as PlayerCode;
@@ -56,7 +57,8 @@ it('calls the chance an estimate from pilot ratings, and explains them', async (
 		name: 'Tamsin Vale',
 		format: 'doubles',
 		lookup,
-		deps: { fetch: answer, available }
+		deps: { fetch: answer, available },
+		score: { fetch: () => Promise.reject(new Error('not asked')), available: async () => 'off' }
 	});
 	await ask('Check your chance');
 	expect(await labelSays('Your estimated chance')).toBe(PILOT_ANY);
@@ -64,6 +66,36 @@ it('calls the chance an estimate from pilot ratings, and explains them', async (
 		'This is an estimate from pilot ratings, not a promise. It can change when ratings do.';
 	await expect.element(page.getByText(note, { exact: true })).toBeVisible();
 	expect(noteSentences('singles')).toBe(`${note} It hasn't been checked on singles matches yet.`);
+});
+
+it('explains the ratings behind a change the same way, and never as your own', async () => {
+	await render(MatchChanceForm, {
+		own: ME,
+		name: 'Tamsin Vale',
+		format: 'doubles',
+		lookup,
+		deps: { fetch: answer, available },
+		score: {
+			fetch: async (question: ScoreQuestion) => ({
+				...question,
+				outcome: 'estimated' as const,
+				change: 0.0213,
+				explanation: null,
+				unrated: [],
+				demonstration: true
+			}),
+			available
+		}
+	});
+	await ask('Check your chance');
+	await page.getByLabelText('Kind of match').selectOptions('League');
+	await page.getByLabelText("Game 1, your team's points").fill('11');
+	await page.getByLabelText("Game 1, opponents' points").fill('7');
+	await page.getByRole('button', { name: 'See the change' }).click();
+	expect(await labelSays('Your estimated change')).toBe(PILOT_ANY);
+	const note =
+		'This is an estimate from pilot ratings, not a promise. The real change can differ: any match rated first changes the starting point, and a later recalculation can too.';
+	await expect.element(page.getByText(note, { exact: true })).toBeVisible();
 });
 
 it('explains the ratings behind even teams the same way', async () => {

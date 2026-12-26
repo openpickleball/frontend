@@ -10,13 +10,16 @@
  *   answer are never in the address, the browser's storage or a log.
  * - `ChanceLink` is the way in on your own Insights. Show it only while `chanceAvailable(own)` is
  *   `on`: the backend can have estimates turned off.
- *
+ * - Under a percentage, `MatchChance` lets you try a finished score and see what it would do to your
+ *   own rating (`score-change.svelte`, frontend#806, `GET me/rating-simulation`, backend ADR 0160,
+ *   `plans/score-rating-change/`). The backend can have that turned off by itself, and then nothing
+ *   shows. An answer goes once anything it was asked for changes, and the typed score stays.
  * - `EvenTeams` is Find even teams (frontend#916, `plans/even-teams/`): pick three players, and see
  *   the three ways to split, the most even first. `EvenTeamsLink` is the way in, in `MatchChance`'s
  *   `after`, which shows nothing while estimates are off.
  *
- * The app works out no rating and no chance: the percentage, the ratings and the reliability levels
- * show as sent, and the other team's chance isn't shown. Copy says "estimate" and uses no betting
+ * The app works out no rating, change or chance: the percentage, the change, the ratings and the
+ * reliability levels show as sent. The other team's chance and your new rating aren't shown. Copy says "estimate" and uses no betting
  * words (`copy.ts`, which a test checks).
  *
  * This feature imports find-players, players and record-match, which import each other as they
