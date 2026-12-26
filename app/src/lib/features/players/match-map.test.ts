@@ -14,7 +14,8 @@ import {
 	mapUnlock,
 	markName,
 	marksAt,
-	otherRating
+	otherRating,
+	spotTitle
 } from './match-map.js';
 import { EMPTY, FULL, SPARSE, change, matchesOf } from './match-map-testing.js';
 import type { MatchMap } from './types.js';
@@ -132,6 +133,10 @@ describe('the words', () => {
 			text: 'You have no Singles matches with ratings yet.',
 			unlock: 'Your map shows here after 7.'
 		});
+	});
+
+	it('names the list of the matches at one spot', () => {
+		expect(spotTitle(3)).toBe('3 matches at this spot');
 	});
 
 	it('goes by the state the backend sent', () => {

@@ -212,6 +212,11 @@
  *   `GET me/insights/highlights`: upsets, best wins and results by rating gap. It answers for the
  *   signed-in player, whichever page asks, so only your own Insights page asks. `null` on a 404.
  *   `HighlightsView` reads each format once for one player. `Highlights` is the section.
+ * - Match map (`match-map.ts`, frontend#920). `fetchMyMatchMap(format)` reads
+ *   `GET me/insights/match-map`: the signed-in player's matches with the other team's rating before
+ *   each, whichever page asks, so only your own Insights page asks. `null` on a 404. `MatchMapView`
+ *   reads each format once for one player. `MatchMap` is the section, whose line comes from the
+ *   page's own `RatingHistorySeries`.
  * - When you play (`activity.ts`, frontend#790). `fetchMyActivity()` reads `GET me/insights/activity`:
  *   the signed-in player's own days, whichever page asks, so only your own Insights page asks.
  *   `ActivityView` loads them for one player and drops late answers. `ActivityCalendar` is the
@@ -384,6 +389,8 @@ export { PerformanceView } from './performance-view.svelte.js';
 export { default as ResultsAgainstRating } from './results-against-rating.svelte';
 export { HighlightsView } from './highlights-view.svelte.js';
 export { default as Highlights } from './highlights.svelte';
+export { MatchMapView } from './match-map-view.svelte.js';
+export { default as MatchMap } from './match-map.svelte';
 export { default as HowYouPlay } from './how-you-play.svelte';
 export {
 	HeadToHeadView,

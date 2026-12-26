@@ -172,3 +172,6 @@ export function marksAt(
 	const { x, y } = marks[index];
 	return marks.flatMap((mark, at) => (Math.hypot(mark.x - x, mark.y - y) <= OVERLAP ? [at] : []));
 }
+
+/** Names the list of the matches at one spot. */
+export const spotTitle = (count: number) => `${count} matches at this spot`;
