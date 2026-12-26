@@ -256,6 +256,99 @@ test('a failed rating history leaves only the line out', async ({ page }) => {
 	await expect(section(page)).not.toContainText('Your rating');
 });
 
+/** The next page loads get a map of matches from 1 to 30 Oct 2026, and these changes, newest first. */
+async function answerDates(page: Page, recorded: string[]) {
+	const matches = ['01', '08', '15', '22', '30'].map((day, index) => ({
+		code: `M-DAY-${day}`,
+		played_on: `2026-10-${day}`,
+		result: index % 2 ? 'loss' : 'win',
+		opponent_rating: 3.2 + index / 10,
+		opponent_reliability: 60,
+		provisional: false
+	}));
+	const map = {
+		format: 'doubles',
+		state: 'ready',
+		minimum: 5,
+		needed: 0,
+		matches_compared: 5,
+		matches_left_out: 0,
+		older_matches_count: 0,
+		matches,
+		demonstration: true
+	};
+	const items = recorded.map((recorded_at, index) => ({
+		rating_format: 'doubles',
+		kind: 'live_update',
+		rating: 3.6 - index / 10,
+		reliability: 60,
+		reliability_level: 'building',
+		provisional: false,
+		established: true,
+		spec_version: '0.0.0',
+		demonstration: true,
+		official: false,
+		recorded_at,
+		match: null,
+		delta: 0.1
+	}));
+	await page.addInitScript(
+		([map, history]) => {
+			const real = window.fetch;
+			window.fetch = async (input, init) => {
+				const url = input instanceof Request ? input.url : String(input);
+				if (url.includes('/me/insights/match-map')) return Response.json(map);
+				if (url.includes('/rating-history')) return Response.json(history);
+				return real(input, init);
+			};
+		},
+		[map, { items, count: items.length }] as const
+	);
+}
+
+// In Auckland, the first and the last change are a day later than in UTC. In Los Angeles, the last
+// one is a day earlier.
+for (const [timezoneId, offset, recorded, days] of [
+	[
+		'Pacific/Auckland',
+		-780,
+		['2026-11-05T20:00:00Z', '2026-10-12T09:00:00Z', '2026-09-30T20:00:00Z'],
+		['1 Oct 2026', '6 Nov 2026']
+	],
+	[
+		'America/Los_Angeles',
+		420,
+		['2026-11-06T02:00:00Z', '2026-10-12T09:00:00Z', '2026-10-01T20:00:00Z'],
+		['1 Oct 2026', '5 Nov 2026']
+	]
+] as const) {
+	test.describe(`in ${timezoneId}`, () => {
+		test.use({ timezoneId });
+
+		test('the ends have the same days as Rating history, and the line every change', async ({
+			page
+		}) => {
+			await answerDates(page, [...recorded]);
+			await page.goto(INSIGHTS);
+			await expect(marks(page)).toHaveCount(5);
+			expect(await page.evaluate(() => new Date('2026-10-15T00:00:00Z').getTimezoneOffset())).toBe(
+				offset
+			);
+			const dates = (name: string) =>
+				region(page, name)
+					.locator('figure svg text')
+					.filter({ hasText: / 2026$/ });
+			await expect(dates('Rating history')).toHaveText([...days]);
+			await expect(dates('Match map')).toHaveText([...days]);
+			const line = section(page).getByTestId('map-line').locator('path');
+			await expect(line).toHaveCount(1);
+			expect((await line.getAttribute('d'))!.match(/[ML]/g)).toHaveLength(3);
+			// A match keeps its calendar date.
+			await expect(marks(page).first()).toHaveAccessibleName(/^1 Oct 2026: /);
+		});
+	});
+}
+
 for (const colorScheme of ['light', 'dark'] as const) {
 	for (const width of [320, 375, 1280]) {
 		test(`opens its numbers by keyboard, fits and passes axe (${colorScheme}, ${width}px)`, async ({
