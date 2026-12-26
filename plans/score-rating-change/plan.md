@@ -39,6 +39,7 @@ Approved with the plan.
 - **`explanation` shows exactly as sent**, right under the change, or in its place for `repeat_limit` and `not_counted`.
 - **The app says the facts of `note` in its own words** (option 2a, the maintainer's choice), as Check your chance does. The API's text says "demonstration ratings", and the app says pilot ratings. `note` itself isn't shown.
 - **An answer belongs to what it was asked for.** Another player, format, kind, target, margin or score drops it, a late one too. A refusal goes the same way, so it is never copied to the form: any change lets the next press ask. The typed score stays while the page is open. Nothing goes in the address, storage or a log.
+- **An answer belongs to the account too.** The backend answers for whoever the cookie signs in, and another tab can change that. So a press asks the backend who is signed in (`stillSameAccount`) before the question, and again before anything of the answer is used, a refusal included. That is two session reads per press, and none for Check your chance or Find even teams. For another account nothing shows, and the page follows that account. When nobody can say who is signed in, the shared failure words show, never the ones about trying a score.
 - **One Pilot rating label**, by "Your estimated change", only with a change and `demonstration` true. "Your estimated chance" keeps its own, as each section has one.
 - **`provisional` is not shown apart.** The note says that the real change can differ.
 - **Simple view** gets no version, because it has no Insights.
@@ -128,6 +129,7 @@ The pull request waits for two things:
 ## Proof
 
 - Criteria 1 to 7, 9 and 10: component tests per state that read the whole section, and unit tests of the words, the query and a late answer. A made-up answer whose change doesn't fit its score proves that the app prints what was sent.
+- Criterion 10, for another account in the same browser: `score-account.svelte.test.ts` (a switch before the press, during it, with each kind of refusal, and a check that fails). `score-refusals.svelte.test.ts` proves that a refusal goes with its question.
 - Criteria 8, 11 and 12: e2e that counts the requests, at the three widths in both themes with axe, by keyboard only, with the address and both storages read after an answer.
 - Criterion 13: the record form's own tests, unedited, and `pnpm check:size`.
 - Live drive on the mock dev server (High): every state, simulations off and turned off between, doubles and singles, 5 games, at 320, 375 and 1280px in both themes and at 200% text, by keyboard and touch. The record form once, for its rows.

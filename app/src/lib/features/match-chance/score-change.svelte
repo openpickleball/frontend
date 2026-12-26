@@ -9,7 +9,7 @@
 		type PlayerCode,
 		type WinBy
 	} from '#lib/domain/index.js';
-	import { session } from '#lib/features/auth/index.js';
+	import { session, watchSameAccount } from '#lib/features/auth/index.js';
 	import { deltaClass } from '#lib/features/players/index.js';
 	import { GameRows, type RecordForm } from '#lib/features/record-match/index.js';
 	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
@@ -32,6 +32,7 @@
 		SCORE_OFF,
 		SCORE_TITLE,
 		SCORE_WORDS,
+		accountProblem,
 		askedSentence,
 		changeFigure,
 		changeNote,
@@ -42,7 +43,9 @@
 	} from './copy.js';
 	import { ScoreCheck, type ScoreDeps } from './score-change.svelte.js';
 	import {
+		fetchScoreChange,
 		gameErrors,
+		scoreAvailable,
 		type ScoreChange,
 		type ScoreKind,
 		type ScoreQuestion
@@ -76,8 +79,16 @@
 		deps?: ScoreDeps;
 	} = $props();
 
+	const { stillSameAccount } = watchSameAccount();
 	// svelte-ignore state_referenced_locally
-	const check = new ScoreCheck(own, deps);
+	const check = new ScoreCheck(
+		own,
+		deps ?? {
+			fetch: (question) => fetchScoreChange(question),
+			available: scoreAvailable,
+			sameAccount: stillSameAccount
+		}
+	);
 	onMount(() => void check.open());
 	onDestroy(session.onLeaveSignedIn(() => check.stop()));
 	onDestroy(() => {
@@ -106,7 +117,9 @@
 	 * The backend's refusal of the score, by its row. Never copied to the form: it belongs to the
 	 * question it answered, so it goes with `check.error` when any part of that changes.
 	 */
-	const refused = $derived(check.error && gameErrors(check.error, form.games.length));
+	const refused = $derived(
+		check.error && !check.accountUnknown ? gameErrors(check.error, form.games.length) : null
+	);
 	/** What to show under the games. Of the form's own errors only those: it holds players and a date. */
 	const errors = $derived.by<FieldErrors>(() => {
 		const all = form.errors;
@@ -242,7 +255,9 @@
 	{#if check.status === 'checking'}
 		<LoadingState label={SCORE_CHECKING} class="mt-8" />
 	{:else if check.error && !refused}
-		{const problem = $derived(scoreProblem(check.error))}
+		{const problem = $derived(
+			check.accountUnknown ? accountProblem(check.error) : scoreProblem(check.error)
+		)}
 		<!-- An alert puts its text under its icon with large text, in a container. -->
 		<div class="@container mt-8" bind:this={answerBox}>
 			<Alert variant="destructive">

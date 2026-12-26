@@ -3,7 +3,13 @@
  * betting. The API's own `note` isn't shown: a prediction's uses some, and a score's doesn't say pilot
  * ratings.
  */
-import { AGREEMENTS_REQUIRED, MFA_REQUIRED, waitText, type AppError } from '#lib/api/index.js';
+import {
+	AGREEMENTS_REQUIRED,
+	MFA_REQUIRED,
+	failureAdvice,
+	waitText,
+	type AppError
+} from '#lib/api/index.js';
 import { EVENT_KIND_LABELS } from '#lib/domain/index.js';
 import { FORMAT_LABELS, formatDelta } from '#lib/features/players/index.js';
 import { RATING_KIND } from '#lib/ui/demonstration-badge/index.js';
@@ -245,6 +251,11 @@ export function changeNote(format: ChanceFormat, kind: ScoreKind): string {
 		...(kind === 'self_reported' ? [BOTH_CONFIRM] : []),
 		...(format === 'singles' ? [SINGLES_NOTE] : [])
 	].join(' ');
+}
+
+/** The app couldn't tell who is signed in. A score's own words don't fit, so the shared ones. */
+export function accountProblem(error: AppError): { title: string; text: string } {
+	return { title: FAILED, text: failureAdvice(error.kind) };
 }
 
 /** A failed try in words. OPEN tries one score at a time, so a 503 is ordinary and soon over. */
