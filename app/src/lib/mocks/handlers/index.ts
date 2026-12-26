@@ -19,6 +19,7 @@ import { createOpponentsHandlers } from './opponents';
 import { createOrganizerHandlers } from './organizers';
 import { createPasskeyHandlers } from './passkeys';
 import { createVoidDisputeHandlers } from './void-disputes';
+import { createPerformanceHandlers } from './performance';
 import { createPictureHandlers } from './pictures';
 import { createPlayerStatsHandlers } from './player-stats';
 import { createPredictionHandlers } from './predictions';
@@ -55,6 +56,7 @@ export function createHandlers(store: MockStore = mockStore) {
 		...createPredictionHandlers(store),
 		...createCommunityHandlers(store),
 		...createPlayerStatsHandlers(store),
+		...createPerformanceHandlers(store),
 		...createInsightsSummaryHandlers(store),
 		...createInsightsHandlers(store),
 		...createMilestonesHandlers(store),

@@ -140,6 +140,8 @@ test.describe('what the page asks for', () => {
 			['', '/rating-history'],
 			['', '/stats/partners']
 		];
+		// Results against your rating (frontend#798) is on your own Insights only, never the preview.
+		const own = [[...expected[0], '/stats/performance'], expected[1], expected[2]];
 		for (const [index, path] of INSIGHTS.entries()) {
 			reads.length = 0;
 			await page.goto(`${path}?preview=1`);
@@ -154,7 +156,8 @@ test.describe('what the page asks for', () => {
 				await page.goto(path + search);
 				await expect(title(page)).toBeVisible();
 				await expect(note(page)).toHaveCount(0);
-				expect(names(reads)).toEqual(expected[index]);
+				// It loads apart from the profile, so its read can come later.
+				await expect.poll(() => names(reads)).toEqual(own[index]);
 				expect(previewed(reads)).toEqual([]);
 			}
 		}

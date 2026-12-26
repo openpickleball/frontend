@@ -51,6 +51,18 @@ function activityRange(
 	return { start: dateOf(first), end: dateOf(last) };
 }
 
+/** The range a query asks for with `start_date` and `end_date`, or what is wrong with it. */
+export function rangeParams(
+	params: URLSearchParams
+): { start: string; end: string } | FieldIssue[] {
+	const start = dateParam(params, 'start_date');
+	const end = dateParam(params, 'end_date');
+	const issues = [start, end].filter((one) => typeof one === 'object' && one !== null);
+	if (issues.length > 0) return issues;
+	const range = activityRange(start as string | null, end as string | null);
+	return 'field' in range ? [range] : range;
+}
+
 /**
  * `GET me/insights/activity`, after `get_my_activity` in the backend (backend#726): the signed-in
  * account's own matches that count on each day played, oldest first, singles and doubles together.
@@ -62,13 +74,8 @@ export function createInsightsHandlers(store: MockStore) {
 		http.get('/api/v1/me/insights/activity', ({ request, response }) => {
 			const account = store.currentAccount();
 			if (!account) return response.untyped(unauthorized());
-			const params = new URL(request.url).searchParams;
-			const start = dateParam(params, 'start_date');
-			const end = dateParam(params, 'end_date');
-			const issues = [start, end].filter((one) => typeof one === 'object' && one !== null);
-			if (issues.length > 0) return response.untyped(validationError(issues));
-			const range = activityRange(start as string | null, end as string | null);
-			if ('field' in range) return response.untyped(validationError([range]));
+			const range = rangeParams(new URL(request.url).searchParams);
+			if (Array.isArray(range)) return response.untyped(validationError(range));
 
 			const code = store.playerOfAccount(account.email)?.code;
 			const counts = new Map<string, number>();

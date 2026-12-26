@@ -453,6 +453,8 @@ export type MockMatch = {
 	confirmedBy?: string;
 	/** The change the match made to Tamsin's rating (`rating_change`). */
 	ratingDelta?: number;
+	/** The share of points the ratings predicted for Tamsin's team, 0 to 1 (`expected_share`). */
+	expectedShare?: number;
 	/** The changes it made to other players' ratings, by player code. */
 	otherRatingDeltas?: Record<string, number>;
 };
@@ -799,6 +801,7 @@ function seed(): MockState {
 			...matchPlace(m.event, m.club),
 			...(m.sentByApp === undefined ? {} : { sentByApp: { name: m.sentByApp } }),
 			...(m.ratingDelta === undefined ? {} : { ratingDelta: m.ratingDelta }),
+			...(m.expectedShare === undefined ? {} : { expectedShare: m.expectedShare }),
 			...(m.otherRatingDeltas === undefined
 				? {}
 				: {

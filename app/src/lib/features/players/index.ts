@@ -202,6 +202,12 @@
  *   for nothing more.
  *   `sharer`, given only when `canShareCard` allows it, adds the share cards (`share-card.ts`,
  *   frontend#805) to close games, comebacks, deciding games and streaks.
+ * - Results against your rating (`performance.ts`, frontend#798). `fetchMyPerformance(code, format)`
+ *   reads `GET players/{code}/stats/performance`: each match of the last year against what the
+ *   ratings predicted. The backend answers for the signed-in player's own code only, so only your
+ *   own Insights page asks. `null` on a 404. `PerformanceView` reads each format once for one player
+ *   and drops late answers (`OwnFormatView`, which `InsightsSummaryView` shares).
+ *   `ResultsAgainstRating` is the section.
  * - When you play (`activity.ts`, frontend#790). `fetchMyActivity()` reads `GET me/insights/activity`:
  *   the signed-in player's own days, whichever page asks, so only your own Insights page asks.
  *   `ActivityView` loads them for one player and drops late answers. `ActivityCalendar` is the
@@ -368,6 +374,8 @@ export {
 } from './season-recap.js';
 export { PlayerStatsView, type StatsFetcher, type StatsStatus } from './stats.svelte.js';
 export { InsightsSummaryView } from './insights-summary.svelte.js';
+export { PerformanceView } from './performance-view.svelte.js';
+export { default as ResultsAgainstRating } from './results-against-rating.svelte';
 export { default as HowYouPlay } from './how-you-play.svelte';
 export {
 	HeadToHeadView,

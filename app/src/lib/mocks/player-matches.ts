@@ -243,7 +243,7 @@ export function matchOut(store: MockStore, match: MockMatch, viewerEmail: string
 	};
 }
 
-const TAMSIN = PLAYERS.find((player) => player.key === 'tamsin')!.code;
+export const TAMSIN = PLAYERS.find((player) => player.key === 'tamsin')!.code;
 
 /**
  * The change a match made to the rating of one of its players. Null unless the match has a made-up

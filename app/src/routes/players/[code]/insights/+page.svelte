@@ -17,12 +17,14 @@
 		MonthRecapLink,
 		MonthRecapOffer,
 		PartnerStatsView,
+		PerformanceView,
 		PlayerDetail,
 		PlayerProfile,
 		PlayerRatingHistory,
 		PlayerStatsView,
 		RatingHistorySeries,
 		RecapOffer,
+		ResultsAgainstRating,
 		SeasonRecapLink,
 		canShareCard,
 		fetchPartnerStats,
@@ -99,6 +101,16 @@
 		untrack(() => void insights.load(mine, format));
 		return () => insights.cancel();
 	});
+
+	// Results against your rating (frontend#798), in the picked format and on your own view only: the
+	// backend answers for your own code and no other. It loads apart from the profile too.
+	const performance = new PerformanceView();
+	$effect(() => {
+		const [mine, format] = [you, pick.group];
+		untrack(() => void performance.load(mine, format));
+		return () => performance.cancel();
+	});
+
 	// The share cards (frontend#805) are offered from 18, like the rating's card on Home.
 	const sharer = $derived(
 		canShareCard(myCode.birthYear, myCode.birthMonth) ? { name: myCode.displayName } : undefined
@@ -205,6 +217,7 @@
 			</SectionLink>
 		{/if}
 	{/snippet}
+	{#if owner.yours}<ResultsAgainstRating view={performance} />{/if}
 	{#if owner.yours}<HowYouPlay view={insights} {stats} {sharer} />{/if}
 	{#if owner.yours}<ActivityCalendar view={activity} />{/if}
 	{#if owner.yours}<Milestones view={milestones} {sharer} />{/if}
