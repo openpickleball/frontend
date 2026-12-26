@@ -217,7 +217,7 @@ describe('results by opponent strength', () => {
 		await show(await loaded(FULL));
 		await group(GAPS).getByText('See the numbers').click();
 		const table = group(GAPS).getByRole('table', {
-			name: 'Your Doubles results by opponent strength, strongest opponents first'
+			name: 'Your Doubles results by opponent strength'
 		});
 		await expect.element(table).toBeVisible();
 		const cells = [...table.element().querySelectorAll('tr')].map((row) =>

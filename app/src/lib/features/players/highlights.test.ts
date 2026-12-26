@@ -163,9 +163,7 @@ describe('results by opponent strength', () => {
 	});
 
 	it('lists every group in the table, with a dash for no share', () => {
-		expect(gapsCaption('singles')).toBe(
-			'Your Singles results by opponent strength, strongest opponents first'
-		);
+		expect(gapsCaption('singles')).toBe('Your Singles results by opponent strength');
 		expect(gapRows(FULL).map((row) => row.cells)).toEqual([
 			['0.3 or more above', '9', '3', '5', '41.0%'],
 			['0.1 to 0.3 above', '6', '4', '2', '50.0%'],

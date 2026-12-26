@@ -1,6 +1,6 @@
 # Plan: Show upsets, best wins, and results against stronger teams (issue #799)
 
-**Status:** planned
+**Status:** done
 
 Risk tier: Medium. Low, raised for layout, theme, large text and keyboard behavior that a unit test cannot fully exercise. It adds a section, only reads, and changes no auth, stored data or outward message.
 
@@ -60,7 +60,7 @@ Domain skills:
   | Group, sparse | Won 2, lost 1. 2 more matches to show a bar. |
   | Group, empty | No matches yet. |
   | Group, ready with no winner in any | 5 matches, none with a winner. |
-  | Table caption | Your {Format} results by opponent strength, strongest opponents first |
+  | Table caption | Your {Format} results by opponent strength |
   | Table | Opponents, Matches, Won, Lost, Share won (a dash without a share) |
   | Nothing compared, some left out | None of your {Format} matches can be compared right now. (in place of the three groups) |
   | Nothing compared, none left out | You have no {Format} matches that count yet. (in place of the three groups) |

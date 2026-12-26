@@ -117,7 +117,7 @@ export const GAPS_COLUMNS: readonly ChartColumn[] = [
 ];
 
 export const gapsCaption = (format: MatchFormat) =>
-	`Your ${FORMAT_LABELS[format]} results by opponent strength, strongest opponents first`;
+	`Your ${FORMAT_LABELS[format]} results by opponent strength`;
 
 /** The API has the weakest opponents first. */
 export const strongestFirst = ({ ratingGaps }: Highlights) => ratingGaps.toReversed();
