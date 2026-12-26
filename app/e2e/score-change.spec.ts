@@ -207,6 +207,56 @@ test('turned off between, a press says so and has focus', async ({ page }) => {
 	await expect(page.getByTestId('win-percent')).toBeVisible();
 });
 
+// Another tab shares the cookie. The backend then answers for the partner, whose change is not the
+// one of the player on the page.
+for (const [when, sent] of [
+	['before the press', 0],
+	['while the question is out', 1]
+] as const) {
+	test(`the partner signs in ${when}: no change shows, and the page follows`, async ({ page }) => {
+		await open(page);
+		await fillIn(page);
+		const asked = questions(page);
+		await page.evaluate(
+			({ email, early }) => {
+				// Every change and title of one that shows from here on.
+				const seen: string[] = [];
+				Object.assign(window, { __seen: seen });
+				new MutationObserver(() => {
+					const figure = document.querySelector('[data-testid="score-change"]');
+					if (figure) seen.push(figure.textContent.trim());
+					for (const title of document.querySelectorAll('#main h2')) {
+						if (title.textContent.includes('Your estimated change')) seen.push('the title');
+					}
+				}).observe(document.body, { subtree: true, childList: true, characterData: true });
+
+				const signIn = () =>
+					window.__openMock!.edit((state) => {
+						state.session!.email = email;
+					});
+				if (early) return signIn();
+				const real = window.fetch;
+				window.fetch = (input, init) => {
+					const url = input instanceof Request ? input.url : String(input);
+					if (url.includes('/me/rating-simulation')) signIn();
+					return real(input, init);
+				};
+			},
+			{ email: oren.accountEmail, early: sent === 0 }
+		);
+		await button(page).click();
+		await expect
+			.poll(async () => ({
+				path: new URL(page.url()).pathname,
+				seen: await page.evaluate(() => (window as unknown as { __seen: string[] }).__seen),
+				asked: asked.length
+			}))
+			.toEqual({ path: `/players/${tamsin.code}/insights`, seen: [], asked: sent });
+		await expect(page.getByRole('heading', { level: 1, name: tamsin.displayName })).toBeVisible();
+		await expect(form(page)).toHaveCount(0);
+	});
+}
+
 test('works with the keyboard alone', async ({ page }) => {
 	await open(page);
 	await expect(check(page)).toBeFocused();
