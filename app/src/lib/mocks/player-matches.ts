@@ -1,6 +1,7 @@
 import type { components } from '../api/generated/open';
-import { PLAYERS, RATING_HISTORY } from './fixtures';
+import { PLAYERS, RATING_HISTORY, RATINGS } from './fixtures';
 import { newestFirst } from './match-rules';
+import { CANNOT_EXPLAIN, explainChange, NO_CHANGE } from './rating-explanation';
 import type { ListResult, MockHold, MockMatch, MockPlayer, MockStore } from './store';
 import { maySettleVoid, voidDisputeOut } from './void-disputes';
 
@@ -8,6 +9,7 @@ type Schemas = components['schemas'];
 type MatchOut = Schemas['MatchOut'];
 type MatchRatingChangeOut = Schemas['MatchRatingChangeOut'];
 type MyMatchOut = Schemas['MyMatchOut'];
+type MyMatchPageOut = Schemas['MyMatchPageOut'];
 type MyMatchState = Schemas['MyMatchState'];
 type PagedRatingHistoryItemOut = Schemas['PagedRatingHistoryItemOut'];
 type PlayerMatchOut = Schemas['PlayerMatchOut'];
@@ -246,32 +248,98 @@ export function matchOut(store: MockStore, match: MockMatch, viewerEmail: string
 export const TAMSIN = PLAYERS.find((player) => player.key === 'tamsin')!.code;
 
 /**
+ * Whether the match is rated now: confirmed, not held and, when its players reported it, confirmed by
+ * a player on each team.
+ */
+function countsNow(store: MockStore, match: MockMatch): boolean {
+	return (
+		match.status === 'confirmed' &&
+		!match.hold &&
+		(!isSelfReported(match) || store.bothTeamsConfirmed(match))
+	);
+}
+
+/**
  * The change a match made to the rating of one of its players. Null unless the match has a made-up
- * change for that player and is rated now: confirmed, not held and, when its players reported it,
- * confirmed by a player on each team.
+ * change for that player and is rated now (`countsNow`).
  */
 function ratingChangeOf(
 	store: MockStore,
 	match: MockMatch,
 	code: string | undefined
 ): MatchRatingChangeOut | null {
-	const rated =
-		match.status === 'confirmed' &&
-		!match.hold &&
-		(!isSelfReported(match) || store.bothTeamsConfirmed(match));
 	const delta = code === TAMSIN ? match.ratingDelta : match.otherRatingDeltas?.[code ?? ''];
-	return rated && delta !== undefined ? { delta, demonstration: true, provisional: false } : null;
+	return countsNow(store, match) && delta !== undefined
+		? { delta, demonstration: true, provisional: false }
+		: null;
+}
+
+/** Whether every player in the match but those in `except` has an active account. */
+function othersListed(store: MockStore, match: MockMatch, except: (string | undefined)[]): boolean {
+	return [...match.teamA, ...match.teamB].every((code) => {
+		if (except.includes(code)) return true;
+		const player = store.playerByCode(code);
+		return player !== undefined && store.isListed(player);
+	});
 }
 
 /**
- * A match as `GET me/matches` and `GET matches/{code}` send it: `matchOut` plus the change it
- * made to the viewer's own rating.
+ * A match as `GET me/matches` sends it: `matchOut` plus the change it made to the viewer's own rating.
  */
 export function myMatchOut(store: MockStore, match: MockMatch, viewerEmail: string): MyMatchOut {
 	return {
 		...matchOut(store, match, viewerEmail),
 		rating_change: ratingChangeOf(store, match, store.playerOfAccount(viewerEmail)?.code)
 	};
+}
+
+/**
+ * A match as `GET matches/{code}` sends it: `myMatchOut` plus the text about that change (backend
+ * ADR 0166). Null when the match does not count now.
+ */
+export function myMatchPageOut(
+	store: MockStore,
+	match: MockMatch,
+	viewerEmail: string
+): MyMatchPageOut {
+	const own = store.playerOfAccount(viewerEmail)?.code;
+	const out = myMatchOut(store, match, viewerEmail);
+	return { ...out, rating_change_explanation: explanationOf(store, match, own, out.rating_change) };
+}
+
+/**
+ * `own_match_change()` in `apps/ratings/explanations.py`. A made-up match with a change but no
+ * `expectedShare` gets the "can't explain" text, because a guess at the share could contradict the
+ * change. So does one with an inactive player.
+ */
+function explanationOf(
+	store: MockStore,
+	match: MockMatch,
+	own: string | undefined,
+	change: MatchRatingChangeOut | null
+): string | null {
+	if (!countsNow(store, match)) return null;
+	if (!change) return NO_CHANGE;
+	if (!othersListed(store, match, [own])) return CANNOT_EXPLAIN;
+	const onA = match.teamA.includes(own!);
+	const sum = (points: number[]) => points.reduce((total, one) => total + one, 0);
+	const mine = match.games.map((game) => (onA ? game.a : game.b));
+	const theirs = match.games.map((game) => (onA ? game.b : game.a));
+	const ahead = sum(mine.map((points, index) => Math.sign(points - theirs[index])));
+	const key = PLAYERS.find((player) => player.code === own)?.key;
+	// The fixtures hold the share of Tamsin's team, so the other team gets the rest.
+	const share = match.expectedShare;
+	const withTamsin = (onA ? match.teamA : match.teamB).includes(TAMSIN);
+	return explainChange({
+		delta: change.delta,
+		actual: sum(mine) / (sum(mine) + sum(theirs)),
+		expected: share === undefined || withTamsin ? share : 1 - share,
+		won: ahead === 0 ? null : ahead > 0,
+		singles: match.format === 'singles',
+		// A player with no rating in the format is one OPEN is still getting to know.
+		reliability: (key && RATINGS[key]?.[match.format]?.reliability) ?? 0,
+		selfReported: isSelfReported(match)
+	});
 }
 
 /**
@@ -287,11 +355,7 @@ export function playerMatchOut(
 	viewerEmail: string
 ): PlayerMatchOut {
 	const viewer = store.playerOfAccount(viewerEmail)?.code;
-	const shown = [...match.teamA, ...match.teamB].every((one) => {
-		if (one === code || one === viewer) return true;
-		const player = store.playerByCode(one);
-		return player !== undefined && store.isListed(player);
-	});
+	const shown = othersListed(store, match, [code, viewer]);
 	return {
 		...matchOut(store, match, viewerEmail),
 		rating_change: viewer === code || shown ? ratingChangeOf(store, match, code) : null

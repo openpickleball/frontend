@@ -190,11 +190,7 @@ export function createOpenHandlers(store: MockStore) {
 			if (!code.ok) return response.untyped(notFound());
 			const match = store.matchForParticipant(email, code.value);
 			if (!match) return response.untyped(notFound());
-			// The mocks have no explanation of a rating change yet (frontend#769).
-			return response(200).json({
-				...store.myMatchOut(match, email),
-				rating_change_explanation: null
-			});
+			return response(200).json(store.myMatchPageOut(match, email));
 		}),
 
 		change('confirm'),

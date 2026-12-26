@@ -28,25 +28,28 @@ vi.mock('svelte-sonner', () => ({ toast: vi.fn() }));
 
 const A = buildCode('match', 'FXD00000001') as MatchCode;
 const B = buildCode('match', 'FXD00000002') as MatchCode;
+const WHY = 'You did better than expected, so your rating went up.';
+const NONE = "We don't have a rating change to show for this match.";
 const CHANGE = { delta: 0.04, provisional: false, demonstration: true };
 
-const pending = viewerMatch({ b: true }, { code: A, ratingChange: null });
+const pending = viewerMatch({ b: true }, { code: A, ratingChange: null, ratingExplanation: null });
 const disputed = viewerMatch(
 	{ a: true, b: true, decision: 'dispute' },
-	{ code: A, status: 'disputed', ratingChange: null }
+	{ code: A, status: 'disputed', ratingChange: null, ratingExplanation: null }
 );
 // What an action answers with: confirmed, with no word on the rating.
 const answer = viewerMatch(
 	{ a: true, b: true, decision: 'confirm' },
 	{ code: A, status: 'confirmed' }
 );
-const rated: Match = { ...answer, ratingChange: CHANGE };
+const rated: Match = { ...answer, ratingChange: CHANGE, ratingExplanation: WHY };
 const other = viewerMatch(
 	{ a: true, b: true, decision: 'confirm' },
-	{ code: B, status: 'confirmed', ratingChange: null }
+	{ code: B, status: 'confirmed', ratingChange: null, ratingExplanation: null }
 );
 
 const line = page.getByTestId('match-rating');
+const why = page.getByTestId('match-rating-why');
 const section = page.getByRole('region', { name: 'Your rating' });
 const reads = () => mocked.getMatch.mock.calls.length;
 /** Time for an answer that must change nothing to land. */
@@ -91,6 +94,7 @@ describe('MatchView rating line after an action', () => {
 		await press('Confirm score');
 
 		await expect.element(line).toHaveTextContent('Rating +0.04');
+		await expect.element(why).toHaveTextContent(WHY);
 		await expect.element(section.getByRole('button', { name: /^Pilot rating/ })).toBeVisible();
 		expect(mocked.getMatch).toHaveBeenLastCalledWith(A, { remember: false });
 		expect(reads()).toBe(2);
@@ -110,12 +114,32 @@ describe('MatchView rating line after an action', () => {
 		expect(reads()).toBe(2);
 	});
 
+	it('shows the text alone when the backend has a text and no change yet', async () => {
+		await open(pending);
+		mocked.confirmMatch.mockResolvedValue(answer);
+		mocked.getMatch.mockResolvedValue({ ...answer, ratingChange: null, ratingExplanation: NONE });
+		await press('Confirm score');
+		await expect.element(why).toHaveTextContent(NONE);
+		await expect.element(line).not.toBeInTheDocument();
+		await expect.element(section.getByRole('button')).not.toBeInTheDocument();
+	});
+
+	it('keeps no older text with the change of an answer that has no text', async () => {
+		await open(rated);
+		mocked.disputeMatch.mockResolvedValue(answer);
+		mocked.getMatch.mockResolvedValue({ ...answer, ratingChange: { ...CHANGE, delta: 0.02 } });
+		await press('Dispute', 'Dispute match');
+		await expect.element(line).toHaveTextContent('Rating +0.02');
+		await expect.element(why).not.toBeInTheDocument();
+	});
+
 	it('shows it after a withdrawn dispute', async () => {
 		await open(disputed);
 		mocked.withdrawDispute.mockResolvedValue(answer);
 		mocked.getMatch.mockResolvedValue(rated);
 		await press('Withdraw my dispute', 'Withdraw dispute');
 		await expect.element(line).toHaveTextContent('Rating +0.04');
+		await expect.element(why).toHaveTextContent(WHY);
 	});
 
 	it('shows it after a dispute the backend answers with the match as it was', async () => {
@@ -124,6 +148,7 @@ describe('MatchView rating line after an action', () => {
 		await press('Dispute', 'Dispute match');
 		await expect.poll(reads).toBe(2);
 		await expect.element(line).toHaveTextContent('Rating +0.04');
+		await expect.element(why).toHaveTextContent(WHY);
 	});
 
 	it('keeps it after a vouch, also when the holds list gives the match without it', async () => {
@@ -146,7 +171,11 @@ describe('MatchView rating line after an action', () => {
 
 	it('reads nothing more after a dispute, which leaves the match not rated', async () => {
 		await open(rated);
-		mocked.disputeMatch.mockResolvedValue({ ...disputed, ratingChange: undefined });
+		mocked.disputeMatch.mockResolvedValue({
+			...disputed,
+			ratingChange: undefined,
+			ratingExplanation: undefined
+		});
 		await press('Dispute', 'Dispute match');
 		await expect.element(line).toHaveTextContent('Not rated');
 		await settle();
@@ -198,17 +227,24 @@ describe('MatchView rating read that lands late', () => {
 		late.resolve(rated);
 		await settle();
 		await expect.element(line).toHaveTextContent('Rating change not available');
+		await expect.element(why).not.toBeInTheDocument();
 		expect(matchCache.get(A)?.ratingChange).toBeUndefined();
+		expect(matchCache.get(A)?.ratingExplanation).toBeUndefined();
 	});
 
 	it('keeps nothing after a newer action', async () => {
 		const { late } = await confirmWithReadOut();
-		mocked.disputeMatch.mockResolvedValue({ ...disputed, ratingChange: undefined });
+		mocked.disputeMatch.mockResolvedValue({
+			...disputed,
+			ratingChange: undefined,
+			ratingExplanation: undefined
+		});
 		await press('Dispute', 'Dispute match');
 		await expect.element(line).toHaveTextContent('Not rated');
 		late.resolve(rated);
 		await settle();
 		await expect.element(line).toHaveTextContent('Not rated');
+		await expect.element(why).not.toBeInTheDocument();
 	});
 
 	it('keeps nothing once another account signed in', async () => {
@@ -223,6 +259,7 @@ describe('MatchView rating read that lands late', () => {
 		late.resolve(rated);
 		await settle();
 		await expect.element(line).toHaveTextContent('Rating change not available');
+		await expect.element(why).not.toBeInTheDocument();
 	});
 
 	it('asks nothing when the answer itself came after another account signed in', async () => {

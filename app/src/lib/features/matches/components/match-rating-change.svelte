@@ -7,23 +7,30 @@
 
 	/**
 	 * A match page's "Your rating": what the match did to the signed-in player's own rating, as the
-	 * backend sent it (`ratingLine`, hard rule 2), colored by its sign as in the match rows. Draws
-	 * nothing for a viewer who did not play in the match, or when the response did not carry a
-	 * confirmed match's change. The Demonstration label shows only when the backend says the change
-	 * is a demonstration one.
+	 * backend sent it (`ratingLine`, hard rule 2), colored by its sign as in the match rows, then why,
+	 * in the backend's own words (`ratingExplanation`). With no change, a text says so itself, so the
+	 * line is left out. Draws nothing for a viewer who did not play in the match, or when the response
+	 * did not carry a confirmed match's change. The Demonstration label shows only when the backend
+	 * says the change is a demonstration one.
 	 */
 	let { match }: { match: Match } = $props();
 
-	const line = $derived(ratingLine(match));
+	const why = $derived(match.viewerSide && match.ratingExplanation);
+	const line = $derived(why && !match.ratingChange ? null : ratingLine(match));
 </script>
 
-{#if line}
+{#if line || why}
 	<Section title="Your rating">
 		{#snippet tag()}
 			{#if match.ratingChange?.demonstration}<DemonstrationBadge yours />{/if}
 		{/snippet}
-		<p class={['tabular-nums', deltaClass(line.delta)]} data-testid="match-rating">
-			{line.text}
-		</p>
+		{#if line}
+			<p class={['tabular-nums', deltaClass(line.delta)]} data-testid="match-rating">
+				{line.text}
+			</p>
+		{/if}
+		{#if why}
+			<p class={['max-w-md', line && 'mt-2']} data-testid="match-rating-why">{why}</p>
+		{/if}
 	</Section>
 {/if}

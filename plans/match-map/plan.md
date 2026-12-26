@@ -84,8 +84,8 @@ Decided by the maintainer, 2026-12-26:
 
 Under `app/`. New files in `src/lib/features/players/` unless noted.
 
-- `src/lib/api/schema/open.json`, `src/lib/api/generated/open.d.ts`: the backend's `openapi/openapi.json` at 1d83a1f0, with `BACKEND_DIR` at a copy of `origin/main` in a scratch directory, then `pnpm api:gen`. #769 and #806 need the same snapshot. PR #980 (#769) has the same snapshot from the same commit, so the two PRs overlap there on purpose. Backend `main` at f3920fee has no change to it.
-- `src/lib/mocks/handlers/open.ts`: the snapshot makes `rating_change_explanation` required on `GET matches/{code}`. Send null until #769 fills it.
+- `src/lib/api/schema/open.json`, `src/lib/api/generated/open.d.ts`: the backend's `openapi/openapi.json` at 1d83a1f0, with `BACKEND_DIR` at a copy of `origin/main` in a scratch directory, then `pnpm api:gen`. #806 needs the same snapshot. PR #980 (#769), merged first, brought the same one from the same commit, so this PR no longer changes these files. Backend `main` at f3920fee has no change to it.
+- `src/lib/mocks/handlers/open.ts`: no change of ours is left. The snapshot makes `rating_change_explanation` required on `GET matches/{code}`, and the mock sent null until PR #980 filled it.
 - `src/lib/ui/chart/chart-point.svelte`: a `shape` (`dot`, `square`, `dash`), `dot` when left out, and `small`. `scale.ts` and `pointer.svelte.ts`: the nearest mark in x and y when the chart gives both, and x alone otherwise. Tests beside them.
 - `types.ts`: `MatchMap`, `MappedMatch`.
 - `match-map-view.svelte.ts`: `fetchMyMatchMap(format)`, null on a 404, and `MatchMapView` on `OwnFormatView`.
@@ -95,11 +95,11 @@ Under `app/`. New files in `src/lib/features/players/` unless noted.
 - `src/lib/mocks/handlers/match-map.ts`, registered in `handlers/index.ts`: from the fixtures' `prediction`, as `handlers/highlights.ts` does. 401 signed out, 422 for a missing or wrong format, `no-store`, empty with no player, and a match with no values or an inactive player only counted. The fixtures have no two on one day, so the e2e spec moves one with `__openMock.edit` and no fixture changes.
 - `src/lib/mocks/handlers/highlights.ts`: exports `ratedMatch`, which the match map's mock shares.
 - Tests: `match-map-testing.ts`, `match-map.test.ts`, `match-map-view.test.ts`, `match-map.svelte.test.ts`, `src/lib/mocks/match-map.test.ts`, new `e2e/match-map.spec.ts`. `e2e/insights.spec.ts`, `match-chance.spec.ts` and `highlights.spec.ts`: the section order only, where they list it. `e2e/profile-preview.spec.ts`: the new read is yours only. `e2e/large-text.spec.ts`: wait for the section.
-- `AGENTS.md`: the Insights bullet, the list of labelled sections and the shared chart parts. PR #980 edits this file too, so whichever lands second rebases.
+- `AGENTS.md`: the Insights bullet, the list of labelled sections and the shared chart parts. PR #980 edited this file too and merged first, so `main` was merged into this branch, with the text of both.
 
 ## Order of work
 
-1. The schema and the mock's null, in one commit.
+1. The schema and the mock's null, in one commit. (Both are in `main` through PR #980 now.)
 2. The mock and its test.
 3. The chart parts, test first, with the other charts' tests unedited.
 4. The fetch and view, then the words, test first.

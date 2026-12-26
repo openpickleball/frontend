@@ -162,15 +162,21 @@ describe('ownerKey', () => {
 		expect(cache.replacementOf(old.code)).toBeUndefined();
 	});
 
-	it('drops the rating change of a match a correction replaced, which is voided now', () => {
+	it('drops the rating change and its text of a match a correction replaced, which is voided now', () => {
 		const { cache } = cacheFor(TAMSIN);
 		const old = sampleMatch({
 			status: 'confirmed',
-			ratingChange: { delta: 0.04, provisional: false, demonstration: true }
+			ratingChange: { delta: 0.04, provisional: false, demonstration: true },
+			ratingExplanation: 'You did better than expected, so your rating went up.'
 		});
 		const fresh = buildCode('match', 'FXD00000002') as MatchCode;
 		cache.remember(old);
 		cache.markCorrected(fresh, old.code);
-		expect(cache.get(old.code)).toEqual({ ...old, status: 'voided', ratingChange: null });
+		expect(cache.get(old.code)).toEqual({
+			...old,
+			status: 'voided',
+			ratingChange: null,
+			ratingExplanation: null
+		});
 	});
 });
