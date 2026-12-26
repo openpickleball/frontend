@@ -5,6 +5,7 @@ import { createClubHandlers } from './clubs';
 import { createCommunityHandlers } from './community';
 import { createDataExportHandlers } from './data-export';
 import { createEventHandlers } from './events';
+import { createHighlightsHandlers } from './highlights';
 import { createInsightsSummaryHandlers } from './insights-summary';
 import { createInsightsHandlers } from './insights';
 import { createLinkRequestHandlers } from './link-requests';
@@ -57,6 +58,7 @@ export function createHandlers(store: MockStore = mockStore) {
 		...createCommunityHandlers(store),
 		...createPlayerStatsHandlers(store),
 		...createPerformanceHandlers(store),
+		...createHighlightsHandlers(store),
 		...createInsightsSummaryHandlers(store),
 		...createInsightsHandlers(store),
 		...createMilestonesHandlers(store),

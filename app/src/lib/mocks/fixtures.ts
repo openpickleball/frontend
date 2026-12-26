@@ -1056,6 +1056,17 @@ export const NOTIFICATIONS: readonly FixtureNotification[] = [
 
 export type FixtureDecision = { player: PlayerKey; decision: 'confirm' | 'dispute' | 'withdraw' };
 
+/**
+ * What the ratings said just before a match, from Tamsin's team's side: her team's chance to win,
+ * and each team's rating (in doubles, the mean of its two players'). Made-up numbers.
+ */
+export type FixturePrediction = {
+	/** 0 to 1, or null when the engine gave none. */
+	winChance: number | null;
+	ownRating: number;
+	opponentRating: number;
+};
+
 export type FixtureMatch = {
 	/** The 11 random characters of the code. */
 	random: string;
@@ -1090,6 +1101,8 @@ export type FixtureMatch = {
 	 * counted match she played in. Made-up numbers, as the backend's engine would send them.
 	 */
 	expectedShare?: number;
+	/** Only for a counted match she played in. Without it, nothing compares the match. */
+	prediction?: FixturePrediction;
 	/** The same as `ratingDelta` for the other players in the match: each has their own, or none. */
 	otherRatingDeltas?: Partial<Record<PlayerKey, number>>;
 };
@@ -1133,6 +1146,8 @@ type Short = {
 	app?: string;
 	/** The share of points predicted for Tamsin's team (`FixtureMatch.expectedShare`). */
 	expected?: number;
+	/** `FixtureMatch.prediction`: her team's chance, its rating and the other team's. */
+	before?: readonly [winChance: number, ownRating: number, opponentRating: number];
 	/** The changes to other players' ratings (`FixtureMatch.otherRatingDeltas`). */
 	deltas?: FixtureMatch['otherRatingDeltas'];
 };
@@ -1145,6 +1160,7 @@ const OLDER: readonly Short[] = [
 	{
 		on: '2026-10-22',
 		expected: 0.572,
+		before: [0.742, 3.28, 3.08],
 		opp: ['oren'],
 		games: [
 			[11, 6],
@@ -1155,6 +1171,7 @@ const OLDER: readonly Short[] = [
 	{
 		on: '2026-10-20',
 		expected: 0.541,
+		before: [0.631, 3.32, 3.17],
 		opp: ['bea', 'kit'],
 		partner: 'rosa',
 		games: [
@@ -1166,6 +1183,7 @@ const OLDER: readonly Short[] = [
 	{
 		on: '2026-10-18',
 		expected: 0.447,
+		before: [0.288, 3.27, 3.42],
 		opp: ['idris'],
 		games: [
 			[7, 11],
@@ -1175,6 +1193,7 @@ const OLDER: readonly Short[] = [
 	{
 		on: '2026-10-15',
 		expected: 0.602,
+		before: [0.822, 3.6, 3.32],
 		opp: ['rosa', 'idris'],
 		partner: 'oren',
 		games: [
@@ -1186,6 +1205,7 @@ const OLDER: readonly Short[] = [
 	{
 		on: '2026-10-13',
 		expected: 0.551,
+		before: [0.665, 3.26, 3.14],
 		opp: ['kit'],
 		games: [[15, 13]],
 		target: 15,
@@ -1194,6 +1214,7 @@ const OLDER: readonly Short[] = [
 	{
 		on: '2026-10-11',
 		expected: 0.534,
+		before: [0.604, 3.25, 3.17],
 		opp: ['bea'],
 		games: [
 			[11, 8],
@@ -1204,6 +1225,7 @@ const OLDER: readonly Short[] = [
 	{
 		on: '2026-10-09',
 		expected: 0.548,
+		before: [0.68, 3.44, 3.31],
 		opp: ['oren', 'nell'],
 		partner: 'bea',
 		games: [
@@ -1213,7 +1235,13 @@ const OLDER: readonly Short[] = [
 		],
 		deltas: { oren: 0 }
 	},
-	{ on: '2026-10-07', expected: 0.781, opp: ['rosa'], games: [[11, 2]] },
+	{
+		on: '2026-10-07',
+		expected: 0.781,
+		before: [0.974, 3.24, 2.45],
+		opp: ['rosa'],
+		games: [[11, 2]]
+	},
 	{
 		// Counted, with no prediction to compare it with.
 		on: '2026-10-05',
@@ -1237,6 +1265,7 @@ const OLDER: readonly Short[] = [
 	{
 		on: '2026-10-01',
 		expected: 0.553,
+		before: [0.658, 3.38, 3.25],
 		opp: ['bea', 'rosa'],
 		partner: 'kit',
 		games: [[21, 17]],
@@ -1246,6 +1275,7 @@ const OLDER: readonly Short[] = [
 	{
 		on: '2026-09-28',
 		expected: 0.602,
+		before: [0.813, 3.22, 2.94],
 		opp: ['idris'],
 		games: [
 			[11, 9],
@@ -1255,6 +1285,7 @@ const OLDER: readonly Short[] = [
 	{
 		on: '2026-09-26',
 		expected: 0.575,
+		before: [0.75, 3.21, 3.01],
 		opp: ['nell'],
 		games: [
 			[8, 11],
@@ -1275,6 +1306,7 @@ const OLDER: readonly Short[] = [
 	{
 		on: '2026-09-20',
 		expected: 0.655,
+		before: [0.893, 3.19, 2.81],
 		opp: ['bea'],
 		games: [
 			[11, 5],
@@ -1284,6 +1316,7 @@ const OLDER: readonly Short[] = [
 	{
 		on: '2026-09-17',
 		expected: 0.571,
+		before: [0.741, 3.6, 3.38],
 		opp: ['rosa', 'idris'],
 		partner: 'oren',
 		games: [
@@ -1320,6 +1353,15 @@ function fromShort(short: Short, index: number): FixtureMatch {
 		decisions,
 		...(short.app === undefined ? {} : { sentByApp: short.app }),
 		...(short.expected === undefined ? {} : { expectedShare: short.expected }),
+		...(short.before === undefined
+			? {}
+			: {
+					prediction: {
+						winChance: short.before[0],
+						ownRating: short.before[1],
+						opponentRating: short.before[2]
+					}
+				}),
 		...(short.deltas === undefined ? {} : { otherRatingDeltas: short.deltas })
 	};
 }
@@ -1417,6 +1459,7 @@ export const MATCHES: readonly FixtureMatch[] = [
 		submittedBy: 'tamsin',
 		decisions: [dec('tamsin'), dec('idris')],
 		expectedShare: 0.521,
+		prediction: { winChance: 0.574, ownRating: 3.3, opponentRating: 3.24 },
 		ratingDelta: -0.03
 	},
 	{
@@ -1544,6 +1587,7 @@ export const MATCHES: readonly FixtureMatch[] = [
 		submittedBy: 'bea',
 		decisions: [dec('bea'), dec('oren')],
 		expectedShare: 0.463,
+		prediction: { winChance: 0.314, ownRating: 3.23, opponentRating: 3.55 },
 		ratingDelta: 0.04,
 		otherRatingDeltas: { oren: -0.02 }
 	},
@@ -1566,6 +1610,7 @@ export const MATCHES: readonly FixtureMatch[] = [
 		// A confirmed match under an Event, so rows show the Event name.
 		event: 'E-SEED-0001',
 		expectedShare: 0.462,
+		prediction: { winChance: 0.342, ownRating: 3.29, opponentRating: 3.48 },
 		ratingDelta: 0.02
 	},
 	...OLDER.map(fromShort),

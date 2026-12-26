@@ -69,6 +69,7 @@ import {
 	type FixtureApplicationGrant,
 	type FixtureLinkedApp,
 	type FixtureMembership,
+	type FixturePrediction,
 	type FixtureRankingPlayer,
 	type PlayerKey,
 	type RatingsByFormat
@@ -455,6 +456,8 @@ export type MockMatch = {
 	ratingDelta?: number;
 	/** The share of points the ratings predicted for Tamsin's team, 0 to 1 (`expected_share`). */
 	expectedShare?: number;
+	/** What the ratings said just before it, from Tamsin's team's side (`get_my_highlights`). */
+	prediction?: FixturePrediction;
 	/** The changes it made to other players' ratings, by player code. */
 	otherRatingDeltas?: Record<string, number>;
 };
@@ -802,6 +805,7 @@ function seed(): MockState {
 			...(m.sentByApp === undefined ? {} : { sentByApp: { name: m.sentByApp } }),
 			...(m.ratingDelta === undefined ? {} : { ratingDelta: m.ratingDelta }),
 			...(m.expectedShare === undefined ? {} : { expectedShare: m.expectedShare }),
+			...(m.prediction === undefined ? {} : { prediction: { ...m.prediction } }),
 			...(m.otherRatingDeltas === undefined
 				? {}
 				: {
