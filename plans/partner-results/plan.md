@@ -48,7 +48,7 @@ Domain skills:
 
   No text says why a match is left out, or says worst, weak, blame, best partner, accurate, accuracy, trust, confidence, odds, bet, beat, OPEN rating or chance to win.
 - **Share the rounding with #798.** `performance.ts` exports the helper that gives "3.2 more points in every 100 than", so both pages word a difference the same way.
-- **Built on #798.** PR #975 was still open at the start, so the branch is cut from its head (6ff29906), not from `main`. Rebase onto `main` if #975 changes before it merges.
+- **Built on #798.** PR #975 was still open at the start, so the branch is cut from its head (6ff29906), not from `main`. #975 merged unchanged during the work, and the branch was then rebased onto `main`.
 - **The schema is pulled from backend `main`** (77d508a1). It also adds types for highlights and peak ratings. All changes are additions, and nothing uses them here.
 - **First download.** Home is near its budget (227.5 KB of 228). If mapping the field in `partner-stats.ts` puts Home or Sign in over, move `fetchPartnerStats` and its mapping out of `services.ts`, as `recap-services.ts` does. Never raise the limit.
 - **Privacy Policy:** the app stores nothing new. The wording for the backend's values is already collected on frontend#778.
