@@ -14,6 +14,9 @@ export const HIGHLIGHTS_TITLE = 'Highlights';
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
+/** What a side is called: a team, or in Singles a player. */
+const opponent = (format: MatchFormat) => (format === 'singles' ? 'player' : 'team');
+
 /** What shows in place of the groups with no match compared. No text says why. */
 export const nothingCompared = ({ format, matchesLeftOut }: Highlights) =>
 	matchesLeftOut > 0
@@ -38,24 +41,28 @@ export const opponentNames = ({ opponents }: HighlightMatch) => opponents.join('
 
 export const UPSETS_TITLE = 'Upsets';
 export const UPSETS_WON = 'Upsets you won';
-export const UPSETS_LOST = 'Upsets for the other team';
+export const upsetsLost = (format: MatchFormat) => `Upsets for the other ${opponent(format)}`;
 
 /**
  * What an upset is. Then how many matches were not checked for one, as sent, when there are more
  * than the section's own note counts.
  */
-export function upsetsNote({ matchesLeftOut, upsets: { matchesLeftOut: notChecked } }: Highlights) {
-	const note =
-		'An upset is a match won by a team with less than a 40% chance, going by the ratings just before it.';
+export function upsetsNote({
+	format,
+	matchesLeftOut,
+	upsets: { matchesLeftOut: notChecked }
+}: Highlights): string {
+	const note = `An upset is a match won by a ${opponent(format)} with less than a 40% chance, going by the ratings just before it.`;
 	if (notChecked <= matchesLeftOut) return note;
 	return `${note} ${plural(notChecked, "match that counts wasn't", "matches that count weren't")} checked for upsets.`;
 }
 
 const upsets = (count: number) => plural(count, 'upset', 'upsets');
 
-export function upsetsSummary({ wonCount, lostCount }: Upsets): string {
-	if (wonCount === 0) return `${upsets(lostCount)} went to the other team.`;
-	const other = lostCount > 0 ? `, and ${lostCount} went to the other team` : '';
+export function upsetsSummary({ wonCount, lostCount }: Upsets, format: MatchFormat): string {
+	const went = `went to the other ${opponent(format)}`;
+	if (wonCount === 0) return `${upsets(lostCount)} ${went}.`;
+	const other = lostCount > 0 ? `, and ${lostCount} ${went}` : '';
 	return `You won ${upsets(wonCount)}${other}.`;
 }
 
@@ -66,7 +73,7 @@ export const upsetsUnlock = (format: MatchFormat): ChartUnlockProps => ({
 
 /**
  * "31.4%". A chance that rounds onto the limit of an upset, 40% for the winner and so 60% for the
- * other team, says which side of it it is on, so a row never contradicts what an upset is.
+ * other team, says which side of the limit it is on, so a row never contradicts what an upset is.
  */
 function chanceText(winChance: number): string {
 	const text = shareText(winChance);
@@ -74,11 +81,11 @@ function chanceText(winChance: number): string {
 	return text === '60.0%' ? 'just over 60%' : text;
 }
 
-/** "8 Nov 2026 · Your team's chance was 31.4%". */
-export const upsetRow = ({ playedOn, winChance }: HighlightMatch) =>
+/** "8 Nov 2026 · Your team's chance was 31.4%", or "Your chance was" in Singles. */
+export const upsetRow = ({ playedOn, winChance }: HighlightMatch, format: MatchFormat) =>
 	winChance === null
 		? formatPlayedOn(playedOn)
-		: `${formatPlayedOn(playedOn)} · Your team's chance was ${chanceText(winChance)}`;
+		: `${formatPlayedOn(playedOn)} · ${format === 'singles' ? 'Your' : "Your team's"} chance was ${chanceText(winChance)}`;
 
 /** Under a list that doesn't hold all of them. */
 export const newestListed = (listed: number) => `Your newest ${listed} are listed.`;
@@ -88,7 +95,7 @@ export const newestListed = (listed: number) => `Your newest ${listed} are liste
 export const BEST_WINS_TITLE = 'Best wins';
 
 export const bestWinsSummary = (format: MatchFormat) =>
-	`Your wins against the highest-rated ${format === 'singles' ? 'players' : 'teams'}.`;
+	`Your wins against the highest-rated ${opponent(format)}s.`;
 
 /** "8 Nov 2026 · Team rating 4.12", or "Rating 4.12" for one player. */
 export const bestWinRow = ({ playedOn, opponentRating }: HighlightMatch, format: MatchFormat) =>

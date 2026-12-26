@@ -122,6 +122,30 @@ describe('upsets', () => {
 		expect(group('Upsets').element().textContent).not.toContain('are listed');
 	});
 
+	it('is about players in Singles, on the button too', async () => {
+		const lost = matchesOf('L', ...Array.from({ length: 4 }, () => ({ winChance: 0.68 })));
+		await show(
+			await loaded({ ...FULL, format: 'singles', upsets: { ...FULL.upsets, lostCount: 4, lost } })
+		);
+		await expect.element(group('Upsets')).toBeVisible();
+		expect(said(group('Upsets').element())).toEqual([
+			'You won 12 upsets, and 4 went to the other player.',
+			'Upsets you won',
+			'Upsets for the other player',
+			UPSETS_NOTE.replace('team', 'player')
+		]);
+		expect(links('Upsets for the other player')[0]).toEqual([
+			'/matches/M-L-1',
+			NAMES,
+			'9 Nov 2026 · Your chance was 68.0%'
+		]);
+		const buttons = group('Upsets').getByRole('button', { name: /^Show all/ });
+		await expect
+			.element(buttons.last())
+			.toHaveAccessibleName('Show all upsets for the other player');
+		expect(group('Upsets').element().textContent).not.toMatch(/team/);
+	});
+
 	it('starts another format closed again', async () => {
 		const view = new HighlightsView(async (format) => ({ ...FULL, format }));
 		await view.load(PLAYER, 'doubles');

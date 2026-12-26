@@ -17,6 +17,7 @@ import {
 	nothingCompared,
 	strongestFirst,
 	upsetRow,
+	upsetsLost,
 	upsetsNote,
 	upsetsSummary,
 	upsetsUnlock
@@ -35,7 +36,14 @@ describe('upsets', () => {
 		[0, 1, '1 upset went to the other team.'],
 		[0, 5, '5 upsets went to the other team.']
 	])('won %i, the other team %i: %s', (wonCount, lostCount, text) => {
-		expect(upsetsSummary({ ...FULL.upsets, wonCount, lostCount })).toBe(text);
+		const part = { ...FULL.upsets, wonCount, lostCount };
+		expect(upsetsSummary(part, 'doubles')).toBe(text);
+		expect(upsetsSummary(part, 'singles')).toBe(text.replace('team', 'player'));
+	});
+
+	it('names the other side for the format', () => {
+		expect(upsetsLost('doubles')).toBe('Upsets for the other team');
+		expect(upsetsLost('singles')).toBe('Upsets for the other player');
 	});
 
 	it.each([
@@ -47,16 +55,21 @@ describe('upsets', () => {
 		[0.6006, '60.1%'],
 		[0.68, '68.0%']
 	])('a chance of %d is %s, so a row never contradicts what an upset is', (winChance, text) => {
-		expect(upsetRow({ ...match, winChance })).toBe(`9 Nov 2026 · Your team's chance was ${text}`);
+		const one = { ...match, winChance };
+		expect(upsetRow(one, 'doubles')).toBe(`9 Nov 2026 · Your team's chance was ${text}`);
+		expect(upsetRow(one, 'singles')).toBe(`9 Nov 2026 · Your chance was ${text}`);
 	});
 
 	it('leaves out a chance that is not there', () => {
-		expect(upsetRow({ ...match, winChance: null })).toBe('9 Nov 2026');
+		expect(upsetRow({ ...match, winChance: null }, 'doubles')).toBe('9 Nov 2026');
 	});
 
 	it('says what an upset is, and what shows without one', () => {
 		expect(upsetsNote(FULL)).toBe(
 			'An upset is a match won by a team with less than a 40% chance, going by the ratings just before it.'
+		);
+		expect(upsetsNote({ ...FULL, format: 'singles' })).toBe(
+			'An upset is a match won by a player with less than a 40% chance, going by the ratings just before it.'
 		);
 		expect(upsetsUnlock('singles')).toEqual({
 			text: 'No upsets in your Singles matches yet.',

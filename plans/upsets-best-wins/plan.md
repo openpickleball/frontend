@@ -40,13 +40,13 @@ Domain skills:
   | Where | Text |
   | --- | --- |
   | Title | Highlights |
-  | Upsets, summary | You won 3 upsets, and 2 went to the other team. ("You won 1 upset." and "1 upset went to the other team." when only one side has any) |
-  | Upsets, list labels | Upsets you won / Upsets for the other team |
-  | Upsets, row | 8 Nov 2026 · Your team's chance was 31.4% |
-  | Upsets, Show all | Show all (a screen reader hears "Show all upsets you won" or "Show all upsets for the other team") |
+  | Upsets, summary | You won 3 upsets, and 2 went to the other team. ("You won 1 upset." and "1 upset went to the other team." when only one side has any. Singles: "went to the other player") |
+  | Upsets, list labels | Upsets you won / Upsets for the other team ("Upsets for the other player" in Singles) |
+  | Upsets, row | 8 Nov 2026 · Your team's chance was 31.4% ("Your chance was 31.4%" in Singles) |
+  | Upsets, Show all | Show all (a screen reader hears "Show all upsets you won" or "Show all upsets for the other team", and "player" in Singles) |
   | Upsets, more than listed | Your newest 10 are listed. (under that list, once every row of it shows) |
   | Upsets, empty | No upsets in your {Format} matches yet. / The first one shows here. |
-  | Upsets, note | An upset is a match won by a team with less than a 40% chance, going by the ratings just before it. |
+  | Upsets, note | An upset is a match won by a team with less than a 40% chance, going by the ratings just before it. ("won by a player" in Singles) |
   | Upsets, note, when `upsets.matches_left_out` is over the outer count | (last, in every state, the number as sent) 6 matches that count weren't checked for upsets. / 1 match that counts wasn't checked for upsets. |
   | Best wins, summary | Your wins against the highest-rated teams. ("players" in Singles) |
   | Best wins, row | 8 Nov 2026 · Team rating 4.12 ("Rating 4.12" in Singles) |

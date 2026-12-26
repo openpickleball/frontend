@@ -4,10 +4,10 @@
 	import { ChartGroup } from '#lib/ui/chart/index.js';
 	import HighlightRow from './highlight-row.svelte';
 	import {
-		UPSETS_LOST,
 		UPSETS_TITLE,
 		UPSETS_WON,
 		newestListed,
+		upsetsLost,
 		upsetsNote,
 		upsetRow,
 		upsetsSummary,
@@ -17,18 +17,19 @@
 
 	/**
 	 * "Upsets" in "Highlights" (frontend#799): the ones you won, then the ones that went to the other
-	 * team, in the same look. The first 3 of each show, and Show all shows the rest of the list.
+	 * side, in the same look. The first 3 of each show, and Show all shows the rest of the list.
 	 */
 	let { highlights }: { highlights: Highlights } = $props();
 
 	const part = $derived(highlights.upsets);
+	const format = $derived(highlights.format);
 
 	/** Rows of a list shown before Show all. */
 	const FIRST = 3;
 
 	const lists = $derived([
 		{ key: 'won' as const, title: UPSETS_WON, matches: part.won, count: part.wonCount },
-		{ key: 'lost' as const, title: UPSETS_LOST, matches: part.lost, count: part.lostCount }
+		{ key: 'lost' as const, title: upsetsLost(format), matches: part.lost, count: part.lostCount }
 	]);
 	const all = $state({ won: false, lost: false });
 	const id = $props.id();
@@ -45,8 +46,8 @@
 <ChartGroup
 	title={UPSETS_TITLE}
 	state={part.state === 'ready' ? 'full' : 'empty'}
-	summary={upsetsSummary(part)}
-	unlock={upsetsUnlock(highlights.format)}
+	summary={upsetsSummary(part, format)}
+	unlock={upsetsUnlock(format)}
 	note={upsetsNote(highlights)}
 >
 	{#each lists as { key, title, matches, count } (key)}
@@ -56,7 +57,7 @@
 				<p id="{id}-{key}" class="text-sm font-semibold text-secondary">{title}</p>
 				<ul class="divide-y divide-line" aria-labelledby="{id}-{key}">
 					{#each closed ? matches.slice(0, FIRST) : matches as match, index (match.code)}
-						<HighlightRow {match} text={upsetRow(match)} id="{id}-{key}-{index}" />
+						<HighlightRow {match} text={upsetRow(match, format)} id="{id}-{key}-{index}" />
 					{/each}
 				</ul>
 				{#if closed}
