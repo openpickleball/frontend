@@ -1149,6 +1149,51 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/me/insights/highlights': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get My Highlights
+		 * @description Your upsets, best wins, and results by rating gap, in one format.
+		 *
+		 *     Covers all your matches that count toward ratings: a pending, disputed,
+		 *     held, or voided match is left out everywhere. The answer does not say
+		 *     which kind of doubles a match was.
+		 *
+		 *     An upset is a match won by a team with under a 40 percent chance, for
+		 *     you (won) or against you (lost). Best wins are your wins against the
+		 *     highest rated teams. rating_gaps sorts your matches into five fixed
+		 *     groups by the other team's rating minus yours, with your wins and losses
+		 *     in each.
+		 *
+		 *     Every chance and rating is the one the rating engine worked out from the
+		 *     ratings just before the match. Every recalculation works them out again,
+		 *     so they can change for a past match. A value marked provisional has not
+		 *     been through one yet. These are demonstration ratings, so label them,
+		 *     and show opponent_reliability with opponent_rating.
+		 *
+		 *     matches_left_out counts the matches that are in no part: one whose
+		 *     values are not worked out yet, one the engine did not count, or one with
+		 *     a player whose Account is inactive. It never says which. Before the first
+		 *     recalculation, every match can be in it.
+		 *
+		 *     It covers your own matches only, and every part is empty when you have
+		 *     no player yet. Not stored by clients: the answer is sent with
+		 *     Cache-Control: no-store.
+		 */
+		get: operations['get_my_highlights'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/me/insights/milestones': {
 		parameters: {
 			query?: never;
@@ -3723,6 +3768,17 @@ export interface paths {
 		 *     official OPEN ratings: a mixed, men's, or women's doubles category stat
 		 *     would name the player's gender division.
 		 *
+		 *     With `include_peaks`, each found player also has `peak_ratings`: their
+		 *     highest singles and doubles ratings, each with its own reliability.
+		 *     `window_peak` is from the matches they played in the last `window_days`
+		 *     days. Use it to check which division a player may enter; OPEN does not
+		 *     decide that. Look at the current rating in `ratings` too: a new match can
+		 *     take up to about a week to count in a peak, so a rating that just went up
+		 *     can be higher than the peak until then. A match that a player disputes,
+		 *     or that is held as a possible duplicate, does not count while that is
+		 *     open, and never again if it ends voided. So a peak can go down. No date
+		 *     of a peak is given, and a player not found has no peaks.
+		 *
 		 *     A 422 refuses no values, more than 100, platform player IDs without
 		 *     an organizer, and an organizer that is unknown or does not own or
 		 *     grant your application. The organizer is checked whenever it is sent,
@@ -3733,8 +3789,8 @@ export interface paths {
 		 *     8190 bytes, OPEN's server limit, or the server answers 414 before
 		 *     the lookup runs. That fits 100 OPEN Codes, or, with `organizer`, 100
 		 *     platform player IDs of up to 61 characters that need no percent
-		 *     encoding. Longer IDs, or IDs with characters that must be percent
-		 *     encoded, fit fewer. Send them with
+		 *     encoding, with `include_peaks=true` or without it. Longer IDs, or IDs
+		 *     with characters that must be percent encoded, fit fewer. Send them with
 		 *     `POST /api/v1/partner/ratings/lookup` instead: the same lookup, with
 		 *     the values in a JSON body.
 		 */
@@ -3781,6 +3837,17 @@ export interface paths {
 		 *     is a demonstration package. Only the singles and doubles ratings are
 		 *     shown, the two official OPEN ratings: a mixed, men's, or women's doubles
 		 *     category stat would name the player's gender division.
+		 *
+		 *     With `include_peaks`, each found player also has `peak_ratings`: their
+		 *     highest singles and doubles ratings, each with its own reliability.
+		 *     `window_peak` is from the matches they played in the last `window_days`
+		 *     days. Use it to check which division a player may enter; OPEN does not
+		 *     decide that. Look at the current rating in `ratings` too: a new match can
+		 *     take up to about a week to count in a peak, so a rating that just went up
+		 *     can be higher than the peak until then. A match that a player disputes,
+		 *     or that is held as a possible duplicate, does not count while that is
+		 *     open, and never again if it ends voided. So a peak can go down. No date
+		 *     of a peak is given, and a player not found has no peaks.
 		 *
 		 *     A 422 refuses no values, more than 100 (before any value is read),
 		 *     platform player IDs without an organizer, and an organizer that is
@@ -4050,6 +4117,62 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/players/{code}/peak-ratings': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get Player Peak Ratings
+		 * @description A player's highest ratings, in each rating format they have one in.
+		 *
+		 *     Two peaks for each format. `window_peak` is the highest rating from a
+		 *     match played in the last `window_days` days. An organizer can use it to
+		 *     check which division a player may enter, since it stays up when the
+		 *     rating drops, until the match that set it leaves the window. Look at the
+		 *     current rating too: after a new match it can be higher than the peak.
+		 *     `lifetime_high` is the highest from any match, a stat for a profile.
+		 *     OPEN does not decide who may enter an event.
+		 *
+		 *     A peak is the rating the engine stored right after one match, from the
+		 *     newest replay of the match ledger, which `replay` names. A match counts
+		 *     in the window by the date it was played.
+		 *
+		 *     A new match sets no peak until the next replay. That can take up to
+		 *     about a week, though a change such as a void, a dispute, a correction,
+		 *     or a match entered late asks for a replay at once. A match that a player
+		 *     disputes, or that is held as a possible duplicate, does not count while
+		 *     that is open, and never again if it ends voided. So a peak can go down.
+		 *     A voided match sets no peak. After the next replay nothing is left of
+		 *     it, or of the wrong scores of a corrected match, in any peak.
+		 *
+		 *     Each peak comes with its own reliability: the OPEN standard requires any
+		 *     app that shows an OPEN rating to show its reliability next to it. Every
+		 *     rating is a demonstration rating while the engine is a demonstration
+		 *     package. Singles and doubles are the two official OPEN ratings. Anyone
+		 *     but the player gets the mixed, men's, and women's doubles category
+		 *     stats only while the player's gender division setting shows them the
+		 *     division, since those formats name it.
+		 *
+		 *     Every signed-in player sees the peaks, of players aged 13 to 17 too.
+		 *     `reached_on`, the date of the match, is for the player. Anyone else gets
+		 *     it only on singles, and only when they can see the opponent's ratings:
+		 *     a doubles date could name the category of the match. An unknown or
+		 *     malformed code and a player whose Account is inactive get the same 404.
+		 *     With ``view_as=signed_in``, the player sees their own peaks as another
+		 *     signed-in player sees them.
+		 */
+		get: operations['get_player_peak_ratings'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/players/{code}/picture/reports': {
 		parameters: {
 			query?: never;
@@ -4311,6 +4434,15 @@ export interface paths {
 		 *     for an unknown code, otherwise or when the player's Account is
 		 *     inactive. With ``view_as=signed_in``, the player sees their own as
 		 *     another signed-in player sees them.
+		 *
+		 *     Only in your own list, each partner with a code also has
+		 *     `versus_expected`: your team's results in matches you played together,
+		 *     against what the rating engine expected. The average is the plain mean
+		 *     of the differences, once at least 5 matches can be compared. It does
+		 *     not rate you or your partner, and it never changes the order. Anyone
+		 *     else's answer, and your preview, have no such field. Every rating is a
+		 *     demonstration rating while the engine is a demonstration package. Your
+		 *     own list is sent with Cache-Control: no-store.
 		 */
 		get: operations['list_player_partner_stats'];
 		put?: never;
@@ -4761,6 +4893,34 @@ export interface components {
 		 * @enum {integer}
 		 */
 		BestOf: 1 | 3 | 5;
+		/**
+		 * BestWinsOut
+		 * @description Your wins against the highest rated teams.
+		 */
+		BestWinsOut: {
+			/**
+			 * Matches
+			 * @description At most 5 wins, highest opponent_rating first, then newest first. Empty until the part is ready.
+			 */
+			matches: components['schemas']['HighlightMatchOut'][];
+			/**
+			 * Minimum
+			 * @description How many it takes for the part to be ready.
+			 */
+			minimum: number;
+			/**
+			 * Needed
+			 * @description How many more it takes to be ready: 0 once it is.
+			 */
+			needed: number;
+			/** @description Counts wins: empty (none), sparse under the minimum (matches is empty), or ready. */
+			state: components['schemas']['ShownState'];
+			/**
+			 * Wins Count
+			 * @description Every match compared that you won.
+			 */
+			wins_count: number;
+		};
 		/**
 		 * BulkCheckPassedOut
 		 * @description One match a bulk check found no reason to refuse: the partner's
@@ -6494,6 +6654,19 @@ export interface components {
 			message: string;
 		};
 		/**
+		 * FormatPeaksOut
+		 * @description A player's two peaks in one rating format.
+		 *
+		 *     Every counted match counts for both, also one whose other players are
+		 *     not shown. A voided or corrected match never does.
+		 */
+		FormatPeaksOut: {
+			/** @description The player's highest rating from any match, however long ago. A stat to show on a profile, not for checking divisions. The same as window_peak when that match is in the window. */
+			lifetime_high: components['schemas']['PeakRatingOut'];
+			/** @description The player's highest rating from a match played in the window: on or after window_start. Use this one to check which division a player may enter: it stays up when the rating drops, until the match that set it leaves the window. It can still go down when matches change: a match that a player disputes, or that is held as a possible duplicate, does not count while that is open, and never again if it ends voided, and a void or a correction changes the ratings after it. Look at the current rating too: a new match can take up to about a week to count here, so a rating that just went up can be higher than this peak until then. OPEN does not decide who may enter an event. Null when no match in this rating format counts in the window. That is not a rating of zero, and OPEN never fills it from the current rating or lifetime_high. */
+			window_peak: components['schemas']['PeakRatingOut'] | null;
+		};
+		/**
 		 * FormatStatsOut
 		 * @description A player's stats in one rating format, from counted matches only.
 		 *
@@ -6672,6 +6845,96 @@ export interface components {
 			overall: components['schemas']['RecordOut'];
 			/** @description Their counted singles matches. */
 			singles: components['schemas']['RecordOut'];
+		};
+		/**
+		 * HighlightMatchOut
+		 * @description One of your matches, with the other team's rating at the time.
+		 *
+		 *     The chance and the ratings are the rating engine's, as the newest
+		 *     recalculation has them, so they can change for a past match.
+		 */
+		HighlightMatchOut: {
+			/**
+			 * Code
+			 * @description The match's OPEN Code.
+			 */
+			code: string;
+			/**
+			 * Opponent Rating
+			 * @description The other team's demonstration rating just before the match: in doubles, the plain mean of the two players' ratings.
+			 */
+			opponent_rating: number;
+			/**
+			 * Opponent Reliability
+			 * @description The reliability of that rating as of just after the match, from 0 to 100: in doubles, the plain mean of the two players'. The one before the match is not stored. Always show it with the rating.
+			 */
+			opponent_reliability: number;
+			/**
+			 * Opponents
+			 * @description Who you played against: one player in singles, two in doubles.
+			 */
+			opponents: components['schemas']['ParticipantOut'][];
+			/**
+			 * Played On
+			 * Format: date
+			 * @description The date played, as recorded.
+			 */
+			played_on: string;
+			/**
+			 * Provisional
+			 * @description True when the values come from the update made when the match was confirmed, not yet from a replay of the ledger. They can change at the next replay.
+			 */
+			provisional: boolean;
+			/** @description win when your team won more games, loss when it won fewer, neither when both won as many, or the match has no game. */
+			result: components['schemas']['MatchResult'];
+			/**
+			 * Win Chance
+			 * @description Your team's chance to win just before the match, as a fraction from 0 to 1. Null when the engine gave none.
+			 */
+			win_chance: number | null;
+		};
+		/**
+		 * HighlightsOut
+		 * @description Your upsets, best wins, and results by rating gap, in one format.
+		 *
+		 *     Every chance and rating is a demonstration value while the rating engine
+		 *     is a demonstration package.
+		 */
+		HighlightsOut: {
+			best_wins: components['schemas']['BestWinsOut'];
+			/**
+			 * Demonstration
+			 * @description Always true: every chance and rating is a demonstration value while the rating engine is a demonstration package.
+			 * @constant
+			 */
+			demonstration: true;
+			/** @description The match format asked for. */
+			format: components['schemas']['MatchFormat'];
+			/**
+			 * Matches Compared
+			 * @description Your matches that the parts below are about.
+			 */
+			matches_compared: number;
+			/**
+			 * Matches Left Out
+			 * @description Matches that count toward ratings and are in no part below: their values are not worked out yet, the engine did not count the match, or a player in it has an inactive account. It does not say which.
+			 */
+			matches_left_out: number;
+			/**
+			 * Rating Gaps
+			 * @description Your results by rating gap: always the same five groups, from much_lower to much_higher.
+			 */
+			rating_gaps: components['schemas']['RatingGapOut'][];
+			/** @description Upsets, for you and against you. */
+			upsets: components['schemas']['UpsetsOut'];
+		};
+		/**
+		 * HighlightsQuery
+		 * @description The match format to look at.
+		 */
+		HighlightsQuery: {
+			/** @description singles or doubles. Doubles covers every doubles match, whatever its kind. */
+			format: components['schemas']['MatchFormat'];
 		};
 		/**
 		 * HoldOut
@@ -8632,6 +8895,19 @@ export interface components {
 			name: string;
 		};
 		/**
+		 * PartnerFormatPeaksOut
+		 * @description A player's two peaks in singles or doubles, for a partner.
+		 *
+		 *     Every counted match counts for both. A voided or corrected match never
+		 *     does.
+		 */
+		PartnerFormatPeaksOut: {
+			/** @description The player's highest rating from any match, however long ago. A stat to show on a profile, not for checking divisions. The same as window_peak when that match is in the window. */
+			lifetime_high: components['schemas']['PartnerPeakRatingOut'];
+			/** @description The player's highest rating from a match played in the window: on or after window_start. Use this one to check which division a player may enter: it stays up when the rating drops, until the match that set it leaves the window. It can still go down when matches change: a match that a player disputes, or that is held as a possible duplicate, does not count while that is open, and never again if it ends voided, and a void or a correction changes the ratings after it. Look at the current rating too: a new match can take up to about a week to count here, so a rating that just went up can be higher than this peak until then. OPEN does not decide who may enter an event. Null when no match in this rating format counts in the window. That is not a rating of zero, and OPEN never fills it from the current rating or lifetime_high. */
+			window_peak: components['schemas']['PartnerPeakRatingOut'] | null;
+		};
+		/**
 		 * PartnerMatchCorrectionIn
 		 * @description A partner's correction of a match it submitted.
 		 *
@@ -8713,6 +8989,79 @@ export interface components {
 			relation: components['schemas']['Relation'];
 			/** Verified */
 			verified: boolean;
+		};
+		/**
+		 * PartnerPeakRatingOut
+		 * @description One peak of a player, for a partner: a stored rating right after one
+		 *     match, with its reliability.
+		 *
+		 *     It never says which match, or when it was played. The OPEN standard
+		 *     requires any app that shows an OPEN rating to show its reliability next
+		 *     to it. Every rating is a demonstration rating while the engine is a
+		 *     demonstration package.
+		 */
+		PartnerPeakRatingOut: {
+			/**
+			 * Demonstration
+			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @constant
+			 */
+			demonstration: true;
+			/**
+			 * Official
+			 * @description Always true: a partner gets only the two official OPEN ratings, singles and doubles, never a mixed, men's, or women's doubles category stat.
+			 */
+			official: boolean;
+			/**
+			 * Rating
+			 * @description The rating, as the engine gave it.
+			 */
+			rating: number;
+			/**
+			 * Reliability
+			 * @description The OPEN-earned reliability the engine stored with this rating, right after the match that set it, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. A player with only self-reported matches stays below 60, however many they play: 60 or more needs at least 3 matches from a tournament, a league, or verified rec play in the same rating format. A value stored before this rule started can show more. A peak does not say whether the rating was established then: the engine does not report that for one match, so judge it by this value.
+			 */
+			reliability: number;
+			/**
+			 * Spec Version
+			 * @description The OPEN rating spec version the rating follows.
+			 */
+			spec_version: string;
+		};
+		/**
+		 * PartnerPeakRatingsOut
+		 * @description A player's singles and doubles peak ratings, for a partner.
+		 *
+		 *     Every rating is a demonstration rating while the engine is a
+		 *     demonstration package.
+		 */
+		PartnerPeakRatingsOut: {
+			/**
+			 * Demonstration
+			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @constant
+			 */
+			demonstration: true;
+			/**
+			 * Peaks
+			 * @description The player's singles and doubles peaks keyed by rating format. Only the formats with a peak appear; empty when none. A mixed, men's, or women's doubles category stat is never shown: it would name the player's gender division.
+			 */
+			peaks: {
+				[key: string]: components['schemas']['PartnerFormatPeaksOut'];
+			};
+			/** @description The replay of the match ledger that every peak here comes from. A match rated since then counts after the next replay, which can take up to about a week. Null when there is no peak. */
+			replay: components['schemas']['ReplayProvenanceOut'] | null;
+			/**
+			 * Window Days
+			 * @description How many days the window goes back from today (UTC).
+			 */
+			window_days: number;
+			/**
+			 * Window Start
+			 * Format: date
+			 * @description The first day of the window. A match counts in it by the date it was played, this day included.
+			 */
+			window_start: string;
 		};
 		/**
 		 * PartnerRatingHistoryItemOut
@@ -8798,6 +9147,8 @@ export interface components {
 			 * @description True when OPEN shares this player's ratings with partners. False for an unknown player and for any player it does not share, without saying why.
 			 */
 			found: boolean;
+			/** @description The player's singles and doubles peak ratings. Null unless you send `include_peaks`, and null when not found. */
+			peak_ratings: components['schemas']['PartnerPeakRatingsOut'] | null;
 			/**
 			 * Platform Player Id
 			 * @description The platform player ID as you sent it, or null for an OPEN Code.
@@ -8830,6 +9181,12 @@ export interface components {
 		 *     empty. An unknown key is refused. No message repeats a value.
 		 */
 		PartnerRatingsLookupIn: {
+			/**
+			 * Include Peaks
+			 * @description Send true to get each found player's peak ratings too, in `peak_ratings`: their highest singles and doubles ratings, in the peak window and ever. A new match can take up to about a week to count in them, so read `ratings` too. False by default.
+			 * @default false
+			 */
+			include_peaks: boolean;
 			/**
 			 * Organizer
 			 * @description The OPEN Code of the organizer whose links your platform player IDs use. It must own or have granted your application. Required with `platform_player_id`. It is checked whenever it is sent, also with OPEN Codes only.
@@ -8883,11 +9240,100 @@ export interface components {
 			matches_played: number;
 			/** @description The partner. Every partner whose Account is inactive is merged into one item with a null code, listed last. It is named "Deleted player" when all of those accounts were deleted, else "Inactive player". */
 			partner: components['schemas']['ParticipantOut'];
+			/** @description Your team's results with this partner against what the rating engine expected. Only in your own list: left out of anyone else's, and of a preview with view_as. Null on the item with a null code. */
+			versus_expected?: components['schemas']['PartnershipVersusExpectedOut'] | null;
 			/**
 			 * Wins
 			 * @description Matches the player's team won more games in.
 			 */
 			wins: number;
+		};
+		/**
+		 * PartnershipVersusExpectedOut
+		 * @description Your results with one partner against what the rating engine expected.
+		 *
+		 *     These are your team's results in matches you played together. It does
+		 *     not rate you or your partner. Every value rests on demonstration ratings
+		 *     while the engine is a demonstration package.
+		 */
+		PartnershipVersusExpectedOut: {
+			/**
+			 * Average Difference
+			 * @description The plain mean, over the matches compared, of the share of the points the engine rated your team on minus the share it expected your team to win. Above 0, your team did better than the ratings predicted. Null under the minimum.
+			 */
+			average_difference: number | null;
+			/**
+			 * Demonstration
+			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @constant
+			 */
+			demonstration: true;
+			/**
+			 * Matches Compared
+			 * @description How many of your counted doubles matches together can be compared.
+			 */
+			matches_compared: number;
+			/**
+			 * Matches Left Out
+			 * @description Your other counted doubles matches together: the comparison is not worked out yet, the engine did not count the match, or a player in it has an inactive account. It does not say which. With matches_compared it adds up to matches_played.
+			 */
+			matches_left_out: number;
+			/**
+			 * Minimum
+			 * @description How many compared matches it takes for an average.
+			 */
+			minimum: number;
+			/**
+			 * Needed
+			 * @description How many more it takes: 0 once it is met.
+			 */
+			needed: number;
+			/**
+			 * Provisional
+			 * @description True when any match compared has values from the update made when it was confirmed, not yet from a replay of the ledger. They can change at the next replay.
+			 */
+			provisional: boolean;
+		};
+		/**
+		 * PeakRatingOut
+		 * @description One peak: a stored rating right after one match, with its reliability.
+		 *
+		 *     The OPEN standard requires any app that shows an OPEN rating to show its
+		 *     reliability next to it. Every rating is a demonstration rating while
+		 *     the engine is a demonstration package.
+		 */
+		PeakRatingOut: {
+			/**
+			 * Demonstration
+			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @constant
+			 */
+			demonstration: true;
+			/**
+			 * Official
+			 * @description True for the two official OPEN ratings, singles and doubles. False for mixed, men's, and women's doubles: those are category stats, not official OPEN ratings, and have no ranking. Show them as stats, apart from the official ratings.
+			 */
+			official: boolean;
+			/**
+			 * Rating
+			 * @description The rating, as the engine gave it.
+			 */
+			rating: number;
+			/**
+			 * Reached On
+			 * @description The date of the match that set this peak. The player sees every date, except in a preview with view_as, which answers as anyone else. Anyone else sees it only on singles, and only when they can see the opponent's ratings; otherwise it is null and the rating is still shown. Always null for them on doubles and on mixed, men's, and women's doubles: the date could name the category of a match.
+			 */
+			reached_on: string | null;
+			/**
+			 * Reliability
+			 * @description The OPEN-earned reliability the engine stored with this rating, right after the match that set it, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. A player with only self-reported matches stays below 60, however many they play: 60 or more needs at least 3 matches from a tournament, a league, or verified rec play in the same rating format. A value stored before this rule started can show more. A peak does not say whether the rating was established then: the engine does not report that for one match, so judge it by this value.
+			 */
+			reliability: number;
+			/**
+			 * Spec Version
+			 * @description The OPEN rating spec version the rating follows.
+			 */
+			spec_version: string;
 		};
 		/**
 		 * PerformanceQuery
@@ -9180,6 +9626,47 @@ export interface components {
 			 * @description One item per partner, most matches first, then most wins, then by the partner's OPEN Code; the item with a null code last. Empty when the player has no counted doubles match.
 			 */
 			partners: components['schemas']['PartnerRecordOut'][];
+		};
+		/**
+		 * PlayerPeakRatingsOut
+		 * @description A player's peak ratings, by rating format.
+		 *
+		 *     The OPEN standard requires any app that shows an OPEN rating to show its
+		 *     reliability next to it. Every rating is a demonstration rating while
+		 *     the engine is a demonstration package.
+		 */
+		PlayerPeakRatingsOut: {
+			/**
+			 * Code
+			 * @description The player's OPEN Code.
+			 */
+			code: string;
+			/**
+			 * Demonstration
+			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @constant
+			 */
+			demonstration: true;
+			/**
+			 * Peaks
+			 * @description The player's peaks keyed by rating format. Only the formats with a peak appear; empty when none. singles and doubles are the two official OPEN ratings. mixed_doubles, doubles_men, and doubles_women are category stats, not official OPEN ratings (official is false). Anyone but the player gets the category stats only while the player's gender division setting shows them the division.
+			 */
+			peaks: {
+				[key: string]: components['schemas']['FormatPeaksOut'];
+			};
+			/** @description The replay of the match ledger that every peak here comes from. A match rated since then counts after the next replay, which can take up to about a week. Null when there is no peak. */
+			replay: components['schemas']['ReplayProvenanceOut'] | null;
+			/**
+			 * Window Days
+			 * @description How many days the window goes back from today (UTC).
+			 */
+			window_days: number;
+			/**
+			 * Window Start
+			 * Format: date
+			 * @description The first day of the window. A match counts in it by the date it was played, this day included.
+			 */
+			window_start: string;
 		};
 		/**
 		 * PlayerPerformanceOut
@@ -9980,6 +10467,68 @@ export interface components {
 		 */
 		RatingFormat: 'singles' | 'doubles' | 'mixed_doubles' | 'doubles_men' | 'doubles_women';
 		/**
+		 * RatingGapOut
+		 * @description Your results against teams rated about this much above or below yours.
+		 *
+		 *     The gap is the other team's rating minus your team's, both just before
+		 *     the match. In doubles a team's rating is the plain mean of its players'.
+		 */
+		RatingGapOut: {
+			/**
+			 * Gap From
+			 * @description The low end of the gap. Included in higher and much_higher, and not in lower and even. Null for much_lower, which has none.
+			 */
+			gap_from: number | null;
+			/**
+			 * Gap To
+			 * @description The high end of the gap. Included in much_lower and lower, and not in even and higher. Null for much_higher, which has none.
+			 */
+			gap_to: number | null;
+			/**
+			 * Lost
+			 * @description Those your team lost.
+			 */
+			lost: number;
+			/**
+			 * Matches Count
+			 * @description Your matches in the group, those that neither team won included.
+			 */
+			matches_count: number;
+			/**
+			 * Minimum
+			 * @description How many it takes for the part to be ready.
+			 */
+			minimum: number;
+			/**
+			 * Name
+			 * @description How the other team was rated next to yours.
+			 * @enum {string}
+			 */
+			name: 'much_lower' | 'lower' | 'even' | 'higher' | 'much_higher';
+			/**
+			 * Needed
+			 * @description How many more it takes to be ready: 0 once it is.
+			 */
+			needed: number;
+			/**
+			 * Provisional
+			 * @description True when a match in the group has provisional values, so the group can change at the next replay.
+			 */
+			provisional: boolean;
+			/**
+			 * Share
+			 * @description won out of won and lost, as a fraction from 0 to 1. Null under 5 matches, and when none was won or lost.
+			 */
+			share: number | null;
+			/** @description Counts matches in the group: empty with nothing to show, sparse under the minimum (show the plain counts only), or ready at the minimum or above. */
+			state: components['schemas']['ShownState'];
+			/**
+			 * Won
+			 * @description Those your team won.
+			 */
+			won: number;
+		};
+		/**
 		 * RatingHistoryItemOut
 		 * @description One change to a player's rating in one rating format.
 		 *
@@ -10309,6 +10858,46 @@ export interface components {
 			 * @description How many more matches from a tournament, a league, or verified rec play the player needs in this rating format before the rating can be established. Self-reported matches never count here. 0 when the player has enough.
 			 */
 			verified_matches_needed: number;
+		};
+		/**
+		 * ReplayProvenanceOut
+		 * @description The replay of the match ledger behind an answer: what is needed to
+		 *     make its values again.
+		 *
+		 *     It is the newest replay, the same one for every player.
+		 */
+		ReplayProvenanceOut: {
+			/**
+			 * As Of
+			 * Format: date
+			 * @description The date the ratings were calculated as of.
+			 */
+			as_of: string;
+			/**
+			 * Config Fingerprint
+			 * @description A fingerprint of the whole engine config, which changes when any value in it does.
+			 */
+			config_fingerprint: string;
+			/**
+			 * Config Version
+			 * @description The version of the engine's config.
+			 */
+			config_version: string;
+			/**
+			 * Engine Version
+			 * @description The version of the rating engine.
+			 */
+			engine_version: string;
+			/**
+			 * Params Version
+			 * @description The version of the engine's parameter set, or null when it has none.
+			 */
+			params_version: string | null;
+			/**
+			 * Spec Version
+			 * @description The OPEN rating spec version.
+			 */
+			spec_version: string;
 		};
 		/**
 		 * ResultRow
@@ -10878,6 +11467,49 @@ export interface components {
 			 * @description The number to reach.
 			 */
 			target: number;
+		};
+		/**
+		 * UpsetsOut
+		 * @description Matches won by the team with the lower chance, for you and against you.
+		 */
+		UpsetsOut: {
+			/**
+			 * Lost
+			 * @description The newest 10 matches of lost_count, newest first.
+			 */
+			lost: components['schemas']['HighlightMatchOut'][];
+			/**
+			 * Lost Count
+			 * @description Matches your team lost to one with a chance under 40%.
+			 */
+			lost_count: number;
+			/**
+			 * Matches Left Out
+			 * @description Matches that count toward ratings and were not looked at for upsets: those in the outer matches_left_out, and those the engine gave no chance for.
+			 */
+			matches_left_out: number;
+			/**
+			 * Minimum
+			 * @description How many it takes for the part to be ready.
+			 */
+			minimum: number;
+			/**
+			 * Needed
+			 * @description How many more it takes to be ready: 0 once it is.
+			 */
+			needed: number;
+			/** @description Counts upsets for and against you: empty (none) or ready. */
+			state: components['schemas']['ShownState'];
+			/**
+			 * Won
+			 * @description The newest 10 matches of won_count, newest first.
+			 */
+			won: components['schemas']['HighlightMatchOut'][];
+			/**
+			 * Won Count
+			 * @description Matches your team won with a chance under 40%. Exactly 40% is not an upset.
+			 */
+			won_count: number;
 		};
 		/**
 		 * VarietyOut
@@ -13950,6 +14582,67 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['ActivityOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload or its preview a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	get_my_highlights: {
+		parameters: {
+			query: {
+				/** @description singles or doubles. Doubles covers every doubles match, whatever its kind. */
+				format: 'singles' | 'doubles';
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['HighlightsOut'];
 				};
 			};
 			/** @description The request is not authenticated. */
@@ -20348,6 +21041,8 @@ export interface operations {
 				platform_player_id?: string[] | null;
 				/** @description The OPEN Code of the organizer whose links your platform player IDs use. It must own or have granted your application. Required with `platform_player_id`. It is checked whenever it is sent, also in a request with OPEN Codes only. */
 				organizer?: string | null;
+				/** @description Send true to get each found player's peak ratings too, in `peak_ratings`: their highest singles and doubles ratings, in the peak window and ever. A new match can take up to about a week to count in them, so read `ratings` too. False by default. */
+				include_peaks?: boolean;
 			};
 			header?: never;
 			path?: never;
@@ -21146,6 +21841,79 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['PagedPlayerMatchOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload or its preview a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	get_player_peak_ratings: {
+		parameters: {
+			query?: {
+				/** @description Preview your own player as other players see it. With signed_in, the answer is what another signed-in player who played none of your matches gets. Only for your own player's code: any other code gets 422 on view_as. */
+				view_as?: components['schemas']['ViewAs'] | null;
+			};
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a player. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PlayerPeakRatingsOut'];
 				};
 			};
 			/** @description The request is not authenticated. */
