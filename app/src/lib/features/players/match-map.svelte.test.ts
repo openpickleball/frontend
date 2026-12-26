@@ -147,11 +147,13 @@ describe('with enough matches', () => {
 		await show(await loaded(FULL));
 		await expect.poll(() => marks().elements().length).toBe(6);
 		const places = FULL.matches.map((_, index) => placeOf(index));
-		// 1, 10, 10, 10, 20 and 30 Oct: 9, 10 and 10 days apart.
-		const days = [0, 9, 9, 9, 19, 29];
-		const step = (places[5].x - places[0].x) / 29;
+		// By the start of each day here, where the clocks can change in October.
+		const starts = [1, 10, 10, 10, 20, 30].map((day) => new Date(2026, 9, day).getTime());
+		const step = (places[5].x - places[0].x) / (starts[5] - starts[0]);
 		expect(step).toBeGreaterThan(0);
-		places.forEach(({ x }, index) => expect(x).toBeCloseTo(places[0].x + days[index] * step, 3));
+		places.forEach(({ x }, index) =>
+			expect(x).toBeCloseTo(places[0].x + (starts[index] - starts[0]) * step, 3)
+		);
 		// Higher rated is higher up.
 		const byRating = FULL.matches.map((match, index) => ({ ...match, y: places[index].y }));
 		byRating.sort((a, b) => a.opponentRating - b.opponentRating);
@@ -325,6 +327,32 @@ describe('by pointer', () => {
 		}
 		await spotLinks().first().click();
 		expect(opened).toEqual(['/matches/M-3']);
+	});
+
+	it('tells a screen reader of the list at another spot with as many matches', async () => {
+		const matches = FULL.matches.map((match) =>
+			match.code === 'M-5' ? { ...match, playedOn: '2026-10-30', opponentRating: 3.65 } : match
+		);
+		await show(await loaded({ ...FULL, matches }));
+		await expect.poll(() => marks().elements().length).toBe(6);
+		await press(1);
+		await expect.poll(() => spotLinks().elements().length).toBe(2);
+		const status = section().getByRole('status').element();
+		// A screen reader reads out what is new in the status region, so the same text has to be new.
+		const added: (string | undefined)[] = [];
+		const observer = new MutationObserver((changes) => {
+			for (const node of changes.flatMap((one) => [...one.addedNodes])) {
+				if (node instanceof Element) added.push(words(node));
+			}
+		});
+		observer.observe(status, { childList: true, subtree: true });
+		await press(5);
+		await expect
+			.poll(() => spotLinks().first().element().getAttribute('href'))
+			.toBe('/matches/M-6');
+		observer.disconnect();
+		expect(added).toEqual(['2 matches at this spot']);
+		expect(words(status)).toBe('2 matches at this spot');
 	});
 
 	it.each(['touch', 'pen'])(
