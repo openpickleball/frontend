@@ -10,10 +10,10 @@ import { rangeParams } from './insights';
 type Schemas = components['schemas'];
 
 /** The minimum the backend sends: under it, no average. */
-const MINIMUM = 5;
+export const MINIMUM = 5;
 
 /** One match as sent, or null when it can't be compared. */
-function performanceOf(store: MockStore, side: Side): Schemas['MatchPerformanceOut'] | null {
+export function performanceOf(store: MockStore, side: Side): Schemas['MatchPerformanceOut'] | null {
 	const { match, own } = side;
 	const listed = [...match.teamA, ...match.teamB].every((code) => {
 		const player = store.playerByCode(code);

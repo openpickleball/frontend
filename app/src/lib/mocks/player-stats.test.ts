@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { allauthParams, type Api } from '../api/client';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from './fixtures';
 import { cookieJarApi, useMockApi } from './node';
-import { mockStore } from './store';
+import { mockStore, type MockMatch } from './store';
 
 // The partner and head-to-head mock endpoints, after the backend's visibility rules
 // (`list_player_partner_stats`, `get_player_head_to_head`). The records come from the store's
@@ -216,6 +216,89 @@ describe('GET players/{code}/stats/partners', () => {
 		])('is a 404 for %s', async (_, player) => {
 			expect((await partnersOf(player())).response.status).toBe(404);
 		});
+	});
+});
+
+describe('versus_expected on your own partners', () => {
+	const [tamsin, bea, kit, nell, saul] = ['tamsin', 'bea', 'kit', 'nell', 'saul'].map(code);
+
+	/** Puts these matches in the store alone: Tamsin and `partner` won 20 of the 40 points of each. */
+	function only(...shares: { partner: string; expected?: number; others?: string[] }[]) {
+		const like = mockStore.state.matches[0];
+		mockStore.state.matches = shares.map(
+			({ partner, expected, others = [kit, nell] }, index): MockMatch => ({
+				...structuredClone(like),
+				code: `M-TEST-${index}`,
+				status: 'confirmed',
+				hold: undefined,
+				format: 'doubles',
+				teamA: [tamsin, partner],
+				teamB: others,
+				games: [
+					{ a: 11, b: 9 },
+					{ a: 9, b: 11 }
+				],
+				seq: index + 1,
+				expectedShare: expected
+			})
+		);
+	}
+	const times = <T>(count: number, item: T) => Array.from({ length: count }, () => item);
+
+	beforeEach(() => signIn(VERIFIED_EMAIL));
+
+	it('has the average of your matches together once 5 can be compared', async () => {
+		only(
+			...times(3, { partner: bea, expected: 0.45 }),
+			...times(2, { partner: bea, expected: 0.4 }),
+			{ partner: bea }
+		);
+		const { data, response } = await partnersOf(tamsin);
+		expect(response.headers.get('Cache-Control')).toBe('no-store');
+		expect(data?.partners).toHaveLength(1);
+		expect(data?.partners[0].versus_expected).toEqual({
+			matches_compared: 5,
+			matches_left_out: 1,
+			minimum: 5,
+			needed: 0,
+			average_difference: expect.closeTo(0.07, 6),
+			provisional: false,
+			demonstration: true
+		});
+	});
+
+	it('says how many more it takes under 5, with no average', async () => {
+		only({ partner: bea, expected: 0.45 }, { partner: bea });
+		expect((await partnersOf(tamsin)).data?.partners[0].versus_expected).toMatchObject({
+			matches_compared: 1,
+			matches_left_out: 1,
+			needed: 4,
+			average_difference: null
+		});
+	});
+
+	it('is null on the merged item', async () => {
+		only({ partner: saul, expected: 0.45 });
+		expect((await partnersOf(tamsin)).data?.partners).toEqual([
+			{
+				partner: { code: null, display_name: 'Inactive player' },
+				matches_played: 1,
+				wins: 0,
+				losses: 0,
+				versus_expected: null
+			}
+		]);
+	});
+
+	it("is not in a preview of your own, or in another player's list", async () => {
+		only({ partner: bea, expected: 0.45 });
+		const preview = await api.open.GET('/api/v1/players/{code}/stats/partners', {
+			params: { path: { code: tamsin }, query: { view_as: 'signed_in' } }
+		});
+		for (const { data } of [preview, await partnersOf(bea)]) {
+			expect(data?.partners).toHaveLength(1);
+			expect(data?.partners[0]).not.toHaveProperty('versus_expected');
+		}
 	});
 });
 
