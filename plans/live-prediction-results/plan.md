@@ -33,7 +33,7 @@ Domain skills:
 - **Always the date,** in every state that has one, and no promise of a next one. The note under a published chart: "Based on 200 or more matches, as of 7 Dec 2026. Rating engine 1.0.0." The engine part is left out only if the API sends null there. `parameters_version` and `methods_version` are not shown: they are fingerprints that say nothing to a player.
 - **How often predictions came true** is the existing `PredictionChart`: a dot per group on the dashed diagonal. It has no 95% ranges, because none are sent, so the ranges become optional in the chart. A group with null rates has no dot. A line under the chart says so when there is one: "7 of 10 groups have fewer than 20 matches, so they have no dot." The table lists every group.
 - **Its summary** is the published test's `predictionSummary` over the groups that have rates, with "of 8 groups" counting only those. It compares the two values sent and works out no rate. `HOW_TO_READ` stands under the chart. No sentence there takes a side.
-- **How often the underdog wins** is bars by chance (`CountBars`), on a fixed 0 to 100% scale through a new optional `max`, so a 30% bar is not drawn as a full one. A group with no rate has the words "Fewer than 20" and no bar. A line says what they are: '"Fewer than 20" is a number of matches, too few to show a percentage.' (straight quotes, as in the rest of the app) It shows only when there is such a group.
+- **How often the underdog wins** is bars by chance (`CountBars`), on a fixed 0 to 100% scale, so a 30% bar is not drawn as a full one. `CountBars` needs no new option for it: its scale never ends below 1, and a test pins the lengths. A group with no rate has the words "Fewer than 20" and no bar. A line says what they are: '"Fewer than 20" is a number of matches, too few to show a percentage.' (straight quotes, as in the rest of the app) It shows only when there is such a group.
 - **Its summary:** "The underdog won 18% of matches when its chance was 10% to 20%, and 46% when it was 40% to 50%.", from the lowest and the highest group with a rate, or one of them when there is only one. Then a line: "The underdog is the team the engine gave the lower chance to win." There is no overall upset rate, because the API sends none and the app may not work one out.
 - **If no group has a rate** (the backend's limits make it impossible today): "Every group has fewer than 20 matches.", with the table and no drawing.
 - **Tables** behind See the numbers: Chance given, Average chance, Won (or Upsets), Matches. Every group shows, lowest first. A null rate is "Not shown", and the count is "Fewer than 20" or "110 or more".
@@ -63,7 +63,7 @@ Domain skills:
 All under `app/`.
 
 - `src/lib/api/schema/open.json` and `src/lib/api/generated/`: pulled from the backend's `main` (`git show origin/main:openapi/openapi.json`, not from the backend's working tree, which is on another branch), then `pnpm api:gen`.
-- `src/lib/features/community/`: new `live-predictions.ts`, `live-predictions.svelte` and their tests. `types.ts` (`LiveChart`, `LiveGroup`), `services.ts` (`fetchLivePredictions`), `prediction-chart.svelte` (optional range), `predictions.ts` (looser parameter types for the shared helpers), `count-bars.svelte` (`max`), `community-page.svelte` (one line and its test seam), `community-link.svelte`, `index.ts` if its notes need it, `pilot-rating.svelte.test.ts`, `community-page*.test.ts`.
+- `src/lib/features/community/`: new `live-predictions.ts`, `live-predictions.svelte` and their tests. `types.ts` (`LiveChart`, `LiveGroup`), `services.ts` (`fetchLivePredictions`), `prediction-chart.svelte` (optional range), `predictions.ts` (looser parameter types for the shared helpers), `count-bars.svelte` (comments only), `community-page.svelte` (one line and its test seam), `community-link.svelte`, `index.ts` if its notes need it, `pilot-rating.svelte.test.ts`, `community-page*.test.ts`.
 - `src/lib/features/players/community-stats.svelte` and its test.
 - `src/lib/mocks/predictions.ts` and its test: both charts published, released 2026-12-07 (older than the other charts, on purpose), engine `1.0.0`, with the backend's method sentences.
 - `e2e/community.spec.ts`, `e2e/large-text.spec.ts` (counts of tables, dots and bars, scoped to a section, and the new section).
@@ -74,7 +74,7 @@ Mock values, live: 0 to 10% fewer than 20; 10 to 20% 0.16, 0.20, 20; 20 to 30% 0
 ## Order of work
 
 1. Schema, types, mock, mapping and words, with their unit tests.
-2. `PredictionChart` and `CountBars` changes, with the published test's tests unchanged and green.
+2. The `PredictionChart` change, with the published test's tests unchanged and green.
 3. The section with every state, the page, the label.
 4. The two texts elsewhere, e2e, `AGENTS.md`.
 5. Gate and live drive.

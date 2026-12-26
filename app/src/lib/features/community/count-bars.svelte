@@ -9,11 +9,11 @@
 	import type { CountRow } from './match-charts.js';
 
 	/**
-	 * Rounded counts as horizontal bars (frontend#793): the label, the bar, then the count in words
-	 * at its end. A count with no value has only its words, so "Fewer than 10" never looks like zero
-	 * or like a known number. There is no scale, because the words carry it. The drawing is hidden
-	 * from screen readers: the table under it has the same words, so the bars take no focus and no
-	 * pointer.
+	 * Rounded counts, or a rate per group, as horizontal bars (frontend#793): the label, the bar, then
+	 * the value in words at its end. A row with no value has only its words, so "Fewer than 10" never
+	 * looks like zero or like a known number. There is no scale, because the words carry it. The
+	 * drawing is hidden from screen readers: the table under it has the same words, so the bars take
+	 * no focus and no pointer.
 	 */
 	let {
 		caption,
@@ -37,6 +37,7 @@
 	const barLeft = $derived(stacked ? 0 : rem * 5);
 	const barRoom = $derived(stacked ? width : Math.max(0, width - barLeft - rem * 7));
 	const rowHeight = $derived(stacked ? line * 2 + BAR + 20 : Math.max(line, BAR) + 8);
+	// Never less than 1 at full length, so a rate is drawn on a scale of 0 to 100%.
 	const xOf = $derived(
 		scaleLinear([0, Math.max(1, ...rows.map((row) => row.value ?? 0))], [0, barRoom])
 	);

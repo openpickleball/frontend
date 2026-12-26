@@ -56,6 +56,7 @@ it.each([
 		fetchSpreads: never,
 		fetchGroups: never,
 		fetchPredictions: never,
+		fetchLive: never,
 		fetchCharts: never
 	});
 	await expect.element(trail()).toBeVisible();
