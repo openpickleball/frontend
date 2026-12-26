@@ -96,4 +96,4 @@ Not chosen: links in the table (the points and All changes already link each mat
 - 2026-12-21: "See the numbers" is a `<details>` under the chart, not a Chart | Table switch, so the 2026-12-06 rule "the rating chart alone, no switch" still holds and the 2026-12-20 Insights plan's table is met.
 - 2026-12-21: the rating history's "How this works" goes to openpb.org's "How it works" section, the plain-language explanation that exists today.
 - 2026-12-21: the summary names the first and last plotted values with their dates and says nothing about up or down, so the app works nothing out.
-- 2026-12-21: progress says "N or more so far." for the API's `progress_at_least`, which is a floor; "More than N" could be false when the count is exactly N.
+- 2026-12-21: progress says "N or more so far." for the API's `progress.so_far.at_least`, which is a floor; "More than N" could be false when the count is exactly N.
