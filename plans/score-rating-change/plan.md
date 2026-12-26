@@ -89,8 +89,7 @@ The note is: "This is an estimate from pilot ratings, not a promise. The real ch
 
 Under `app/`. In `src/lib/features/match-chance/` unless noted.
 
-- `src/lib/api/schema/open.json`, `src/lib/api/generated/open.d.ts`: the backend's `openapi/openapi.json` at 1d83a1f0, with `BACKEND_DIR` at a copy of `origin/main` in a scratch directory (`pnpm api:pull`, `pnpm api:gen`). PRs #980 (#769) and #981 (#920) carry the same snapshot, so whichever lands later has nothing left to add.
-- `src/lib/mocks/handlers/open.ts`: the snapshot makes `rating_change_explanation` required on `GET matches/{code}`. Send null until #769 fills it.
+- The API snapshot (`open.json`, `open.d.ts`, from the backend at 1d83a1f0) came to `main` with PR #980 (#769), so this PR doesn't change it.
 - `src/lib/features/record-match/components/game-rows.svelte` (new, with a test), `record-form.svelte`, and the export in `index.ts`.
 - `score-change.ts` (new): the types, `fetchScoreChange(question)`, and its availability.
 - `services.ts`: `createChanceAvailability` takes the wrong question to ask, so both features share one implementation.
