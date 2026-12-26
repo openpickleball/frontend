@@ -94,7 +94,7 @@ With the backend cloned next to this repo (or `BACKEND_DIR` set to its path), on
 pnpm dev:stack
 ```
 
-It starts Postgres and Valkey, runs the migrations, then runs the backend on port 8000, a Celery worker (it prints account emails) and the app on port 5173 with `PUBLIC_API_MOCK=off`. On the first run it creates the backend `.env` with `FRONTEND_URL=http://localhost:5173` and a newly generated `FIELD_ENCRYPTION_KEYS`, which two-factor setup needs. The key is never printed. It never changes an existing `.env`. If that file has no key, the script prints the command that generates one, for you to paste in. Add `--seed 20` to add 20 made-up players and verify their accounts (see [Verified accounts and logins](#verified-accounts-and-logins)). Each seed run adds a new set.
+It starts Postgres and Valkey, runs the migrations, then runs the backend on port 8000, a Celery worker (it prints account emails) and the app on port 5173 with `PUBLIC_API_MOCK=off`. On the first run it creates the backend `.env` with `FRONTEND_URL=http://localhost:5173` and a newly generated `FIELD_ENCRYPTION_KEYS`, which two-factor setup needs. The key is never printed. It never changes an existing `.env`. If that file has no key, the script prints the command that generates one, for you to paste in. Add `--seed 20` to add 20 made-up players and print the first five logins (see [Verified accounts and logins](#verified-accounts-and-logins)). Each seed run adds a new set.
 
 Ctrl+C stops everything and keeps your local data. To stop it from another terminal, run `pnpm dev:stack --stop`. Postgres and Valkey stop too, unless they were already running before the stack started. Ports 5432, 6379, 8000 and 5173 must be free. The script checks them first and names the container in the way.
 
@@ -154,25 +154,18 @@ Open that link in the browser. It lands on the app's `/account/verify-email/[key
 
 ## Verified accounts and logins
 
-Sign-in needs a verified email. The seed command creates accounts that are not verified, so you cannot sign in with them yet. Until backend issue [#195](https://github.com/openpickleball/backend/issues/195) (seed logins) ships, run this in the backend. It marks every `example.com`, `example.org` and `example.net` account as verified, and prints each player's login and OPEN Code:
+Sign-in needs a verified email. `seed_dev_data` gives every player it adds a verified login address and the password `open-dev-password`. After each run it prints the first five logins, each an email and an OPEN Code:
 
-```sh
-uv run python manage.py shell -c "
-from allauth.account.models import EmailAddress
-from apps.players.models import Player
-for p in Player.objects.select_related('account').order_by('pk'):
-    a = p.account
-    if a.email.rsplit('@', 1)[-1] in ('example.com', 'example.org', 'example.net'):
-        EmailAddress.objects.update_or_create(user=a, email=a.email, defaults={'verified': True, 'primary': True})
-        print(a.email, p.public_code, p.display_name)
-"
+```text
+Dev logins (password: open-dev-password):
+  player1.example@example.com   P-CCCC-DDDD
 ```
 
-It is safe to run again. Each line is the email, the OPEN Code and the made-up name.
+The password is for local development only. The backend publishes it, and the command runs only with `DJANGO_DEBUG` on.
 
-The seeded accounts all use the password `made-up-test-password`, which comes from the backend's test factories. It is for local development only. An account you sign up for yourself keeps the password you chose. To verify it, open its email link, which also creates its player. The snippet above only lists accounts that already have a player. Marking a new account's address verified any other way skips the backend's confirm step, so no player is made and the app asks you to check your signup details.
+An account you sign up for yourself keeps the password you chose. To verify it, open its email link, which also creates its player. Marking a new account's address verified any other way skips the backend's confirm step, so no player is made and the app asks you to check your signup details.
 
-The command prints no real data. Do not put real player names, emails or matches in your local database if you plan to share screenshots or logs.
+`seed_dev_data` prints no real data. Do not put real player names, emails or matches in your local database if you plan to share screenshots or logs.
 
 ### Your own OPEN Code
 
@@ -296,18 +289,18 @@ E2E_PORT=4194 pnpm e2e
 
 `pnpm e2e:live` starts `pnpm dev` on port 5174 with `PUBLIC_API_MOCK=off` (set `E2E_LIVE_PORT` to change the port). Then one test signs in, records a singles match against another player, checks that the match page says it is waiting for the other team, and finds the match in the matches list.
 
-It needs the backend running as described above, with seeded players that are verified. Pick two players from the snippet's output, and pass them in the environment:
+It needs the backend running as described above, with seeded players. Pick two players from the logins that `seed_dev_data` prints, and pass them in the environment:
 
 ```sh
 LIVE_EMAIL=player1.example@example.com \
-LIVE_PASSWORD=made-up-test-password \
+LIVE_PASSWORD=open-dev-password \
 LIVE_OPPONENT_CODE=P-CCCC-DDDD \
 pnpm e2e:live
 ```
 
 | Value                | What it is                               |
 | -------------------- | ---------------------------------------- |
-| `LIVE_EMAIL`         | The email of a verified, seeded player.  |
+| `LIVE_EMAIL`         | The email of a seeded player.            |
 | `LIVE_PASSWORD`      | That player's password.                  |
 | `LIVE_OPPONENT_CODE` | The OPEN Code of a second seeded player. |
 
