@@ -1,6 +1,6 @@
 # Plan: Show partner results compared with what was expected (issue #800)
 
-**Status:** planned
+**Status:** done
 
 Risk tier: Medium. Low, raised once because layout at large text, theme and keyboard behavior need a real browser. It only reads, and changes no auth, stored data or outward message.
 
@@ -28,6 +28,7 @@ Domain skills:
 - **Best first, with no worst.** Partners whose average is above zero once rounded come first, highest first, at most 3, in a group "Best results together". Everyone else is in "Your other partners", in the backend's order, never by value. Nobody is in both. Equal averages keep the backend's order. So a low value has no special place.
 - **With no partner in the first group, the list is one list** in the backend's order, with no group labels, as today. With nobody in the second group, only the first shows.
 - **Each row says its value** in `PlayerRow`'s existing `note` line. An average below zero is shown as sent, in the same tone as any other: no color, icon or sign.
+- **The group labels are `h2`s in the group label style**, because the page has no section title above them and a screen reader should not meet a skipped level.
 - **The first 5 other partners show**, then Show all partners, which focuses the first row it added.
 - **One Pilot rating label** (`DemonstrationBadge` with `yours`) above the list, because the page has no section title. It shows only when a row shows an average that the backend marks `demonstration`.
 - **Own view only.** The new parts need `yours` (`owner.yours`) and a value in the answer. Another player's page, the preview and an older backend show the page exactly as it is today.
@@ -74,8 +75,8 @@ All under `app/` unless noted.
 - `src/lib/features/players/performance.ts`: exports the shared difference wording. Its output does not change.
 - New `src/lib/features/players/partner-results.ts`: the strings, `partnerNote(item)`, `groupPartners(partners)` (best and others) and whether the label shows.
 - `src/lib/features/players/partner-records.svelte`: a `yours` prop, the groups, the notes, the label and the text under the list. `src/routes/players/[code]/insights/partners/+page.svelte`: passes `owner.yours`.
-- `src/lib/mocks/handlers/player-stats.ts`: `versus_expected` for the player's own list with no `view_as`, null on the merged item, `Cache-Control: no-store`. The per match comparison comes from `performanceOf` in `handlers/performance.ts`, exported, so both mocks agree.
-- Tests: `partner-results.test.ts` (new), `partner-stats.test.ts`, `partner-records.svelte.test.ts`, `partner-stats-testing.ts`, `src/lib/mocks/player-stats.test.ts`, new `e2e/partner-results.spec.ts`, and the Partners page added to `e2e/large-text.spec.ts`. `e2e/profile-preview.spec.ts` and `e2e/read-once.spec.ts` pass unedited.
+- `src/lib/mocks/handlers/player-stats.ts`: `versus_expected` for the player's own list with no `view_as`, null on the merged item, `Cache-Control: no-store`. The per match comparison comes from `performanceOf` in `handlers/performance.ts`, exported with its `MINIMUM`, so both mocks agree.
+- Tests: `partner-results.test.ts` (new), `partner-stats.test.ts`, `partner-records.svelte.test.ts`, `partner-stats-testing.ts`, `src/lib/mocks/player-stats.test.ts`, new `e2e/partner-results.spec.ts`, and the Partners page, sparse, added to `e2e/large-text.spec.ts` (the new spec checks the full state at 320px with 200% text, because adding matches would change the other pages there). `e2e/profile-preview.spec.ts` and `e2e/read-once.spec.ts` pass unedited.
 - `AGENTS.md`: the Partners sentences in the Insights bullet, and the page in the list of labelled sections and of large text pages.
 - This plan, as `plans/partner-results/plan.md`.
 
