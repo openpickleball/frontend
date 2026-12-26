@@ -8,6 +8,7 @@ import {
 	MOCK_PASSWORD,
 	ORGANIZER_EMAIL,
 	PLAYERS,
+	RANKING_PLAYERS,
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
 import { buildCode } from '../src/lib/domain/codes';
@@ -383,6 +384,67 @@ for (const scheme of ['light', 'dark'] as const) {
 			await page.getByLabel('Email', { exact: true }).fill(VERIFIED_EMAIL);
 			await page.getByRole('button', { name: 'Send reset link' }).click();
 			await step('Check your email');
+		});
+	}
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+	for (const width of [320, 390]) {
+		test(`trying a score does not scroll sideways at 200% text: ${scheme}, ${width}px`, async ({
+			page
+		}) => {
+			await page.setViewportSize({ width, height: 800 });
+			await page.emulateMedia({ colorScheme: scheme });
+			await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+			await largeText(page);
+			await page.goto(`/players/${tamsin.code}/insights/chance`);
+			for (const [label, code] of [
+				['Your partner: name or OPEN Code', oren.code],
+				['First opponent: name or OPEN Code', RANKING_PLAYERS[0].code],
+				['Second opponent: name or OPEN Code', RANKING_PLAYERS[1].code]
+			]) {
+				await page.getByLabel(label).fill(code);
+				await page.getByLabel(label).press('Enter');
+				await expect(page.getByLabel(label)).toHaveCount(0);
+			}
+			await page.getByRole('button', { name: 'Check your chance' }).click();
+			const press = page.getByRole('button', { name: 'See the change' });
+			const fits = async (state: string) => {
+				const over = await sideways(page);
+				const who = over === 0 ? '' : await offenders(page);
+				expect.soft(over, `${state} scrolls sideways: ${who}`).toBe(0);
+			};
+			await press.click();
+			await expect(page.getByText('Choose the kind of match.')).toBeVisible();
+			await fits('a refused press');
+			await page.getByLabel('Kind of match').selectOption('rec_verified');
+			for (const [game, a, b] of [
+				[1, 11, 7],
+				[2, 9, 11],
+				[3, 11, 5],
+				[4, 8, 11],
+				[5, 12, 10]
+			]) {
+				if (game > 1) await page.getByRole('button', { name: 'Add a game' }).click();
+				await page.getByLabel(`Game ${game}, your team's points`).fill(String(a));
+				await page.getByLabel(`Game ${game}, opponents' points`).fill(String(b));
+			}
+			for (const [simulation, shows] of [
+				[{ outcome: 'estimated', change: -1.25 }, '−1.25'],
+				[{ outcome: 'estimated', change: 0.001 }, 'Under 0.01'],
+				[{ outcome: 'estimated', change: 0 }, 'No change'],
+				[{ outcome: 'repeat_limit' }, 'The same two teams'],
+				[{ status: 503 }, "We can't try a score right now."]
+			] as const) {
+				await page.evaluate((made) => {
+					window.__openMock!.edit((state) => {
+						state.simulation = made;
+					});
+				}, simulation);
+				await press.click();
+				await expect(page.locator('#main').getByText(shows).first()).toBeVisible();
+				await fits(shows);
+			}
 		});
 	}
 }

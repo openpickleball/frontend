@@ -1,6 +1,6 @@
 # Plan: Show how a score would move a rating (issue #806)
 
-**Status:** active. Approved on 2026-12-26 with option 2a, as recorded on issue #806. The session that runs the backlog passed the answer on.
+**Status:** done. Approved on 2026-12-26 with option 2a, as recorded on issue #806. The session that runs the backlog passed the answer on.
 
 Risk tier: High. No forced trigger applies. It starts at Low, and goes up for a form whose focus and layout a unit test cannot fully exercise, for moving markup out of the record form, and for more than a few files. It only reads, and changes no auth, stored data or outward message.
 
@@ -95,7 +95,7 @@ Under `app/`. In `src/lib/features/match-chance/` unless noted.
 - `services.ts`: `createChanceAvailability` takes the wrong question to ask, so both features share one implementation.
 - `score-change.svelte.ts` (new): `ScoreCheck` on `EstimateCheck`.
 - `score-change.svelte` (new): both sections. `match-chance.svelte` shows it after the percentage and gives it the `RecordForm`, so the score outlives a dropped chance.
-- `copy.ts`: the words, under `copy.test.ts`'s check. `index.ts`: the doc comment.
+- `copy.ts`: the words, under the same check as `copy.test.ts`'s, in `score-copy.test.ts`. `index.ts`: the doc comment.
 - `src/lib/mocks/handlers/rating-simulation.ts` (new, with a test), `handlers/index.ts`, and `store.ts`: `simulationsOff` and a made-up answer a test can set. The backend's order of checks, the domain's score rules, and fixed changes, never worked out. The off handler goes with the predictions' one, before the sign-in gates.
 - Tests beside each file, `e2e/score-change.spec.ts` (new), and `e2e/large-text.spec.ts` with the answer open.
 - `AGENTS.md`: the Check your chance bullet and the list of labelled sections. PRs #980 and #981 edit this file too.
