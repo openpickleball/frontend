@@ -7,6 +7,7 @@ import { FormatPick, myCode } from '#lib/features/players/index.js';
 import { COMMUNITY_INSIGHTS } from '#lib/mocks/community.js';
 import { PREDICTION_RESULTS } from '#lib/mocks/predictions.js';
 import CommunityPage from './community-page.svelte';
+import { toLivePredictions } from './live-predictions.js';
 import { toMatchCharts } from './match-charts.js';
 import { toPredictionResults } from './predictions.js';
 import { toRatingGroups } from './rating-groups.js';
@@ -19,6 +20,7 @@ const never = () => new Promise<never>(() => {});
 const pickOf = (format: string | null) => new FormatPick({ format });
 const spreads = async () => toRatingSpreads(COMMUNITY_INSIGHTS);
 const groups = async () => toRatingGroups(COMMUNITY_INSIGHTS);
+const live = async () => toLivePredictions(PREDICTION_RESULTS);
 const spread = () => page.getByRole('region', { name: 'How ratings are spread' });
 const YOURS = 'Your doubles rating is in the 3.0 to 3.5 range';
 const RATINGS: OwnRatings = {
@@ -58,6 +60,7 @@ describe('CommunityPage', () => {
 			fetchOwnCode: never,
 			fetchGroups: never,
 			fetchPredictions: never,
+			fetchLive: never,
 			fetchCharts: never,
 			readCode: never
 		});
@@ -81,6 +84,7 @@ describe('CommunityPage', () => {
 			'How ratings are spread',
 			'Ratings by age and gender',
 			'How our predictions turned out',
+			"Predictions in OPEN's matches",
 			'Matches in OPEN'
 		]);
 	});
@@ -98,6 +102,7 @@ describe('CommunityPage', () => {
 			fetchOwnCode: never,
 			fetchGroups: never,
 			fetchPredictions: never,
+			fetchLive: never,
 			fetchCharts: never,
 			readCode: never
 		});
@@ -118,6 +123,7 @@ describe('CommunityPage', () => {
 			fetchOwnCode: never,
 			fetchGroups: never,
 			fetchPredictions: never,
+			fetchLive: never,
 			fetchCharts: never,
 			readCode: () => read.promise
 		});
@@ -137,6 +143,7 @@ describe('CommunityPage', () => {
 			fetchOwnCode: never,
 			fetchGroups: never,
 			fetchPredictions: never,
+			fetchLive: never,
 			fetchCharts: never,
 			readCode: async () => null
 		});
@@ -158,21 +165,28 @@ describe('CommunityPage', () => {
 			fetchOwnRatings: async () => RATINGS,
 			fetchGroups: groups,
 			fetchPredictions: async () => toPredictionResults(PREDICTION_RESULTS),
+			fetchLive: live,
 			fetchCharts: async () => toMatchCharts(COMMUNITY_INSIGHTS),
 			readCode: async () => CODE
 		};
 		const shown = [
-			['fetchSpreads', "How ratings are spread didn't load.", 'rating-spread'],
-			['fetchGroups', "Ratings by age and gender didn't load.", 'rating-groups'],
-			['fetchPredictions', "The prediction results didn't load.", 'prediction-chart'],
-			['fetchCharts', "The match charts didn't load.", 'count-bars']
+			['fetchSpreads', 'How ratings are spread', "How ratings are spread didn't load."],
+			['fetchGroups', 'Ratings by age and gender', "Ratings by age and gender didn't load."],
+			['fetchPredictions', 'How our predictions turned out', "The prediction results didn't load."],
+			[
+				'fetchLive',
+				"Predictions in OPEN's matches",
+				"The predictions in OPEN's matches didn't load."
+			],
+			['fetchCharts', 'Matches in OPEN', "The match charts didn't load."]
 		];
-		for (const [failing, words] of shown) {
+		for (const [failing, , words] of shown) {
 			await render(CommunityPage, { ...works, pick: pickOf(null), [failing]: fails });
 			await expect.element(page.getByText(words)).toBeVisible();
-			for (const [seam, , chart] of shown) {
-				if (seam === failing) expect(page.getByTestId(chart).elements()).toHaveLength(0);
-				else await expect.element(page.getByTestId(chart).first()).toBeVisible();
+			for (const [seam, name] of shown) {
+				const charts = page.getByRole('region', { name }).getByRole('figure');
+				if (seam === failing) expect(charts.elements()).toHaveLength(0);
+				else await expect.element(charts.first()).toBeVisible();
 			}
 			await cleanup();
 		}
@@ -186,6 +200,7 @@ describe('CommunityPage', () => {
 			fetchOwnRatings: async () => RATINGS,
 			fetchGroups: async () => [],
 			fetchPredictions: async () => toPredictionResults(PREDICTION_RESULTS),
+			fetchLive: live,
 			fetchCharts: async () => toMatchCharts(COMMUNITY_INSIGHTS),
 			readCode: async () => CODE
 		});
@@ -205,15 +220,16 @@ describe('CommunityPage', () => {
 			fetchOwnRatings: async () => RATINGS,
 			fetchGroups: groups,
 			fetchPredictions: async () => toPredictionResults(PREDICTION_RESULTS),
+			fetchLive: live,
 			fetchCharts: async () => toMatchCharts(COMMUNITY_INSIGHTS),
 			readCode: async () => CODE
 		});
 		await expect.element(spread().getByText(YOURS, { exact: false })).toBeVisible();
 		await expect.element(page.getByTestId('rating-groups').first()).toBeVisible();
 		await expect.element(page.getByTestId('count-bars').first()).toBeVisible();
-		await expect.element(page.getByTestId('prediction-chart')).toBeVisible();
+		await expect.poll(() => page.getByTestId('prediction-chart').elements()).toHaveLength(2);
 		const others = () =>
-			['How our predictions turned out', 'Matches in OPEN'].map(
+			['How our predictions turned out', "Predictions in OPEN's matches", 'Matches in OPEN'].map(
 				(name) => page.getByRole('region', { name }).element().textContent
 			);
 		const before = others();
@@ -251,6 +267,7 @@ describe('CommunityPage', () => {
 			fetchOwnRatings,
 			fetchGroups: never,
 			fetchPredictions: never,
+			fetchLive: never,
 			fetchCharts: never,
 			readCode
 		});
