@@ -60,7 +60,6 @@
 		<PartnerRecords
 			view={partners}
 			name={profile.displayName}
-			yours={owner.yours}
 			intro={owner.yours
 				? 'Your record with each partner you have played doubles with.'
 				: `${profile.displayName}'s record with each doubles partner.`}

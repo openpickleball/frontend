@@ -30,8 +30,8 @@ Domain skills:
 - **Each row says its value** in `PlayerRow`'s existing `note` line. An average below zero is shown as sent, in the same tone as any other: no color, icon or sign.
 - **The group labels are `h2`s in the group label style**, because the page has no section title above them and a screen reader should not meet a skipped level.
 - **The first 5 other partners show**, then Show all partners, which focuses the first row it added.
-- **One Pilot rating label** (`DemonstrationBadge` with `yours`) above the list, because the page has no section title. It shows only when a row shows an average that the backend marks `demonstration`.
-- **Own view only.** The new parts need `yours` (`owner.yours`) and a value in the answer. Another player's page, the preview and an older backend show the page exactly as it is today.
+- **One Pilot rating label** (`DemonstrationBadge` with `yours`, which picks its words) above the list, because the page has no section title. It shows only when a row shows an average that the backend marks `demonstration`.
+- **Own view only, and the answer says so.** The new parts need only the field in the answer, not `owner.yours`: the backend sends it only in the player's own list with no `view_as`. At first they needed both, but the page shows its list before `GET me/player` has answered, so the groups came late and moved rows under a finger or the keyboard, and never came when that read failed. The page doesn't wait for that read either. Another player's page, the preview and an older backend show the page exactly as it is today.
 - **The app works nothing out.** It rounds the average for display and compares it with zero and with the other averages, for the order only.
 - **Words.** Numbers as sent. `{n}` is `needed`.
 
@@ -74,7 +74,7 @@ All under `app/` unless noted.
 - `src/lib/features/players/types.ts`: `PartnershipResults`, and `versusExpected?: PartnershipResults | null` on `PartnerRecord`. `partner-stats.ts`: the mapping, which leaves the key out when the backend does.
 - `src/lib/features/players/performance.ts`: exports the shared difference wording. Its output does not change.
 - New `src/lib/features/players/partner-results.ts`: the strings, `partnerNote(item)`, `groupPartners(partners)` (best and others) and whether the label shows.
-- `src/lib/features/players/partner-records.svelte`: a `yours` prop, the groups, the notes, the label and the text under the list. `src/routes/players/[code]/insights/partners/+page.svelte`: passes `owner.yours`.
+- `src/lib/features/players/partner-records.svelte`: the groups, the notes, the label and the text under the list, all from the answer.
 - `src/lib/mocks/handlers/player-stats.ts`: `versus_expected` for the player's own list with no `view_as`, null on the merged item, `Cache-Control: no-store`. The per match comparison comes from `performanceOf` in `handlers/performance.ts`, exported with its `MINIMUM`, so both mocks agree.
 - Tests: `partner-results.test.ts` (new), `partner-stats.test.ts`, `partner-records.svelte.test.ts`, `partner-stats-testing.ts`, `src/lib/mocks/player-stats.test.ts`, new `e2e/partner-results.spec.ts`, and the Partners page, sparse, added to `e2e/large-text.spec.ts` (the new spec checks the full state at 320px with 200% text, because adding matches would change the other pages there). `e2e/profile-preview.spec.ts` and `e2e/read-once.spec.ts` pass unedited.
 - `AGENTS.md`: the Partners sentences in the Insights bullet, and the page in the list of labelled sections and of large text pages.
@@ -91,6 +91,7 @@ All under `app/` unless noted.
 ## Risks
 
 - The riskiest step is the grouping: a partner lost or shown twice, or Show all focusing the wrong row once the list is split. Unit tests check that both groups together hold every partner exactly once.
+- The own answer must never show in the preview, because nothing but the field decides. `PlayerProfile` clears its answers when the page becomes the preview or stops being it, before anything is drawn, and an e2e test looks at each frame.
 - Naming partners beside a value can read as a judgment. The fixed words and the order are the guard, and a test checks the banned words.
 - Existing component tests read whole rows. They pass answers without the field, so they must pass unedited.
 - The fixtures have at most 2 matches with any partner, so the mock shows the sparse state by default. Tests of the full state add matches through `window.__openMock.edit`.
@@ -99,7 +100,7 @@ All under `app/` unless noted.
 ## Proof
 
 - Criteria 1 to 4 and 6: unit tests of the words and the grouping, with averages above, at, below and rounding to zero, ties, more than 3 above zero and none above zero. Component tests per state read the whole rows.
-- Criterion 5: component tests without the field and with `yours` false, and e2e on another player's page and the preview.
+- Criterion 5: a component test without the field, mock tests that only your own list has it, and e2e on another player's page and the preview, also when switching to the preview and back inside the app, with a read held. `e2e/partner-results-owner.spec.ts` holds and fails `GET me/player`.
 - Criterion 7: component tests, new ones for sparse and full, the existing ones for loading, empty and error.
 - Criterion 8: e2e at the three widths in both themes with axe and the keyboard, and the large text spec.
 - Criterion 9: the unedited `read-once.spec.ts`, and `pnpm check:size`.

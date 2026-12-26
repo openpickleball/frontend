@@ -210,8 +210,8 @@ describe('PartnerRecords with your results', () => {
 			.getByRole('listitem')
 			.elements()
 			.map((row) => /Partner \d+/.exec(row.textContent ?? '')?.[0]);
-	const show = async (stats: ReturnType<typeof partnersWith>, yours = true) =>
-		render(PartnerRecords, { view: await loadedPartners(stats), name: NAME, yours });
+	const show = async (stats: ReturnType<typeof partnersWith>) =>
+		render(PartnerRecords, { view: await loadedPartners(stats), name: NAME });
 
 	it('puts your best results first, then the rest in the order sent, with one label', async () => {
 		await show(
@@ -279,15 +279,10 @@ describe('PartnerRecords with your results', () => {
 		expect(rows().elements()).toHaveLength(7);
 	});
 
-	it.each([
-		['without the field', manyPartners(3), true],
-		['on a page that is not yours', partnersWith(averaging(0.03), needing(2)), false]
-	])('shows only the records %s', async (_, stats, yours) => {
-		const screen = await show(stats, yours);
+	it('shows only the records without the field', async () => {
+		const screen = await show(manyPartners(3));
 		await expect.element(rows().first()).toBeVisible();
-		expect(names(`Partners of ${NAME}`)).toEqual(
-			stats.partners.map((item) => item.partner.displayName)
-		);
+		expect(names(`Partners of ${NAME}`)).toEqual(['Partner 1', 'Partner 2', 'Partner 3']);
 		expect(section().getByRole('button').elements()).toHaveLength(0);
 		expect(screen.container.textContent).not.toMatch(/predicted|compare|together|other partners/i);
 	});

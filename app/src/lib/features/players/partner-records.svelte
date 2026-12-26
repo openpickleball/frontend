@@ -22,15 +22,15 @@
 	 * and Played, as sent. Nothing is added up. The first 5 show, and Show all partners shows the
 	 * rest. On a 404 the section is left out, with no word about why.
 	 *
-	 * On your own page each row also says how your results together compare with what the ratings
-	 * predicted, once the backend sends it. Your best results then come first, and the first 5 are
-	 * of the other partners (frontend#800).
+	 * Each row also says how your results together compare with what the ratings predicted, when the
+	 * answer has it. Your best results then come first, and the first 5 are of the other partners
+	 * (frontend#800). The backend sends it only in your own list, never in its preview, so the
+	 * answer itself says that the list is yours: the rows never wait for another read.
 	 */
 	let {
 		view,
 		name,
-		intro,
-		yours = false
+		intro
 	}: {
 		/** The partners. The parent owns it and loads it. */
 		view: PartnerStatsView;
@@ -38,8 +38,6 @@
 		name: string;
 		/** A short line under the title, before the list. */
 		intro?: string;
-		/** The signed-in player's own page, never its preview. */
-		yours?: boolean;
 	} = $props();
 
 	/** Rows shown before Show all partners. */
@@ -47,9 +45,9 @@
 
 	const partners = $derived(view.stats?.partners ?? []);
 	let all = $state(false);
-	const groups = $derived(yours ? groupPartners(partners) : { best: [], others: partners });
+	const groups = $derived(groupPartners(partners));
 	const others = $derived(all ? groups.others : groups.others.slice(0, FIRST));
-	const shown = $derived(yours ? [...groups.best, ...others] : []);
+	const shown = $derived([...groups.best, ...others]);
 	const rowId = $props.id();
 
 	let root = $state<HTMLElement | null>(null);
@@ -78,7 +76,7 @@
 		{id}
 		code={item.partner.code}
 		name={item.partner.displayName}
-		note={yours ? partnerNote(item) : undefined}
+		note={partnerNote(item)}
 		record={item}
 	/>
 {/snippet}

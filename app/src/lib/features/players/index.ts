@@ -259,7 +259,7 @@
  *   `RecordFigures` (Wins, Losses, Played, which the stats use too) and fail with
  *   `StatsAlert` and Try again, which puts focus on the section, or on the page title when the
  *   retry comes back hidden. Neither carries a rating, so neither has a Demonstration label or a
- *   reliability, except your own Partners page: with `yours`, `partner-results.ts` words and orders
+ *   reliability, except your own Partners page: when the answer has them, `partner-results.ts` words and orders
  *   your results with each partner against what the ratings predicted (frontend#800), under one
  *   label once there is an average.
  * - `VisibilitySettings` (Settings > Profile visibility, at `/profile/privacy`) reads `GET me/player` and saves with

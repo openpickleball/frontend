@@ -73,6 +73,82 @@ for (const [who, path, name] of [
 	});
 }
 
+/**
+ * Holds the reads that match `hold` until `release`, and keeps each frame that shows a comparison
+ * beside the preview's note. The address is no sign: it changes a frame before the page does. From
+ * the next page load on.
+ */
+async function watchPreview(page: Page, hold: string) {
+	await page.addInitScript((hold) => {
+		const real = window.fetch;
+		window.fetch = async (input, init) => {
+			const url = new URL(input instanceof Request ? input.url : String(input), location.href);
+			if (new RegExp(hold).test(url.pathname + url.search)) {
+				await new Promise((resolve) => addEventListener('e2e-release', resolve, { once: true }));
+			}
+			return real(input, init);
+		};
+		const frames: string[] = [];
+		Object.assign(window, { e2eFrames: frames });
+		const look = () => {
+			const shown = document.querySelector('[data-testid="partner-records"]')?.textContent ?? '';
+			const preview = document.querySelector('[data-testid="own-profile-note"]');
+			if (preview && /predicted|to compare|together/.test(shown)) {
+				frames.push(shown);
+			}
+			requestAnimationFrame(look);
+		};
+		look();
+	}, hold);
+}
+const release = (page: Page) => page.evaluate(() => dispatchEvent(new Event('e2e-release')));
+
+/** Follows a link to the preview inside the app, with no page load. */
+const openPreview = (page: Page) =>
+	page.evaluate((href) => {
+		const link = Object.assign(document.createElement('a'), { href });
+		document.querySelector('main')!.append(link);
+		link.click();
+		link.remove();
+	}, `${MINE}?preview=1`);
+
+for (const [what, hold] of [
+	['the new read is out', 'stats/partners\\?view_as='],
+	['the read of your player is out', '/me/player$']
+]) {
+	test(`never shows the comparison in the preview, also while ${what}`, async ({ page }) => {
+		await seedPartners(page);
+		await watchPreview(page, hold);
+		await page.goto(MINE);
+		const best = list(page, 'Best results together');
+		const plain = list(page, 'Partners of Tamsin Vale');
+		await expect(best).toHaveCount(3);
+
+		await openPreview(page);
+		await expect(page).toHaveURL(`${MINE}?preview=1`);
+		await expect(section(page)).toHaveCount(0);
+		// Back while it waits: your own list again. Forward: the preview, which waits again.
+		await page.goBack();
+		await expect(best).toHaveCount(3);
+		await page.goForward();
+		await expect(section(page)).toHaveCount(0);
+		await release(page);
+		await expect(plain).toHaveCount(5);
+
+		await page.goBack();
+		await expect(best).toHaveCount(3);
+		await page.goForward();
+		if (hold.includes('view_as')) await expect(section(page)).toHaveCount(0);
+		await release(page);
+		await expect(plain).toHaveCount(5);
+		await expect(section(page)).not.toContainText(/predicted|to compare|together/);
+		const frames = await page.evaluate(
+			() => (window as unknown as { e2eFrames: string[] }).e2eFrames
+		);
+		expect(frames).toEqual([]);
+	});
+}
+
 for (const colorScheme of ['light', 'dark'] as const) {
 	for (const [width, large] of [
 		[320, false],
