@@ -4,8 +4,11 @@ import { openHttp as http } from '../http';
 import { DELETED_PLAYER_NAME, INACTIVE_PLAYER_NAME, hiddenPlayerName } from '../player-matches';
 import { notFound, unauthorized, validationError } from '../responses';
 import type { MockMatch, MockPlayer, MockStore } from '../store';
+import { countedMatches } from './insights-summary';
+import { MINIMUM, performanceOf } from './performance';
 
 type PartnerRecordOut = components['schemas']['PartnerRecordOut'];
+type VersusExpectedOut = components['schemas']['PartnershipVersusExpectedOut'];
 type RecordOut = components['schemas']['RecordOut'];
 
 /** The result of a match from one team's side: more games won, fewer, or as many (a tie). */
@@ -21,6 +24,9 @@ type Result = 'win' | 'loss' | 'tie';
  * (`MockMatch.hold`), as the backend counts it. A team wins a match by winning more games, and a
  * tie counts as played but as neither. The settings and accounts come from `store.state` too, so a
  * change in the app shows here.
+ *
+ * The player's own list also has `versus_expected` on each partner (backend#850), from the same
+ * matches as `GET players/{code}/stats/performance`.
  *
  * Kept apart from `open.ts` and `store.ts`, which another change edits. Placed after the OPEN
  * handlers in `createHandlers`, so the `mfa_required` gate there runs first. Only `all` mode
@@ -116,6 +122,34 @@ export function createPlayerStatsHandlers(store: MockStore) {
 		return items;
 	}
 
+	/** The player's results with one partner against what was expected, in their counted doubles. */
+	function versusExpected(player: string, partner: string): VersusExpectedOut {
+		const together = countedMatches(store, player).filter(
+			({ match, own }) => match.format !== 'singles' && own.includes(partner)
+		);
+		const compared = together
+			.map((side) => performanceOf(store, side))
+			.filter((one) => one !== null);
+		const total = compared.reduce((sum, one) => sum + one.difference, 0);
+		return {
+			matches_compared: compared.length,
+			matches_left_out: together.length - compared.length,
+			minimum: MINIMUM,
+			needed: Math.max(MINIMUM - compared.length, 0),
+			average_difference: compared.length < MINIMUM ? null : total / compared.length,
+			provisional: false,
+			demonstration: true
+		};
+	}
+
+	/** The partners in the player's own list: the hidden ones' item has no results. */
+	const withResults = (player: MockPlayer, items: PartnerRecordOut[]) =>
+		items.map((item) => ({
+			...item,
+			versus_expected:
+				item.partner.code == null ? null : versusExpected(player.code, item.partner.code)
+		}));
+
 	/** `player`'s record against `opponent` in counted matches on opposite teams. */
 	function between(player: string, opponent: string) {
 		const overall = empty();
@@ -142,10 +176,14 @@ export function createPlayerStatsHandlers(store: MockStore) {
 			if (typeof viewer !== 'string') return response.untyped(viewer);
 			const player = listed(params.code);
 			if (!player) return response.untyped(notFound());
-			if (player.accountEmail !== viewer && !shown(player)) {
-				return response.untyped(notFound());
-			}
-			return response(200).json({ code: player.code, partners: partnersOf(player) });
+			// A preview (`view_as`) answers as somebody else, so it is not the player's own.
+			const own = player.accountEmail === viewer;
+			if (!own && !shown(player)) return response.untyped(notFound());
+			const partners = partnersOf(player);
+			return response(200).json(
+				{ code: player.code, partners: own ? withResults(player, partners) : partners },
+				{ headers: { 'Cache-Control': 'no-store' } }
+			);
 		}),
 
 		// Either of the two players sees it while the other's account is active. Anyone else only

@@ -46,6 +46,38 @@ describe('toPartnerStats', () => {
 		});
 	});
 
+	const record = {
+		partner: { code: 'P-T6BZ-0NQ7', display_name: 'Kit Ashdown' },
+		matches_played: 14,
+		wins: 9,
+		losses: 5
+	};
+	const onlyPartner = (item: PlayerPartnerStatsOut['partners'][number]) =>
+		toPartnerStats({ code: 'P-9HJD-3XKB', partners: [item] }).partners[0];
+
+	it('keeps your results with a partner against what was expected, as sent', () => {
+		const versus = {
+			matches_compared: 12,
+			matches_left_out: 2,
+			minimum: 5,
+			needed: 0,
+			average_difference: 0.0321,
+			provisional: true,
+			demonstration: true as const
+		};
+		expect(onlyPartner({ ...record, versus_expected: versus }).versusExpected).toEqual({
+			averageDifference: 0.0321,
+			matchesCompared: 12,
+			needed: 0,
+			demonstration: true
+		});
+	});
+
+	it('tells no results on a hidden partner from an answer without the field', () => {
+		expect(onlyPartner({ ...record, versus_expected: null }).versusExpected).toBeNull();
+		expect(onlyPartner(record)).not.toHaveProperty('versusExpected');
+	});
+
 	it('is an empty list when the player has no counted doubles match', () => {
 		expect(toPartnerStats({ code: 'P-9HJD-3XKB', partners: [] })).toEqual({ partners: [] });
 	});

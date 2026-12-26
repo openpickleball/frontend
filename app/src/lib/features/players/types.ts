@@ -342,8 +342,25 @@ export type RecordPlayer = {
 	displayName: string;
 };
 
+/**
+ * Your team's results with one partner against what the ratings predicted, as sent (frontend#800).
+ * It rates neither player.
+ */
+export type PartnershipResults = {
+	/** The mean, over the matches compared, of the share of points won minus the one predicted. Null under the backend's minimum. */
+	averageDifference: number | null;
+	matchesCompared: number;
+	/** How many more matches it takes for an average, 0 once there is one. */
+	needed: number;
+	demonstration: boolean;
+};
+
 /** A player's record with one partner, in counted doubles matches of every format, as sent. */
-export type PartnerRecord = WinLossRecord & { partner: RecordPlayer };
+export type PartnerRecord = WinLossRecord & {
+	partner: RecordPlayer;
+	/** Only in your own list. Null on the item of hidden partners. */
+	versusExpected?: PartnershipResults | null;
+};
 
 /**
  * A player's partners, from `GET players/{code}/stats/partners`, in the order the backend sent
