@@ -116,6 +116,9 @@ for (const layout of ['standard', 'simple'] as const) {
 					if (name === 'Insights') {
 						// Results against your rating (frontend#798) loads after the page, in both layouts.
 						await expect(page.getByTestId('results-chart').locator('svg')).toBeVisible();
+						// Highlights (frontend#799) loads after the page too, with a bar and its rows.
+						await expect(page.getByTestId('gap-bar').locator('svg')).toBeVisible();
+						await expect(page.getByRole('list', { name: 'Upsets you won' })).toBeVisible();
 						// How you play (frontend#788) loads after the page, in both layouts.
 						await expect(page.getByTestId('points-won').locator('svg')).toBeVisible();
 						await expect(page.getByRole('group', { name: 'Comebacks' })).toBeVisible();

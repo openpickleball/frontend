@@ -673,9 +673,10 @@ test('How you play comes after Stats and follows the format, with one read per f
 	// The way to the season recap loads on its own.
 	await expect(page.getByRole('heading', { name: 'Season recap' })).toBeVisible();
 	const titles = await page.locator('#main section h2').allTextContents();
-	expect(titles.map((title) => title.trim()).slice(-8)).toEqual([
+	expect(titles.map((title) => title.trim()).slice(-9)).toEqual([
 		'Stats',
 		'Results against your rating',
+		'Highlights',
 		'How you play',
 		'When you play',
 		'Milestones',

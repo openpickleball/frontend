@@ -488,6 +488,72 @@ export type Performance = {
 	demonstration: boolean;
 };
 
+/** One of your matches in your highlights, as sent (frontend#799). */
+export type HighlightMatch = {
+	code: string;
+	/** The date played, `YYYY-MM-DD`. Kept as text so no time zone shifts it. */
+	playedOn: string;
+	/** Your own team's chance to win just before the match, 0 to 1, whoever won. Null for none. */
+	winChance: number | null;
+	/** The names of who you played against, one or two. */
+	opponents: string[];
+	/** The other team's rating just before the match. */
+	opponentRating: number;
+};
+
+/** Matches won by the team with the lower chance, for you and against you. */
+export type Upsets = {
+	state: ShownState;
+	/** All of them. The lists hold only the newest. */
+	wonCount: number;
+	lostCount: number;
+	/** Matches that count and were not checked for upsets: the outer ones, and maybe more. */
+	matchesLeftOut: number;
+	/** Newest first. */
+	won: HighlightMatch[];
+	lost: HighlightMatch[];
+};
+
+/** Your wins against the highest rated teams. */
+export type BestWins = {
+	state: ShownState;
+	minimum: number;
+	needed: number;
+	winsCount: number;
+	/** Highest rated first. Empty until the state is `ready`. */
+	matches: HighlightMatch[];
+};
+
+/** Your results against teams rated about this much above or below yours. */
+export type RatingGap = {
+	name: string;
+	/** The other team's rating minus yours. Null for an open end. */
+	gapFrom: number | null;
+	gapTo: number | null;
+	state: ShownState;
+	minimum: number;
+	needed: number;
+	/** Those with no winner included. */
+	matchesCount: number;
+	won: number;
+	lost: number;
+	/** Won out of won and lost, 0 to 1. Null under the minimum, and when no match had a winner. */
+	share: number | null;
+};
+
+/** Your upsets, best wins and results by rating gap in one format, over all time, as sent. */
+export type Highlights = {
+	format: MatchFormat;
+	matchesCompared: number;
+	/** Matches that count and can't be compared. The backend doesn't say why. */
+	matchesLeftOut: number;
+	upsets: Upsets;
+	bestWins: BestWins;
+	/** The other team's rating from the lowest next to yours to the highest. */
+	ratingGaps: RatingGap[];
+	demonstration: boolean;
+};
+
 /** A rating as it was stored at one time, as sent. */
 export type StoredRating = {
 	value: number;

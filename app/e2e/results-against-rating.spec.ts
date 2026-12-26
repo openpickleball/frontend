@@ -68,7 +68,7 @@ test('comes after Stats and follows the format, with one read per format', async
 	expect(titles.slice(at - 1, at + 2)).toEqual([
 		'Stats',
 		'Results against your rating',
-		'How you play'
+		'Highlights'
 	]);
 
 	await pickFormat(page, 'Singles');

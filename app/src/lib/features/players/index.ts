@@ -208,6 +208,10 @@
  *   own Insights page asks. `null` on a 404. `PerformanceView` reads each format once for one player
  *   and drops late answers (`OwnFormatView`, which `InsightsSummaryView` shares).
  *   `ResultsAgainstRating` is the section.
+ * - Highlights (`highlights.ts`, frontend#799). `fetchMyHighlights(format)` reads
+ *   `GET me/insights/highlights`: upsets, best wins and results by rating gap. It answers for the
+ *   signed-in player, whichever page asks, so only your own Insights page asks. `null` on a 404.
+ *   `HighlightsView` reads each format once for one player. `Highlights` is the section.
  * - When you play (`activity.ts`, frontend#790). `fetchMyActivity()` reads `GET me/insights/activity`:
  *   the signed-in player's own days, whichever page asks, so only your own Insights page asks.
  *   `ActivityView` loads them for one player and drops late answers. `ActivityCalendar` is the
@@ -378,6 +382,8 @@ export { PlayerStatsView, type StatsFetcher, type StatsStatus } from './stats.sv
 export { InsightsSummaryView } from './insights-summary.svelte.js';
 export { PerformanceView } from './performance-view.svelte.js';
 export { default as ResultsAgainstRating } from './results-against-rating.svelte';
+export { HighlightsView } from './highlights-view.svelte.js';
+export { default as Highlights } from './highlights.svelte';
 export { default as HowYouPlay } from './how-you-play.svelte';
 export {
 	HeadToHeadView,

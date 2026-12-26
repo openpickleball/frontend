@@ -12,6 +12,8 @@
 		ActivityView,
 		FrequentOpponents,
 		FrequentOpponentsView,
+		Highlights,
+		HighlightsView,
 		Milestones,
 		MilestonesView,
 		MonthRecapLink,
@@ -109,6 +111,15 @@
 		const [mine, format] = [you, pick.group];
 		untrack(() => void performance.load(mine, format));
 		return () => performance.cancel();
+	});
+
+	// Your upsets, best wins and results by opponent strength (frontend#799), in the picked format and
+	// on your own view only: the backend answers with the signed-in player's, whoever's page asks.
+	const highlights = new HighlightsView();
+	$effect(() => {
+		const [mine, format] = [you, pick.group];
+		untrack(() => void highlights.load(mine, format));
+		return () => highlights.cancel();
 	});
 
 	// The share cards (frontend#805) are offered from 18, like the rating's card on Home.
@@ -218,6 +229,7 @@
 		{/if}
 	{/snippet}
 	{#if owner.yours}<ResultsAgainstRating view={performance} />{/if}
+	{#if owner.yours}<Highlights view={highlights} />{/if}
 	{#if owner.yours}<HowYouPlay view={insights} {stats} {sharer} />{/if}
 	{#if owner.yours}<ActivityCalendar view={activity} />{/if}
 	{#if owner.yours}<Milestones view={milestones} {sharer} />{/if}
