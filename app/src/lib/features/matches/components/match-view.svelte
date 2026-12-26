@@ -129,11 +129,12 @@
 
 	// The cached copy shows at once, when the player came from a list or just recorded the match.
 	// A 404 or a 401 hides it, because the API says it is not theirs or not there, or they are out.
-	const match = $derived(
-		code && lookup !== 'missing' && lookup !== 'signed-out'
-			? (matchCache.get(code) ?? (mine ? result.fetched : null) ?? undefined)
-			: undefined
-	);
+	const match = $derived.by(() => {
+		if (!code || lookup === 'missing' || lookup === 'signed-out') return undefined;
+		const cached = matchCache.get(code);
+		const own = mine ? result.fetched : null;
+		return cached && own ? withOwnText(cached, own) : (cached ?? own ?? undefined);
+	});
 	// `MatchOut` has no hold field, so the holds list says whether the match is held. The cache
 	// keeps what the home list or this page's own lookup found.
 	const hold = $derived(match && code ? matchCache.holdOf(code) : undefined);
@@ -158,6 +159,26 @@
 		gone = true;
 		run++;
 	});
+
+	/**
+	 * The cached copy, with the text about the rating change from this page's own answer when the copy
+	 * has none. A list caches its rows whenever it answers, also after this page's read, and a row has
+	 * no text. The text is about its own answer's change, so it stays only while the copy has the same
+	 * status and the same change.
+	 */
+	function withOwnText(cached: Match, own: Match): Match {
+		const { ratingExplanation } = own;
+		if (cached.ratingExplanation !== undefined || !ratingExplanation) return cached;
+		const [a, b] = [cached.ratingChange, own.ratingChange];
+		const same =
+			cached.status === own.status &&
+			(a && b
+				? a.delta === b.delta &&
+					a.provisional === b.provisional &&
+					a.demonstration === b.demonstration
+				: a === null && b === null);
+		return same ? { ...cached, ratingExplanation } : cached;
+	}
 
 	/** Keep a match the API returned, in the cache and on the page. */
 	function adopt(found: Match) {

@@ -23,6 +23,7 @@ A player who opens a match reads why it changed their rating, in the backend's o
    | Null | Null | No change and no text. Today's status line stays: "Not rated" (pending, disputed, voided), "Rating change not available" (confirmed, on hold). Decision 1 |
 
 3. An answer without the field (a list's copy in the cache, an action's answer, a backend from before #856) looks as it does today.
+   A list's copy that lands after the page's own read keeps the page's text, but only with the same status and the same change. Otherwise the copy shows as it is, without a text (criterion 4).
 4. After Confirm, a vouch, a withdrawn dispute or a dispute that changed nothing, the one read that brings the change brings the text of the same answer. The two are never from different answers.
 5. A match that is voided by a correction loses its text together with its change in the cache.
 6. The Pilot rating label's rule doesn't change: only with a change that the backend marks as a demonstration. The text alone brings no label.
@@ -36,7 +37,7 @@ A player who opens a match reads why it changed their rating, in the backend's o
 - `src/lib/domain/mappers.ts`: `MyMatchPageDto` (`MyMatchPageOut`). `toMatch` maps `rating_change_explanation` to `ratingExplanation` only when the field is in the answer, as it does for `rating_change`.
 - `src/lib/domain/models.ts`: `ratingExplanation?: string | null` on `Match`, and the comment on `ratingChange` (the own change comes from the newest calculation and can differ from the rating history).
 - `src/lib/features/matches/components/match-rating-change.svelte`: draws the text. The line is left out when the change is null and there is a text. The paragraph is `max-w-md`, in the normal text color, with no color for a rise or a fall.
-- `src/lib/features/matches/components/match-view.svelte`: `readRatingChange` keeps both fields of the answer.
+- `src/lib/features/matches/components/match-view.svelte`: `readRatingChange` keeps both fields of the answer. `withOwnText` keeps the page's own text when a list caches its copy of the match later.
 - `src/lib/features/matches/cache.svelte.ts`: `markCorrected` sets both to null.
 - `src/lib/mocks/`: a `myMatchPageOut` for `GET matches/{code}` only. `rating_change_explanation` follows the rules of the backend's `explanations.py`: null when the match does not count now, the "don't have" text with no change, the "can't explain" text while another player is inactive, and otherwise the sentences from the fixture's `expectedShare`, the score and the change. A small copy of those rules, in a file of its own, keeps the text in step when a test edits the change.
 - Tests beside each file, `e2e/matches.spec.ts`, `e2e/large-text.spec.ts`.
@@ -72,6 +73,7 @@ The pull request waits for the backend release that has `rating_change_explanati
 
 - Criteria 1, 2, 3, 6, 7: `match-rating-change.svelte.test.ts` (each state, the text word for word, no label with the text alone, nothing for a viewer who did not play), `mappers.test.ts`.
 - Criterion 4: `match-view-rating-after-action.svelte.test.ts`, with the late-answer cases for the text too.
+- Criteria 3 and 4, a list that answers after the page's own read: `match-view-late-list.svelte.test.ts`.
 - Criterion 5: `cache.test.ts`.
 - The mock: every state, and the ADR's example sentences for a gain, a loss, a win that lowers and a loss that raises a rating.
 - Criteria 1, 2, 4, 7, 8: e2e in the two specs.
