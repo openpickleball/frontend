@@ -62,9 +62,10 @@ export function resultsState({ averageDifference, matches }: Performance): Chart
 	return averageDifference === null ? 'sparse' : 'full';
 }
 
-/** "3.2 more points in every 100 than". */
-function moreOrFewer(difference: number, size: string) {
-	return `${size} ${difference > 0 ? 'more' : 'fewer'} points in every 100 than`;
+/** "3.2 more points in every 100 than", or null for a difference that rounds to nothing. */
+export function differenceThan(difference: number): string | null {
+	const { size, level } = rounded(difference);
+	return level ? null : `${size} ${difference > 0 ? 'more' : 'fewer'} points in every 100 than`;
 }
 
 export function resultsSummary({
@@ -72,9 +73,7 @@ export function resultsSummary({
 	averageDifference,
 	matchesCompared
 }: Performance): string {
-	const average = averageDifference ?? 0;
-	const { size, level } = rounded(average);
-	const won = level ? 'about as many points as' : moreOrFewer(average, size);
+	const won = differenceThan(averageDifference ?? 0) ?? 'about as many points as';
 	return `On average, your team won ${won} the ratings predicted, over ${formatMatches(matchesCompared, format)} in the last year.`;
 }
 
@@ -125,8 +124,7 @@ const sharesText = ({ actualShare, expectedShare }: PerformanceMatch) =>
 
 /** The name of a dot, which links to its match. */
 export function resultName(match: PerformanceMatch): string {
-	const { size, level } = rounded(match.difference);
-	const result = level ? 'as predicted' : `${moreOrFewer(match.difference, size)} predicted`;
+	const result = `${differenceThan(match.difference) ?? 'as'} predicted`;
 	return `${formatPlayedOn(match.playedOn)}: ${result}, ${sharesText(match)}`;
 }
 

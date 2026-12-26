@@ -6,11 +6,15 @@ import PartnerRecords from './partner-records.svelte';
 import {
 	PARTNERS,
 	PROFILE_CODE,
+	averaging,
 	loadedPartners,
 	manyPartners,
+	needing,
 	partner,
+	partnersWith,
 	winLoss
 } from './partner-stats-testing.js';
+import { PARTNER_RESULTS_NOTE } from './partner-results.js';
 import { PartnerStatsView, type PartnerStatsFetcher } from './partner-stats.svelte.js';
 import { statsFailure } from './stats-testing.js';
 
@@ -193,5 +197,93 @@ describe('PartnerRecords', () => {
 			document.documentElement.clientWidth
 		);
 		expect((screen.container as HTMLElement).scrollWidth).toBeLessThanOrEqual(320);
+	});
+});
+
+// Your results with each partner against what the ratings predicted (frontend#800).
+describe('PartnerRecords with your results', () => {
+	const label = () => section().getByRole('button', { name: /^Pilot rating/ });
+	/** The names in a list, in order. */
+	const names = (list: string) =>
+		section()
+			.getByRole('list', { name: list, exact: true })
+			.getByRole('listitem')
+			.elements()
+			.map((row) => /Partner \d+/.exec(row.textContent ?? '')?.[0]);
+	const show = async (stats: ReturnType<typeof partnersWith>) =>
+		render(PartnerRecords, { view: await loadedPartners(stats), name: NAME });
+
+	it('puts your best results first, then the rest in the order sent, with one label', async () => {
+		await show(
+			partnersWith(averaging(-0.031), averaging(0.012, 5), needing(3), averaging(0.032), null)
+		);
+		await expect.element(section()).toBeVisible();
+		expect(section().getByRole('heading', { level: 2 }).elements().map(text)).toEqual([
+			'Best results together',
+			'Your other partners'
+		]);
+		expect(rows().elements().map(text)).toEqual([
+			'P4 Partner 4 3.2 more points in every 100 than predicted, over 12 matches Played 2 Won 2 Lost 0',
+			'P2 Partner 2 1.2 more points in every 100 than predicted, over 5 matches Played 4 Won 4 Lost 0',
+			'P1 Partner 1 3.1 fewer points in every 100 than predicted, over 12 matches Played 5 Won 5 Lost 0',
+			'P3 Partner 3 3 more matches to compare your results Played 3 Won 3 Lost 0',
+			'P5 Partner 5 Played 1 Won 1 Lost 0'
+		]);
+		expect(names('Best results together')).toEqual(['Partner 4', 'Partner 2']);
+		expect(names('Your other partners')).toEqual(['Partner 1', 'Partner 3', 'Partner 5']);
+		expect(label().elements()).toHaveLength(1);
+		await expect.element(section().getByText(PARTNER_RESULTS_NOTE)).toBeVisible();
+	});
+
+	it('gives a value below zero the tone of any other', async () => {
+		await show(partnersWith(averaging(-0.031), averaging(0.032), needing(2)));
+		const colors = [/fewer points/, /more points/, /more matches/].map(
+			(words) => getComputedStyle(section().getByText(words).element()).color
+		);
+		expect(new Set(colors).size).toBe(1);
+	});
+
+	it('is one list with no group labels and no pilot rating under the minimum', async () => {
+		await show(partnersWith(needing(4), needing(1)));
+		await expect.element(section().getByText('1 more match to compare your results')).toBeVisible();
+		expect(names(`Partners of ${NAME}`)).toEqual(['Partner 1', 'Partner 2']);
+		expect(page.getByRole('heading').elements()).toHaveLength(0);
+		await expect.element(section().getByText(PARTNER_RESULTS_NOTE)).toBeVisible();
+		expect(section().getByRole('button').elements()).toHaveLength(0);
+	});
+
+	it('shows only the first group when nobody else is left', async () => {
+		await show(partnersWith(averaging(0.01), averaging(0.02)));
+		await expect.element(section()).toBeVisible();
+		expect(section().getByRole('heading').elements().map(text)).toEqual(['Best results together']);
+		expect(rows().elements()).toHaveLength(2);
+	});
+
+	it('shows 5 other partners, and Show all focuses the first row it added', async () => {
+		await show(
+			partnersWith(
+				averaging(0.02),
+				needing(1),
+				needing(1),
+				needing(1),
+				needing(1),
+				needing(1),
+				needing(1)
+			)
+		);
+		await expect.element(rows().first()).toBeVisible();
+		expect(rows().elements()).toHaveLength(6);
+		(section().getByRole('button', { name: 'Show all partners' }).element() as HTMLElement).focus();
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => text(document.activeElement!)).toContain('Partner 7');
+		expect(rows().elements()).toHaveLength(7);
+	});
+
+	it('shows only the records without the field', async () => {
+		const screen = await show(manyPartners(3));
+		await expect.element(rows().first()).toBeVisible();
+		expect(names(`Partners of ${NAME}`)).toEqual(['Partner 1', 'Partner 2', 'Partner 3']);
+		expect(section().getByRole('button').elements()).toHaveLength(0);
+		expect(screen.container.textContent).not.toMatch(/predicted|compare|together|other partners/i);
 	});
 });

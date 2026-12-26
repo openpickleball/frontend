@@ -4,7 +4,13 @@
  */
 import { buildCode } from '#lib/domain/index.js';
 import { HeadToHeadView, PartnerStatsView } from './partner-stats.svelte.js';
-import type { HeadToHead, PartnerRecord, PartnerStats, WinLossRecord } from './types.js';
+import type {
+	HeadToHead,
+	PartnerRecord,
+	PartnerStats,
+	PartnershipResults,
+	WinLossRecord
+} from './types.js';
 
 /** The signed-in player in these tests. */
 export const VIEWER_CODE = buildCode('player', '4RWN8TQ');
@@ -31,6 +37,30 @@ export const PARTNERS: PartnerStats = {
 		partner(null, 'Inactive player', winLoss(1, 1, 2))
 	]
 };
+
+/** Results with an average, over 12 matches unless given. */
+export const averaging = (averageDifference: number, matchesCompared = 12): PartnershipResults => ({
+	averageDifference,
+	matchesCompared,
+	needed: 0,
+	demonstration: true
+});
+
+/** Results under the minimum: `needed` more matches to go. */
+export const needing = (needed: number): PartnershipResults => ({
+	averageDifference: null,
+	matchesCompared: 5 - needed,
+	needed,
+	demonstration: true
+});
+
+/** `manyPartners` with these results, in the same order. */
+export const partnersWith = (...results: (PartnershipResults | null)[]): PartnerStats => ({
+	partners: manyPartners(results.length).partners.map((item, index) => ({
+		...item,
+		versusExpected: results[index]
+	}))
+});
 
 /** `count` made-up partners, most matches first. */
 export function manyPartners(count: number): PartnerStats {

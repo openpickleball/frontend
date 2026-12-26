@@ -51,6 +51,11 @@ const PAGES = [
 		path: `/players/${tamsin.code}/insights/recap/events/E-SEED-0001`,
 		ready: 'A recap needs 2 matches.'
 	},
+	{
+		name: 'Partners',
+		path: `/players/${tamsin.code}/insights/partners`,
+		ready: 'more matches to compare your results'
+	},
 	{ name: 'Notifications', path: '/notifications', ready: 'Mark all as read' },
 	{ name: 'Profile details', path: '/profile/details', ready: 'Add a picture' },
 	{ name: 'Community', path: '/insights/community', ready: "What these results don't show" },
