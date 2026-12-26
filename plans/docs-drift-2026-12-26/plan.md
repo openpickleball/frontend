@@ -29,13 +29,17 @@ The five items of the review are fixed, each checked against frontend `main` at 
 - `CONTRIBUTING.md`: criterion 6.
 - This plan.
 
+## Decisions
+
+- **Restore the Highlights passage, don't write a new one.** PR #977 had a reviewed passage in `app/AGENTS.md` (aaedec9b), and the merge commit ff4b62e6 dropped it, so `main` never got it. A shorter rewrite left out rules, and said that every number is as sent, though the summary by opponent strength adds a group's won and lost.
+
 ## Order of work
 
 1. The seed logins: README and script, one commit.
    - Script: remove the `say "Verifying ..."` line and the `manage.py shell` call after it. Help: `--seed N   add N made-up players (at least 4) and print the first five logins.`
    - README, "Verified accounts and logins": say that sign-in needs a verified email, that the seed command makes ready logins, show its output with a made-up line in its real shape, and give the password and that it is for local development only. Keep what is still true: an account you sign up for yourself keeps your password and is verified by its email link, any other way of verifying it skips the confirm step, and the warning about real data.
 2. `app/AGENTS.md` and the chart plan, one commit.
-   - Highlights, right after the Results against your rating sentences and before How you play: `Highlights`, `highlights.ts`, frontend#799, `plans/upsets-best-wins/`; `GET me/insights/highlights` always answers for the signed-in player; three groups from one read per format (Upsets, Best wins, Results by opponent strength); numbers as sent, only rounded for display; an upset the player lost is "for the other team" and never a loss; matches left out are counted, never explained; the opponent's reliability number is not shown; a group has a bar only when the API calls it ready and it has a winner; a 404 leaves the section out; the label only with a match compared. Then "How you play comes after it" stays true. The `OwnFormatView` sentence names all three views.
+   - Highlights: put back the passage from aaedec9b, word for word, between the Results against your rating sentences and How you play, with the `OwnFormatView` sentence before it as it was.
 3. `check:size` in `CONTRIBUTING.md` and `app/README.md`, one commit.
 4. The gate, then the check of the script.
 
