@@ -33,8 +33,9 @@
 	const line = $derived(rem * 1.25);
 	// Too narrow for the words and a bar side by side, as with large text on a phone.
 	const stacked = $derived(width < rem * 14);
-	// Room for the longest words: "Sept so far", and "12,340 or more" with the gap before it.
-	const barLeft = $derived(stacked ? 0 : rem * 5);
+	// Room for the longest words: "40% to 50%" with the gap after it, and "12,340 or more" with the
+	// gap before it.
+	const barLeft = $derived(stacked ? 0 : rem * 5.5);
 	const barRoom = $derived(stacked ? width : Math.max(0, width - barLeft - rem * 7));
 	const rowHeight = $derived(stacked ? line * 2 + BAR + 20 : Math.max(line, BAR) + 8);
 	// Never less than 1 at full length, so a rate is drawn on a scale of 0 to 100%.

@@ -1,6 +1,6 @@
 # Plan: Show live prediction results and the upset rate (issue #803)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. Low, raised one tier for charts that a unit test cannot fully exercise (SVG layout, 320px, both themes, large text). It touches several files, but it only adds, it only reads, and most of the files are tests, mocks and text, so it is not High.
 
@@ -63,7 +63,7 @@ Domain skills:
 All under `app/`.
 
 - `src/lib/api/schema/open.json` and `src/lib/api/generated/`: pulled from the backend's `main` (`git show origin/main:openapi/openapi.json`, not from the backend's working tree, which is on another branch), then `pnpm api:gen`.
-- `src/lib/features/community/`: new `live-predictions.ts`, `live-predictions.svelte` and their tests. `types.ts` (`LiveChart`, `LiveGroup`), `services.ts` (`fetchLivePredictions`), `prediction-chart.svelte` (optional range), `predictions.ts` (looser parameter types for the shared helpers), `count-bars.svelte` (comments only), `community-page.svelte` (one line and its test seam), `community-link.svelte`, `index.ts` if its notes need it, `pilot-rating.svelte.test.ts`, `community-page*.test.ts`.
+- `src/lib/features/community/`: new `live-predictions.ts`, `live-predictions.svelte` and their tests. `types.ts` (`LiveChart`, `LiveGroup`), `services.ts` (`fetchLivePredictions`), `prediction-chart.svelte` (optional range), `predictions.ts` (looser parameter types for the shared helpers), `count-bars.svelte` (half a rem more room for the labels, because "40% to 50%" ran into its bar) and a test for it, `community-page.svelte` (one line and its test seam), `community-link.svelte`, `index.ts` if its notes need it, `pilot-rating.svelte.test.ts`, `community-page*.test.ts`.
 - `src/lib/features/players/community-stats.svelte` and its test.
 - `src/lib/mocks/predictions.ts` and its test: both charts published, released 2026-12-07 (older than the other charts, on purpose), engine `1.0.0`, with the backend's method sentences.
 - `e2e/community.spec.ts`, `e2e/large-text.spec.ts` (counts of tables, dots and bars, scoped to a section, and the new section).
