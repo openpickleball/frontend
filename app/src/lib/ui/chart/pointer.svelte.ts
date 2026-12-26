@@ -1,7 +1,8 @@
-import { nearestIndex } from './scale.js';
+import { nearestIndex, type ChartPosition } from './scale.js';
 
 /**
- * The mark under the pointer. The pointer only has to be nearest a mark in x, never on it.
+ * The mark under the pointer. The pointer only has to be nearest a mark, never on it: in x alone,
+ * or in x and y when the chart gives both, for marks that can share an x.
  * `ChartFrame` wires these handlers to its SVG and to the document.
  */
 export class ChartPointer {
@@ -11,10 +12,10 @@ export class ChartPointer {
 	/** The pointer that just lifted, so the leave that follows a tap keeps its mark. */
 	#lifted: number | null = null;
 
-	/** Each mark's x position in the SVG, in mark order. */
-	readonly #positions: () => readonly number[];
+	/** Each mark's place in the SVG, in mark order. */
+	readonly #positions: () => readonly ChartPosition[];
 
-	constructor(positions: () => readonly number[]) {
+	constructor(positions: () => readonly ChartPosition[]) {
 		this.#positions = positions;
 	}
 
@@ -22,7 +23,7 @@ export class ChartPointer {
 		const positions = this.#positions();
 		if (positions.length === 0) return;
 		const box = (event.currentTarget as SVGSVGElement).getBoundingClientRect();
-		this.hovered = nearestIndex(positions, event.clientX - box.left);
+		this.hovered = nearestIndex(positions, event.clientX - box.left, event.clientY - box.top);
 	}
 
 	/**
