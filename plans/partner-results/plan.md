@@ -105,4 +105,4 @@ All under `app/` unless noted.
 - Criterion 8: e2e at the three widths in both themes with axe and the keyboard, and the large text spec.
 - Criterion 9: the unedited `read-once.spec.ts`, and `pnpm check:size`.
 - Live drive on the mock dev server: sparse, full, another player's page, the preview, and Show all by keyboard, at 320 and 1280px in both themes.
-- Measured on `origin/main` (da576a4c), for "phrase absent": `git grep -n -i -E "than predicted|as predicted|results together|other partners|versus_expected" origin/main -- app/src app/e2e` finds only the Community predictions, never the Partners page. So a test that these are absent can only fail on this change.
+- Measured on `origin/main` (da576a4c), for "phrase absent": `git grep -n -i -E "than predicted|as predicted|results together|other partners|versus_expected" da576a4c -- app/src app/e2e` finds only the Community predictions, never the Partners page. So a test that these are absent can only fail on this change.
