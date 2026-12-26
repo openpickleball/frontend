@@ -138,11 +138,18 @@ for (const layout of ['standard', 'simple'] as const) {
 						await expect(page.getByRole('link', { name: 'See your recap' })).toBeVisible();
 					}
 					if (name === 'Community') {
-						// Matches in OPEN (frontend#793), the rating spread (frontend#792) and the ratings by
-						// age and gender (frontend#801) load after the page too.
+						// Matches in OPEN (frontend#793), the rating spread (frontend#792), the ratings by age
+						// and gender (frontend#801) and OPEN's own predictions (frontend#803) load after the
+						// page too.
 						await expect(page.getByTestId('group-row')).toHaveCount(7);
-						await expect(page.getByTestId('count-row')).toHaveCount(21);
+						await expect(page.getByTestId('count-row')).toHaveCount(26);
 						await expect(page.getByTestId('spread-marker')).toHaveCount(1);
+						const predictions = page.getByRole('region', { name: "Predictions in OPEN's matches" });
+						await expect(predictions.getByTestId('prediction-group')).toHaveCount(8);
+						for (const method of await predictions.getByText('How this chart is made').all()) {
+							await method.click();
+						}
+						await expect(predictions.getByText('Matches with even chances')).toBeVisible();
 					}
 					expect(
 						await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)
