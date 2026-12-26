@@ -5,7 +5,7 @@
 #
 # Usage (from app/): pnpm dev:stack [--seed N]
 #                    pnpm dev:stack --stop
-#   --seed N   add N made-up players and mark example.* accounts verified.
+#   --seed N   add N made-up players (at least 4) and print the first five logins.
 #   --stop     stop a stack started in another terminal, the same as Ctrl+C.
 #
 # BACKEND_DIR is a backend checkout. A relative path resolves from the
@@ -140,16 +140,6 @@ say "Running migrations"
 if [[ -n "$seed" ]]; then
 	say "Adding $seed made-up players"
 	(cd "$backend_dir" && uv run python manage.py seed_dev_data --players "$seed")
-	say "Verifying example.* accounts (email, OPEN Code, name; password made-up-test-password)"
-	(cd "$backend_dir" && uv run python manage.py shell -c "
-from allauth.account.models import EmailAddress
-from apps.players.models import Player
-for p in Player.objects.select_related('account').order_by('pk'):
-    a = p.account
-    if a.email.rsplit('@', 1)[-1] in ('example.com', 'example.org', 'example.net'):
-        EmailAddress.objects.update_or_create(user=a, email=a.email, defaults={'verified': True, 'primary': True})
-        print(a.email, p.public_code, p.display_name)
-")
 fi
 
 if [[ ! -d "$app_dir/node_modules" ]]; then
