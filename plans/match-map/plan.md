@@ -16,7 +16,7 @@ Domain skills:
 
 ## Background
 
-- `GET /api/v1/me/insights/match-map?format=singles|doubles` (`get_my_match_map`, openpickleball/backend#851) is on backend `main` (1d83a1f0) and not in v0.2.0, the latest release. Production answers 404. The app's schema snapshot does not have it.
+- `GET /api/v1/me/insights/match-map?format=singles|doubles` (`get_my_match_map`, openpickleball/backend#851) is on backend `main` (1d83a1f0) and not in v0.2.0, the latest release. Production answers 404. The app's schema snapshot had no match map until PR #980 (#769) brought it.
 - The answer: `format`, `state` (`empty`, `sparse`, `ready`), `minimum` (5), `needed`, `matches_compared`, `matches_left_out`, `older_matches_count`, `matches`, `demonstration`. Each match, oldest first: `code`, `played_on`, `result` (`win`, `loss`, `neither`), `opponent_rating` (just before the match, the mean of the two in doubles), `opponent_reliability`, `provisional`.
 - `matches` is empty under 5, and holds at most the newest 200. `matches_left_out` can be above 0 in every state.
 - The player's own rating is not in it, on purpose. The line comes from the rating history that Insights already loads (`RatingHistorySeries`), whose changes are dated by when they were recorded.
@@ -99,7 +99,7 @@ Under `app/`. New files in `src/lib/features/players/` unless noted.
 
 ## Order of work
 
-1. The schema and the mock's null, in one commit. (Both are in `main` through PR #980 now.)
+1. The schema and the mock's null, in one commit. (`main` has the schema through PR #980 now, and the filled explanation in place of the null.)
 2. The mock and its test.
 3. The chart parts, test first, with the other charts' tests unedited.
 4. The fetch and view, then the words, test first.
