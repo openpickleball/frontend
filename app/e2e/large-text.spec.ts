@@ -915,6 +915,23 @@ for (const scheme of ['light', 'dark'] as const) {
 					await expectPageFits(page, `${name}, ${text}`, text);
 				}
 			}
+			// The longest text: a win that lowers the rating, in a match its players reported.
+			const reported = buildCode('match', 'N3QH7DFR5KZ');
+			await page.evaluate(
+				(code) =>
+					window.__openMock!.edit((state) => {
+						const match = state.matches.find((one) => one.code === code)!;
+						match.ratingDelta = -0.02;
+						match.expectedShare = 0.6;
+					}),
+				reported
+			);
+			await page.goto(`/matches/${reported}`);
+			const why = page.getByTestId('match-rating-why');
+			await expect(why).toContainText('Ratings follow the share of points, not who wins');
+			await expect(why).toContainText('each one counts less than the one before.');
+			await expectPageFits(page, 'A match page, the longest text', 'Ratings follow the share');
+
 			await page.goto(`/players/${oren.code}`);
 			await expectPageFits(page, "Another player's profile", 'No rating change');
 		});

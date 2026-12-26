@@ -4,6 +4,7 @@
  * match. This is mock data only. The app never builds or checks such a text: it shows what the
  * backend sends.
  */
+import { BUILDING_FROM } from './rating-labels';
 
 export const CANNOT_EXPLAIN = "We can't explain this change.";
 export const NO_CHANGE = "We don't have a rating change to show for this match.";
@@ -13,9 +14,6 @@ const NEW_PLAYER =
 const SELF_REPORTED =
 	'Matches that players report themselves move ratings less than league or tournament matches. ' +
 	'When the same two teams report several within 90 days, each one counts less than the one before.';
-
-/** A reliability under this is New (`BUILDING_FROM` in `apps/ratings/reliability.py`). */
-const BUILDING_FROM = 30;
 
 /** A match that counts, from the side of the player the text is for. */
 export type ExplainedMatch = {

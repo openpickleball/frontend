@@ -15,7 +15,8 @@ import type { components } from '../api/generated/open';
 type RatingFormat = components['schemas']['RatingFormat'];
 type ReliabilityLevel = components['schemas']['ReliabilityLevel'];
 
-const BUILDING_FROM = 30;
+/** Below it, a rating is new. The rating explanation asks the same (`rating-explanation.ts`). */
+export const BUILDING_FROM = 30;
 const RELIABLE_FROM = 60;
 
 export function reliabilityLevel(reliability: number, established: boolean): ReliabilityLevel {
