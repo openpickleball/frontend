@@ -25,6 +25,10 @@ import { createPictureHandlers } from './pictures';
 import { createPlayerStatsHandlers } from './player-stats';
 import { createPredictionHandlers } from './predictions';
 import { createProviderHandlers } from './providers';
+import {
+	createRatingSimulationHandlers,
+	createRatingSimulationsOffHandlers
+} from './rating-simulation';
 import { createSearchHandlers } from './search';
 import { createSeasonRecapHandlers } from './season-recap';
 import { createPhotonHandlers } from './photon';
@@ -34,7 +38,8 @@ import { createPhotonHandlers } from './photon';
  * ratings). Search comes before the OPEN handlers, because `/api/v1/players/{code}` would also
  * match `/api/v1/players/search`. The Event, organizer, club, partner and head-to-head records and
  * your own insights come after them, so the `mfa_required` gate in `open.ts` runs first. Match
- * predictions that are off come before them, because the backend answers that 404 first.
+ * predictions and score simulations that are off come before them, because the backend answers that
+ * 404 first.
  */
 export function createHandlers(store: MockStore = mockStore) {
 	return [
@@ -43,9 +48,11 @@ export function createHandlers(store: MockStore = mockStore) {
 		...createProviderHandlers(store),
 		...createSearchHandlers(store),
 		...createMatchPredictionsOffHandlers(store),
+		...createRatingSimulationsOffHandlers(store),
 		...createOpenHandlers(store),
 		...createLinkRequestHandlers(store),
 		...createMatchPredictionHandlers(store),
+		...createRatingSimulationHandlers(store),
 		...createAgreementHandlers(store),
 		...createVoidDisputeHandlers(store),
 		...createDataExportHandlers(store),

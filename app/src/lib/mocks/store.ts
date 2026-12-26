@@ -612,7 +612,17 @@ export type MockState = {
 	 * A partner left out gets the fixed one.
 	 */
 	predictionsByPartner?: Record<string, number | 'fail'>;
+	/** The backend's `RATING_SIMULATIONS_ENABLED` is off: `me/rating-simulation` is always a 404. */
+	simulationsOff?: boolean;
+	/** What `me/rating-simulation` answers in place of its fixed changes. Made up. */
+	simulation?: MockSimulation;
 };
+
+/** A made-up answer: an outcome, with its change for `estimated`, or a refusal by its status. */
+export type MockSimulation =
+	| { outcome: 'estimated'; change: number }
+	| { outcome: 'repeat_limit' | 'not_counted' }
+	| { status: 429 | 500 | 503 };
 
 const CSRF_TOKEN = 'mock-csrf-token-0123456789abcdefghijklmnopqrstuvwxyz-ABCDEFGHIJKL';
 
