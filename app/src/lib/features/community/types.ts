@@ -35,6 +35,42 @@ export type PredictionResults = {
 	groups: readonly PredictionGroup[];
 };
 
+/** The matches recorded in OPEN with a similar chance, as sent. Both rates are null in a small group. */
+export type LiveGroup = {
+	chanceFrom: number;
+	chanceTo: number;
+	/** The mean chance the engine gave the counted team. */
+	predictedChance: number | null;
+	/** How often that team won. In the upset rate, the share of upsets. Null is not zero. */
+	winRate: number | null;
+	matches: RoundedCount;
+};
+
+/** A group with enough matches for its rates. */
+export type RatedGroup = LiveGroup & { predictedChance: number; winRate: number };
+
+/** One chart of how predictions turned out in OPEN's own matches, as of its last release. */
+export type LiveChart = {
+	/** OPEN has too few predicted matches for the chart yet, so it has no groups. */
+	sparse: boolean;
+	/** The UTC date of the release, `YYYY-MM-DD`. It can be weeks old. */
+	releasedOn: string;
+	demonstration: boolean;
+	/** Null on a sparse chart. */
+	engineVersion: string | null;
+	/** Only on a sparse chart. */
+	progress: { soFar: RoundedCount; minimum: number } | null;
+	/** How many matches the chart covers. Null on a sparse chart. */
+	matches: RoundedCount | null;
+	/** What the chart counts and how, in sentences to print as they are. */
+	method: readonly string[];
+	/** Lowest chance first. */
+	groups: readonly LiveGroup[];
+};
+
+/** Both charts. One is null when it has no release now, which doesn't mean too few matches. */
+export type LivePredictions = { live: LiveChart | null; upsets: LiveChart | null };
+
 export type CommunityInsightsOut = OpenComponents['schemas']['CommunityInsightsOut'];
 /** The charts of matches. The charts of ratings count players and have their own sections. */
 export type MatchChartName = Exclude<
