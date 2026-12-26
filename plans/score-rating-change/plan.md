@@ -16,7 +16,7 @@ Domain skills:
 
 ## Background
 
-- `GET /api/v1/me/rating-simulation` (`get_rating_simulation`, openpickleball/backend#736 and #853, ADR 0160, message changed in #856) is on backend `main` (1d83a1f0) and not in v0.2.0, the latest release. Production answers 404. It is off there until match predictions are on and a published Privacy Policy describes it. The app's schema snapshot does not have it.
+- `GET /api/v1/me/rating-simulation` (`get_rating_simulation`, openpickleball/backend#736 and #853, ADR 0160, message changed in #856) is on backend `main` (1d83a1f0) and not in v0.2.0, the latest release. Production answers 404. It is off there until match predictions are on and a published Privacy Policy describes it. The app's schema snapshot did not have it when this was planned.
 - Query: the prediction's (`format`, `team` with your own code, `opponents`, `scoring_type` side-out only, `game_target`, `win_by`, `best_of`) plus the required `match_type` (`tournament`, `league`, `rec_verified`, `self_reported`) and `games` (`11-7`, your team first, repeated). No score cap.
 - Answer: `outcome` (`estimated`, `unrated`, `repeat_limit`, `not_counted`), `change` (yours only, not rounded, null unless `estimated`), `explanation`, `unrated`, `provisional`, `demonstration`, `note`, and the question without the teams.
 - Order of the backend's checks: off is a 404 before everything, then sign-in, then the throttle (10 a minute, 100 a day, each request counts), then a wrong team 422 (`query.team`), then a wrong score 422 (`query.games.0`), then one 404 for a player who can't be shown, then the ratings, then 503. The 503 also means that another score, by anyone, is being tried at that moment.
@@ -104,7 +104,7 @@ Under `app/`. In `src/lib/features/match-chance/` unless noted.
 
 ## Order of work
 
-1. The schema and the mock's null, in one commit.
+1. The schema, which came to `main` with PR #980 before this PR opened.
 2. `game-rows.svelte` out of the record form, with its tests unedited and green, in a commit of its own.
 3. The mock and its test.
 4. The fetch, the shared availability and `ScoreCheck`, then the words, test first.
