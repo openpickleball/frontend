@@ -79,7 +79,8 @@
 {/snippet}
 
 {#snippet method(chart: LiveChart | null, title: string)}
-	{#if chart && chart.method.length > 0}
+	<!-- The API sends the method of a sparse chart too, when there is no chart to explain. -->
+	{#if chart && !chart.sparse && chart.method.length > 0}
 		<Disclosure title={METHOD_TITLE} about={title}>
 			<ul class="grid max-w-md list-disc gap-2 pl-5 text-muted">
 				{#each chart.method as sentence (sentence)}

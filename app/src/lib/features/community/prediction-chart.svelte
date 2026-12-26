@@ -16,9 +16,10 @@
 
 	/**
 	 * Predicted against actual (frontend#794): across, the mean chance the engine gave; up, how often
-	 * that team won, both 0 to 100%. Each group is a dot with a line for its 95% range, when
-	 * one is sent, and hollow when the group is small. The dashed diagonal is where the two are equal. The drawing is hidden from
-	 * screen readers: the table under it has every value, so the dots take no focus and no pointer.
+	 * that team won, both 0 to 100%. Each group is a dot with a line for its 95% range, when one is
+	 * sent, and hollow when the group is small. The dashed diagonal is where the two are equal. The
+	 * drawing is hidden from screen readers: the table under it has every value, so the dots take no
+	 * focus and no pointer.
 	 */
 	let { groups }: { groups: readonly PlottedGroup[] } = $props();
 
