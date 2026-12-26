@@ -58,8 +58,7 @@
  * `RecordForm` the way `RecordMatchForm` does: the draft store (`createDraftStore`, `isBlank`,
  * `parseDraft`), the slot search's words and wait (`RECORD_SEARCH_MESSAGES`, `SEARCH_DELAY`),
  * `TOO_OLD_MESSAGE`, `DUPLICATE_MESSAGE`, and the `QueueFn` and `Slot` types. `PlayerSlot` is one
- * place for a player, found by name or OPEN code, for a page that needs only the players
- * (`features/match-chance`).
+ * place for a player, found by name or OPEN code, for a form of another feature (`features/match-chance`).
  *
  * `WinByAndCap` is the "Win by and score cap" row, for another form that asks for the two (the
  * results upload, frontend#956), with a `note` on what they apply to there. `capOf` reads the

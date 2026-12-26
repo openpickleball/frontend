@@ -103,10 +103,11 @@ export function createRatingSimulationHandlers(store: MockStore) {
 			const ratings = shownRatings(store, account.email, asked);
 			if (ratings instanceof Response) return response.untyped(ratings);
 			const unrated = ratings.filter(({ rating }) => !rating).map(({ code }) => code);
-			if (failure === 503) {
+			// The backend works out nothing for a player with no rating, so nothing there can fail.
+			if (failure === 503 && unrated.length === 0) {
 				return response.untyped(ninjaError(503, 'unavailable', UNAVAILABLE));
 			}
-			if (failure === 500) {
+			if (failure === 500 && unrated.length === 0) {
 				return response.untyped(ninjaError(500, 'server_error', 'Something went wrong.'));
 			}
 

@@ -19,8 +19,8 @@
  *   `after`, which shows nothing while estimates are off.
  *
  * The app works out no rating, change or chance: the percentage, the change, the ratings and the
- * reliability levels show as sent. The other team's chance and your new rating aren't shown. Copy says "estimate" and uses no betting
- * words (`copy.ts`, which a test checks).
+ * reliability levels show as sent. The other team's chance and your new rating aren't shown. Copy
+ * says "estimate" and uses no betting words (`copy.ts`, which a test checks).
  *
  * This feature imports find-players, players and record-match, which import each other as they
  * load. None of them may import this one.

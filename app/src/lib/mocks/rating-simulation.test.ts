@@ -236,5 +236,11 @@ describe('GET me/rating-simulation', () => {
 			mockStore.state.simulation = { status: 500 };
 			expect(await refusal()).toEqual([500]);
 		});
+
+		it.each([500, 503] as const)('says who has no rating before a made-up %d', async (status) => {
+			mockStore.state.simulation = { status };
+			const { data } = await ask({ format: 'singles', team: [ME], opponents: [code('oren')] });
+			expect(data).toMatchObject({ outcome: 'unrated', unrated: [ME] });
+		});
 	});
 });
