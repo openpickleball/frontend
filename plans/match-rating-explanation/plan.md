@@ -1,6 +1,6 @@
 # Plan: Say why a match changed your rating, on the match page (issue #769)
 
-**Status:** active. Approved by the maintainer on 2026-12-26.
+**Status:** done. Approved by the maintainer on 2026-12-26. The pull request waits for two releases (see Hold).
 
 Risk tier: High. No forced trigger applies. It starts at Low and goes up for a changed API contract, for altering what the match page says, for touching the read after an action (async), and for more than a few files. The code itself is small.
 

@@ -1,6 +1,6 @@
 # Show how each match changed your rating (issue #921)
 
-**Status:** done. Step 2 waits for a release (see its Decisions).
+**Status:** done. Step 2 waits for a release (see its Decisions). `plans/match-rating-explanation/` changes what the match page says for a match that counts and has no change.
 
 Risk tier: High. It alters what every match row and the match page say, adds a small read after an action (async), and touches more than a few files. The code itself is small.
 
