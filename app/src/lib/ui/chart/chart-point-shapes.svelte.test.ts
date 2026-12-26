@@ -5,7 +5,9 @@ import ChartPoint from './chart-point.svelte';
 // A mark's shape (frontend#920): results that differ by more than their color.
 
 /** The drawn mark, without its target and its active ring. */
-async function drawn(props: Partial<{ shape: 'dot' | 'square' | 'dash'; hollow: boolean }>) {
+async function drawn(
+	props: Partial<{ shape: 'dot' | 'square' | 'dash'; hollow: boolean; small: boolean }>
+) {
 	await cleanup();
 	const { container } = await render(ChartPoint, { x: 50, y: 40, ...props });
 	return [...container.querySelectorAll('circle:not([r="12"]), rect')].map((mark) => ({
@@ -35,4 +37,13 @@ it('draws a square, hollow or filled, around the same middle', async () => {
 
 it('draws a dash, wider than it is high', async () => {
 	expect(await drawn({ shape: 'dash' })).toMatchObject([{ tag: 'rect', x: 50, y: 40, wide: true }]);
+});
+
+it('draws a small mark at three quarters of the size, with as large a target', async () => {
+	const { container } = await render(ChartPoint, { x: 50, y: 40, small: true });
+	expect(
+		[...container.querySelectorAll('circle')].map((circle) => circle.getAttribute('r'))
+	).toEqual(['12', '3']);
+	const [square] = await drawn({ shape: 'square', small: true });
+	expect(square).toMatchObject({ x: 50, y: 40, wide: false });
 });

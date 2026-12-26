@@ -488,6 +488,18 @@ describe('on a 320px phone', () => {
 		}
 	});
 
+	it('draws the marks smaller when they crowd, so the line shows between them', async () => {
+		const drawn = () =>
+			marks().elements()[0].querySelector('circle:not([r="12"])')!.getAttribute('r');
+		await show(await loaded({ ...FULL, matches: MANY }), undefined, 280);
+		await expect.poll(() => marks().elements().length).toBe(200);
+		await expect.poll(drawn).toBe('3');
+		await cleanup();
+		await show(await loaded(FULL), undefined, 280);
+		await expect.poll(() => marks().elements().length).toBe(6);
+		await expect.poll(drawn).toBe('4');
+	});
+
 	it('holds the axis, the tooltips and the list at 200% text', async () => {
 		document.documentElement.style.fontSize = '200%';
 		await show(await loaded(FULL), undefined, 280);

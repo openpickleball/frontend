@@ -103,6 +103,8 @@
 	const marks = $derived(
 		matches.map((match) => ({ match, x: xOf(playedAt(match)), y: yOf(match.opponentRating) }))
 	);
+	// Many marks in a narrow chart are drawn smaller, so the line still shows between them.
+	const small = $derived((width - pad.left) / marks.length < 2.5);
 	const runs = $derived(
 		line.map((run) => run.map(({ time, value }) => ({ x: xOf(time), y: yOf(value) })))
 	);
@@ -220,13 +222,13 @@
 							onblur={() => roving.leave()}
 							onkeydown={(event) => roving.keydown(event, stops, index)}
 						>
-							<ChartPoint x={mark.x} y={mark.y} {...MARKS[mark.match.result]} />
+							<ChartPoint x={mark.x} y={mark.y} {...MARKS[mark.match.result]} {small} />
 						</ChartLink>
 					{/each}
 					{#if tip}
 						<!-- The active mark again, over the ones that cover it. -->
 						<g aria-hidden="true" class="pointer-events-none">
-							<ChartPoint x={tip.x} y={tip.y} {...MARKS[tip.match.result]} active />
+							<ChartPoint x={tip.x} y={tip.y} {...MARKS[tip.match.result]} {small} active />
 						</g>
 					{/if}
 					{#if pointed}
