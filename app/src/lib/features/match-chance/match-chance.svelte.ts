@@ -16,9 +16,9 @@ export type ChanceDeps<Question = ChanceQuestion, Answer = MatchChance> = {
 export type ChanceStatus = 'opening' | 'idle' | 'checking' | 'ready' | 'failed' | 'off';
 
 /**
- * One question and its answer, in memory only: about a match, or about even teams. An answer
- * belongs to the players and the format it was asked for: `follow` drops it, a late one too, once
- * they are others.
+ * One question and its answer, in memory only: about a match, even teams or a score. An answer
+ * belongs to the question it was asked for: `follow` drops it, a late one too, once the form asks
+ * another one.
  */
 export class EstimateCheck<Question, Answer> {
 	status = $state<ChanceStatus>('opening');
@@ -68,8 +68,8 @@ export class EstimateCheck<Question, Answer> {
 		return true;
 	}
 
-	/** Who plays now. Anything asked about others goes. */
-	follow(question: Question): void {
+	/** What the form asks now, or null for nothing yet. Anything asked about something else goes. */
+	follow(question: Question | null): void {
 		if (this.status === 'opening' || this.status === 'off') return;
 		if (JSON.stringify(question) === this.#asked) return;
 		this.stop();
