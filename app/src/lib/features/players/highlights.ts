@@ -177,14 +177,17 @@ export function gapsSummary(highlights: Highlights): string {
 	return `Against ${singles ? 'players' : 'teams'} rated ${where}, ${singles ? 'you' : 'your team'} won ${gap.won} of ${matches} with a winner (${shareText(gap.share!)}).`;
 }
 
-export const gapsUnlock = ({
-	format,
-	matchesCompared,
-	ratingGaps
-}: Highlights): ChartUnlockProps => ({
-	text: `You have ${plural(matchesCompared, `${FORMAT_LABELS[format]} match`, `${FORMAT_LABELS[format]} matches`)} we can compare.`,
-	unlock: `A group gets a bar after ${plural(ratingGaps[0]?.minimum ?? 0, 'match', 'matches')}.`
-});
+/**
+ * What there is without any bar, and what unlocks one. A group with enough matches and no winner has
+ * none, so nothing promises one after that many then.
+ */
+export function gapsUnlock({ format, matchesCompared, ratingGaps }: Highlights): ChartUnlockProps {
+	const label = FORMAT_LABELS[format];
+	const text = `You have ${plural(matchesCompared, `${label} match`, `${label} matches`)} we can compare.`;
+	if (ratingGaps.some((gap) => gap.state === 'ready' && !hasBar(gap))) return { text };
+	const minimum = plural(ratingGaps[0]?.minimum ?? 0, 'match', 'matches');
+	return { text, unlock: `A group gets a bar after ${minimum} in it.` };
+}
 
 export const gapRows = (highlights: Highlights): ChartRow[] =>
 	strongestFirst(highlights).map((gap) => ({

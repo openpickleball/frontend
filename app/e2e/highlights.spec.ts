@@ -156,7 +156,7 @@ test('says what is missing with few matches, with none to compare and with none'
 	await page.goto(INSIGHTS);
 	await expect(group(page, 'Best wins')).toContainText('You have 2 Doubles wins we can compare.');
 	await expect(group(page, 'Best wins')).toContainText('Your best wins show here after 1 more.');
-	await expect(group(page, GAPS)).toContainText('A group gets a bar after 5 matches.');
+	await expect(group(page, GAPS)).toContainText('A group gets a bar after 5 matches in it.');
 	await pickFormat(page, 'Singles');
 	await expect(section(page)).toContainText(
 		'None of your Singles matches can be compared right now.'

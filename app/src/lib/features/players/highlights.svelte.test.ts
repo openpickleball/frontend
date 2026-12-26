@@ -257,7 +257,7 @@ it('says what is missing in each part with too few matches, with no bar and no t
 		'Your best wins show here after 1 more.',
 		RATINGS_NOTE,
 		'You have 4 Doubles matches we can compare.',
-		'A group gets a bar after 5 matches.',
+		'A group gets a bar after 5 matches in it.',
 		'0.3 or more above',
 		'No matches yet.',
 		'0.1 to 0.3 above',

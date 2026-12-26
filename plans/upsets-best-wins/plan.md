@@ -55,7 +55,7 @@ Domain skills:
   | Best wins, note | Ratings are from just before each match. In doubles, a team's rating is the average of its two players'. (second sentence in Doubles only) |
   | Strength, title | Results by opponent strength |
   | Strength, summary | Against teams rated 0.3 or more above yours, your team won 3 of 8 matches with a winner (37.5%). (the strongest group with a share; Singles: "Against players rated ... above you, you won") |
-  | Strength, sparse (no group with a share) | You have 4 {Format} matches we can compare. / A group gets a bar after 5 matches. |
+  | Strength, sparse (no group with a share) | You have 4 {Format} matches we can compare. / A group gets a bar after 5 matches in it. (this second line is left out when a group is `ready` with no winner in any) |
   | Group names | 0.3 or more above / 0.1 to 0.3 above / Within 0.1 / 0.1 to 0.3 below / 0.3 or more below |
   | Group with a bar | Won 3 / Lost 5 (the bar's ends) |
   | Group, sparse | Won 2, lost 1. 2 more matches to show a bar. |
@@ -104,7 +104,7 @@ All under `app/` unless noted. New files in `src/lib/features/players/` unless n
 - `highlights.svelte` (the section), `upsets.svelte`, `best-wins.svelte`, `opponent-strength.svelte`, `highlight-row.svelte`.
 - `index.ts`: the exports. `src/routes/players/[code]/insights/+page.svelte`: the view, loaded as Results against your rating is, and the section.
 - `src/lib/mocks/fixtures.ts`, `store.ts`: made-up `prediction` (`winChance` and both teams' ratings) for some of Tamsin's counted matches, from her team's side. New `src/lib/mocks/handlers/highlights.ts`, registered in `handlers/index.ts`: 401 signed out, 422 for a missing or wrong format, `no-store`, all parts empty for an account with no player, and a match with no values or an inactive player only counted. Gaps are compared at 6 decimals, as the backend does.
-- Tests: `highlights-testing.ts` (made-up answers), `highlights.test.ts`, `highlights-view.test.ts`, `highlights.svelte.test.ts`, `highlights-not-checked.svelte.test.ts` (from the API's answer to the note), `src/lib/mocks/highlights.test.ts`, new `e2e/highlights.spec.ts`. `e2e/insights.spec.ts`, `e2e/match-chance.spec.ts` and `e2e/results-against-rating.spec.ts`: the section order lists only. `e2e/profile-preview.spec.ts`: your own Insights has the new read, the preview does not. `e2e/large-text.spec.ts`: wait for the section on Insights.
+- Tests: `highlights-testing.ts` (made-up answers), `highlights.test.ts`, `highlights-view.test.ts`, `highlights.svelte.test.ts`, `highlights-not-checked.svelte.test.ts` (from the API's answer to the note), `highlights-no-winner.svelte.test.ts` (what unlocks a bar), `src/lib/mocks/highlights.test.ts`, new `e2e/highlights.spec.ts`. `e2e/insights.spec.ts`, `e2e/match-chance.spec.ts` and `e2e/results-against-rating.spec.ts`: the section order lists only. `e2e/profile-preview.spec.ts`: your own Insights has the new read, the preview does not. `e2e/large-text.spec.ts`: wait for the section on Insights.
 - `AGENTS.md`: the Insights bullet and the list of labelled sections, a few sentences.
 - This plan.
 

@@ -155,7 +155,7 @@ describe('results by opponent strength', () => {
 		expect([FULL, SPARSE].map(gapsState)).toEqual(['full', 'sparse']);
 		expect(gapsUnlock(SPARSE)).toEqual({
 			text: 'You have 4 Doubles matches we can compare.',
-			unlock: 'A group gets a bar after 5 matches.'
+			unlock: 'A group gets a bar after 5 matches in it.'
 		});
 		expect(gapsUnlock({ ...SPARSE, format: 'singles', matchesCompared: 1 }).text).toBe(
 			'You have 1 Singles match we can compare.'
