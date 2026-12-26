@@ -142,10 +142,13 @@ test.describe('what the page asks for', () => {
 		];
 		// Results against your rating (frontend#798) is on your own Insights only, never the preview.
 		const own = [[...expected[0], '/stats/performance'], expected[1], expected[2]];
-		// So are your highlights (frontend#799), whose address names no player.
+		// So are your highlights (frontend#799) and your match map (frontend#920), whose addresses name
+		// no player.
 		const highlights: string[] = [];
+		const maps: string[] = [];
 		page.on('request', (request) => {
 			if (request.url().includes('/me/insights/highlights')) highlights.push(request.url());
+			if (request.url().includes('/me/insights/match-map')) maps.push(request.url());
 		});
 		for (const [index, path] of INSIGHTS.entries()) {
 			reads.length = 0;
@@ -156,6 +159,7 @@ test.describe('what the page asks for', () => {
 			expect(names(reads)).toEqual(expected[index]);
 			expect(previewed(reads)).toEqual(reads);
 			expect(highlights).toEqual([]);
+			expect(maps).toEqual([]);
 
 			for (const search of ['', '?preview=0']) {
 				reads.length = 0;
@@ -167,6 +171,8 @@ test.describe('what the page asks for', () => {
 				expect(previewed(reads)).toEqual([]);
 				await expect.poll(() => highlights.length).toBe(index === 0 ? 1 : 0);
 				highlights.length = 0;
+				await expect.poll(() => maps.length).toBe(index === 0 ? 1 : 0);
+				maps.length = 0;
 			}
 		}
 		reads.length = 0;
