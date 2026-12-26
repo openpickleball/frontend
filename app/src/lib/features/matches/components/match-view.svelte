@@ -520,10 +520,10 @@
 
 	/**
 	 * The answer to an action has no rating change, so read the match once more for it when the
-	 * match is confirmed now. Only the change is kept, and only while the page still shows what the
-	 * action left: not after a newer read or action, on another match, for another account or once
-	 * the page is gone. When the read fails the change stays unknown, and the page leaves its
-	 * section out.
+	 * match is confirmed now. Only the change and the text about it are kept, and only while the page
+	 * still shows what the action left: not after a newer read or action, on another match, for
+	 * another account or once the page is gone. When the read fails the change stays unknown, and the
+	 * page leaves its section out.
 	 */
 	async function readRatingChange(acted: MatchCode, account: string | null) {
 		const wanted = () =>
@@ -538,7 +538,9 @@
 		try {
 			const found = await getMatch(acted, { remember: false });
 			if (token !== run || !wanted() || !match || found.status !== 'confirmed') return;
-			adopt({ ...match, ratingChange: found.ratingChange });
+			// Both from this one answer, because the text is about its change.
+			const { ratingChange, ratingExplanation } = found;
+			adopt({ ...match, ratingChange, ratingExplanation });
 		} catch {
 			// The action went through, so there is nothing to say.
 		}

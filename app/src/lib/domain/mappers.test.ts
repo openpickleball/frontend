@@ -286,6 +286,19 @@ describe('toMatch rating change', () => {
 	});
 });
 
+describe('toMatch rating change explanation', () => {
+	it('carries the text `GET matches/{code}` sends, as sent, and null', () => {
+		const page = { ...dto(), rating_change: null };
+		const text = 'Two  sentences. As sent.';
+		expect(toMatch({ ...page, rating_change_explanation: text }).ratingExplanation).toBe(text);
+		expect(toMatch({ ...page, rating_change_explanation: null }).ratingExplanation).toBeNull();
+	});
+
+	it('leaves it out for a row of a list, or an older backend', () => {
+		expect('ratingExplanation' in toMatch({ ...dto(), rating_change: null })).toBe(false);
+	});
+});
+
 describe("toMatch, the dispute of an organizer's void", () => {
 	it('keeps null when the match has none', () => {
 		expect(toMatch(dto({ status: 'voided' })).voidDispute).toBeNull();

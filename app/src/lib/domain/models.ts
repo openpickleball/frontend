@@ -184,9 +184,17 @@ export type Match = {
 	 * listed player's, never the viewer's (backend ADR 0156). Undefined in every other answer, an
 	 * action's included, so the app doesn't know the change then. Null when the backend has no change
 	 * to give, such as for a match that does not count (yet), and it never says why. Never computed
-	 * here.
+	 * here. The player's own comes from OPEN's newest calculation, so it can differ from the rating
+	 * history, which keeps the change from when the match was first rated (backend ADR 0166).
 	 */
 	ratingChange?: { delta: number; provisional: boolean; demonstration: boolean } | null;
+	/**
+	 * Why the match changed the signed-in player's own rating, in the backend's words, to show as sent
+	 * (backend ADR 0166). It is about the `ratingChange` of the same answer, so never keep one without
+	 * the other. Only `GET matches/{code}` sends it: undefined in every other answer. Null when the
+	 * match does not count now.
+	 */
+	ratingExplanation?: string | null;
 };
 
 /**
