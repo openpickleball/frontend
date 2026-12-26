@@ -190,7 +190,7 @@ export function createOpenHandlers(store: MockStore) {
 			if (!code.ok) return response.untyped(notFound());
 			const match = store.matchForParticipant(email, code.value);
 			if (!match) return response.untyped(notFound());
-			return response(200).json(store.myMatchOut(match, email));
+			return response(200).json(store.myMatchPageOut(match, email));
 		}),
 
 		change('confirm'),

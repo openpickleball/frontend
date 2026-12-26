@@ -622,10 +622,14 @@ export interface paths {
 		/**
 		 * Get Match
 		 * @description One match you played in, by its OPEN Code, in any status, with the
-		 *     change it made to your rating.
+		 *     change it made to your rating and why.
 		 *
 		 *     Anyone who did not play in the match gets 404, as for an unknown code.
 		 *     The rating change is your own, as in your match list.
+		 *     rating_change_explanation says in a few plain sentences why the match
+		 *     moved your rating that way, and is null when the match does not count
+		 *     now. While another player in the match has an inactive Account, you still
+		 *     get your change, and the text says that OPEN can't explain it.
 		 */
 		get: operations['get_match'];
 		put?: never;
@@ -1194,6 +1198,53 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/me/insights/match-map': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get My Match Map
+		 * @description Your matches by the other team's rating at the time, in one format.
+		 *
+		 *     For a chart with a dot for each match: when it was played, how the other
+		 *     team was rated just before it, and whether you won. Your own ratings are
+		 *     not in it: for a line of those, use list_player_rating_history, whose
+		 *     changes are dated by when they were recorded, not by the date played.
+		 *
+		 *     Covers your matches that count toward ratings: a pending, disputed,
+		 *     held, or voided match is left out everywhere. The newest 200 are listed,
+		 *     in the order played, and older_matches_count says how many are older.
+		 *     There are no pages: list_my_matches has every match. The list is empty
+		 *     under 5 matches. The answer does not say which kind of doubles a match
+		 *     was, or who else played.
+		 *
+		 *     Every rating is the one the rating engine had just before the match,
+		 *     never a current one. Every recalculation works them out again, so they
+		 *     can change for a past match. A match marked provisional has not been
+		 *     through one yet. These are demonstration ratings, so label them, and
+		 *     show opponent_reliability with opponent_rating.
+		 *
+		 *     matches_left_out counts the matches that are never listed: one whose
+		 *     values are not worked out yet, one the engine did not count, or one with
+		 *     a player whose Account is inactive. It never says which. Before the first
+		 *     recalculation, every match can be in it.
+		 *
+		 *     It covers your own matches only, and the list is empty when you have no
+		 *     player yet. Not stored by clients: the answer is sent with
+		 *     Cache-Control: no-store.
+		 */
+		get: operations['get_my_match_map'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/me/insights/milestones': {
 		parameters: {
 			query?: never;
@@ -1643,13 +1694,13 @@ export interface paths {
 		 *     singles for a singles match and in overall doubles for every doubles
 		 *     match (plain, mixed, men's, or women's; overall doubles is the official
 		 *     rating, and the mixed, men's, and women's values are category stats),
-		 *     exactly the delta your rating
-		 *     history shows for this match in that format, with the rating's
-		 *     provisional label and the demonstration
-		 *     label. Every rating is a demonstration rating while the engine is a
-		 *     demonstration package. It is null when the match does not count now
-		 *     (pending, disputed, voided, or on hold) and when no live update of
-		 *     your rating names it (not applied yet, or rated only by a replay).
+		 *     from OPEN's newest calculation of the match, with its provisional label
+		 *     and the demonstration label. It can move when OPEN recalculates ratings,
+		 *     and it can differ from the delta your rating history kept from when the
+		 *     match was first rated. Every rating is a demonstration rating while the
+		 *     engine is a demonstration package. It is null when the match does not
+		 *     count now (pending, disputed, voided, or on hold) and when no change is
+		 *     stored for it: OPEN has not rated it yet, or did not count it.
 		 */
 		get: operations['list_my_matches'];
 		put?: never;
@@ -2263,6 +2314,55 @@ export interface paths {
 		 *     not this Account had a subscription for it.
 		 */
 		delete: operations['remove_push_subscription'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/me/rating-simulation': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get Rating Simulation
+		 * @description What a finished score would do to your own rating.
+		 *
+		 *     Send your team in team (your own OPEN Code included), the other team in
+		 *     opponents, the kind of match in match_type, and the score of each game in
+		 *     games, your team's points first: games=11-7. Repeat games for a match of
+		 *     several games. The games must finish the match under the rules for a
+		 *     recorded match. Side-out scoring only, games to 11, 15, or 21, won by 1
+		 *     or 2, best of 1, 3, or 5, with no score cap.
+		 *
+		 *     change is your own change alone, as the rating engine gives it. No other
+		 *     player's change is returned. A rating follows the share of points a team
+		 *     wins, so a win can lower it: explanation then says why. A self-reported
+		 *     match is taken as confirmed by both teams, and one the engine would no
+		 *     longer count, because the same two teams reported several already, has no
+		 *     change. Singles changes have not been checked on singles matches yet.
+		 *
+		 *     The answer is an estimate from demonstration ratings, not a promise. The
+		 *     real change can differ: any match rated first changes the starting
+		 *     point, and a later recalculation can too. provisional is true when any
+		 *     rating used is.
+		 *
+		 *     A malformed or unknown code, and a player whose Account is inactive or
+		 *     deleted, get the same 404, which names no code. A wrong team size, a
+		 *     repeated player, a team without your own player, or a score that is not
+		 *     finished or not possible gets 422. A player with no rating in the format
+		 *     gives no change and is listed in unrated. The answer is 503 while ratings
+		 *     are being recalculated after an engine change, and when another score is
+		 *     being tried at the same moment: try again shortly. The limit on requests
+		 *     is lower than for other operations. Nothing about the request is stored.
+		 *     Not stored by clients: the answer is sent with Cache-Control: no-store.
+		 */
+		get: operations['get_rating_simulation'];
+		put?: never;
+		post?: never;
+		delete?: never;
 		options?: never;
 		head?: never;
 		patch?: never;
@@ -4097,16 +4197,20 @@ export interface paths {
 		 *     own list as another signed-in player sees it.
 		 *
 		 *     Each match's rating_change is the change it made to the rating of the
-		 *     player whose list this is, not to yours: the change stored in their
-		 *     singles rating for a singles match, and in their overall doubles rating
-		 *     for every doubles match. A match that left the rating the same has a
-		 *     delta of 0. Null never means that: it means no change can be shown. It
-		 *     is null while the match does not count (pending, disputed, voided, or on
-		 *     hold), and until a live update has rated it. A match rated only by a
-		 *     replay of the ledger sends null for now, since a replay does not record
-		 *     the change of each match. For anyone but the player, it is also null
-		 *     while another player in the match has an inactive Account. Every rating
-		 *     is a demonstration rating while the engine is a demonstration package.
+		 *     player whose list this is, not to yours: in their singles rating for a
+		 *     singles match, and in their overall doubles rating for every doubles
+		 *     match. The player gets the change from OPEN's newest calculation of the
+		 *     match, so a replay of the ledger can move it. Anyone else, and
+		 *     ``view_as``, gets the change their rating history kept from when a live
+		 *     update first rated the match, which a replay does not move. So the two
+		 *     can see different numbers for one match. A match that left the rating the
+		 *     same has a delta of 0. Null never means that: it means no change can be
+		 *     shown. It is null while the match does not count (pending, disputed,
+		 *     voided, or on hold), and while no change is stored for it: OPEN has not
+		 *     rated it yet, or did not count it. For anyone but the player, it is also
+		 *     null when only a replay rated the match, and while another player in the
+		 *     match has an inactive Account. Every rating is a demonstration rating
+		 *     while the engine is a demonstration package.
 		 */
 		get: operations['list_player_matches'];
 		put?: never;
@@ -7309,6 +7413,100 @@ export interface components {
 		 */
 		MatchFormat: 'singles' | 'doubles';
 		/**
+		 * MatchMapItemOut
+		 * @description One of your matches, with the other team's rating at the time.
+		 *
+		 *     The rating is the rating engine's, as the newest recalculation has it,
+		 *     so it can change for a past match.
+		 */
+		MatchMapItemOut: {
+			/**
+			 * Code
+			 * @description The match's OPEN Code.
+			 */
+			code: string;
+			/**
+			 * Opponent Rating
+			 * @description The other team's demonstration rating just before the match: in doubles, the plain mean of the two players' ratings.
+			 */
+			opponent_rating: number;
+			/**
+			 * Opponent Reliability
+			 * @description The reliability of opponent_rating as of just after the match, from 0 to 100: in doubles, the plain mean of the two players'. The one before the match is not stored. Always show it with the rating.
+			 */
+			opponent_reliability: number;
+			/**
+			 * Played On
+			 * Format: date
+			 * @description The date played, as recorded.
+			 */
+			played_on: string;
+			/**
+			 * Provisional
+			 * @description True when the values come from the update made when the match was confirmed, not yet from a replay of the ledger. They can change at the next replay.
+			 */
+			provisional: boolean;
+			/** @description win when your team won more games, loss when it won fewer, neither when both won as many, or the match has no game. */
+			result: components['schemas']['MatchResult'];
+		};
+		/**
+		 * MatchMapOut
+		 * @description Your matches by the other team's rating at the time, in one format.
+		 *
+		 *     Every rating is a demonstration value while the rating engine is a
+		 *     demonstration package.
+		 */
+		MatchMapOut: {
+			/**
+			 * Demonstration
+			 * @description Always true: every rating is a demonstration value while the rating engine is a demonstration package.
+			 * @constant
+			 */
+			demonstration: true;
+			/** @description The match format asked for. */
+			format: components['schemas']['MatchFormat'];
+			/**
+			 * Matches
+			 * @description The newest 200 matches of matches_compared, in the order played, oldest first. Empty under 5.
+			 */
+			matches: components['schemas']['MatchMapItemOut'][];
+			/**
+			 * Matches Compared
+			 * @description Your matches that count toward ratings and have ratings to show, listed or not.
+			 */
+			matches_compared: number;
+			/**
+			 * Matches Left Out
+			 * @description Matches that count toward ratings and are never listed: their values are not worked out yet, the engine did not count the match, or a player in it has an inactive account. It does not say which.
+			 */
+			matches_left_out: number;
+			/**
+			 * Minimum
+			 * @description How many it takes for the part to be ready.
+			 */
+			minimum: number;
+			/**
+			 * Needed
+			 * @description How many more it takes to be ready: 0 once it is.
+			 */
+			needed: number;
+			/**
+			 * Older Matches Count
+			 * @description Matches of matches_compared that are older than the ones listed: 0 up to 200 matches, and 0 until the state is ready.
+			 */
+			older_matches_count: number;
+			/** @description Goes by matches_compared: empty (none), sparse under the minimum (matches is empty), or ready. */
+			state: components['schemas']['ShownState'];
+		};
+		/**
+		 * MatchMapQuery
+		 * @description The match format to map.
+		 */
+		MatchMapQuery: {
+			/** @description singles or doubles. Doubles covers every doubles match, whatever its kind. */
+			format: components['schemas']['MatchFormat'];
+		};
+		/**
 		 * MatchOut
 		 * @description A match, its teams, and its games, as the signed-in Account sees it.
 		 *
@@ -7528,16 +7726,18 @@ export interface components {
 		 * @description The change one match made to a player's rating (issue #465).
 		 *
 		 *     On a player's match list it is the listed player's change, and on the
-		 *     signed-in player's own matches it is theirs. It is the live update row
-		 *     of that player's rating history for the match, in ``singles`` or overall
-		 *     ``doubles``: the stored engine ``delta`` and the row's ``provisional``
-		 *     label, never computed here (hard rule 2). Every rating is a
-		 *     demonstration rating while the engine is a demonstration package.
+		 *     signed-in player's own matches it is theirs. It is the engine's stored
+		 *     ``delta`` in ``singles`` or overall ``doubles``, never computed here
+		 *     (hard rule 2). The player gets the one from OPEN's newest calculation of
+		 *     the match. Anyone else gets the one from the live update that first
+		 *     rated it, as the rating history shows it, so the two can see different
+		 *     numbers for one match. Every rating is a demonstration rating while the
+		 *     engine is a demonstration package.
 		 */
 		MatchRatingChangeOut: {
 			/**
 			 * Delta
-			 * @description The change the match made to the player's rating, in singles or overall doubles, as the engine gave it: the delta stored in their rating history for this match in that rating format. 0 when the match left the rating the same.
+			 * @description The change the match made to the player's rating, in singles or overall doubles, as the engine gave it. For the player it is from the newest calculation of the match, so it can move when OPEN recalculates ratings, for example after a late match, a correction, or a void. For anyone else it is the delta in the player's rating history, from when the match was first rated, which does not move, so the two can differ. 0 when the match left the rating the same.
 			 */
 			delta: number;
 			/**
@@ -7548,7 +7748,7 @@ export interface components {
 			demonstration: true;
 			/**
 			 * Provisional
-			 * @description The provisional label of the rating this change produced, as the player's rating history shows it: true when that rating held live updates not yet confirmed by a replay of the ledger, or was never replayed. A provisional rating can change at the next replay.
+			 * @description True when the change comes from a live update, false when it comes from a replay of the ledger. For the player, a true one can still change at the next replay, and a later replay can change a false one after other matches change. Anyone else always gets the live update's change, so for them it stays true after a replay.
 			 */
 			provisional: boolean;
 		};
@@ -7853,11 +8053,11 @@ export interface components {
 		 * MyMatchOut
 		 * @description A match you played in, with the change it made to your rating.
 		 *
-		 *     ``rating_change`` is the change your rating history shows for this
-		 *     match, in singles or in overall doubles, with the rating's provisional
-		 *     label and the demonstration label. It is null when no change can be
-		 *     shown, which does not mean that your rating stayed the same: a match
-		 *     that left it the same has a delta of 0.
+		 *     ``rating_change`` is the change from OPEN's newest calculation of this
+		 *     match, in singles or in overall doubles, with its provisional label and
+		 *     the demonstration label. It is null when no change can be shown, which
+		 *     does not mean that your rating stayed the same: a match that left it
+		 *     the same has a delta of 0.
 		 */
 		MyMatchOut: {
 			/**
@@ -7897,8 +8097,73 @@ export interface components {
 			 * Format: date
 			 */
 			played_on: string;
-			/** @description The change this match made to your rating: in singles for a singles match, and in overall doubles for every doubles match (plain, mixed, men's, or women's). It is the delta your rating history shows for this match's live update in that rating format, never worked out again. Null when the match does not count now (pending, disputed, voided, or on hold), and when no live update of your rating in that format names it: not applied yet, or rated only by a replay of the ledger, whose changes name no match. A doubles match whose live update changed your mixed, men's, or women's doubles category stat but names no change in overall doubles shows null too. */
+			/** @description The change this match made to your rating: in singles for a singles match, and in overall doubles for every doubles match (plain, mixed, men's, or women's), never your category stat. It is the delta from OPEN's newest calculation of the match, so it can move when OPEN recalculates ratings. The rating history keeps the delta from when the match was first rated, so the two can differ. 0 when the match left your rating the same. Null when the match does not count now (pending, disputed, voided, or on hold), and when no change is stored for it: OPEN has not rated it yet, or did not count it. Null never means that your rating did not change. */
 			rating_change: components['schemas']['MatchRatingChangeOut'] | null;
+			/** Score Cap */
+			score_cap: number | null;
+			scoring_type: components['schemas']['ScoringType'];
+			sent_by_app: components['schemas']['MatchAppOut'] | null;
+			status: components['schemas']['MatchStatus'];
+			/** Team A */
+			team_a: components['schemas']['ParticipantOut'][];
+			/** Team B */
+			team_b: components['schemas']['ParticipantOut'][];
+			/** @description The match's one state from your side, null when you did not play in it. When the match is in several states, the first of these wins: voided, disputed, needs-you (pending, or a confirmed self-reported match that is rated only once each team has confirmed it, and nobody on your team has confirmed it, or held as a possible duplicate and nobody on your team has vouched for it), on-hold (held, and your team or the app that sent it has vouched, or your team cannot vouch), waiting (pending, your team confirmed it, the other team has not), confirmed. list_my_matches' show filter lists a match only under this value. */
+			viewer_state: components['schemas']['MyMatchState'] | null;
+			/** @description The dispute of the organizer's void, for a match the event's organizer voided itself. Null for any other match, and when you neither played in it nor can settle the dispute. */
+			void_dispute: components['schemas']['VoidDisputeOut'] | null;
+			win_by: components['schemas']['WinBy'];
+		};
+		/**
+		 * MyMatchPageOut
+		 * @description One match you played in, with the change it made to your rating and
+		 *     a short explanation of that change.
+		 */
+		MyMatchPageOut: {
+			/**
+			 * Another Match
+			 * @description The player who reported this match said it is another match than one already reported for the same teams and date (separate_from). Show it to the other team before they confirm. Always false for a match an organizer or an app sent.
+			 */
+			another_match: boolean;
+			best_of: components['schemas']['BestOf'];
+			/**
+			 * Can Dispute
+			 * @description Whether you can dispute this match now (dispute_match). False when you did not play in it, when it is voided, and when you disputed it before: each player can dispute a match once, and a dispute you withdrew or the organizer settled counts. It does not cover disputing an organizer's void: for that, read void_dispute.
+			 */
+			can_dispute: boolean;
+			/**
+			 * Can Withdraw Dispute
+			 * @description Whether you have an open dispute of this match that you can withdraw now (withdraw_match_dispute). False when you did not play in it, when you have not disputed it, and when your dispute was withdrawn or settled, even while another player's dispute is open.
+			 */
+			can_withdraw_dispute: boolean;
+			club: components['schemas']['MatchClubOut'] | null;
+			/** Code */
+			code: string;
+			confirmed_by_team: components['schemas']['TeamConfirmationsOut'] | null;
+			/**
+			 * Created At
+			 * Format: date-time
+			 */
+			created_at: string;
+			event: components['schemas']['MatchEventOut'] | null;
+			format: components['schemas']['MatchFormat'];
+			game_target: components['schemas']['GameTarget'];
+			/** Games */
+			games: components['schemas']['GameOut'][];
+			my_decision: components['schemas']['MyDecision'];
+			my_team: components['schemas']['Team'] | null;
+			/**
+			 * Played On
+			 * Format: date
+			 */
+			played_on: string;
+			/** @description The change this match made to your rating: in singles for a singles match, and in overall doubles for every doubles match (plain, mixed, men's, or women's), never your category stat. It is the delta from OPEN's newest calculation of the match, so it can move when OPEN recalculates ratings. The rating history keeps the delta from when the match was first rated, so the two can differ. 0 when the match left your rating the same. Null when the match does not count now (pending, disputed, voided, or on hold), and when no change is stored for it: OPEN has not rated it yet, or did not count it. Null never means that your rating did not change. */
+			rating_change: components['schemas']['MatchRatingChangeOut'] | null;
+			/**
+			 * Rating Change Explanation
+			 * @description Why this match moved your rating the way it did, in a few short sentences to show as they are: the share of the points your team won against the share OPEN expected from the ratings before the match. It is about the same calculation as rating_change, so the two always agree. It does not say why the change has its size, and names no other player. When OPEN can't explain the change, or has none to show, the text says so. Null exactly when the match does not count now (pending, disputed, voided, or on hold).
+			 */
+			rating_change_explanation: string | null;
 			/** Score Cap */
 			score_cap: number | null;
 			scoring_type: components['schemas']['ScoringType'];
@@ -9594,7 +9859,7 @@ export interface components {
 			 * Format: date
 			 */
 			played_on: string;
-			/** @description The change this match made to the rating of the player whose list this is, never your own unless the list is yours: in singles for a singles match, and in overall doubles for every doubles match (plain, mixed, men's, or women's). It is the delta stored in the player's rating history for this match's live update in that rating format, never worked out again, and it is 0 when the match left the rating the same. Null when no change can be shown: the match does not count now (pending, disputed, voided, or on hold), no live update of the player's rating in that format names it (not applied yet, or rated only by a replay of the ledger, whose changes name no match for now), or, for anyone but the player, another player in the match has an inactive Account. Null never means that the rating did not change. */
+			/** @description The change this match made to the rating of the player whose list this is, never your own unless the list is yours: in singles for a singles match, and in overall doubles for every doubles match (plain, mixed, men's, or women's). On your own list it is the delta from OPEN's newest calculation of the match, as in GET /api/v1/me/matches, so a replay of the ledger can move it. On another player's list, and in the view_as preview, it is the delta stored in the player's rating history when a live update first rated the match, and a replay does not move it. So the player and another viewer can see different numbers. 0 when the match left the rating the same. Null when no change can be shown: the match does not count now (pending, disputed, voided, or on hold), or no change is stored for it (OPEN has not rated it yet, or did not count it). For anyone but the player it is also null when only a replay rated the match, and when another player in the match has an inactive Account. Null never means that the rating did not change. */
 			rating_change: components['schemas']['MatchRatingChangeOut'] | null;
 			/** Score Cap */
 			score_cap: number | null;
@@ -10666,6 +10931,115 @@ export interface components {
 			updated_at: string;
 		};
 		/**
+		 * RatingSimulationOut
+		 * @description What a finished score would do to your own rating. It names no other
+		 *     player's change.
+		 */
+		RatingSimulationOut: {
+			/** Best Of */
+			best_of: number;
+			/**
+			 * Change
+			 * @description The change to your rating in the format, up or down, as the rating engine gives it and not rounded for display. Null unless outcome is estimated.
+			 */
+			change: number | null;
+			/**
+			 * Demonstration
+			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @constant
+			 */
+			demonstration: true;
+			/**
+			 * Explanation
+			 * @description Plain words to show with the outcome: why a win would lower your rating, or why the match would not count. Null when there is nothing to explain.
+			 */
+			explanation: string | null;
+			format: components['schemas']['OfficialRatingFormat'];
+			/** Game Target */
+			game_target: number;
+			/**
+			 * Games
+			 * @description The score you sent, in the order you sent it.
+			 */
+			games: components['schemas']['SimulatedGameOut'][];
+			match_type: components['schemas']['MatchType'];
+			/**
+			 * Note
+			 * @description Plain words to show with the estimate.
+			 */
+			note: string;
+			/**
+			 * Outcome
+			 * @description estimated: change holds the estimate. unrated: a player has no rating in the format. repeat_limit: the same two teams have already reported as many matches themselves as OPEN counts in 90 days, so this one would not count. not_counted: the match would not count for another reason.
+			 * @enum {string}
+			 */
+			outcome: 'estimated' | 'unrated' | 'repeat_limit' | 'not_counted';
+			/**
+			 * Provisional
+			 * @description True when any rating used is provisional.
+			 */
+			provisional: boolean;
+			/**
+			 * Scoring Type
+			 * @constant
+			 */
+			scoring_type: 'side_out';
+			/**
+			 * Unrated
+			 * @description The OPEN Codes of the players with no rating in the format.
+			 */
+			unrated: string[];
+			/** Win By */
+			win_by: number;
+		};
+		/**
+		 * RatingSimulationQuery
+		 * @description The finished match to try: the teams, the kind of match, and the score.
+		 */
+		RatingSimulationQuery: {
+			/**
+			 * @description How many games a match is.
+			 * @default 1
+			 */
+			best_of: 1 | 3 | 5;
+			/** @description singles or doubles. Doubles means your overall doubles rating. A mixed, men's, or women's doubles match changes that rating by the same amount, so no category is asked for. */
+			format: components['schemas']['OfficialRatingFormat'];
+			/**
+			 * @description The points a game is played to.
+			 * @default 11
+			 */
+			game_target: 11 | 15 | 21;
+			/**
+			 * Games
+			 * @description The score of each game in order, your team's points first, such as 11-7. Repeat it for each game. The games must finish the match.
+			 */
+			games: string[];
+			/** @description The kind of match. A tournament counts most, then a league, then verified rec play (rec_verified), then a match the players report themselves (self_reported), which is taken as confirmed by both teams. */
+			match_type: components['schemas']['MatchType'];
+			/**
+			 * Opponents
+			 * @description The other team's OPEN Codes. Repeat it for doubles. One code for singles, two for doubles.
+			 */
+			opponents: string[];
+			/**
+			 * Scoring Type
+			 * @description Side-out scoring only. Rally scoring has no published parameters yet.
+			 * @default side_out
+			 * @constant
+			 */
+			scoring_type: 'side_out';
+			/**
+			 * Team
+			 * @description Your team's OPEN Codes, yours included. Repeat it for your doubles partner. One code for singles, two for doubles.
+			 */
+			team: string[];
+			/**
+			 * @description The margin a game is won by.
+			 * @default 2
+			 */
+			win_by: 1 | 2;
+		};
+		/**
 		 * RatingStatusOut
 		 * @description Whether ratings are keeping up with confirmed matches.
 		 *
@@ -11212,6 +11586,22 @@ export interface components {
 			last_name: string;
 			/** Region */
 			region: string;
+		};
+		/**
+		 * SimulatedGameOut
+		 * @description One game's points.
+		 */
+		SimulatedGameOut: {
+			/**
+			 * Opponents
+			 * @description The other team's points.
+			 */
+			opponents: number;
+			/**
+			 * Team
+			 * @description Your team's points.
+			 */
+			team: number;
 		};
 		/**
 		 * SizeRange
@@ -13385,7 +13775,7 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content: {
-					'application/json': components['schemas']['MyMatchOut'];
+					'application/json': components['schemas']['MyMatchPageOut'];
 				};
 			};
 			/** @description The request is not authenticated. */
@@ -14643,6 +15033,67 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['HighlightsOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload or its preview a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	get_my_match_map: {
+		parameters: {
+			query: {
+				/** @description singles or doubles. Doubles covers every doubles match, whatever its kind. */
+				format: 'singles' | 'doubles';
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MatchMapOut'];
 				};
 			};
 			/** @description The request is not authenticated. */
@@ -17167,6 +17618,101 @@ export interface operations {
 				headers: {
 					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
 					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	get_rating_simulation: {
+		parameters: {
+			query: {
+				/** @description singles or doubles. Doubles means your overall doubles rating. A mixed, men's, or women's doubles match changes that rating by the same amount, so no category is asked for. */
+				format: 'singles' | 'doubles';
+				/** @description Your team's OPEN Codes, yours included. Repeat it for your doubles partner. One code for singles, two for doubles. */
+				team: string[];
+				/** @description The other team's OPEN Codes. Repeat it for doubles. One code for singles, two for doubles. */
+				opponents: string[];
+				/** @description Side-out scoring only. Rally scoring has no published parameters yet. */
+				scoring_type?: 'side_out';
+				/** @description The points a game is played to. */
+				game_target?: 11 | 15 | 21;
+				/** @description The margin a game is won by. */
+				win_by?: 1 | 2;
+				/** @description How many games a match is. */
+				best_of?: 1 | 3 | 5;
+				/** @description The kind of match. A tournament counts most, then a league, then verified rec play (rec_verified), then a match the players report themselves (self_reported), which is taken as confirmed by both teams. */
+				match_type: 'tournament' | 'league' | 'rec_verified' | 'self_reported';
+				/** @description The score of each game in order, your team's points first, such as 11-7. Repeat it for each game. The games must finish the match. */
+				games: string[];
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['RatingSimulationOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload or its preview a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Service Unavailable */
+			503: {
+				headers: {
 					[name: string]: unknown;
 				};
 				content: {

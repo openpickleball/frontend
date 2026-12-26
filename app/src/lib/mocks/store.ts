@@ -167,6 +167,7 @@ import {
 	matchForParticipant,
 	matchOut,
 	myMatchOut,
+	myMatchPageOut,
 	playerMatchOut,
 	ratingHistoryFor,
 	showsMatchTo
@@ -209,6 +210,7 @@ import { type MockPictureReport } from './pictures';
 type Schemas = components['schemas'];
 type MatchOut = Schemas['MatchOut'];
 type MyMatchOut = Schemas['MyMatchOut'];
+type MyMatchPageOut = Schemas['MyMatchPageOut'];
 type PlayerMatchOut = Schemas['PlayerMatchOut'];
 type MyMatchState = Schemas['MyMatchState'];
 type MatchCreateIn = Schemas['MatchCreateIn'];
@@ -1479,6 +1481,10 @@ export function createMockStore() {
 
 		myMatchOut(match: MockMatch, viewerEmail: string): MyMatchOut {
 			return myMatchOut(this, match, viewerEmail);
+		},
+
+		myMatchPageOut(match: MockMatch, viewerEmail: string): MyMatchPageOut {
+			return myMatchPageOut(this, match, viewerEmail);
 		},
 
 		playerMatchOut(match: MockMatch, code: string, viewerEmail: string): PlayerMatchOut {
