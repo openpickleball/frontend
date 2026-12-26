@@ -260,13 +260,16 @@
 					{/if}
 				{/snippet}
 			</ChartFrame>
-			<!-- Always there, so a screen reader hears the list appear. -->
+			<!-- Always there, so a screen reader hears the list appear. The title is new with each press, so
+			     it hears the list at another spot with as many matches too. -->
 			<div role="status">
-				{#if spotMatches.length > 0}
-					<p id="{uid}-spot" class="mt-4 font-semibold text-secondary">
-						{spotTitle(spotMatches.length)}
-					</p>
-				{/if}
+				{#key spot}
+					{#if spotMatches.length > 0}
+						<p id="{uid}-spot" class="mt-4 font-semibold text-secondary">
+							{spotTitle(spotMatches.length)}
+						</p>
+					{/if}
+				{/key}
 			</div>
 			{#if spotMatches.length > 0}
 				<ul
