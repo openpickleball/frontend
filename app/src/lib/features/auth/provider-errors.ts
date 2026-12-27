@@ -16,6 +16,15 @@ const UNKNOWN_CONNECT: CallbackProblem = {
 
 const LOGIN = new Map<string, CallbackProblem>([
 	[
+		// `SIGNUP_GONE`, never from the backend: no error, nobody signed in and nothing that waits. A
+		// sign-up refused for age ends like this too, so don't say to start again.
+		'signup_gone',
+		{
+			title: "There's no sign-in to finish here.",
+			detail: "It may have ended, or it's already done."
+		}
+	],
+	[
 		'cancelled',
 		{
 			title: 'You stopped the sign-in.',

@@ -42,8 +42,8 @@ Three assertions in `provider-callback.svelte.test.ts` pin the old words for exa
 ## Order of work
 
 1. [x] The mocks: tests for each refusal first, then the change.
-2. [ ] The words: unit and component tests first, then the change.
-3. [ ] e2e: refused at the age check, then a reload.
+2. [x] The words: unit and component tests first, then the change.
+3. [x] e2e: refused at the age check, then a reload.
 4. [ ] `AGENTS.md`, then the gate and the live drive.
 
 ## Risks
