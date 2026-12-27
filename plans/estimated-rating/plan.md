@@ -63,6 +63,7 @@ API (`src/lib/api/`):
 Rules and requests:
 
 - `src/lib/domain/estimate.ts` (new): the question and the hint, which both forms use (`features/auth` may not import `features/players`), and `estimatedRatingSchema`, from text to the trimmed text, or undefined when empty. In this order, as the backend's `parse_estimated_rating`: over 32 characters or not `-?digits(.digits)?` in ASCII is "not a number" (a comma between digits has its own message), then the range, then the decimals.
+- `vite.config.ts`: `estimate` joins the `domain/` files that stay out of the `core` chunk. It imports Zod, so in there it put 23 KB in every page's first download, and `pnpm check:size` failed.
 - `src/lib/domain/schemas.ts`: the schema joins `detailsShape`, and `flattenCity` (renamed, since it no longer only does the city) puts the key in the body only when there is a value.
 - `src/lib/features/auth/signup-details.svelte.ts`: `estimated_rating` in `DETAILS_FIELDS`, after `city`, so errors and focus work.
 - `src/lib/features/players/types.ts`: `estimatedRating: string | null` on `SignupDetails` and `MyProfile` only. Not on `MyPlayer`, which the nav, Home and the share cards read.
