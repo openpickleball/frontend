@@ -1,11 +1,10 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { accountRow, mainNav, openAccountMenu, signIn } from './helpers';
+import { mainNav, signIn } from './helpers';
 
-// Where players find Simple view once it is released (frontend#764): the note on the standard
-// Home, and the "Simple view" item in the Account menu, on a phone (the Account tab's sheet) and
-// from 1024px (the side nav's menu). Made-up fixture players only.
+// The note on the standard Home, where players find Simple view (frontend#764). Made-up fixture
+// players only.
 
 const note = (page: Page) => page.getByTestId('simple-view-note');
 const h1 = (page: Page, name: string | RegExp) =>
@@ -87,43 +86,4 @@ test('with storage blocked, No thanks hides the note for the visit and nothing b
 	// Opened again, the note is back: the device could not keep the choice.
 	await page.reload();
 	await expect(note(page)).toBeVisible();
-});
-
-test('the Account sheet on a phone turns Simple view on', async ({ page }) => {
-	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-	await openAccountMenu(page);
-	await accountRow(page, 'Simple view').focus();
-	await page.keyboard.press('Enter');
-	await expectSimpleViewOn(page);
-	// The sheet closed as the page changed: nothing it left blocks a tap or the scroll.
-	await expect(page.getByRole('dialog')).toHaveCount(0);
-	const body = await page.evaluate(() => ({
-		pointer: getComputedStyle(document.body).pointerEvents,
-		overflow: getComputedStyle(document.body).overflow
-	}));
-	expect(body).toEqual({ pointer: 'auto', overflow: 'visible' });
-	await page.getByRole('link', { name: 'Back to Home', exact: true }).click();
-	await expect(h1(page, /^Hello/)).toBeFocused();
-	await button(page, 'Use the standard view').click();
-	await expect(page).toHaveURL('/settings');
-	const simpleSwitch = page.getByRole('switch', { name: 'Simple view' });
-	await expect(simpleSwitch).not.toBeChecked();
-	await expect(simpleSwitch).toBeFocused();
-});
-
-test('the side nav menu from 1024px turns Simple view on, by keyboard', async ({ page }) => {
-	await page.setViewportSize({ width: 1280, height: 800 });
-	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-	await page.getByTestId('account-button').focus();
-	await page.keyboard.press('Enter');
-	await expect(accountRow(page, 'Settings')).toBeFocused();
-	await page.keyboard.press('ArrowDown');
-	await expect(accountRow(page, 'Simple view')).toBeFocused();
-	await page.keyboard.press('Enter');
-	await expectSimpleViewOn(page);
-	// Turned on from the menu, the note does not come back either.
-	await backToStandard(page);
-	await page.goto('/');
-	await expect(button(page, 'Copy code')).toBeVisible();
-	await expect(note(page)).toHaveCount(0);
 });
