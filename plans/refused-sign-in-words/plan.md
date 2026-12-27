@@ -33,6 +33,7 @@ All under `app/`:
 - `src/lib/mocks/accounts.ts`: `refuseSignup` also clears `state.providerSignup`. Its comment says so.
 - `src/lib/mocks/handlers/providers.ts`: `refuse` no longer clears it a second time.
 - `src/lib/mocks/handlers/allauth.ts`: the password check in a refused session calls `store.refuseSignup()`, as the backend does.
+- `src/lib/mocks/players.ts`: `POST me/player` in a refused session calls `store.refuseSignup()` too, as the backend's `_refuse` does. Added while building: criterion 4 covers it, and it returned the refusal without it.
 - Tests: `provider-errors.test.ts`, `components/provider-callback.svelte.test.ts`, `src/lib/mocks/providers.test.ts`, `e2e/provider-sign-in.spec.ts`.
 - `AGENTS.md`: one sentence in the bullet on sign-in with a provider.
 
@@ -40,7 +41,7 @@ Three assertions in `provider-callback.svelte.test.ts` pin the old words for exa
 
 ## Order of work
 
-1. [ ] The mocks: tests for each refusal first, then the change.
+1. [x] The mocks: tests for each refusal first, then the change.
 2. [ ] The words: unit and component tests first, then the change.
 3. [ ] e2e: refused at the age check, then a reload.
 4. [ ] `AGENTS.md`, then the gate and the live drive.

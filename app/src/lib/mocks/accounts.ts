@@ -110,10 +110,14 @@ export function holdSignup(store: MockStore, email: string | null, details: Sign
 	store.state.signupHold = { email, ...details };
 }
 
-/** The backend's age refusal: the session is refused from now on, and the hold goes. */
+/**
+ * The backend's age refusal, the first and each later one: the session is refused from now on, and
+ * the hold and a provider sign-up that waits both go.
+ */
 export function refuseSignup(store: MockStore): void {
 	store.state.signupRefused = true;
 	store.state.signupHold = null;
+	store.state.providerSignup = null;
 }
 
 /**

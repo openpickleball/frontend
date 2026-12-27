@@ -73,7 +73,6 @@ export function createProviderHandlers(store: MockStore) {
 			}
 			const refuse = () => {
 				store.refuseSignup();
-				store.state.providerSignup = null;
 				return response.untyped(allauthErrors(store, [SIGNUP_REFUSED]));
 			};
 			if (store.state.signupRefused) return refuse();

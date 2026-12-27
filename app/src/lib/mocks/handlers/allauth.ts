@@ -226,7 +226,8 @@ function recoveryCodesOut(account: MockAccount) {
  * optional city and region, and the two agreements. The age check takes the birth month and
  * year. A sign-up stores its details with a new account and holds them in the session
  * (`store.signup`), and verifying creates the player from them (`store.verifyEmail`). An age refusal
- * sets the session's refusal flag and drops any hold (`store.refuseSignup`). Verification is mandatory and by link
+ * sets the session's refusal flag and drops any hold and any provider sign-up that waits
+ * (`store.refuseSignup`). Verification is mandatory and by link
  * (not by code), with no login on verification or on password reset. Because verification is
  * by link, `resend` is always a 409, as in allauth's `ResendEmailVerificationCodeView`.
  */
@@ -334,6 +335,7 @@ export function createAllauthHandlers(store: MockStore) {
 				if (!csrfValid(request, cookies, store)) return response.untyped(allauthCsrfFailed(store));
 				if (store.currentAccount()) return response.untyped(allauthStatus(store, 409));
 				if (store.state.signupRefused) {
+					store.refuseSignup();
 					return response.untyped(allauthErrors(store, [SIGNUP_REFUSED]));
 				}
 				// The same password rules as sign-up, with the email for the similarity rule. Nothing is

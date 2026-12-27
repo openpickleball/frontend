@@ -266,7 +266,10 @@ export function createMyPlayer(
 		dropSignupDetails(store, account);
 		return { ok: true, player: existing, created: false };
 	}
-	if (store.state.signupRefused) return { ok: false, kind: 'validation', issues: [AGE_REFUSAL] };
+	if (store.state.signupRefused) {
+		store.refuseSignup();
+		return { ok: false, kind: 'validation', issues: [AGE_REFUSAL] };
+	}
 	const stored = account.signupDetails;
 	const sendsProfile = PROFILE_FIELDS.some((field) => body[field] != null);
 	const session = store.state.signupHold?.email === email ? store.state.signupHold : null;
