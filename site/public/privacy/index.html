@@ -79,7 +79,7 @@
 
     <main id="main" tabindex="-1" class="wrap pt-16 pb-24 outline-none">
       <h1 class="max-w-[20ch] text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight text-balance">Privacy Policy</h1>
-      <p class="mt-4 text-sm tracking-wide text-faint">Version 31 · Effective January 30, 2027</p>
+      <p class="mt-4 text-sm tracking-wide text-faint">Version 32 · Effective February 6, 2027</p>
 
       <div class="legal">
         <h2 id="short-version">The short version</h2>
@@ -184,12 +184,11 @@
         <ul>
           <li>
             <strong>Email address</strong>, to sign in and to get account email, such as the message that confirms your
-            address. If you sign up with Google, once that is turned on, you will sign in with Google, and we will use
-            the address for account email.
+            address. If you sign up with Google, you sign in with Google, and we use the address for account email.
           </li>
           <li>
             <strong>Password.</strong> We store only a salted hash of it, never the password itself. If you sign up with
-            Google, once that is turned on, you will have no password until you set one.
+            Google, you have no password until you set one.
           </li>
           <li>
             <strong>Birth month and year</strong>, never the day. We use them for the age on your profile, age divisions
@@ -220,6 +219,13 @@
           <li>
             <strong>Home club</strong>, if you name one: the club you say you play at. Other signed-in players see it while
             your privacy setting allows it.
+          </li>
+          <li>
+            <strong>Your estimated rating</strong>, if you choose to give one: your own guess at your rating, from 2.00
+            to 8.00. The app doesn't ask for it yet. Once it does, it will ask once, when you sign up. The guess doesn't
+            change your rating. We keep it, with the time you gave it, to compare players' guesses with match scores and
+            check what our rating numbers should mean. We don't show it to other players or share it with partner apps.
+            You will be able to remove it at any time, but not change it.
           </li>
         </ul>
 
@@ -272,21 +278,21 @@
           <li>
             Your sign-in session. It holds the email address a login was started with, how and when you signed in, and
             when the session was last used. After signup, it also holds the versions of the Terms and this policy you
-            accepted and your signup details (birth month and year, gender division, name, and city and region, if you
-            added them) until your player profile is created in that session, you log out, or the session ends. While
-            you set up two-factor sign-in, it holds the new authenticator secret. While you use a passkey, to sign in,
-            to add one or to confirm it's you, it holds a one-time challenge. For what it will hold if you use Google,
-            see <a href="#google-sign-in">Signing in with Google</a> below. OPEN keeps the session until you log out,
-            you end it, or it expires.
+            accepted and your signup details (birth month and year, gender division, name, and city, region and
+            estimated rating, if you added them) until your player profile is created in that session, you log out, or
+            the session ends. While you set up two-factor sign-in, it holds the new authenticator secret. While you use
+            a passkey, to sign in, to add one or to confirm it's you, it holds a one-time challenge. For what it holds
+            if you use Google, see <a href="#google-sign-in">Signing in with Google</a> below. OPEN keeps the session
+            until you log out, you end it, or it expires.
           </li>
           <li>
             Your signup details, kept with your account until your player profile is created: your first and last name,
-            birth month and year, gender division, and city and region, if you added them. They are encrypted, except
-            the city and region. When you confirm your email, OPEN uses them to create your player profile, on any
-            device. If you sign up with Google, once that is turned on, and don't need to confirm your email, OPEN will
-            create it right away. If your password changed before you confirmed your email, the app shows them to you
-            first, so you can check they are yours or correct them. We delete them once your player profile exists, when
-            you delete your account, or within a day after 30 days from signup, whichever comes first. If they are
+            birth month and year, gender division, and city, region and estimated rating, if you added them. They are
+            encrypted, except the city, region and estimated rating. When you confirm your email, OPEN uses them to
+            create your player profile, on any device. If you sign up with Google and don't need to confirm your email,
+            OPEN creates it right away. If your password changed before you confirmed your email, the app shows them to
+            you first, so you can check they are yours or correct them. We delete them once your player profile exists,
+            when you delete your account, or within a day after 30 days from signup, whichever comes first. If they are
             deleted before your player profile exists, the app asks for them again.
           </li>
           <li>
@@ -309,9 +315,36 @@
             only in short-term memory, for an hour at most.
           </li>
           <li>
-            Demonstration ratings. OPEN calculates ratings from matches. It keeps your current ratings and a history of
-            each change, marked as demonstration ratings. With each rating it keeps how many matches you played in that
-            format and when you last played. No OPEN rating is published yet.
+            Pilot ratings. OPEN calculates ratings from matches. It keeps your current ratings and a history of each
+            change. With each rating it keeps how many matches you played in that format, when you last played, and an
+            estimate of what would make the rating more reliable, such as about how many more matches. No OPEN rating is
+            published yet, so the app marks these as pilot ratings.
+          </li>
+          <li>
+            <strong>What the rating engine worked out for each match.</strong> For each match that counts toward
+            ratings, OPEN keeps the share of the points the rating engine expected each team to win, each team's chance
+            to win, and each player's rating before and after the match, with how reliable it was after. It names
+            players only by OPEN Code. OPEN replaces these each time it recalculates ratings.
+            <p>
+              You can see how your own matches compare with what was expected, and how your team did with each of your
+              doubles partners. You can also see your upsets, your best wins, and your results against stronger and
+              weaker teams. These show who was on the other team and how that team was rated when you played. For each
+              of your recent matches, you can also see how the other team was rated. The players you played can see the
+              same about their own matches, so they can see how your team was rated. All of this includes players aged
+              13 to 17. It leaves out matches with another player whose account is inactive or deleted. Nobody else can
+              ask OPEN for these, and partner apps won't get them.
+            </p>
+            <p>
+              The page of a match you played also says in words why it changed your rating. Only you see those words.
+              The change can move when OPEN recalculates ratings, so it can differ from your rating history, and from
+              what other players see in the list of your matches.
+            </p>
+            <p>
+              One part is shown to others: your highest rating in the last 12 months and your highest ever, in each
+              format, with how reliable each one was. A match counts for these only if it left you with a reliable
+              enough rating. Organizers may use them to check which division you can enter. OPEN doesn't decide that.
+              See "Ratings" under <a href="#who-can-see-what">Who can see what</a> below.
+            </p>
           </li>
           <li>
             <strong>Stats.</strong> OPEN doesn't store stats. It works them out from your confirmed matches each time
@@ -356,14 +389,16 @@
             <strong>Where you stand.</strong> For singles and for doubles, OPEN works out the percentage of other
             players in rankings whose rating is lower than yours, and stores that number. You have one only while you
             appear in rankings and your rating has settled, which means that it rests on enough matches and isn't
-            provisional. At least 20 players must be in the comparison. If you leave rankings, OPEN stops showing the
-            number right away and deletes it soon after.
+            waiting for OPEN's next full recalculation. At least 20 players must be in the comparison. If you leave
+            rankings, OPEN stops showing the number right away and deletes it soon after.
           </li>
           <li>
             <strong>Match predictions.</strong> Once predictions are turned on, you can ask OPEN to estimate the chance
             of winning a match you would play in, from the players' current ratings. OPEN doesn't store the estimate, or
             who asked. You can ask only about a match you are in, with players whose ratings you can already see. Other
-            players can ask about a match with you in it in the same way, also if you are 13 to 17.
+            players can ask about a match with you in it in the same way, also if you are 13 to 17. Once score estimates
+            are turned on, you can also ask how a score would change your own rating. OPEN won't store that estimate
+            either.
           </li>
           <li>
             <strong>Flags on matches.</strong> If a match looks like a repeat of an earlier one, OPEN usually keeps both
@@ -376,12 +411,12 @@
             shows it with the match.
           </li>
           <li>
-            <strong>The rating engine's working copy.</strong> To calculate demonstration ratings, OPEN keeps a copy of the rating
-            engine's state. It names players only by OPEN Code. For each player it holds their ratings, how many matches they
-            played and when they last played, and the OPEN Code of every partner and opponent, with the last date they played
-            together. It also lists the matches it has processed and the self-reported match history, by OPEN Code. It holds
-            no name, email address or birth date. Only staff whose role needs it can see it. Past partners and opponents are
-            never removed from it.
+            <strong>The rating engine's working copy.</strong> To calculate ratings, OPEN keeps a copy of the rating
+            engine's state. It names players only by OPEN Code. For each player it holds their ratings, how many matches
+            they played and when they last played, and the OPEN Code of every partner and opponent, with the last date
+            they played together. It also lists the matches it has processed and the self-reported match history, by
+            OPEN Code. It holds no name, email address or birth date. Only staff whose role needs it can see it. Past
+            partners and opponents are never removed from it.
           </li>
         </ul>
 
@@ -413,50 +448,49 @@
 
         <h3 id="google-sign-in">Signing in with Google</h3>
         <p>
-          Once sign-in with Google is turned on, you will be able to use a Google account to create your OPEN account or
-          to sign in. You won't have to: an email address and a password will still work.
+          You can use a Google account to create your OPEN account or to sign in. You don't have to: an email address
+          and a password work too.
         </p>
         <ul>
           <li>
-            <strong>What Google will learn:</strong> that you sign in to OPEN, and when. If you press "Continue with
-            Google", or connect Google in Password and security, your browser will open Google's own page.
-            <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google's privacy policy<span class="sr-only"> (opens in a new tab)</span></a>
-            covers what happens there. The button itself will load nothing from Google.
+            <strong>What Google learns:</strong> that you sign in to OPEN, and when. If you press "Continue with
+            Google", or connect Google in Password and security, your browser opens Google's own page.
+            <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google's privacy
+            policy<span class="sr-only"> (opens in a new tab)</span></a> covers what happens there. The button itself
+            loads nothing from Google.
           </li>
           <li>
-            <strong>What OPEN will get from Google:</strong> the ID of your Google account, its email address, and
-            whether Google has verified that address. OPEN will never ask Google for your name or your picture.
+            <strong>What OPEN gets from Google:</strong> the ID of your Google account, its email address, and whether
+            Google has verified that address. OPEN never asks Google for your name or your picture.
           </li>
           <li>
-            <strong>What OPEN will store:</strong> that ID, when you connected the account, and when you last signed in
-            with it. If you sign up with Google, OPEN will suggest its email address, which you can change, and will
-            store the address you sign up with. If Google has verified that address, OPEN won't email you to confirm it.
-            OPEN will keep no key to your Google account.
+            <strong>What OPEN stores:</strong> that ID, when you connected the account, and when you last signed in with
+            it. If you sign up with Google, OPEN suggests its email address, which you can change, and stores the
+            address you sign up with. If Google has verified that address, OPEN doesn't email you to confirm it. OPEN
+            keeps no key to your Google account.
           </li>
           <li>
             <strong>If you don't finish:</strong> while a sign-up or sign-in with Google isn't finished, your sign-in
-            session will hold the ID, the email address and whether Google has verified it, until you finish in that
-            browser, log out, or that session ends. This is also true if you leave the page, or if we refuse a signup
-            because of age.
+            session holds the ID, the email address and whether Google has verified it, until you finish in that
+            browser, log out, or that session ends. This is also true if you leave the page. If we refuse a signup
+            because of age, we remove these from the session right away. If you then go through Google again in the same
+            session, it holds them again until we refuse again, you log out, or that session ends.
           </li>
           <li>
-            <strong>Who will see it:</strong> you will see in the app that Google is connected. Other players won't.
-            Staff whose role needs it will be able to see in the audit record that you signed up with, connected or
-            disconnected Google.
+            <strong>Who sees it:</strong> you see in the app that Google is connected. Other players don't. Staff whose
+            role needs it can see in the audit record that you signed up with, connected or disconnected Google.
           </li>
           <li>
             <strong>How long:</strong> until you disconnect Google in Password and security, or delete your OPEN
-            account. A password reset will usually disconnect it too. The one exception is a player with no password who
+            account. A password reset usually disconnects it too. The one exception is a player with no password who
             opens the reset link in the browser where they are signed in with Google. A session you signed in to with
-            Google will also hold the ID until that session ends. The audit record will keep that you signed up with,
-            connected or disconnected Google, and when, even after you delete your account. It will never hold the ID or
-            the address.
+            Google also holds the ID until that session ends. The audit record keeps that you signed up with, connected
+            or disconnected Google, and when, even after you delete your account. It never holds the ID or the address.
           </li>
           <li>
             <strong>If you have no password:</strong> the app may ask you to set one, or to use a two-factor code or a
-            passkey, before it deletes your account or makes a copy of your data. That is how it will check that it's
-            you. If Google is the only account you connected, you will also need a password before you can disconnect
-            it.
+            passkey, before it deletes your account or makes a copy of your data. That is how it checks that it's you.
+            If Google is the only account you connected, you also need a password before you can disconnect it.
           </li>
         </ul>
 
@@ -615,23 +649,22 @@
         <p>
           From 18, you can make a picture of one of your ratings in the app, to share or save. Your own device draws the
           picture, and the app doesn't send it to OPEN. Nobody else gets it unless you share it. It shows the format,
-          your rating, how reliable the rating is, that it is a demonstration rating, and openpb.org. It shows your name
-          only if you turn that on, and never your OPEN Code. Once the app offers pictures of your other stats, they
-          will work the same way. They will never name another player, and you will need to be 18 or older to make one.
-          Once the app shows your recap of a year, a month, or an event, you will also be able to make pictures from it
-          in the same way, if you are 18 or older. A picture will show one figure from that recap, such as how many
-          matches you played or how often you played with your most frequent partner. For a year or a month, it can
-          instead show your ratings in one format around that time, with how reliable each one is. It will show an
-          event's name only if you turn that on. An event's name can show where you were, and people who were there may
-          be able to work out who your partner was. It will never name your partner.
+          your rating, how reliable the rating is, that it is a pilot rating, and openpb.org. It shows your name only if
+          you turn that on, and never your OPEN Code. Pictures of your other stats, such as your streaks, work the same
+          way. They never name another player, and you need to be 18 or older to make one. You can also make pictures
+          from your recap of a year, a month, or an event in the same way, if you are 18 or older. A picture shows one
+          figure from that recap, such as how many matches you played or how often you played with your most frequent
+          partner. For a year or a month, it can instead show your ratings in one format around that time, with how
+          reliable each one is. It shows an event's name only if you turn that on. An event's name can show where you
+          were, and people who were there may be able to work out who your partner was. It never names your partner.
         </p>
         <p>
-          Once the app offers a player card, you will also be able to make one picture that sums you up as a player, if
-          you are 18 or older. It will show your ratings, how reliable each one is, and that they are demonstration
-          ratings. It will also show your name, your profile picture or initials, and your main stats, such as matches
-          played, won and lost, unless you turn them off. It will show your city and region only if you turn that on. It
-          will never show your OPEN Code or name another player. Your own device will draw it, and the app won't send it
-          to OPEN. Once you share a picture, OPEN can't take it back.
+          You can also make a player card, one picture that sums you up as a player, if you are 18 or older. It shows
+          your ratings, how reliable each one is, and that they are pilot ratings. It also shows your name, your profile
+          picture or initials, and your main stats, such as matches played, won and lost, unless you turn them off. It
+          shows your city and region only if you turn that on. It never shows your OPEN Code or names another player.
+          Your own device draws it, and the app doesn't send it to OPEN. Once you share a picture, OPEN can't take it
+          back.
         </p>
 
         <h3>Sharing a link to your profile</h3>
@@ -779,8 +812,11 @@
             whatever your setting. See "Profile pictures" above.
           </li>
           <li>
-            <strong>City and region:</strong> whoever your privacy setting allows, either other signed-in players or only
-            you. Staff and moderators whose role needs it see your city and region whatever your setting says.
+            <strong>City and region:</strong> whoever your privacy setting allows, either other signed-in players or
+            only you. While you show them and you are in player search, signed-in players can also get a list of the
+            players in a region or a city from OPEN, and you are in that list. Turning off "Appear in rankings for my
+            area" doesn't take you out of it. Hiding your city and region, or leaving player search, does. Staff and
+            moderators whose role needs it see your city and region whatever your setting says.
           </li>
           <li>
             <strong>Home club:</strong> whoever your privacy setting allows, either other signed-in players or only you. A
@@ -837,11 +873,12 @@
           </li>
           <li>
             <strong>An organizer's name:</strong> the people who act for it, and staff. Its OPEN Code: the same people,
-            everyone who can see a match from one of its events, and the admins of each club that has allowed it to name the
-            club. Its admins see the other people who act for it by display name, OPEN Code and role, never by email
-            address. Once there are partner apps, if an organizer runs one, any player who is asked to link that app, or
-            has linked it, will see the organizer's name and OPEN Code. Anyone can see the name and OPEN Code of an
-            organizer that is listed on openpb.org.
+            everyone who can see a match from one of its events, and the admins of each club that has allowed it to name
+            the club. Its admins see the other people who act for it by display name, OPEN Code and role, never by email
+            address. The people who act for it also see which clubs allow it to use their name. Once there are partner
+            apps, if an organizer runs one, any player who is asked to link that app, or has linked it, will see the
+            organizer's name and OPEN Code. Anyone can see the name and OPEN Code of an organizer that is listed on
+            openpb.org.
           </li>
           <li>
             <strong>A club's name, city, region and OPEN Code:</strong> every signed-in player. Once there are partner
@@ -859,37 +896,40 @@
             can see it.
           </li>
           <li>
-            <strong>Ratings:</strong> no OPEN rating is published yet. OPEN's demonstration ratings follow these rules. Your current
-            ratings and your rating history: every signed-in player, while your account is active. This includes players
-            aged 13 to 17. No setting hides your singles and doubles ratings. On your profile and in your rating history,
-            your ratings in mixed, men's and women's doubles show to other players only while your gender division setting
-            shows your division. Rankings list only singles and doubles ratings, and follow your ranking settings (see
-            Rankings). With each rating you see how many matches you played in that format and when you last played.
-            Other signed-in players see these only for singles and doubles overall, never for mixed, men's or women's
-            doubles. Each change in your rating history can link to the match behind it. Other players see that link
-            only for a confirmed singles match, and only while your opponent's account is active. The list of your
-            matches also shows how most matches changed your rating, doubles included (see "Your matches" above).
+            <strong>Ratings:</strong> no OPEN rating is published yet. OPEN's pilot ratings follow these rules. Your
+            current ratings and your rating history: every signed-in player, while your account is active. This includes
+            players aged 13 to 17. No setting hides your singles and doubles ratings. On your profile and in your rating
+            history, your ratings in mixed, men's and women's doubles show to other players only while your gender
+            division setting shows your division. Rankings list only singles and doubles ratings, and follow your
+            ranking settings (see Rankings). With each rating you see how many matches you played in that format, when
+            you last played, and an estimate of what would make the rating more reliable. Other signed-in players see
+            these only for singles and doubles overall, never for mixed, men's or women's doubles. Each change in your
+            rating history can link to the match behind it. Other players see that link only for a confirmed singles
+            match, and only while your opponent's account is active. The list of your matches also shows how most
+            matches changed your rating, doubles included (see "Your matches" above). Your highest rating in the last 12
+            months and your highest ever follow the same rules as your current ratings. You see the date of the match
+            behind each one. Other players see that date only for singles, and only while your opponent's account is
+            active.
           </li>
           <li>
             <strong>Rankings:</strong> every signed-in player can see rankings on the Players page in the app. Every
-            rating there is one of OPEN's demonstration ratings, and the app marks each rating and rank as a
-            demonstration. A ranking lists players by their singles or doubles rating, with each player's display name,
-            OPEN Code, rating and reliability, at most the top 100. You appear in a ranking only while your ranking
-            settings allow it and your account is active. A ranking for a region or city lists the players who live
-            there, without showing a city or region next to a name, and only while your city and region setting also
-            allows it. An area with fewer than five players lists nobody. Leaving a ranking doesn't change your rating
-            or hide your matches. Leaving rankings also leaves you out of community charts about players (see
-            <a href="#community-stats">Community stats</a> below).
+            rating there is one of OPEN's pilot ratings, and the app marks them that way. A ranking lists players by
+            their singles or doubles rating, with each player's display name, OPEN Code, rating and reliability, at most
+            the top 100. You appear in a ranking only while your ranking settings allow it and your account is active. A
+            ranking for a region or city lists the players who live there, without showing a city or region next to a
+            name, and only while your city and region setting also allows it. An area with fewer than five players lists
+            nobody. Leaving a ranking doesn't change your rating or hide your matches. Leaving rankings also leaves you
+            out of community charts about players (see <a href="#community-stats">Community stats</a> below).
           </li>
           <li>
-            <strong>Stats:</strong> you see all of yours, in every format. Other signed-in players see them while your stats
-            setting allows it, and only for singles and doubles overall, never for mixed, men's or women's doubles. They
-            also see the average partner and opponent ratings. An average leaves out players whose accounts are
-            inactive or deleted. How many matches you played on each day, your close games, comebacks and deciding
-            games, your share of the points, your streaks, how many partners and opponents you have had, your
-            milestones, the opponents you have met most, and your recaps of a year, a month, or an event: only you can
-            ask OPEN for these. Others can still work out much of this from your confirmed matches, which every
-            signed-in player can see.
+            <strong>Stats:</strong> you see all of yours, in every format. Other signed-in players see them while your
+            stats setting allows it, and only for singles and doubles overall, never for mixed, men's or women's
+            doubles. They also see the average partner and opponent ratings. An average leaves out players whose
+            accounts are inactive or deleted. How many matches you played on each day, your close games, comebacks and
+            deciding games, your share of the points, your streaks, how many partners and opponents you have had, your
+            milestones, the opponents you have met most, how your matches compare with what was expected, your upsets
+            and best wins, and your recaps of a year, a month, or an event: only you can ask OPEN for these. Others can
+            still work out much of this from your confirmed matches, which every signed-in player can see.
           </li>
           <li>
             <strong>Where you stand:</strong> the app shows it only to you, on your Insights page. Other signed-in
@@ -897,9 +937,9 @@
           </li>
           <li>
             <strong>Your record with each partner:</strong> you see it. Other signed-in players see it only while your
-            stats setting allows it. Partners whose accounts are inactive or deleted show together as one, with their
-            matches counted together. That one is called "Deleted player" if all of those accounts were deleted, and
-            "Inactive player" if not.
+            stats setting allows it. Only you see how your team did with each partner compared with what was expected.
+            Partners whose accounts are inactive or deleted show together as one, with their matches counted together.
+            That one is called "Deleted player" if all of those accounts were deleted, and "Inactive player" if not.
           </li>
           <li>
             <strong>Your record against another player:</strong> the two of you see it, whatever your settings, while the
@@ -949,6 +989,15 @@
             include every player with a rating and an active account, whatever their age or settings, and name nobody.
           </li>
           <li>
+            <strong>How our predictions turn out:</strong> how often the rating engine's predictions came true, and how
+            often the team with the lower chance won. These charts show results once they have at least 200 matches.
+            They use every match that counts toward ratings, including matches of players aged 13 to 17 and matches with
+            a player who has since deleted their account. You can't opt out of them. They show rounded numbers and name
+            nobody. Someone who already knows a lot about recent matches could sometimes work out roughly what chance we
+            gave one match, which hints at how its players were rated. To make that harder, we update these charts at
+            most once a week, and only after at least 20 more matches.
+          </li>
+          <li>
             <strong>Small groups:</strong> we show a range of ratings only if it has at least 10 players, and a group of
             players by age or gender division only if it has at least 20. A chart by state will also need at least 20
             players in a group. We round the numbers. This lowers the risk that a chart says something about one person,
@@ -973,8 +1022,10 @@
         <ul>
           <li>
             <strong>What they will see:</strong> your OPEN Code, your singles and doubles ratings with their history and
-            how reliable each one is, how many matches you played in each and when you last played, and the app's own ID
-            for you. An app can look up your ratings with your OPEN Code, without asking you first.
+            how reliable each one is, how many matches you played in each, when you last played, an estimate of what
+            would make each rating more reliable, your highest singles and doubles ratings (in the last 12 months and
+            ever), and the app's own ID for you. An app can look up your ratings with your OPEN Code, without asking you
+            first.
           </li>
           <li>
             <strong>Your age and gender division:</strong> an app will see these only if you link your OPEN account to
@@ -987,13 +1038,13 @@
           <li>
             <strong>Your rating card on partner websites:</strong> if you link your OPEN account to an app and allow it
             to see your ratings, the app will be able to show a small card from OPEN on the websites it registered with
-            OPEN. The card will show your OPEN Code, your singles and doubles ratings, how reliable each one is, whether
-            each one is provisional, when they were last updated, and that they are demonstration ratings. It will never
-            show your name, picture, age, gender division, or city and region. The app will decide who on its websites
-            can see the card, and they won't need to be signed in to OPEN. The app's own terms and privacy policy will
-            cover that. OPEN won't control it. The card will work only while you keep the app linked and allowed to see
-            your ratings. There is no setting to turn the card off: to stop it, remove the app. This includes players
-            aged 13 to 17, under the same rules as adults.
+            OPEN. The card will show your OPEN Code, your singles and doubles ratings, how reliable each one is, when
+            they were last updated, and that they are pilot ratings. It will never show your name, picture, age, gender
+            division, or city and region. The app will decide who on its websites can see the card, and they won't need
+            to be signed in to OPEN. The app's own terms and privacy policy will cover that. OPEN won't control it. The
+            card will work only while you keep the app linked and allowed to see your ratings. There is no setting to
+            turn the card off: to stop it, remove the app. This includes players aged 13 to 17, under the same rules as
+            adults.
           </li>
           <li>
             <strong>Matches:</strong> an app will see the matches it sent in. If it sends in a match that players had
@@ -1189,9 +1240,8 @@
           covers the service.
         </p>
         <p>
-          Google is not on the list either. Once sign-in with Google is turned on, and if you choose to use it, Google
-          will handle that under its own privacy policy, not for us. See
-          <a href="#google-sign-in">Signing in with Google</a> above.
+          Google is not on the list either. If you choose to sign in with Google, Google handles that under its own
+          privacy policy, not for us. See <a href="#google-sign-in">Signing in with Google</a> above.
         </p>
         <p><a href="#contents">Back to contents</a></p>
 
@@ -1365,12 +1415,11 @@
           <li>You must be 13 or older to have an account.</li>
           <li>
             Signup asks for your email address and password first, then your birth month and year. If you sign up with
-            Google, once that is turned on, it will ask for no password. OPEN checks your age before you can type your
-            name or location. If you are under 13, no account is made. We keep a note that signup was refused, on our
-            servers, with that sign-in session. The note is only a flag, never your age or any other signup details. It
-            stays if you log out, and lasts until the session ends. If you started with Google, the session will also
-            still hold what Google sent, until you log out or it ends (see
-            <a href="#google-sign-in">Signing in with Google</a> above).
+            Google, it asks for no password. OPEN checks your age before you can type your name or location. If you are
+            under 13, no account is made. We keep a note that signup was refused, on our servers, with that sign-in
+            session. The note is only a flag, never your age or any other signup details. It stays if you log out, and
+            lasts until the session ends. If you started with Google, we also remove what Google sent from that session
+            (see <a href="#google-sign-in">Signing in with Google</a> above).
           </li>
           <li>
             Sometimes the app asks for your birth month and year again after signup: when you correct your signup
@@ -1430,9 +1479,11 @@
             or within a day after 30 days from signup.
           </li>
           <li>
-            Once sign-in with Google is turned on, the ID of a connected Google account will be deleted when you
-            disconnect it or delete your account, and usually when you reset your password (see
-            <a href="#google-sign-in">Signing in with Google</a> above).
+            The ID of a connected Google account is deleted when you disconnect it or delete your account, and usually
+            when you reset your password (see <a href="#google-sign-in">Signing in with Google</a> above).
+          </li>
+          <li>
+            Your estimated rating, if you gave one, is deleted when you remove it or delete your account.
           </li>
           <li>
             Once there are partner apps, OPEN will remember that you allowed an app until you remove the app, you delete
@@ -1507,11 +1558,11 @@
             email and when we last sent you one, and the push addresses of devices where you allowed notifications.
           </li>
           <li>
-            <strong>Your player profile:</strong> if nothing depends on it (no match, confirmation or rating), it is deleted
-            with its settings. Otherwise it stays with its OPEN Code. It shows as "Deleted player", in OPEN's records
-            and to other players. Your first and last name, gender division, city and region, home
-            club, and birth month and year are emptied, and every privacy setting is set to "only you". No new match can name
-            it. If a moderator stopped you from adding pictures, the profile keeps the record of that.
+            <strong>Your player profile:</strong> if nothing depends on it (no match, confirmation or rating), it is
+            deleted with its settings. Otherwise it stays with its OPEN Code. It shows as "Deleted player", in OPEN's
+            records and to other players. Your first and last name, gender division, city and region, home club, birth
+            month and year, and estimated rating are emptied, and every privacy setting is set to "only you". No new
+            match can name it. If a moderator stopped you from adding pictures, the profile keeps the record of that.
           </li>
           <li>
             <strong>Reports on your picture:</strong> open reports are closed. If your player profile is deleted, the
@@ -1519,15 +1570,16 @@
           </li>
           <li>
             <strong>What stays:</strong> the Ledger, OPEN's record of matches, as it is. That means matches, who played,
-            scores, confirmations and disputes, and ratings with their history. The Ledger is permanent from the day the
-            pilot opens (see "One reset before the pilot opens" above). The link to matches you submitted and the audit
-            record of changes stay too, including its entries about apps you linked. What OPEN itself writes in the
-            audit record never holds your name, email address or age. A reason that a person typed, such as for voiding
-            a match, stays as they typed it. The rating engine's working copy keeps your entries under your OPEN Code,
-            so ratings come out the same when OPEN calculates them again. Matches that stay can also be used to improve
-            the rating engine (see "Improving the rating engine" above). Private files for testing the ratings will also
-            hold matches you played in, under your OPEN Code. Files made before you delete your account will be kept
-            until their own date, with their backup (see the same section).
+            scores, confirmations and disputes, ratings with their history, and what the rating engine worked out for
+            each match. The Ledger is permanent from the day the pilot opens (see "One reset before the pilot opens"
+            above). The link to matches you submitted and the audit record of changes stay too, including its entries
+            about apps you linked. What OPEN itself writes in the audit record never holds your name, email address or
+            age. A reason that a person typed, such as for voiding a match, stays as they typed it. The rating engine's
+            working copy keeps your entries under your OPEN Code, so ratings come out the same when OPEN calculates them
+            again. Matches that stay can also be used to improve the rating engine (see "Improving the rating engine"
+            above). Private files for testing the ratings will also hold matches you played in, under your OPEN Code.
+            Files made before you delete your account will be kept until their own date, with their backup (see the same
+            section).
           </li>
           <li>
             <strong>Your account itself:</strong> deleted outright if nothing depends on it. For most players something
@@ -1577,22 +1629,23 @@
             <strong>What it holds:</strong> your account (email addresses, when you joined and when you last signed in),
             your sessions with their IP address and browser or app, which two-factor methods and passkeys you have and
             their dates, any Google account you connected, with its ID and when you connected it, your player profile
-            with your first and last name, birth month and year and gender division, your privacy and email settings,
-            any signup details still waiting for your player profile, your matches, confirmations and disputes, your
-            demonstration ratings and their history, your organizer memberships and club roles, the organizer reports,
-            verification requests, vouches, matches and results files you sent in, partner apps you own, any IDs partner
-            apps have for you, any apps you linked, with what you allowed each one to see and when, which agreements you
-            accepted, the audit records about you, your profile picture and the picture reports you filed, your notices
-            in the app, and for each device where you allowed notifications, its push service and when it was added and
-            last used.
+            with your first and last name, birth month and year and gender division, your estimated rating and when you
+            gave it, your privacy and email settings, any signup details still waiting for your player profile, your
+            matches, confirmations and disputes, your pilot ratings and their history, your organizer memberships and
+            club roles, the organizer reports, verification requests, vouches, matches and results files you sent in,
+            partner apps you own, any IDs partner apps have for you, any apps you linked, with what you allowed each one
+            to see and when, which agreements you accepted, the audit records about you, your profile picture and the
+            picture reports you filed, your notices in the app, and for each device where you allowed notifications, its
+            push service and when it was added and last used.
           </li>
           <li>
             <strong>What it leaves out:</strong> your password hash, your two-factor secrets and recovery codes, session
             keys, when you last signed in with a connected Google account, what was in the results files you uploaded,
-            invites you sent, the number that says where you stand in rankings, the record of which rating changes are
-            waiting for an email and when we last sent you one, and other players' private details. Other players appear
-            only as a match shows them to you. In the audit records, whoever made a change shows only as you, staff,
-            another account or app, or the system, and no reason is shown.
+            invites you sent, the number that says where you stand in rankings, what the rating engine worked out for
+            each match, your highest ratings, the record of which rating changes are waiting for an email and when we
+            last sent you one, and other players' private details. Other players appear only as a match shows them to
+            you. In the audit records, whoever made a change shows only as you, staff, another account or app, or the
+            system, and no reason is shown.
           </li>
         </ul>
         <p><a href="#contents">Back to contents</a></p>
@@ -1648,9 +1701,9 @@
             it, or only you.
           </li>
           <li>
-            One setting covers player search: whether other players find you by name. Adults start in. Players aged 13 to 17
-            start out, and can't turn it on before they turn 18. Other players can still add you to a match by your OPEN
-            Code.
+            One setting covers player search: whether other players find you by name, or by your region and city if you
+            also show those to signed-in players. Adults start in. Players aged 13 to 17 start out, and can't turn it on
+            before they turn 18. Other players can still add you to a match by your OPEN Code.
           </li>
           <li>
             Two settings cover rankings: whether you appear in any ranking, and in rankings for a region or city.
@@ -1682,9 +1735,8 @@
           </li>
           <li>Change your details in your profile.</li>
           <li>
-            In the app, under Settings, then Password and security, you can see and end your sessions, and add
-            two-factor sign-in or passkeys. Once sign-in with Google is turned on, you will also be able to connect or
-            disconnect Google there.
+            In the app, under Settings, then Password and security, you can see and end your sessions, add two-factor
+            sign-in or passkeys, and connect or disconnect Google.
           </li>
           <li>
             In the app, under Settings, then Connected apps, you can see the apps you linked to your account and remove
