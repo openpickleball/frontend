@@ -102,7 +102,7 @@
       {
         "name": "teaser-exit",
         "value": "scroll-driven, view-timeline --hero; copy: opacity 0 and translate 0 -10vh over exit 0% to 45%; art: translate 0 30%, scale 1.08, brightness(0.15) (ivory: opacity(0.15)) over exit 0% to 100%",
-        "purpose": "The wordmark lifts away and the ball sinks and dims as the teaser scrolls off.",
+        "purpose": "The wordmark and the pilot announcement lift away and the ball sinks and dims as the teaser scrolls off.",
         "condition": "Runs only with CSS scroll-driven animations (@supports (animation-timeline: view())) and prefers-reduced-motion: no-preference. Otherwise off."
       },
       {
@@ -229,7 +229,7 @@
       "name": "Text Link",
       "kind": "custom",
       "refersTo": "text-link",
-      "description": "An underlined body link in Ink that turns Muted on hover. Read the charter, See the code (in Built in the open and in Get involved), Licensing and trademark, How OPEN is governed and Read the pilot notice (in Nothing to give up and in For organizers and apps) open GitHub in a new tab. Read the partner docs (in For organizers and apps) and read how OPEN is built (in Get involved) open OPEN's partner and developer sites in a new tab. Privacy Policy, in Your data is yours, and See the list, in For organizers and apps, stay in the same tab. A partner's logo and name are one link to its site, in a new tab, and info@openpb.org is a mailto: link.",
+      "description": "An underlined body link in Ink that turns Muted on hover. Read the charter, See the code (in Built in the open and in Get involved), Licensing and trademark, How OPEN is governed and Read the pilot notice (in the pilot announcement, in Nothing to give up and in For organizers and apps) open GitHub in a new tab. Read the partner docs (in For organizers and apps) and read how OPEN is built (in Get involved) open OPEN's partner and developer sites in a new tab. Privacy Policy, in Your data is yours, and See the list, in For organizers and apps, stay in the same tab. A partner's logo and name are one link to its site, in a new tab, and info@openpb.org is a mailto: link.",
       "html": "<a class=\"ds-link\" href=\"#\">See the code</a>",
       "css": ".ds-link { color: var(--color-secondary); text-decoration: underline; text-underline-offset: 4px; } .ds-link:hover { color: var(--color-muted); } .ds-link:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }"
     },
@@ -270,6 +270,13 @@
       "css": ".ds-partner { max-width: 20rem; text-align: center; } .ds-partner a { display: inline-block; color: var(--color-secondary); font-size: 1.25rem; font-weight: 600; line-height: 1.4; text-decoration: underline; text-underline-offset: 4px; } .ds-partner a:hover { color: var(--color-muted); } .ds-partner a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; } .ds-partner img { display: block; width: auto; height: 8rem; margin: 0 auto 1rem; } .ds-partner p { margin: 0.625rem 0 0; color: var(--color-muted); line-height: 1.5; } .ds-partner .ds-partner-tie { color: var(--color-faint); font-size: 0.875rem; line-height: 1.43; }"
     },
     {
+      "name": "Pilot Announcement",
+      "kind": "custom",
+      "description": "One line at the bottom of the teaser that says when the pilot opens, with a text link to the pilot notice. A small panel, as wide as its text: Surface background, Line border, 0.5rem corners, centered Ink text at body size. It has a background because the ball behind it runs from near white to black. It sticks to the bottom of the window while the teaser is taller than the window, and its row keeps it below the hero links. No close button and no motion of its own. It is the one panel on the home page.",
+      "html": "<div class=\"ds-pilot\"><p>The OPEN pilot is launching in January 2027. <a href=\"#\">Read the pilot notice</a></p></div>",
+      "css": ".ds-pilot { position: sticky; bottom: 0; padding: 0.75rem var(--spacing-gutter) 1.5rem; } .ds-pilot p { width: fit-content; max-width: 28rem; margin: 0 auto; border: 1px solid var(--color-line); border-radius: 0.5rem; background: var(--color-surface); padding: 0.75rem 1.25rem; line-height: 1.5; text-align: center; text-wrap: balance; color: var(--color-secondary); } @media (min-width: 768px) { .ds-pilot p { max-width: none; } } .ds-pilot a { color: var(--color-secondary); text-decoration: underline; text-underline-offset: 4px; } .ds-pilot a:hover { color: var(--color-muted); } .ds-pilot a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }"
+    },
+    {
       "name": "Note",
       "kind": "card",
       "refersTo": "note",
@@ -291,7 +298,7 @@
     "keyCharacteristics": [
       "Two full themes, black and ivory, from one set of color tokens.",
       "One display face, Krona One, used only for the OPEN wordmark. Instrument Sans for everything else.",
-      "The site is flat, with no shadows and no cards on the home page. Thin rules split sections and list items, except the unruled checklist in Free, all of it and the partner entries in Partner platforms.",
+      "The site is flat, with no shadows and no cards on the home page. The one panel there is the pilot announcement. Thin rules split sections and list items, except the unruled checklist in Free, all of it and the partner entries in Partner platforms.",
       "One filled button per screen. The only other button is an outline pill. Everything else is a text link.",
       "Only the teaser exit and the scroll reveal follow the scroll. With reduced motion the page stands still, except that the arrow still shifts 4px and the header still shows and hides, both without a transition."
     ],
@@ -337,10 +344,10 @@
     ],
     "donts": [
       "**Don't** use Krona One for headlines, labels or buttons.",
-      "**Don't** add shadows, cards or boxed sections to the home page.",
+      "**Don't** add shadows, cards or boxed sections to the home page. The one exception is the pilot announcement, which needs a background because the ball is behind it.",
       "**Don't** add a second filled button to a screen.",
       "**Don't** add a color outside the six tokens. Pickleball green belongs to the ivory horizon only, the app's own colors stay inside its screenshots, and a partner's logo keeps its own colors.",
-      "**Don't** add graphics for ratings, data or a roadmap until they are published. Where we are is a plain list of what is done and what is next, with no dates, no method and no chart. The one exception is the app screenshots in In the app today, which show the app as it is, labeled Pilot rating, with made-up players."
+      "**Don't** add graphics for ratings, data or a roadmap until they are published. Where we are is a plain list of what is done and what is next, with no dates except the pilot's month, no method and no chart. The one exception is the app screenshots in In the app today, which show the app as it is, labeled Pilot rating, with made-up players."
     ]
   }
 }

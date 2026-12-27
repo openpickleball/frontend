@@ -14,7 +14,7 @@ Domain skills: humanizer, not applicable because the maintainer settled the word
 6. It reads well in both themes (text at 4.5 to 1 or more, over any part of the ball), works with a keyboard and a screen reader, and stands still with reduced motion. Nothing scrolls sideways at 320px with 200% text.
 7. Nothing says or suggests that official ratings launch in January. The lines that say accounts and matches will be erased stay as they are.
 8. The "no dates" rule in `site/AGENTS.md` and in the comment in `index.html` allows this one date, and `site/AGENTS.md` says when to change or remove the announcement. `plans/expanded-home-page/plan.md` records the decision. `site/DESIGN.md`, its sidecar and `site/PRODUCT.md` match.
-9. The branch merges cleanly with #991 (`issue-911-pilot-rating-site`) and #992 (`issue-822-organize-screenshots`).
+9. The page and its docs agree with the "pilot rating" words from #991, and with the screenshots from #992. Both merged into `main` during this work, and this branch was rebased onto them.
 
 ## Files that change
 
@@ -61,11 +61,11 @@ The last Next item gets "in January 2027" (criterion 3). The section's comment, 
 
 ### 3. The docs
 
-#991 changes these lines, so leave them and the lines right beside them alone: `site/AGENTS.md` 6, 11 and 16, `site/PRODUCT.md` 39, `site/DESIGN.md` 167 and 292, `site/.impeccable/design.json` 343, and lines 51 to 53 and 251 to 254 of `plans/expanded-home-page/plan.md`. Say the exception in lines of its own instead.
+#991 and #992 merged during this work, so the exception goes into the "no dates" rules themselves, in a few words: "no dates except the pilot's month". openpb.org was already deployed with the "pilot rating" words, so this change needs a deployment of its own.
 
-- `site/AGENTS.md`: a new bullet after the "A time-bound line on the page" bullet. It says what the pilot announcement is and where it sits, that the month there and in the last Next item of Where we are is the one exception to the "no dates" rule above, that both change together, that it is static (a close button would need a storage name, which the Privacy Policy has to list), that it must never suggest that official ratings launch then, and when to change or remove it: when the pilot opens, or as soon as January is no longer realistic, followed by a deployment of `open-sites`, because the line goes stale by itself.
-- `site/PRODUCT.md`: a bullet after "A time-bound line", with the same exception in one or two sentences.
-- `site/DESIGN.md`: a "Pilot announcement" component after Partner entry (Surface panel, Line border, 0.5rem corners, body size, centered, sticky at the bottom of the teaser, and why it has a background). Correct what becomes wrong: the Teaser layout line, the teaser exit, "There are no dates" in Status marks, the places listed for "Read the pilot notice", and the rule against boxed sections on the home page, which gets this as its one exception.
+- `site/AGENTS.md`: the exception in the "Only say what is true today" bullet, the announcement in the home page bullet's list of what the teaser holds, and a new bullet after the "A time-bound line on the page" bullet. It says what the pilot announcement is and where it sits, that the last Next item of Where we are gives the same month and both change together, that it is static (a close button would need a storage name, which the Privacy Policy has to list), that it must never suggest that official ratings launch then, and when to change or remove it: when the pilot opens, or as soon as January is no longer realistic, followed by a deployment of `open-sites`, because the line goes stale by itself.
+- `site/PRODUCT.md`: the exception in the "Only say what is true today" bullet.
+- `site/DESIGN.md`: a "Pilot announcement" component after Partner entry (Surface panel, Line border, 0.5rem corners, body size, centered, sticky at the bottom of the teaser, and why it has a background). Correct what becomes wrong: the Teaser layout line, the teaser exit, "There are no dates" in Status marks, "no dates" in the last Don't, the places listed for "Read the pilot notice", and the rule against boxed sections on the home page, which gets this as its one exception.
 - `site/.impeccable/design.json`: the same changes, with the component as a new entry in `components`. Keep it valid JSON.
 - `plans/expanded-home-page/plan.md`: Decision 24, the announcement in the Hero copy, and the new last Next item. The decision names what the date depends on (comments close January 19, 2027, the outcome is recorded on openpickleball/.github#63, and the reset in backend#711 comes before the opening), and that openpickleball/.github#89 must be in before the page is deployed, or on the same day.
 
@@ -83,6 +83,6 @@ The last Next item gets "in January 2027" (criterion 3). The section's comment, 
 - Sizes 320x568, 390x844, 568x320, 844x390, 768x1024, 1024x600, 1366x650, 1440x900, 1920x900 and 2560x1080, in both themes: the announcement's box is inside the window at scroll 0 and overlaps none of the elements in criterion 5, and `#top` is as tall as on `origin/main`.
 - 320px and 390px with the root font size at 200%: no sideways scroll and no overlap.
 - Tab order and the focus ring on the link, its accessible name, the scroll exit with and without reduced motion, and the header bar once it shows.
-- `git merge-tree` with #991 and #992.
+- The drive runs on the branch as rebased after #991 and #992 merged, against a fresh build of `origin/main`.
 
 Measured before the plan, in a scratch copy with this markup (Chromium): on screen at all ten sizes, the same `#top` height as `origin/main` at each, and no sideways scroll. Without `sticky`, it was below the first screen at 1366x650, 844x390 and 568x320, where the teaser is taller than the window on `origin/main` too. `sticky` directly on the grid item overlapped the links at 200% text, so the sticky box sits in a wrapper that fills the row.

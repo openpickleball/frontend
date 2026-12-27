@@ -122,7 +122,7 @@ There are two themes, black and ivory, and both are complete. In ivory, the ball
 
 - Two full themes, black and ivory, from one set of color tokens.
 - One display face, Krona One, used only for the OPEN wordmark. Instrument Sans for everything else.
-- The site is flat, with no shadows and no cards on the home page. Thin rules split sections and list items, except the unruled checklist in Free, all of it and the partner entries in Partner platforms.
+- The site is flat, with no shadows and no cards on the home page. The one panel there is the pilot announcement. Thin rules split sections and list items, except the unruled checklist in Free, all of it and the partner entries in Partner platforms.
 - One filled button per screen. The only other button is an outline pill. Everything else is a text link.
 - Only the teaser exit and the scroll reveal follow the scroll. With reduced motion the page stands still, except that the arrow still shifts 4px and the header still shows and hides, both without a transition.
 
@@ -177,7 +177,7 @@ The legal pages and the Organizers page style their text with the `legal` utilit
 ## Layout
 
 - **Column:** content sits in the `wrap` column, at most 1240px wide plus the gutter on each side. The gutter is `clamp(20px, 4vw, 56px)`.
-- **Teaser:** one screen tall (`min-h-svh`). A three-row grid puts the wordmark and headline above the ball's crest. The rows and the image's crop change with the aspect ratio, not the width: portrait by default, landscape from 1:1, wide from 2:1, and a short variant for screens 480px tall or less. The rows change for short screens only with landscape or wide (portrait has no short rows). Each render has the aspect ratio at the low end of its range, so wider screens crop only the top and bottom. The top row holds the wordmark, the `h1` and the two hero links, and nothing more: the lead does not fit in the teaser at most sizes (it overflowed at five of six sizes measured, see `../plans/expanded-home-page/`), so it opens What we promise instead. On any screen 480px tall or less, portrait too, the copy's spacing tightens (`short:`) so it stays in the row.
+- **Teaser:** one screen tall (`min-h-svh`). A three-row grid puts the wordmark and headline above the ball's crest. The rows and the image's crop change with the aspect ratio, not the width: portrait by default, landscape from 1:1, wide from 2:1, and a short variant for screens 480px tall or less. The rows change for short screens only with landscape or wide (portrait has no short rows). Each render has the aspect ratio at the low end of its range, so wider screens crop only the top and bottom. The bottom row holds the pilot announcement, over the ball. The top row holds the wordmark, the `h1` and the two hero links, and nothing more: the lead does not fit in the teaser at most sizes (it overflowed at five of six sizes measured, see `../plans/expanded-home-page/`), so it opens What we promise instead. On any screen 480px tall or less, portrait too, the copy's spacing tightens (`short:`) so it stays in the row.
 - **Sections:** stacked, each with `clamp(72px, 11vw, 148px)` of space above and below and a rule on top. In order: `#promises` (What we promise), `#how` (How it works), `#app` (In the app today: the title and a note, then two groups under `h3`s. For players is a ruled list of four phone screenshots, one column below `sm`, two from `sm` and four from `lg`, each a screenshot over its title and line. For organizers is a ruled list of three desktop screenshots, the title and line above the screenshot, and from `lg` in the left 4 of 12 columns beside it), `#free` (Free, all of it), `#players-and-organizers` (Nothing to give up and For organizers and apps, two columns from `md`, stacked below it with Nothing to give up first; the right column is `#partners`), `#platforms` (Partner platforms: the title and intro, a centered row of partner entries that wraps, then Who can be listed), `#data` (Your data is yours: from `md`, the title in the left 5 of 12 columns and the list and Privacy Policy link in the right 7), `#open-source` (Built in the open), `#who` (Who runs OPEN: the title, then two parts under `h3`s, from `md` side by side in 7 and 5 of 12 columns, Built to stay independent first), `#status` (Where we are: the title and intro, then Done and Next, from `md` side by side in 5 and 7 of 12 columns, stacked below it with Done first) and `#help` (Get involved: the intro, four asks, then the filled button and the email). The first section, `#promises`, has more space above it and no rule, because the teaser leads into it. It ends with its list and "Read the charter".
 - **Lists:** one column below `md` (768px). From `md`, the How it works steps and the Built in the open list have three columns, the Free, all of it checklist has two, at most `max-w-4xl` wide, and Players and organizers has two columns across the full column, each with its own `h2`, their tops in line. The promises list stays one column of ruled rows. From `md`, each row puts the number and title in the left 5 of 12 columns and the promise in the right 7. Breakpoints are Tailwind defaults.
 - **Measure:** intro paragraphs are at most `max-w-2xl`, and section titles at most 20 characters.
@@ -193,7 +193,7 @@ The site is flat. There are no shadows. Depth comes from the horizon image and f
 
 ## Shapes
 
-The site is mostly square. Sections and list items have no box at all, only a 1px rule on top. Round shapes are kept for things you press, plus the small status marks in Where we are: the filled and outline buttons are full pills, the icon buttons (the theme toggle, the GitHub link in the footer) are circles, and the status marks are a dot and a ring. The note panel on the legal pages has gently rounded corners (0.5rem, Tailwind's `rounded-lg`). The logo mark is drawn as a CSS mask, so it takes the text color in both themes.
+The site is mostly square. Sections and list items have no box at all, only a 1px rule on top. Round shapes are kept for things you press, plus the small status marks in Where we are: the filled and outline buttons are full pills, the icon buttons (the theme toggle, the GitHub link in the footer) are circles, and the status marks are a dot and a ring. The note panel on the legal pages and the pilot announcement have gently rounded corners (0.5rem, Tailwind's `rounded-lg`). The logo mark is drawn as a CSS mask, so it takes the text color in both themes.
 
 ## Components
 
@@ -213,7 +213,7 @@ The site is mostly square. Sections and list items have no box at all, only a 1p
 - **Arrow link:** a link followed by "→" that moves 4px right on hover, used for "Get involved" in the header and on the filled button, and for "Get in touch" on the outline button.
 - **Nav link:** small, with wide tracking. About and For organizers are Muted, turning Ink on hover. Get involved is Ink, turning Muted on hover, with an arrow.
 - **Focus:** the wordmark links (header, teaser and footer), body links, the footer's GitHub link and the theme toggle show a 2px outline in the current color, offset 4px (2px on the toggle). The filled and outline buttons' 2px outline is Ink, offset 4px. The header's nav links and the footer's text links use the browser's own focus ring.
-- **In-page text links:** "Read the charter", "See the code" (in Built in the open and in Get involved), "Licensing and trademark", "How OPEN is governed" and "Read the pilot notice" (in Nothing to give up and in For organizers and apps) open GitHub in a new tab. "Read the partner docs" (in For organizers and apps) and "read how OPEN is built" (in Get involved) open OPEN's partner and developer sites in a new tab. "Privacy Policy", in Your data is yours, and "See the list", in For organizers and apps, stay in the same tab. A partner's logo and name are one link to its site, in a new tab, and info@openpb.org is a `mailto:` link.
+- **In-page text links:** "Read the charter", "See the code" (in Built in the open and in Get involved), "Licensing and trademark", "How OPEN is governed" and "Read the pilot notice" (in the pilot announcement, in Nothing to give up and in For organizers and apps) open GitHub in a new tab. "Read the partner docs" (in For organizers and apps) and "read how OPEN is built" (in Get involved) open OPEN's partner and developer sites in a new tab. "Privacy Policy", in Your data is yours, and "See the list", in For organizers and apps, stay in the same tab. A partner's logo and name are one link to its site, in a new tab, and info@openpb.org is a `mailto:` link.
 - **Hero links:** "I'm a player" (to `#promises`) and "I run events or an app" (to `#partners`), under the teaser's `h1`. Two text links of equal weight, side by side, wrapping on a narrow screen. Neither is a button.
 
 ### Ruled list
@@ -226,7 +226,7 @@ Free, all of it lists what is free as a plain checklist: no rule, no box, no bac
 
 ### Status marks
 
-Where we are marks each item's state with an icon as well as its list heading, never with color alone. Done has a filled dot and Next an open ring of the same outer size (the dot's radius is 5, and the ring's is 4.25 with a 1.5 stroke, in a 24 unit box), both in Ink, `size-5`, drawn as inline SVG with `currentColor` and hidden from screen readers. Neither is a check, so a Done item does not read as one of the free things in the checklist above. There are no dates and no progress bar.
+Where we are marks each item's state with an icon as well as its list heading, never with color alone. Done has a filled dot and Next an open ring of the same outer size (the dot's radius is 5, and the ring's is 4.25 with a 1.5 stroke, in a 24 unit box), both in Ink, `size-5`, drawn as inline SVG with `currentColor` and hidden from screen readers. Neither is a check, so a Done item does not read as one of the free things in the checklist above. There is one date, the month the pilot opens, in the last Next item, and no progress bar.
 
 ### Screenshot
 
@@ -235,6 +235,10 @@ In the app today shows the app in screenshots. Each one is an image in a simple 
 ### Partner entry
 
 Partner platforms shows each partner as the same entry: the logo, 128px tall (`h-32`), over the name at Title size, both in one text link, then one line in Muted on what it does. When someone who helps run OPEN owns or runs the partner, a small Faint line says so. The text is centered and at most `max-w-xs` wide, with no box, rule or background. The entries sit in a centered row that wraps (`flex-wrap`, 3rem gap), in order of name, and nothing moves by itself. The logo has an empty `alt`, because the name is text in the same link.
+
+### Pilot announcement
+
+One line at the bottom of the teaser that says when the pilot opens, with "Read the pilot notice" as a text link. It is a small panel: Surface background, Line border, 0.5rem corners, 1.25rem by 0.75rem of padding and centered Ink text at body size. It is as wide as its text, and at most `max-w-md` below `md`. It has a background because the ball behind it runs from near white to black, so text straight on it would fail contrast. The teaser can be taller than the window, so the panel sticks to the bottom of the window (`sticky`) until the teaser's end scrolls in. Its row keeps it below the hero links. With large text on a phone it comes right after them, partly or fully below the first screen. It has no close button and no motion of its own, and it leaves with the wordmark in the teaser exit.
 
 ### Navigation
 
@@ -262,7 +266,7 @@ The teaser image. One render per aspect ratio (tall, land and wide), in AVIF and
 
 The teaser exit and the scroll reveal follow the scroll. The rest runs on a click, a hover or the header's show and hide. Each motion has its own condition:
 
-- **Teaser exit:** the wordmark and headline fade and lift 10vh. The ball sinks 30%, grows to 1.08 and dims (brightness 0.15 in black, opacity 0.15 in ivory). A gradient fades the ball's lower edge into the page color. Scroll-driven: it runs only where the browser supports CSS scroll-driven animations and reduced motion is not set.
+- **Teaser exit:** the wordmark, headline and pilot announcement fade and lift 10vh. The ball sinks 30%, grows to 1.08 and dims (brightness 0.15 in black, opacity 0.15 in ivory). A gradient fades the ball's lower edge into the page color. Scroll-driven: it runs only where the browser supports CSS scroll-driven animations and reduced motion is not set.
 - **Scroll reveal:** most section titles, intros, list items and closing lines fade up 32px as they enter the screen. Same condition as the teaser exit.
 - **Glide:** clicking a hero link scrolls to its target (the `#promises` section or the `#partners` column) over 1.2 seconds with an ease-in-out curve, so the teaser exit plays, then moves focus to it. Both targets have `tabindex="-1"` for that, and no other element on the home page has one. It is a script. Reduced motion jumps.
 - **Theme crossfade:** 0.5 seconds, ease-in-out, with a view transition where the browser has one. Reduced motion switches at once.
@@ -286,7 +290,7 @@ Browsers without CSS scroll-driven animations, and anyone who prefers reduced mo
 ### Don't:
 
 - **Don't** use Krona One for headlines, labels or buttons.
-- **Don't** add shadows, cards or boxed sections to the home page.
+- **Don't** add shadows, cards or boxed sections to the home page. The one exception is the pilot announcement, which needs a background because the ball is behind it.
 - **Don't** add a second filled button to a screen.
 - **Don't** add a color outside the six tokens. Pickleball green belongs to the ivory horizon only, the app's own colors stay inside its screenshots, and a partner's logo keeps its own colors.
-- **Don't** add graphics for ratings, data or a roadmap until they are published. Where we are is a plain list of what is done and what is next, with no dates, no method and no chart. The one exception is the app screenshots in In the app today, which show the app as it is, labeled Pilot rating, with made-up players.
+- **Don't** add graphics for ratings, data or a roadmap until they are published. Where we are is a plain list of what is done and what is next, with no dates except the pilot's month, no method and no chart. The one exception is the app screenshots in In the app today, which show the app as it is, labeled Pilot rating, with made-up players.
