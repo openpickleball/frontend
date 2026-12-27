@@ -14,7 +14,7 @@ Brad decided to ship the new name now and to drop the switch: nobody uses the ap
 
 Left:
 
-- openpb.org: the copy and the screenshots with their alt texts, together with frontend#822, once the app release is live.
+- openpb.org: done on 2026-12-27 for the copy, `funding.json`, the player screenshots with their alt texts, and the site's docs (see "openpb.org (2026-12-27)"). The organizer screenshots are left to frontend#822. `open-sites` must be deployed for any of it to go live.
 - `openpickleball/.github`, the backend, the partner docs and the developer site, and the policy pages through #778.
 - When the reset is done: the lines that say everything will be erased. The sentence that confirmed matches will count can come back then.
 
