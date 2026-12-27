@@ -102,7 +102,7 @@
       {
         "name": "teaser-exit",
         "value": "scroll-driven, view-timeline --hero; copy: opacity 0 and translate 0 -10vh over exit 0% to 45%; art: translate 0 30%, scale 1.08, brightness(0.15) (ivory: opacity(0.15)) over exit 0% to 100%",
-        "purpose": "The wordmark and the pilot announcement lift away and the ball sinks and dims as the teaser scrolls off.",
+        "purpose": "The wordmark lifts away and the ball sinks and dims as the teaser scrolls off.",
         "condition": "Runs only with CSS scroll-driven animations (@supports (animation-timeline: view())) and prefers-reduced-motion: no-preference. Otherwise off."
       },
       {
@@ -272,7 +272,7 @@
     {
       "name": "Pilot Announcement",
       "kind": "custom",
-      "description": "One line at the bottom of the teaser that says when the pilot opens, with a text link to the pilot notice. A small panel, as wide as its text: Surface background, Line border, 0.5rem corners, centered Ink text at body size. It has a background because the ball behind it runs from near white to black. It sticks to the bottom of the window while the teaser is taller than the window, and its row keeps it below the hero links. No close button and no motion of its own. It is the one panel on the home page.",
+      "description": "One line at the bottom of the teaser that says when the pilot opens, with a text link to the pilot notice. A small panel, as wide as its text: Surface background, Line border, 0.5rem corners, centered Ink text at body size. It has a background because the ball behind it runs from near white to black. It sticks to the bottom of the window while the teaser is taller than the window, and its row keeps it below the hero links. No close button and no motion of its own: it scrolls away with the teaser and never fades, so its link stays visible while it can have focus. It is the one panel on the home page.",
       "html": "<div class=\"ds-pilot\"><p>The OPEN pilot is launching in January 2027. <a href=\"#\">Read the pilot notice</a></p></div>",
       "css": ".ds-pilot { position: sticky; bottom: 0; padding: 0.75rem var(--spacing-gutter) 1.5rem; } .ds-pilot p { width: fit-content; max-width: 28rem; margin: 0 auto; border: 1px solid var(--color-line); border-radius: 0.5rem; background: var(--color-surface); padding: 0.75rem 1.25rem; line-height: 1.5; text-align: center; text-wrap: balance; color: var(--color-secondary); } @media (min-width: 768px) { .ds-pilot p { max-width: none; } } .ds-pilot a { color: var(--color-secondary); text-decoration: underline; text-underline-offset: 4px; } .ds-pilot a:hover { color: var(--color-muted); } .ds-pilot a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }"
     },

@@ -35,10 +35,11 @@ It is a small panel at the bottom of the teaser, over the ball, right after the 
           The pilot announcement, at the bottom of the first screen. The teaser can be taller than the screen (a
           short laptop window, a phone on its side), so it sticks to the bottom of the window. The row it sits in
           keeps it off the copy above. It has its own background because the ball behind it is light and dark.
+          It has no hero-copy class: that fade would hide the link while it is still mid-screen and can be focused.
           Change or remove it when the pilot opens, or once January is no longer realistic (see site/AGENTS.md).
         -->
         <div class="row-start-3 flex flex-col justify-end">
-          <div class="hero-copy sticky bottom-0 px-gutter pt-3 pb-6 short:pb-3">
+          <div class="sticky bottom-0 px-gutter pt-3 pb-6 short:pb-3">
             <p class="mx-auto w-fit max-w-md rounded-lg border border-line bg-surface px-5 py-3 text-center leading-normal text-balance md:max-w-none">
               The OPEN pilot is launching in January 2027.
               <a
@@ -52,6 +53,8 @@ It is a small panel at the bottom of the teaser, over the ball, right after the 
           </div>
         </div>
 ```
+
+The panel first had the `hero-copy` class, like the copy above it. Review found that the class fades it out by 45% of the exit, while the panel, which starts at the bottom of the window, is still mid-screen. Its link was then invisible but still clickable, and Shift+Tab from "Read the charter" showed the focused link and its ring at about a quarter strength. So the class went. The panel has no exit effect of its own and scrolls away with the teaser.
 
 On the teaser `<section id="top">`, `overflow-hidden` becomes `overflow-clip`. `overflow: hidden` makes the section a scroll container, and `sticky` would then stick to the section, not the window.
 
@@ -83,6 +86,7 @@ The last Next item gets "in January 2027" (criterion 3). The section's comment, 
 - Sizes 320x568, 390x844, 568x320, 844x390, 768x1024, 1024x600, 1366x650, 1440x900, 1920x900 and 2560x1080, in both themes: the announcement's box is inside the window at scroll 0 and overlaps none of the elements in criterion 5, and `#top` is as tall as on `origin/main`.
 - 320px and 390px with the root font size at 200%: no sideways scroll and no overlap.
 - Tab order and the focus ring on the link, its accessible name, the scroll exit with and without reduced motion, and the header bar once it shows.
+- At 1440x900, 1366x650, 390x844, 568x320 and 320x568, in both themes: the panel stays at full opacity at every scroll step until it leaves the window, and Shift+Tab from "Read the charter" shows the link and its ring at full opacity, inside the window. At normal text size it never passes under Sign in or the toggle before the header bar shows. At 200% text on a phone it does for a short way, as the wordmark, the `h1` and the hero links already do on `origin/main`.
 - The drive runs on the branch as rebased after #991 and #992 merged, against a fresh build of `origin/main`.
 
 Measured before the plan, in a scratch copy with this markup (Chromium): on screen at all ten sizes, the same `#top` height as `origin/main` at each, and no sideways scroll. Without `sticky`, it was below the first screen at 1366x650, 844x390 and 568x320, where the teaser is taller than the window on `origin/main` too. `sticky` directly on the grid item overlapped the links at 200% text, so the sticky box sits in a wrapper that fills the row.

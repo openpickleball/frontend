@@ -139,8 +139,8 @@ A near-monochrome palette: a page color, a text color, two greys for quieter tex
 
 - **Muted** (`muted`): body copy under a headline, the numbers in the promises list and the How it works steps, the About and For organizers nav links, the Sign in link, the footer text (its column labels are Ink), the filled button's hover and the outline button's border on hover. Most paragraph text on the page is this color.
 - **Faint** (`faint`): fine print only, such as the footer's legal bar, the version line on the legal pages and the line in a partner's entry that says who owns it.
-- **Line** (`line`): every rule and border: section dividers, the top rule on list items, the footer bar, the icon button ring, the outline button's border and the note panel's border.
-- **Surface** (`surface`): raised panels. Today only the note at the top of the Terms and Privacy pages uses it.
+- **Line** (`line`): every rule and border: section dividers, the top rule on list items, the footer bar, the icon button ring, the outline button's border, and the borders of the note panel, the pilot announcement and the app screenshots.
+- **Surface** (`surface`): raised panels. Today only the note at the top of the Terms and Privacy pages and the pilot announcement on the home page use it.
 
 ### Named Rules
 
@@ -238,7 +238,7 @@ Partner platforms shows each partner as the same entry: the logo, 128px tall (`h
 
 ### Pilot announcement
 
-One line at the bottom of the teaser that says when the pilot opens, with "Read the pilot notice" as a text link. It is a small panel: Surface background, Line border, 0.5rem corners, 1.25rem by 0.75rem of padding and centered Ink text at body size. It is as wide as its text, and at most `max-w-md` below `md`. It has a background because the ball behind it runs from near white to black, so text straight on it would fail contrast. The teaser can be taller than the window, so the panel sticks to the bottom of the window (`sticky`) until the teaser's end scrolls in. Its row keeps it below the hero links. With large text on a phone it comes right after them, partly or fully below the first screen. It has no close button and no motion of its own, and it leaves with the wordmark in the teaser exit.
+One line at the bottom of the teaser that says when the pilot opens, with "Read the pilot notice" as a text link. It is a small panel: Surface background, Line border, 0.5rem corners, 1.25rem by 0.75rem of padding and centered Ink text at body size. It is as wide as its text, and at most `max-w-md` below `md`. It has a background because the ball behind it runs from near white to black, so text straight on it would fail contrast. The teaser can be taller than the window, so the panel sticks to the bottom of the window (`sticky`) until the teaser's end scrolls in. Its row keeps it below the hero links. With large text on a phone it comes right after them, partly or fully below the first screen. It has no close button and no motion of its own. It scrolls away with the teaser at full strength, because a fade would hide its link while it is still mid-screen and can have focus.
 
 ### Navigation
 
@@ -266,7 +266,7 @@ The teaser image. One render per aspect ratio (tall, land and wide), in AVIF and
 
 The teaser exit and the scroll reveal follow the scroll. The rest runs on a click, a hover or the header's show and hide. Each motion has its own condition:
 
-- **Teaser exit:** the wordmark, headline and pilot announcement fade and lift 10vh. The ball sinks 30%, grows to 1.08 and dims (brightness 0.15 in black, opacity 0.15 in ivory). A gradient fades the ball's lower edge into the page color. Scroll-driven: it runs only where the browser supports CSS scroll-driven animations and reduced motion is not set.
+- **Teaser exit:** the wordmark, headline and hero links fade and lift 10vh. The pilot announcement has no effect of its own and scrolls away with the page. The ball sinks 30%, grows to 1.08 and dims (brightness 0.15 in black, opacity 0.15 in ivory). A gradient fades the ball's lower edge into the page color. Scroll-driven: it runs only where the browser supports CSS scroll-driven animations and reduced motion is not set.
 - **Scroll reveal:** most section titles, intros, list items and closing lines fade up 32px as they enter the screen. Same condition as the teaser exit.
 - **Glide:** clicking a hero link scrolls to its target (the `#promises` section or the `#partners` column) over 1.2 seconds with an ease-in-out curve, so the teaser exit plays, then moves focus to it. Both targets have `tabindex="-1"` for that, and no other element on the home page has one. It is a script. Reduced motion jumps.
 - **Theme crossfade:** 0.5 seconds, ease-in-out, with a view transition where the browser has one. Reduced motion switches at once.

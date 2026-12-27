@@ -300,10 +300,11 @@
           The pilot announcement, at the bottom of the first screen. The teaser can be taller than the screen (a
           short laptop window, a phone on its side), so it sticks to the bottom of the window. The row it sits in
           keeps it off the copy above. It has its own background because the ball behind it is light and dark.
+          It has no hero-copy class: that fade would hide the link while it is still mid-screen and can be focused.
           Change or remove it when the pilot opens, or once January is no longer realistic (see site/AGENTS.md).
         -->
         <div class="row-start-3 flex flex-col justify-end">
-          <div class="hero-copy sticky bottom-0 px-gutter pt-3 pb-6 short:pb-3">
+          <div class="sticky bottom-0 px-gutter pt-3 pb-6 short:pb-3">
             <p class="mx-auto w-fit max-w-md rounded-lg border border-line bg-surface px-5 py-3 text-center leading-normal text-balance md:max-w-none">
               The OPEN pilot is launching in January 2027.
               <a
