@@ -67,7 +67,8 @@ export const DETAIL_FIELDS = [
 	'birth_year',
 	'gender_division',
 	'first_name',
-	'last_name'
+	'last_name',
+	'estimated_rating'
 ];
 
 const SUBMIT_FAILED = 'Something went wrong on our side. Wait a moment, then try again.';
@@ -82,7 +83,8 @@ function sameDetails(a: SignupDetails, b: SignupDetails): boolean {
 		a.birthMonth === b.birthMonth &&
 		a.genderDivision === b.genderDivision &&
 		a.city === b.city &&
-		a.region === b.region
+		a.region === b.region &&
+		a.estimatedRating === b.estimatedRating
 	);
 }
 

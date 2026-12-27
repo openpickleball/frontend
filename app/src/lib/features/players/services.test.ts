@@ -148,9 +148,33 @@ describe('fetchMySignupDetails', () => {
 			birthMonth: 3,
 			genderDivision: 'womens',
 			city: 'Larchmere',
-			region: 'Fennmoor'
+			region: 'Fennmoor',
+			estimatedRating: null
 		});
 		expect(calls.map((c) => c.call)).toEqual(['GET /api/v1/me/signup-details']);
+	});
+
+	it('reads the estimate that waits, and none from a backend without the field', async () => {
+		await signIn(WAITING_EMAIL);
+		mockStore.accountByEmail(WAITING_EMAIL)!.signupDetails!.estimatedRating = '3.50';
+		expect(await fetchMySignupDetails({ api })).toMatchObject({ estimatedRating: '3.50' });
+		server.use(
+			http.get(
+				'*/api/v1/me/signup-details',
+				() =>
+					HttpResponse.json({
+						first_name: 'Odile',
+						last_name: 'Varnum',
+						birth_year: 1988,
+						birth_month: 3,
+						gender_division: 'womens',
+						city: '',
+						region: ''
+					}),
+				{ once: true }
+			)
+		);
+		expect(await fetchMySignupDetails({ api })).toMatchObject({ estimatedRating: null });
 	});
 
 	it("is 'none' when no details wait (404)", async () => {

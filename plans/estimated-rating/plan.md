@@ -91,7 +91,7 @@ Docs: `AGENTS.md`, one bullet on the estimate. This plan.
 1. [x] Refresh the snapshots. `open.json`: `git show v0.3.0:openapi/openapi.json` into a folder, then `BACKEND_DIR` and `pnpm api:pull`. `allauth.json`: from `apps.accounts.openapi.open_schema()` in an export of the same tag, with no server and no database, expanded with `jq --tab .` so the layout of the snapshot stays, then Prettier. Then `pnpm api:gen`. In the same commit, what keeps `pnpm check` clean: the `Omit`, and the mocks' new required fields.
 2. [x] The mocks' rules, tests first.
 3. [x] The schema and both sign-ups, tests first.
-4. [ ] The profile form and Check your details, tests first.
+4. [x] The profile form and Check your details, tests first.
 5. [ ] The removal: service, store, dialog, row, tests first.
 6. [ ] e2e, `AGENTS.md`, the full gate, the live drive.
 

@@ -1,4 +1,4 @@
-import { birthYearSchema, playerNamesSchema } from '#lib/domain/index.js';
+import { birthYearSchema, estimatedRatingSchema, playerNamesSchema } from '#lib/domain/index.js';
 import type { VisibilityKey } from './types.js';
 
 /**
@@ -157,6 +157,7 @@ export type DetailValues = {
 	gender_division: string;
 	first_name: string;
 	last_name: string;
+	estimated_rating: string;
 };
 
 /**
@@ -169,6 +170,8 @@ export type DetailBody = {
 	gender_division: string;
 	first_name: string;
 	last_name: string;
+	/** The estimate as the text typed. No key when the player gave none. */
+	estimated_rating?: string;
 };
 
 export type DetailsCheck =
@@ -198,7 +201,9 @@ export function checkDetails(values: DetailValues): DetailsCheck {
 			errors[field] ??= issue.message;
 		}
 	}
-	if (Object.keys(errors).length > 0 || !names.success || !year.success) {
+	const estimate = estimatedRatingSchema.safeParse(values.estimated_rating);
+	if (!estimate.success) errors.estimated_rating = estimate.error.issues[0]?.message ?? '';
+	if (Object.keys(errors).length > 0 || !names.success || !year.success || !estimate.success) {
 		return { ok: false, errors };
 	}
 	return {
@@ -208,7 +213,8 @@ export function checkDetails(values: DetailValues): DetailsCheck {
 			birth_year: year.data,
 			gender_division: values.gender_division,
 			first_name: names.data.first_name,
-			last_name: names.data.last_name
+			last_name: names.data.last_name,
+			...(estimate.data === undefined ? {} : { estimated_rating: estimate.data })
 		}
 	};
 }

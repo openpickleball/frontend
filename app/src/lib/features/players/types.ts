@@ -16,6 +16,8 @@ export type SignupDetails = {
 	/** Empty when not given at sign-up. */
 	city: string;
 	region: string;
+	/** The player's own estimate of their rating, as the backend wrote it. Null when not given. */
+	estimatedRating: string | null;
 };
 
 /**

@@ -117,7 +117,9 @@ function toSignupDetails(dto: SignupDetailsOut): SignupDetails {
 		birthMonth: dto.birth_month,
 		genderDivision: division,
 		city: dto.city,
-		region: dto.region
+		region: dto.region,
+		// Older backends don't send it.
+		estimatedRating: dto.estimated_rating ?? null
 	};
 }
 
