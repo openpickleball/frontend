@@ -181,6 +181,8 @@ export function myPlayerOut(store: MockStore, player: MockPlayer): MyPlayerOut {
 		gender_division: player.genderDivision,
 		city: player.city,
 		region: player.region,
+		estimated_rating: null,
+		estimated_rating_given_at: null,
 		privacy: { ...player.privacy },
 		name_format_locked: isNameFormatLocked(player.birthYear, player.birthMonth),
 		home_club: null,

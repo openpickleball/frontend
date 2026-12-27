@@ -128,6 +128,7 @@ export function takeDataExport(store: MockStore, email: string, key: string): Da
 					gender_division: account.signupDetails.genderDivision,
 					city: account.signupDetails.city,
 					region: account.signupDetails.region,
+					estimated_rating: null,
 					created_at: account.signupDetails.createdAt
 				}
 			: null,

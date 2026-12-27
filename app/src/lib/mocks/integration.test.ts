@@ -830,6 +830,8 @@ describe('player profile endpoints', () => {
 			gender_division: tamsinFixture.genderDivision,
 			city: tamsinFixture.city,
 			region: tamsinFixture.region,
+			estimated_rating: null,
+			estimated_rating_given_at: null,
 			privacy: tamsinFixture.privacy,
 			home_club: null,
 			picture: null,

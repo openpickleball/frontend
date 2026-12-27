@@ -26,7 +26,7 @@ export interface paths {
 		 *     password) or `auth/2fa/reauthenticate` (a two-factor code); without a
 		 *     recent one you get 403 with code `reauthentication_required`. Your
 		 *     email address, name, birth year and month, gender division, city and
-		 *     region, home club, privacy settings, sessions, two-factor methods,
+		 *     region, home club, estimated rating, privacy settings, sessions, two-factor methods,
 		 *     organizer memberships, and club roles go. Matches you played stay in
 		 *     the ledger, with your player shown as "Deleted player" with no code, so
 		 *     other players' ratings do not change. Every session of the Account
@@ -487,8 +487,8 @@ export interface paths {
 		 *     an established rating that is up to date count: a rating that changed
 		 *     since the last full recalculation is left out until the next one. A
 		 *     player leaves the chart by setting ranking_visibility to private, from
-		 *     the next release on. Players aged 13 to 17 are never in it. These are
-		 *     demonstration ratings, so label them.
+		 *     the next release on. Players aged 13 to 17 are never in it. No OPEN rating
+		 *     is live yet, so label these as not final.
 		 *
 		 *     A band holds its lower end, and the last one also holds 8.0. A band with
 		 *     too few players is merged with its neighbor, so bands can differ in width
@@ -1193,8 +1193,8 @@ export interface paths {
 		 *     Every chance and rating is the one the rating engine worked out from the
 		 *     ratings just before the match. Every recalculation works them out again,
 		 *     so they can change for a past match. A value marked provisional has not
-		 *     been through one yet. These are demonstration ratings, so label them,
-		 *     and show opponent_reliability with opponent_rating.
+		 *     been through one yet. No OPEN rating is live yet, so label these as not
+		 *     final, and show opponent_reliability with opponent_rating.
 		 *
 		 *     matches_left_out counts the matches that are in no part: one whose
 		 *     values are not worked out yet, one the engine did not count, or one with
@@ -1240,8 +1240,8 @@ export interface paths {
 		 *     Every rating is the one the rating engine had just before the match,
 		 *     never a current one. Every recalculation works them out again, so they
 		 *     can change for a past match. A match marked provisional has not been
-		 *     through one yet. These are demonstration ratings, so label them, and
-		 *     show opponent_reliability with opponent_rating.
+		 *     through one yet. No OPEN rating is live yet, so label these as not final,
+		 *     and show opponent_reliability with opponent_rating.
 		 *
 		 *     matches_left_out counts the matches that are never listed: one whose
 		 *     values are not worked out yet, one the engine did not count, or one with
@@ -1368,10 +1368,10 @@ export interface paths {
 		 *
 		 *     The state is empty, sparse (under 5 matches: plain counts, no ratings),
 		 *     or ready, with how many more matches it needs. The ratings before and
-		 *     after the year are stored demonstration ratings, each with its
-		 *     reliability. OPEN works out no difference between them. A format is
-		 *     left out when OPEN has no stored rating for that time that still
-		 *     matches your matches.
+		 *     after the year are stored ratings, each with its reliability, and none is
+		 *     final yet. OPEN works out no difference between them. A format is left out
+		 *     when OPEN has no stored rating for that time that still matches your
+		 *     matches.
 		 *
 		 *     It covers your own matches only, and is empty when you have no player
 		 *     yet. Not stored by clients: the answer is sent with Cache-Control:
@@ -1446,10 +1446,10 @@ export interface paths {
 		 *
 		 *     The state is empty, sparse (under 3 matches: plain counts, no ratings),
 		 *     or ready, with how many more matches it needs. The ratings before and
-		 *     after the month are stored demonstration ratings, each with its
-		 *     reliability. OPEN works out no difference between them. A format is
-		 *     left out when OPEN has no stored rating for that time that still
-		 *     matches your matches.
+		 *     after the month are stored ratings, each with its reliability, and none is
+		 *     final yet. OPEN works out no difference between them. A format is left out
+		 *     when OPEN has no stored rating for that time that still matches your
+		 *     matches.
 		 *
 		 *     It covers your own matches only, and is empty when you have no player
 		 *     yet. Not stored by clients: the answer is sent with Cache-Control:
@@ -1636,12 +1636,11 @@ export interface paths {
 		 *     parameters are published yet. Games to 11, 15, or 21, won by 1 or 2,
 		 *     best of 1, 3, or 5.
 		 *
-		 *     The answer is an estimate from demonstration ratings, not a promise:
-		 *     win_percent is a whole percent from 1 to 99. Each player comes with
-		 *     their rating and its reliability, the same as the rating lookup shows.
-		 *     Ratings are provisional between replays, and provisional is true when
-		 *     any rating used is. Singles odds have not been checked on singles
-		 *     matches yet.
+		 *     The answer is an estimate from ratings that are not final, not a promise:
+		 *     win_percent is a whole percent from 1 to 99. Each player comes with their
+		 *     rating and its reliability, the same as the rating lookup shows. Ratings are
+		 *     provisional between replays, and provisional is true when any rating used
+		 *     is. Singles odds have not been checked on singles matches yet.
 		 *
 		 *     A malformed or unknown code, and a player whose Account is inactive or
 		 *     deleted, get the same 404, which names no code. A wrong team size, a
@@ -1710,13 +1709,13 @@ export interface paths {
 		 *     singles for a singles match and in overall doubles for every doubles
 		 *     match (plain, mixed, men's, or women's; overall doubles is the official
 		 *     rating, and the mixed, men's, and women's values are category stats),
-		 *     from OPEN's newest calculation of the match, with its provisional label
-		 *     and the demonstration label. It can move when OPEN recalculates ratings,
-		 *     and it can differ from the delta your rating history kept from when the
-		 *     match was first rated. Every rating is a demonstration rating while the
-		 *     engine is a demonstration package. It is null when the match does not
-		 *     count now (pending, disputed, voided, or on hold) and when no change is
-		 *     stored for it: OPEN has not rated it yet, or did not count it.
+		 *     from OPEN's newest calculation of the match, with its provisional label. No
+		 *     OPEN rating is live yet, so the change carries ``demonstration: true`` and
+		 *     is not final. rating_change can move when OPEN recalculates ratings, and it
+		 *     can differ from the delta your rating history kept from when the match was
+		 *     first rated. rating_change is null when the match does not count now
+		 *     (pending, disputed, voided, or on hold) and when no change is stored for
+		 *     it: OPEN has not rated it yet, or did not count it.
 		 */
 		get: operations['list_my_matches'];
 		put?: never;
@@ -2218,8 +2217,12 @@ export interface paths {
 		 *     first, so a malformed field is a 422 (ADR 0094). Verifying the login address usually makes the
 		 *     Player already. Otherwise the values come from the details stored at
 		 *     signup (``GET /api/v1/me/signup-details``) when the body sends no
-		 *     profile field (``{}``, or no body at all), which confirms them; a body with profile fields
-		 *     replaces them. Without stored details, they come from the details
+		 *     profile field (``{}``, or no body at all), which confirms them, the
+		 *     player's own estimated rating included; a body with profile fields
+		 *     replaces them. ``estimated_rating`` counts as a profile field, so
+		 *     sending it alone while stored details wait is read as replacing them:
+		 *     the missing ones get a 422, and the stored ones stay. Null, or an empty text for the estimate,
+		 *     counts as not sent. Without stored details, they come from the details
 		 *     held at signup in this session, then the body (ADR 0017, ADR 0019,
 		 *     ADR 0022). Read from the body, the first and last name, birth year
 		 *     and month, and gender division are required, the names with signup's
@@ -2252,7 +2255,9 @@ export interface paths {
 		 *     code gets a 422. ``recorded_match_emails`` takes only true or false, at
 		 *     any age, and turns off one email, never an in-app notification (issue
 		 *     #303). ``rating_change_emails`` works the same way for the daily rating
-		 *     change email (issue #58). Both kinds of change
+		 *     change email (issue #58). ``estimated_rating`` takes only null, which
+		 *     removes the player's own estimate: any other value gets a 422, and a
+		 *     removed estimate cannot be given again (issue #862). Both kinds of change
 		 *     apply together or not at all: a 422 on either changes nothing. Each kind
 		 *     that changes records one Audit Event (profile changes by field name
 		 *     only). 404 when the Account has no Player.
@@ -2360,8 +2365,8 @@ export interface paths {
 		 *     longer count, because the same two teams reported several already, has no
 		 *     change. Singles changes have not been checked on singles matches yet.
 		 *
-		 *     The answer is an estimate from demonstration ratings, not a promise. The
-		 *     real change can differ: any match rated first changes the starting
+		 *     The answer is an estimate from ratings that are not final, not a promise.
+		 *     The real change can differ: any match rated first changes the starting
 		 *     point, and a later recalculation can too. provisional is true when any
 		 *     rating used is.
 		 *
@@ -3803,12 +3808,11 @@ export interface paths {
 		 *     event. Reliability for a player with only self-reported matches stays
 		 *     below 60, however many they play: 60 or more needs at least 3 matches
 		 *     from a tournament, a league, or verified rec play in the same rating
-		 *     format. A value stored before this rule started can show more. Every
-		 *     rating is a demonstration rating while the engine is a demonstration
-		 *     package. No item names a match; a live update shows the change it made
-		 *     in `delta`. A player OPEN does not share with partners gets the same 404
-		 *     as an unknown or malformed code. A player aged 13 to 17 is shown like an
-		 *     adult.
+		 *     format. A value stored before this rule started can show more. No OPEN
+		 *     rating is live yet, so every rating carries ``demonstration: true`` and can
+		 *     change. No item names a match; a live update shows the change it made in
+		 *     `delta`. A player OPEN does not share with partners gets the same 404 as an
+		 *     unknown or malformed code. A player aged 13 to 17 is shown like an adult.
 		 */
 		get: operations['list_partner_player_rating_history'];
 		put?: never;
@@ -3837,13 +3841,13 @@ export interface paths {
 		 *     event. Reliability for a player with only self-reported matches stays
 		 *     below 60, however many they play: 60 or more needs at least 3 matches
 		 *     from a tournament, a league, or verified rec play in the same rating
-		 *     format. A value stored before this rule started can show more. Every
-		 *     rating is a demonstration rating while the engine is a demonstration
-		 *     package. Only the singles and doubles ratings are shown, the two
-		 *     official OPEN ratings: a mixed, men's, or women's doubles category stat
-		 *     would name the player's gender division. A player OPEN does not share
-		 *     with partners gets the same 404 as an unknown or malformed code. A
-		 *     player aged 13 to 17 is shown like an adult.
+		 *     format. A value stored before this rule started can show more. No OPEN
+		 *     rating is live yet, so every rating carries ``demonstration: true`` and can
+		 *     change. Only the singles and doubles ratings are shown, the two official
+		 *     OPEN ratings: a mixed, men's, or women's doubles category stat would name
+		 *     the player's gender division. A player OPEN does not share with partners
+		 *     gets the same 404 as an unknown or malformed code. A player aged 13 to 17 is
+		 *     shown like an adult.
 		 */
 		get: operations['get_partner_player_ratings'];
 		put?: never;
@@ -3878,22 +3882,26 @@ export interface paths {
 		 *     event. Reliability for a player with only self-reported matches stays
 		 *     below 60, however many they play: 60 or more needs at least 3 matches
 		 *     from a tournament, a league, or verified rec play in the same rating
-		 *     format. A value stored before this rule started can show more. Every
-		 *     rating is a demonstration rating while the engine is a demonstration
-		 *     package. Only the singles and doubles ratings are shown, the two
-		 *     official OPEN ratings: a mixed, men's, or women's doubles category stat
-		 *     would name the player's gender division.
+		 *     format. A value stored before this rule started can show more. No OPEN
+		 *     rating is live yet, so every rating carries ``demonstration: true`` and can
+		 *     change. Only the singles and doubles ratings are shown, the two official
+		 *     OPEN ratings: a mixed, men's, or women's doubles category stat would name
+		 *     the player's gender division.
 		 *
 		 *     With `include_peaks`, each found player also has `peak_ratings`: their
-		 *     highest singles and doubles ratings, each with its own reliability.
-		 *     `window_peak` is from the matches they played in the last `window_days`
-		 *     days. Use it to check which division a player may enter; OPEN does not
-		 *     decide that. Look at the current rating in `ratings` too: a new match can
-		 *     take up to about a week to count in a peak, so a rating that just went up
-		 *     can be higher than the peak until then. A match that a player disputes,
-		 *     or that is held as a possible duplicate, does not count while that is
-		 *     open, and never again if it ends voided. So a peak can go down. No date
-		 *     of a peak is given, and a player not found has no peaks.
+		 *     highest singles and doubles ratings, each with its own reliability. Only
+		 *     matches after which the player's reliability was `minimum_reliability` or
+		 *     more count. No peak means not enough reliable matches yet, not a low rating.
+		 *     Matches since the last replay are not in yet, so look at the current rating
+		 *     and its reliability. `window_peak` is from the
+		 *     matches they played in the last `window_days` days. Use it to check which
+		 *     division a player may enter; OPEN does not decide that. Look at the current
+		 *     rating in `ratings` too: a new match can take up to about a week to count in
+		 *     a peak, so a rating that just went up can be higher than the peak until
+		 *     then. A match that a player disputes, or that is held as a possible
+		 *     duplicate, does not count while that is open, and never again if it ends
+		 *     voided. Later matches can then fall below the minimum too. So a peak can go
+		 *     down. No date of a peak is given, and a player not found has no peaks.
 		 *
 		 *     A 422 refuses no values, more than 100, platform player IDs without
 		 *     an organizer, and an organizer that is unknown or does not own or
@@ -3949,21 +3957,25 @@ export interface paths {
 		 *     self-reported matches stays below 60, however many they play: 60 or more
 		 *     needs at least 3 matches from a tournament, a league, or verified rec
 		 *     play in the same rating format. A value stored before this rule started
-		 *     can show more. Every rating is a demonstration rating while the engine
-		 *     is a demonstration package. Only the singles and doubles ratings are
-		 *     shown, the two official OPEN ratings: a mixed, men's, or women's doubles
+		 *     can show more. No OPEN rating is live yet, so every rating carries
+		 *     ``demonstration: true`` and can change. Only the singles and doubles ratings
+		 *     are shown, the two official OPEN ratings: a mixed, men's, or women's doubles
 		 *     category stat would name the player's gender division.
 		 *
 		 *     With `include_peaks`, each found player also has `peak_ratings`: their
-		 *     highest singles and doubles ratings, each with its own reliability.
-		 *     `window_peak` is from the matches they played in the last `window_days`
-		 *     days. Use it to check which division a player may enter; OPEN does not
-		 *     decide that. Look at the current rating in `ratings` too: a new match can
-		 *     take up to about a week to count in a peak, so a rating that just went up
-		 *     can be higher than the peak until then. A match that a player disputes,
-		 *     or that is held as a possible duplicate, does not count while that is
-		 *     open, and never again if it ends voided. So a peak can go down. No date
-		 *     of a peak is given, and a player not found has no peaks.
+		 *     highest singles and doubles ratings, each with its own reliability. Only
+		 *     matches after which the player's reliability was `minimum_reliability` or
+		 *     more count. No peak means not enough reliable matches yet, not a low rating.
+		 *     Matches since the last replay are not in yet, so look at the current rating
+		 *     and its reliability. `window_peak` is from the
+		 *     matches they played in the last `window_days` days. Use it to check which
+		 *     division a player may enter; OPEN does not decide that. Look at the current
+		 *     rating in `ratings` too: a new match can take up to about a week to count in
+		 *     a peak, so a rating that just went up can be higher than the peak until
+		 *     then. A match that a player disputes, or that is held as a possible
+		 *     duplicate, does not count while that is open, and never again if it ends
+		 *     voided. Later matches can then fall below the minimum too. So a peak can go
+		 *     down. No date of a peak is given, and a player not found has no peaks.
 		 *
 		 *     A 422 refuses no values, more than 100 (before any value is read),
 		 *     platform player IDs without an organizer, and an organizer that is
@@ -4135,14 +4147,23 @@ export interface paths {
 		};
 		/**
 		 * Search Players
-		 * @description Find players by the start of a word in their display name.
+		 * @description Find players by the start of a word in their display name, by region
+		 *     and city, or by both.
 		 *
 		 *     For picking an opponent or partner. Players whose Account is inactive
 		 *     never appear, nor does a player whose privacy.search_visibility is
 		 *     private, to anyone, the player included. Every player aged 13 to 17
 		 *     starts private. A player left out can still be named in a match by
 		 *     OPEN Code. Limited per Account to 30 searches a minute and 300 a
-		 *     day; past that the answer is 429 with a Retry-After header.
+		 *     day, and 100 a day with a region; past that the answer is 429 with a
+		 *     Retry-After header.
+		 *
+		 *     With region, and city if you like, q is optional. Both match the whole
+		 *     region or city the player entered, ignoring case, so another spelling is
+		 *     another place. Only players whose privacy.city_region_visibility is
+		 *     signed_in can match, your own player included: a player who hides their
+		 *     city and region is left out, with q too. Only a search with a region has
+		 *     pages: use limit and offset, down to 200 players, while has_more is true.
 		 *
 		 *     Each result carries the player's city and region only while the player's
 		 *     own setting shows them to you, exactly as their profile does, and their
@@ -4157,8 +4178,8 @@ export interface paths {
 		 *     player with only self-reported matches stays below 60, however many they
 		 *     play: 60 or more needs at least 3 matches from a tournament, a league,
 		 *     or verified rec play in the same rating format. A value stored before
-		 *     this rule started can show more. Every rating is a demonstration rating
-		 *     while the engine is a demonstration package.
+		 *     this rule started can show more. No OPEN rating is live yet, so every rating
+		 *     carries ``demonstration: true`` and can change.
 		 */
 		get: operations['search_players'];
 		put?: never;
@@ -4225,8 +4246,8 @@ export interface paths {
 		 *     voided, or on hold), and while no change is stored for it: OPEN has not
 		 *     rated it yet, or did not count it. For anyone but the player, it is also
 		 *     null when only a replay rated the match, and while another player in the
-		 *     match has an inactive Account. Every rating is a demonstration rating
-		 *     while the engine is a demonstration package.
+		 *     match has an inactive Account. No OPEN rating is live yet, so each change
+		 *     carries ``demonstration: true`` and is not final.
 		 */
 		get: operations['list_player_matches'];
 		put?: never;
@@ -4253,12 +4274,18 @@ export interface paths {
 		 *     check which division a player may enter, since it stays up when the
 		 *     rating drops, until the match that set it leaves the window. Look at the
 		 *     current rating too: after a new match it can be higher than the peak.
-		 *     `lifetime_high` is the highest from any match, a stat for a profile.
+		 *     `lifetime_high` is the highest from any date, a stat for a profile.
 		 *     OPEN does not decide who may enter an event.
 		 *
 		 *     A peak is the rating the engine stored right after one match, from the
 		 *     newest replay of the match ledger, which `replay` names. A match counts
 		 *     in the window by the date it was played.
+		 *
+		 *     Only matches after which the player's reliability was
+		 *     `minimum_reliability` or more count, so a guess from a player's first
+		 *     matches is never a peak. No singles or doubles peak means not enough
+		 *     reliable matches yet, not a low rating. Matches since the last replay are
+		 *     not in yet, so look at the current rating and its reliability.
 		 *
 		 *     A new match sets no peak until the next replay. That can take up to
 		 *     about a week, though a change such as a void, a dispute, a correction,
@@ -4266,15 +4293,17 @@ export interface paths {
 		 *     disputes, or that is held as a possible duplicate, does not count while
 		 *     that is open, and never again if it ends voided. So a peak can go down.
 		 *     A voided match sets no peak. After the next replay nothing is left of
-		 *     it, or of the wrong scores of a corrected match, in any peak.
+		 *     it, or of the wrong scores of a corrected match, in any peak. That replay
+		 *     can also lower the reliability after later matches, so that they stop
+		 *     counting for a peak.
 		 *
 		 *     Each peak comes with its own reliability: the OPEN standard requires any
-		 *     app that shows an OPEN rating to show its reliability next to it. Every
-		 *     rating is a demonstration rating while the engine is a demonstration
-		 *     package. Singles and doubles are the two official OPEN ratings. Anyone
-		 *     but the player gets the mixed, men's, and women's doubles category
-		 *     stats only while the player's gender division setting shows them the
-		 *     division, since those formats name it.
+		 *     app that shows an OPEN rating to show its reliability next to it. No OPEN
+		 *     rating is live yet, so every rating carries ``demonstration: true`` and can
+		 *     change. Singles and doubles are the two official OPEN ratings. Anyone but
+		 *     the player gets the mixed, men's, and women's doubles category stats only
+		 *     while the player's gender division setting shows them the division, since
+		 *     those formats name it.
 		 *
 		 *     Every signed-in player sees the peaks, of players aged 13 to 17 too.
 		 *     `reached_on`, the date of the match, is for the player. Anyone else gets
@@ -4373,14 +4402,14 @@ export interface paths {
 		 *     event. Reliability for a player with only self-reported matches stays
 		 *     below 60, however many they play: 60 or more needs at least 3 matches
 		 *     from a tournament, a league, or verified rec play in the same rating
-		 *     format. A value stored before this rule started can show more. Every
-		 *     rating is a demonstration rating while the engine is a demonstration
-		 *     package. Every signed-in player sees it, players aged 13 to 17 included;
-		 *     a player whose Account is inactive gets 404, as for an unknown code.
-		 *     Anyone else gets the changes in mixed, men's, and women's doubles only
-		 *     while the player's gender division setting shows them the division,
-		 *     since those formats name it; otherwise only singles and doubles, and the
-		 *     count leaves the others out.
+		 *     format. A value stored before this rule started can show more. No OPEN
+		 *     rating is live yet, so every rating carries ``demonstration: true`` and can
+		 *     change. Every signed-in player sees it, players aged 13 to 17 included; a
+		 *     player whose Account is inactive gets 404, as for an unknown code. Anyone
+		 *     else gets the changes in mixed, men's, and women's doubles only while the
+		 *     player's gender division setting shows them the division, since those
+		 *     formats name it; otherwise only singles and doubles, and the count leaves
+		 *     the others out.
 		 *
 		 *     A live update names the match behind it and the change it made. The
 		 *     player sees the match code, except in a preview with ``view_as``.
@@ -4427,16 +4456,15 @@ export interface paths {
 		 *     Reliability for a player with only self-reported matches stays below 60,
 		 *     however many they play: 60 or more needs at least 3 matches from a
 		 *     tournament, a league, or verified rec play in the same rating format. A
-		 *     value stored before this rule started can show more. Every rating is a
-		 *     demonstration rating while the engine is a demonstration package. Each
-		 *     rating also gives how many matches it rests on, the date of the latest
-		 *     one, and an estimate of what would raise its reliability: the player
-		 *     sees all three, except in a preview with view_as; anyone else sees them
-		 *     only on the singles and doubles ratings, and gets null on mixed, men's,
-		 *     and women's doubles. An unknown or malformed code
-		 *     and a player whose Account is inactive get the same 404. With
-		 *     ``view_as=signed_in``, the player sees their own ratings as another
-		 *     signed-in player sees them.
+		 *     value stored before this rule started can show more. No OPEN rating is live
+		 *     yet, so every rating carries ``demonstration: true`` and can change. Each
+		 *     rating also gives how many matches it rests on, the date of the latest one,
+		 *     and an estimate of what would raise its reliability: the player sees all
+		 *     three, except in a preview with view_as; anyone else sees them only on the
+		 *     singles and doubles ratings, and gets null on mixed, men's, and women's
+		 *     doubles. An unknown or malformed code and a player whose Account is inactive
+		 *     get the same 404. With ``view_as=signed_in``, the player sees their own
+		 *     ratings as another signed-in player sees them.
 		 *
 		 *     Singles and doubles also carry a percentile: the share of the other
 		 *     players in that rating's population rated lower, from 0 to 100: 100
@@ -4474,12 +4502,12 @@ export interface paths {
 		 *     share of points won, plus the mean current rating of the player's
 		 *     partners and opponents in doubles formats, each with the mean
 		 *     reliability of the same players: the OPEN standard requires any app
-		 *     that shows an OPEN rating to show its reliability next to it. Every
-		 *     rating is a demonstration rating while the engine is a demonstration
-		 *     package. A doubles match counts under its own rating format and under
-		 *     overall doubles. Only ratings the viewer may see go into a mean. Singles
-		 *     and doubles are the two official OPEN ratings; mixed, men's, and
-		 *     women's doubles entries are category stats.
+		 *     that shows an OPEN rating to show its reliability next to it. No OPEN rating
+		 *     is live yet, so every rating carries ``demonstration: true`` and can change.
+		 *     A doubles match counts under its own rating format and under overall
+		 *     doubles. Only ratings the viewer may see go into a mean. Singles and doubles
+		 *     are the two official OPEN ratings; mixed, men's, and women's doubles entries
+		 *     are category stats.
 		 *
 		 *     The player sees their own stats, in every rating format, unless they
 		 *     ask for a preview with ``view_as``.
@@ -4560,8 +4588,8 @@ export interface paths {
 		 *     against what the rating engine expected. The average is the plain mean
 		 *     of the differences, once at least 5 matches can be compared. It does
 		 *     not rate you or your partner, and it never changes the order. Anyone
-		 *     else's answer, and your preview, have no such field. Every rating is a
-		 *     demonstration rating while the engine is a demonstration package. Your
+		 *     else's answer, and your preview, have no such field. No OPEN rating is live
+		 *     yet, so every rating carries ``demonstration: true`` and can change. Your
 		 *     own list is sent with Cache-Control: no-store.
 		 */
 		get: operations['list_player_partner_stats'];
@@ -4591,8 +4619,8 @@ export interface paths {
 		 *
 		 *     The expected share comes from the ratings before the match, as the
 		 *     newest recalculation has them. A recalculation rates every match
-		 *     again, so a value for a past match can change. Every rating is a
-		 *     demonstration rating while the engine is a demonstration package.
+		 *     again, so a value for a past match can change. No OPEN rating is live yet,
+		 *     so every rating carries ``demonstration: true`` and can change.
 		 *
 		 *     You see your own only. Any other player's code gets 404, as for an
 		 *     unknown code. A match with a player whose account is inactive is not
@@ -4685,10 +4713,10 @@ export interface paths {
 		 *     Reliability for a player with only self-reported matches stays below 60,
 		 *     however many they play: 60 or more needs at least 3 matches from a
 		 *     tournament, a league, or verified rec play in the same rating format.
-		 *     Every rating is a demonstration rating while the engine is a
-		 *     demonstration package. Limited per Account (30 a minute and 300 a day by
-		 *     default); past that the answer is 429 with a Retry-After header. Not
-		 *     stored by clients: the answer is sent with Cache-Control: no-store.
+		 *     No OPEN rating is live yet, so every rating carries ``demonstration: true``
+		 *     and can change. Limited per Account (30 a minute and 300 a day by default);
+		 *     past that the answer is 429 with a Retry-After header. Not stored by
+		 *     clients: the answer is sent with Cache-Control: no-store.
 		 */
 		get: operations['list_rankings'];
 		put?: never;
@@ -5339,7 +5367,7 @@ export interface components {
 				| 'matches_by_format';
 			/**
 			 * Demonstration
-			 * @description Whether the chart shows demonstration ratings or predictions. False for a chart of plain match counts.
+			 * @description Whether the chart shows ratings or predictions that are not final: no OPEN rating is live yet. False for a chart of plain match counts.
 			 */
 			demonstration: boolean;
 			/**
@@ -6407,7 +6435,7 @@ export interface components {
 			delta: number | null;
 			/**
 			 * Demonstration
-			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @description Always true: no OPEN rating is live yet. Where you show these numbers, say that they are not final and can change.
 			 * @constant
 			 */
 			demonstration: true;
@@ -6488,7 +6516,7 @@ export interface components {
 			config_version: string;
 			/**
 			 * Demonstration
-			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @description Always true: no OPEN rating is live yet. Where you show these numbers, say that they are not final and can change.
 			 * @constant
 			 */
 			demonstration: true;
@@ -6616,6 +6644,11 @@ export interface components {
 			 * Format: date-time
 			 */
 			created_at: string;
+			/**
+			 * Estimated Rating
+			 * @description The player's own estimate of their rating, given at signup, with two decimals; null when they gave none. Not a rating.
+			 */
+			estimated_rating: string | null;
 			/** First Name */
 			first_name: string;
 			/** Gender Division */
@@ -6777,13 +6810,14 @@ export interface components {
 		 * FormatPeaksOut
 		 * @description A player's two peaks in one rating format.
 		 *
-		 *     Every counted match counts for both, also one whose other players are
-		 *     not shown. A voided or corrected match never does.
+		 *     A match counts for both when it left the player with a reliability of
+		 *     ``minimum_reliability`` or more, also when its other players are not
+		 *     shown. A voided or corrected match never does.
 		 */
 		FormatPeaksOut: {
-			/** @description The player's highest rating from any match, however long ago. A stat to show on a profile, not for checking divisions. The same as window_peak when that match is in the window. */
+			/** @description The player's highest rating from any match that left them with a reliability of minimum_reliability or more, however long ago. A stat to show on a profile, not for checking divisions. The same as window_peak when that match is in the window. */
 			lifetime_high: components['schemas']['PeakRatingOut'];
-			/** @description The player's highest rating from a match played in the window: on or after window_start. Use this one to check which division a player may enter: it stays up when the rating drops, until the match that set it leaves the window. It can still go down when matches change: a match that a player disputes, or that is held as a possible duplicate, does not count while that is open, and never again if it ends voided, and a void or a correction changes the ratings after it. Look at the current rating too: a new match can take up to about a week to count here, so a rating that just went up can be higher than this peak until then. OPEN does not decide who may enter an event. Null when no match in this rating format counts in the window. That is not a rating of zero, and OPEN never fills it from the current rating or lifetime_high. */
+			/** @description The player's highest rating from a match played in the window, on or after window_start, that left them with a reliability of minimum_reliability or more. Use this one to check which division a player may enter: it stays up when the rating drops, until the match that set it leaves the window. It can still go down when matches change: a match that a player disputes, or that is held as a possible duplicate, does not count while that is open, and never again if it ends voided, and a void or a correction changes the ratings after it. Any of these can also lower the reliability after later matches, so that they stop counting here. Look at the current rating too: a new match can take up to about a week to count here, so a rating that just went up can be higher than this peak until then. OPEN does not decide who may enter an event. Null when no match in this rating format played in the window counts. That means not enough reliable matches in the last window_days days, not a low rating. Matches since the last replay are not in yet. OPEN never fills it from the current rating or lifetime_high. */
 			window_peak: components['schemas']['PeakRatingOut'] | null;
 		};
 		/**
@@ -6793,9 +6827,8 @@ export interface components {
 		 *     Counts, sums, and plain means of the stored game scores, and plain
 		 *     means of other players' stored current ratings, each with the mean
 		 *     reliability of the same players: the OPEN standard requires any app
-		 *     that shows an OPEN rating to show its reliability next to it. Every
-		 *     rating is a demonstration rating while the engine is a demonstration
-		 *     package.
+		 *     that shows an OPEN rating to show its reliability next to it. No OPEN rating
+		 *     is live yet, so every rating carries ``demonstration: true`` and can change.
 		 */
 		FormatStatsOut: {
 			/**
@@ -6830,7 +6863,7 @@ export interface components {
 			average_points_won_per_game: number | null;
 			/**
 			 * Demonstration
-			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @description Always true: no OPEN rating is live yet. Where you show these numbers, say that they are not final and can change.
 			 * @constant
 			 */
 			demonstration: true;
@@ -6981,7 +7014,7 @@ export interface components {
 			code: string;
 			/**
 			 * Opponent Rating
-			 * @description The other team's demonstration rating just before the match: in doubles, the plain mean of the two players' ratings.
+			 * @description The other team's rating just before the match: in doubles, the plain mean of the two players' ratings.
 			 */
 			opponent_rating: number;
 			/**
@@ -7017,14 +7050,13 @@ export interface components {
 		 * HighlightsOut
 		 * @description Your upsets, best wins, and results by rating gap, in one format.
 		 *
-		 *     Every chance and rating is a demonstration value while the rating engine
-		 *     is a demonstration package.
+		 *     Every chance and rating can change: no OPEN rating is live yet.
 		 */
 		HighlightsOut: {
 			best_wins: components['schemas']['BestWinsOut'];
 			/**
 			 * Demonstration
-			 * @description Always true: every chance and rating is a demonstration value while the rating engine is a demonstration package.
+			 * @description Always true: no OPEN rating is live yet, so every chance and rating can change.
 			 * @constant
 			 */
 			demonstration: true;
@@ -7267,7 +7299,7 @@ export interface components {
 		LivePredictionsOut: {
 			/**
 			 * Demonstration
-			 * @description Whether the chances come from demonstration ratings: label them when true.
+			 * @description True when the chances come from ratings that are not final, as while no OPEN rating is live: say so where you show them.
 			 */
 			demonstration: boolean;
 			/**
@@ -7317,14 +7349,14 @@ export interface components {
 		 * @description A player's current rating in the rating lookup, with its percentile.
 		 *
 		 *     The OPEN standard requires any app that shows an OPEN rating to show its
-		 *     reliability next to it. Every rating is a demonstration rating while
-		 *     the engine is a demonstration package. The percentile (issue #57) is a
+		 *     reliability next to it. No OPEN rating is live yet, so every rating carries
+		 *     ``demonstration: true`` and can change. The percentile (issue #57) is a
 		 *     stat, not a rating.
 		 */
 		LookupRatingOut: {
 			/**
 			 * Demonstration
-			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @description Always true: no OPEN rating is live yet. Where you show these numbers, say that they are not final and can change.
 			 * @constant
 			 */
 			demonstration: true;
@@ -7350,7 +7382,7 @@ export interface components {
 			official: boolean;
 			/**
 			 * Percentile
-			 * @description The share of the other players in this rating's population whose rating is lower, from 0 to 100: 100 only when the rating is above every other player's in the population, 0 when no other rating is lower; equal ratings get the same value. A stat, not a rating, counted from demonstration ratings. Only singles and doubles have one. Null on mixed, men's, and women's doubles, and whenever the player is not in the population: a rating that is not established or is provisional, a player not in rankings (a player aged 13 to 17 is not, while the ranking setting is locked before 18), or a rating format with fewer than 20 players in it. Refreshed every 15 minutes, so it can lag the rating; it turns null at once when the player leaves the population. Every viewer gets the same value.
+			 * @description The share of the other players in this rating's population whose rating is lower, from 0 to 100: 100 only when the rating is above every other player's in the population, 0 when no other rating is lower; equal ratings get the same value. A stat, not a rating, counted from ratings that are not final. Only singles and doubles have one. Null on mixed, men's, and women's doubles, and whenever the player is not in the population: a rating that is not established or is provisional, a player not in rankings (a player aged 13 to 17 is not, while the ranking setting is locked before 18), or a rating format with fewer than 20 players in it. Refreshed every 15 minutes, so it can lag the rating; it turns null at once when the player leaves the population. Every viewer gets the same value.
 			 */
 			percentile: number | null;
 			/**
@@ -7525,7 +7557,7 @@ export interface components {
 			code: string;
 			/**
 			 * Opponent Rating
-			 * @description The other team's demonstration rating just before the match: in doubles, the plain mean of the two players' ratings.
+			 * @description The other team's rating just before the match: in doubles, the plain mean of the two players' ratings.
 			 */
 			opponent_rating: number;
 			/**
@@ -7551,13 +7583,12 @@ export interface components {
 		 * MatchMapOut
 		 * @description Your matches by the other team's rating at the time, in one format.
 		 *
-		 *     Every rating is a demonstration value while the rating engine is a
-		 *     demonstration package.
+		 *     Every rating can change: no OPEN rating is live yet.
 		 */
 		MatchMapOut: {
 			/**
 			 * Demonstration
-			 * @description Always true: every rating is a demonstration value while the rating engine is a demonstration package.
+			 * @description Always true: no OPEN rating is live yet, so every rating can change.
 			 * @constant
 			 */
 			demonstration: true;
@@ -7739,7 +7770,7 @@ export interface components {
 			best_of: number;
 			/**
 			 * Demonstration
-			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @description Always true: no OPEN rating is live yet. Where you show these numbers, say that they are not final and can change.
 			 * @constant
 			 */
 			demonstration: true;
@@ -7829,8 +7860,8 @@ export interface components {
 		 *     (hard rule 2). The player gets the one from OPEN's newest calculation of
 		 *     the match. Anyone else gets the one from the live update that first
 		 *     rated it, as the rating history shows it, so the two can see different
-		 *     numbers for one match. Every rating is a demonstration rating while the
-		 *     engine is a demonstration package.
+		 *     numbers for one match. No OPEN rating is live yet, so every change carries
+		 *     ``demonstration: true`` and is not final.
 		 */
 		MatchRatingChangeOut: {
 			/**
@@ -7840,7 +7871,7 @@ export interface components {
 			delta: number;
 			/**
 			 * Demonstration
-			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @description Always true: no OPEN rating is live yet. Where you show these numbers, say that they are not final and can change.
 			 * @constant
 			 */
 			demonstration: true;
@@ -8153,9 +8184,9 @@ export interface components {
 		 *
 		 *     ``rating_change`` is the change from OPEN's newest calculation of this
 		 *     match, in singles or in overall doubles, with its provisional label and
-		 *     the demonstration label. It is null when no change can be shown, which
-		 *     does not mean that your rating stayed the same: a match that left it
-		 *     the same has a delta of 0.
+		 *     ``demonstration: true``. It is null when no change can be shown, which does
+		 *     not mean that your rating stayed the same: a match that left it the same has
+		 *     a delta of 0.
 		 */
 		MyMatchOut: {
 			/**
@@ -8324,6 +8355,16 @@ export interface components {
 			code: string;
 			/** Display Name */
 			display_name: string;
+			/**
+			 * Estimated Rating
+			 * @description The player's own estimate of their rating, given once, at signup or when the Player was created, with two decimals; null when they gave none or removed it. It is not a rating and never changes one. No other player and no partner application sees it.
+			 */
+			estimated_rating: string | null;
+			/**
+			 * Estimated Rating Given At
+			 * @description When the player gave the estimate; null without one.
+			 */
+			estimated_rating_given_at: string | null;
 			/** First Name */
 			first_name: string;
 			/** Gender Division */
@@ -8398,7 +8439,7 @@ export interface components {
 		NetworkStatusOut: {
 			/**
 			 * Demonstration
-			 * @description true while OPEN ratings are demonstration ratings.
+			 * @description true while no OPEN rating is live.
 			 */
 			demonstration: boolean;
 			/** @description Events with a counted match played in the last 30 days. */
@@ -9261,13 +9302,13 @@ export interface components {
 		 * PartnerFormatPeaksOut
 		 * @description A player's two peaks in singles or doubles, for a partner.
 		 *
-		 *     Every counted match counts for both. A voided or corrected match never
-		 *     does.
+		 *     A match counts for both when it left the player with a reliability of
+		 *     ``minimum_reliability`` or more. A voided or corrected match never does.
 		 */
 		PartnerFormatPeaksOut: {
-			/** @description The player's highest rating from any match, however long ago. A stat to show on a profile, not for checking divisions. The same as window_peak when that match is in the window. */
+			/** @description The player's highest rating from any match that left them with a reliability of minimum_reliability or more, however long ago. A stat to show on a profile, not for checking divisions. The same as window_peak when that match is in the window. */
 			lifetime_high: components['schemas']['PartnerPeakRatingOut'];
-			/** @description The player's highest rating from a match played in the window: on or after window_start. Use this one to check which division a player may enter: it stays up when the rating drops, until the match that set it leaves the window. It can still go down when matches change: a match that a player disputes, or that is held as a possible duplicate, does not count while that is open, and never again if it ends voided, and a void or a correction changes the ratings after it. Look at the current rating too: a new match can take up to about a week to count here, so a rating that just went up can be higher than this peak until then. OPEN does not decide who may enter an event. Null when no match in this rating format counts in the window. That is not a rating of zero, and OPEN never fills it from the current rating or lifetime_high. */
+			/** @description The player's highest rating from a match played in the window, on or after window_start, that left them with a reliability of minimum_reliability or more. Use this one to check which division a player may enter: it stays up when the rating drops, until the match that set it leaves the window. It can still go down when matches change: a match that a player disputes, or that is held as a possible duplicate, does not count while that is open, and never again if it ends voided, and a void or a correction changes the ratings after it. Any of these can also lower the reliability after later matches, so that they stop counting here. Look at the current rating too: a new match can take up to about a week to count here, so a rating that just went up can be higher than this peak until then. OPEN does not decide who may enter an event. Null when no match in this rating format played in the window counts. That means not enough reliable matches in the last window_days days, not a low rating. Matches since the last replay are not in yet. OPEN never fills it from the current rating or lifetime_high. */
 			window_peak: components['schemas']['PartnerPeakRatingOut'] | null;
 		};
 		/**
@@ -9360,13 +9401,13 @@ export interface components {
 		 *
 		 *     It never says which match, or when it was played. The OPEN standard
 		 *     requires any app that shows an OPEN rating to show its reliability next
-		 *     to it. Every rating is a demonstration rating while the engine is a
-		 *     demonstration package.
+		 *     to it. No OPEN rating is live yet, so every rating carries
+		 *     ``demonstration: true`` and can change.
 		 */
 		PartnerPeakRatingOut: {
 			/**
 			 * Demonstration
-			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @description Always true: no OPEN rating is live yet. Where you show these numbers, say that they are not final and can change.
 			 * @constant
 			 */
 			demonstration: true;
@@ -9382,7 +9423,7 @@ export interface components {
 			rating: number;
 			/**
 			 * Reliability
-			 * @description The OPEN-earned reliability the engine stored with this rating, right after the match that set it, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. A player with only self-reported matches stays below 60, however many they play: 60 or more needs at least 3 matches from a tournament, a league, or verified rec play in the same rating format. A value stored before this rule started can show more. A peak does not say whether the rating was established then: the engine does not report that for one match, so judge it by this value.
+			 * @description The OPEN-earned reliability the engine stored with this rating, right after the match that set it, 0 to 100. Never below minimum_reliability. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. A player with only self-reported matches stays below 60, however many they play: 60 or more needs at least 3 matches from a tournament, a league, or verified rec play in the same rating format. A peak does not say whether the rating was established then: the engine does not report that for one match, so judge it by this value.
 			 */
 			reliability: number;
 			/**
@@ -9395,19 +9436,24 @@ export interface components {
 		 * PartnerPeakRatingsOut
 		 * @description A player's singles and doubles peak ratings, for a partner.
 		 *
-		 *     Every rating is a demonstration rating while the engine is a
-		 *     demonstration package.
+		 *     No OPEN rating is live yet, so every rating carries ``demonstration: true``
+		 *     and can change.
 		 */
 		PartnerPeakRatingsOut: {
 			/**
 			 * Demonstration
-			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @description Always true: no OPEN rating is live yet. Where you show these numbers, say that they are not final and can change.
 			 * @constant
 			 */
 			demonstration: true;
 			/**
+			 * Minimum Reliability
+			 * @description The lowest reliability a match must leave the player with, in the rating format, to count for a peak. A match that leaves less sets no peak, however high the rating. The same for every player and rating format, and given also when there is no peak. Show this number rather than keeping your own copy of it: it can change.
+			 */
+			minimum_reliability: number;
+			/**
 			 * Peaks
-			 * @description The player's singles and doubles peaks keyed by rating format. Only the formats with a peak appear; empty when none. A mixed, men's, or women's doubles category stat is never shown: it would name the player's gender division.
+			 * @description The player's singles and doubles peaks keyed by rating format. When singles or doubles is missing, there are not enough reliable matches yet: none left them with minimum_reliability or more. That is not a low rating. Matches since the last replay are not in yet, which can take up to about a week, so look at the current rating and its reliability. A mixed, men's, or women's doubles category stat is never shown: it would name the player's gender division.
 			 */
 			peaks: {
 				[key: string]: components['schemas']['PartnerFormatPeaksOut'];
@@ -9434,8 +9480,8 @@ export interface components {
 		 *     the ledger, or its removal by a replay that no longer produces it (the
 		 *     values are then the ones removed). A live update gives the change it
 		 *     made; no item names a match. The OPEN standard requires any app that
-		 *     shows an OPEN rating to show its reliability next to it. Every rating
-		 *     is a demonstration rating while the engine is a demonstration package.
+		 *     shows an OPEN rating to show its reliability next to it. No OPEN rating is
+		 *     live yet, so every rating carries ``demonstration: true`` and can change.
 		 */
 		PartnerRatingHistoryItemOut: {
 			/**
@@ -9445,7 +9491,7 @@ export interface components {
 			delta: number | null;
 			/**
 			 * Demonstration
-			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @description Always true: no OPEN rating is live yet. Where you show these numbers, say that they are not final and can change.
 			 * @constant
 			 */
 			demonstration: true;
@@ -9546,7 +9592,7 @@ export interface components {
 		PartnerRatingsLookupIn: {
 			/**
 			 * Include Peaks
-			 * @description Send true to get each found player's peak ratings too, in `peak_ratings`: their highest singles and doubles ratings, in the peak window and ever. A new match can take up to about a week to count in them, so read `ratings` too. False by default.
+			 * @description Send true to get each found player's peak ratings too, in `peak_ratings`: their highest singles and doubles ratings, in the peak window and ever, from matches after which their reliability was `minimum_reliability` or more. A new match can take up to about a week to count in them, so read `ratings` too. False by default.
 			 * @default false
 			 */
 			include_peaks: boolean;
@@ -9571,13 +9617,13 @@ export interface components {
 		 * @description A partner's batch rating lookup: one result per value sent.
 		 *
 		 *     The results are in request order: every ``player`` value first, then
-		 *     every ``platform_player_id`` value. Every rating is a demonstration
-		 *     rating while the engine is a demonstration package.
+		 *     every ``platform_player_id`` value. No OPEN rating is live yet, so every
+		 *     rating carries ``demonstration: true`` and can change.
 		 */
 		PartnerRatingsOut: {
 			/**
 			 * Demonstration
-			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @description Always true: no OPEN rating is live yet. Where you show these numbers, say that they are not final and can change.
 			 * @constant
 			 */
 			demonstration: true;
@@ -9616,8 +9662,8 @@ export interface components {
 		 * @description Your results with one partner against what the rating engine expected.
 		 *
 		 *     These are your team's results in matches you played together. It does
-		 *     not rate you or your partner. Every value rests on demonstration ratings
-		 *     while the engine is a demonstration package.
+		 *     not rate you or your partner. Every value rests on ratings that are not
+		 *     final: no OPEN rating is live yet.
 		 */
 		PartnershipVersusExpectedOut: {
 			/**
@@ -9627,7 +9673,7 @@ export interface components {
 			average_difference: number | null;
 			/**
 			 * Demonstration
-			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @description Always true: no OPEN rating is live yet. Where you show these numbers, say that they are not final and can change.
 			 * @constant
 			 */
 			demonstration: true;
@@ -9662,13 +9708,13 @@ export interface components {
 		 * @description One peak: a stored rating right after one match, with its reliability.
 		 *
 		 *     The OPEN standard requires any app that shows an OPEN rating to show its
-		 *     reliability next to it. Every rating is a demonstration rating while
-		 *     the engine is a demonstration package.
+		 *     reliability next to it. No OPEN rating is live yet, so every rating carries
+		 *     ``demonstration: true`` and can change.
 		 */
 		PeakRatingOut: {
 			/**
 			 * Demonstration
-			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @description Always true: no OPEN rating is live yet. Where you show these numbers, say that they are not final and can change.
 			 * @constant
 			 */
 			demonstration: true;
@@ -9689,7 +9735,7 @@ export interface components {
 			reached_on: string | null;
 			/**
 			 * Reliability
-			 * @description The OPEN-earned reliability the engine stored with this rating, right after the match that set it, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. A player with only self-reported matches stays below 60, however many they play: 60 or more needs at least 3 matches from a tournament, a league, or verified rec play in the same rating format. A value stored before this rule started can show more. A peak does not say whether the rating was established then: the engine does not report that for one match, so judge it by this value.
+			 * @description The OPEN-earned reliability the engine stored with this rating, right after the match that set it, 0 to 100. Never below minimum_reliability. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. A player with only self-reported matches stays below 60, however many they play: 60 or more needs at least 3 matches from a tournament, a league, or verified rec play in the same rating format. A peak does not say whether the rating was established then: the engine does not report that for one match, so judge it by this value.
 			 */
 			reliability: number;
 			/**
@@ -9874,6 +9920,11 @@ export interface components {
 			birth_year?: number | null;
 			/** City */
 			city?: string | null;
+			/**
+			 * Estimated Rating
+			 * @description The player's own estimate of their rating, optional: a number from 2.00 to 8.00 with at most two decimals. Text is read exactly and a JSON number as the nearest float, so send text to have it read as typed. Null or an empty text means no answer and counts as not sent. Any other value counts as a profile field: sent alone while details stored at signup wait, it is read as replacing them, so the missing ones get a 422 and the stored ones stay. An empty body confirms the stored estimate with the rest. It is not a rating and never changes one. It is given once, here or at signup: after that the player can only remove it.
+			 */
+			estimated_rating?: string | number | null;
 			/** First Name */
 			first_name?: string | null;
 			/** Gender Division */
@@ -9995,8 +10046,8 @@ export interface components {
 		 * @description A player's peak ratings, by rating format.
 		 *
 		 *     The OPEN standard requires any app that shows an OPEN rating to show its
-		 *     reliability next to it. Every rating is a demonstration rating while
-		 *     the engine is a demonstration package.
+		 *     reliability next to it. No OPEN rating is live yet, so every rating carries
+		 *     ``demonstration: true`` and can change.
 		 */
 		PlayerPeakRatingsOut: {
 			/**
@@ -10006,13 +10057,18 @@ export interface components {
 			code: string;
 			/**
 			 * Demonstration
-			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @description Always true: no OPEN rating is live yet. Where you show these numbers, say that they are not final and can change.
 			 * @constant
 			 */
 			demonstration: true;
 			/**
+			 * Minimum Reliability
+			 * @description The lowest reliability a match must leave the player with, in the rating format, to count for a peak. A match that leaves less sets no peak, however high the rating. The same for every player and rating format, and given also when there is no peak. Show this number rather than keeping your own copy of it: it can change.
+			 */
+			minimum_reliability: number;
+			/**
 			 * Peaks
-			 * @description The player's peaks keyed by rating format. Only the formats with a peak appear; empty when none. singles and doubles are the two official OPEN ratings. mixed_doubles, doubles_men, and doubles_women are category stats, not official OPEN ratings (official is false). Anyone but the player gets the category stats only while the player's gender division setting shows them the division.
+			 * @description The player's peaks keyed by rating format. When singles or doubles is missing, there are not enough reliable matches yet: none left them with minimum_reliability or more. That is not a low rating. Matches since the last replay are not in yet, which can take up to about a week, so look at the current rating and its reliability. singles and doubles are the two official OPEN ratings. mixed_doubles, doubles_men, and doubles_women are category stats, not official OPEN ratings (official is false). Anyone but the player gets the category stats only while the player's gender division setting shows them the division. A missing category may also be one the viewer may not see, so say nothing about it.
 			 */
 			peaks: {
 				[key: string]: components['schemas']['FormatPeaksOut'];
@@ -10035,8 +10091,7 @@ export interface components {
 		 * PlayerPerformanceOut
 		 * @description Your results against what your rating predicted, in one format.
 		 *
-		 *     Every value rests on demonstration ratings while the engine is a
-		 *     demonstration package.
+		 *     Every value rests on ratings that are not final: no OPEN rating is live yet.
 		 */
 		PlayerPerformanceOut: {
 			/**
@@ -10051,7 +10106,7 @@ export interface components {
 			code: string;
 			/**
 			 * Demonstration
-			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @description Always true: no OPEN rating is live yet. Where you show these numbers, say that they are not final and can change.
 			 * @constant
 			 */
 			demonstration: true;
@@ -10165,8 +10220,8 @@ export interface components {
 		 *     The same as ``PlayerRatingsOut``, which partner reads keep, plus each
 		 *     rating's percentile (issue #57, ADR 0109). The OPEN standard requires
 		 *     any app that shows an OPEN rating to show its reliability next to it.
-		 *     Every rating is a demonstration rating while the engine is a
-		 *     demonstration package.
+		 *     No OPEN rating is live yet, so every rating carries ``demonstration: true``
+		 *     and can change.
 		 */
 		PlayerRatingLookupOut: {
 			/**
@@ -10176,7 +10231,7 @@ export interface components {
 			code: string;
 			/**
 			 * Demonstration
-			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @description Always true: no OPEN rating is live yet. Where you show these numbers, say that they are not final and can change.
 			 * @constant
 			 */
 			demonstration: true;
@@ -10198,8 +10253,8 @@ export interface components {
 		 * @description A player's current ratings, one per rating format the player has.
 		 *
 		 *     The OPEN standard requires any app that shows an OPEN rating to show its
-		 *     reliability next to it. Every rating is a demonstration rating while
-		 *     the engine is a demonstration package.
+		 *     reliability next to it. No OPEN rating is live yet, so every rating carries
+		 *     ``demonstration: true`` and can change.
 		 */
 		PlayerRatingsOut: {
 			/**
@@ -10209,7 +10264,7 @@ export interface components {
 			code: string;
 			/**
 			 * Demonstration
-			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @description Always true: no OPEN rating is live yet. Where you show these numbers, say that they are not final and can change.
 			 * @constant
 			 */
 			demonstration: true;
@@ -10263,27 +10318,48 @@ export interface components {
 		};
 		/**
 		 * PlayerSearchOut
-		 * @description The players found, best match first. No count and no paging.
+		 * @description The players found, best match first. No total count.
 		 */
 		PlayerSearchOut: {
+			/**
+			 * Has More
+			 * @description Whether more players follow this page, within the 200 a search reaches. Null for a search with no region, which has no pages.
+			 */
+			has_more: boolean | null;
 			/** Items */
 			items: components['schemas']['PlayerSearchResult'][];
 		};
 		/**
 		 * PlayerSearchQuery
-		 * @description The search text and how many players to return.
+		 * @description The search text, the place, and which page of players to return.
 		 */
 		PlayerSearchQuery: {
+			/**
+			 * City
+			 * @description Only players whose city is this too, matched like the region. Needs region.
+			 */
+			city?: string | null;
 			/**
 			 * Limit
 			 * @default 10
 			 */
 			limit: number;
 			/**
-			 * Q
-			 * @description The start of a word in the display name, 3 to 64 characters after leading and trailing spaces are removed.
+			 * Offset
+			 * @description How many players to skip. Over 0 it needs region. No search reaches more than 200 players: an offset of 200 or more is refused, and a page that would pass player 200 is cut short there.
+			 * @default 0
 			 */
-			q: string;
+			offset: number;
+			/**
+			 * Q
+			 * @description The start of a word in the display name, 3 to 64 characters after leading and trailing spaces are removed. Required without region. With region, both must match.
+			 */
+			q?: string | null;
+			/**
+			 * Region
+			 * @description Only players whose region is this, ignoring case and spaces at each end, and who show their city and region to signed-in players. With it, q is optional and the answer has pages.
+			 */
+			region?: string | null;
 		};
 		/**
 		 * PlayerSearchResult
@@ -10322,9 +10398,9 @@ export interface components {
 		 *
 		 *     A doubles match counts under its own rating format and under overall
 		 *     doubles. Another player gets only ``singles`` and ``doubles``: mixed,
-		 *     men's, and women's doubles name the players' gender divisions. Every
-		 *     rating is a demonstration rating while the engine is a
-		 *     demonstration package.
+		 *     men's, and women's doubles name the players' gender divisions. No OPEN
+		 *     rating is live yet, so every rating carries ``demonstration: true`` and can
+		 *     change.
 		 */
 		PlayerStatsOut: {
 			/**
@@ -10334,7 +10410,7 @@ export interface components {
 			code: string;
 			/**
 			 * Demonstration
-			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @description Always true: no OPEN rating is live yet. Where you show these numbers, say that they are not final and can change.
 			 * @constant
 			 */
 			demonstration: true;
@@ -10355,12 +10431,18 @@ export interface components {
 		 *     division are set once, when the Player is created, and cannot be sent
 		 *     here (ADR 0023). Neither can the display name: it is built from the
 		 *     first and last name given at signup, and the player changes only
-		 *     ``privacy.name_format`` (ADR 0062). ``privacy`` changes the settings it
-		 *     names. Unknown keys are refused.
+		 *     ``privacy.name_format`` (ADR 0062). Null removes the player's own
+		 *     ``estimated_rating``, and any other value for it is refused (#862).
+		 *     ``privacy`` changes the settings it names. Unknown keys are refused.
 		 */
 		PlayerUpdateIn: {
 			/** City */
 			city?: string | null;
+			/**
+			 * Estimated Rating
+			 * @description Null removes the player's own estimated rating and the time they gave it. Only null is accepted: any other value is a 422 (`set_once`), and a removed estimate cannot be given again.
+			 */
+			estimated_rating?: null;
 			/**
 			 * Home Club
 			 * @description The OPEN Code of the Club the player plays at, or null for none. An unknown or malformed code is refused with a 422 on home_club.
@@ -10552,9 +10634,9 @@ export interface components {
 		PrivacyIn: {
 			/** @description Who may see the player's age and age group on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. Neither is shown to anyone before 18, whatever this setting. It also decides the ratings_by_age chart (GET /api/v1/insights/community): private leaves the player out of it from its next release. It does not cover a partner application the player allowed to see their age through Log in with OPEN. */
 			age_group_visibility?: components['schemas']['Visibility'] | null;
-			/** @description Whether the player appears in rankings filtered by region or city: signed_in to be listed, private to be left out of them while staying in the rankings with no area. Has no effect while ranking_visibility is private, and the player is never in an area ranking while city_region_visibility is private. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. */
+			/** @description Whether the player appears in rankings filtered by region or city: signed_in to be listed, private to be left out of them while staying in the rankings with no area. Has no effect while ranking_visibility is private, and the player is never in an area ranking while city_region_visibility is private. It covers rankings only: a player search by region or city follows search_visibility and city_region_visibility instead. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. */
 			area_ranking_visibility?: components['schemas']['Visibility'] | null;
-			/** @description Who may see the player's city and region on their profile and in player search results: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. At private the player is also in no ranking with a region or city. */
+			/** @description Who may see the player's city and region on their profile and in player search results: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. At private the player is also in no ranking with a region or city, and no search by region or city finds them, their own included. */
 			city_region_visibility?: components['schemas']['Visibility'] | null;
 			/** @description Who may see the player's gender division on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. Private also hides the player's mixed, men's, and women's doubles category stats, and their rows in the rating history, from other players (ADR 0097). Private does not stop another player from working the division out from a doubles match when another player in it shows theirs: a player's match list shows the rating change of each match, which can give away whether the match was mixed, men's, or women's doubles (ADR 0156). Rankings exist only for singles and doubles, and follow their own settings. It also decides the ratings_by_division chart (GET /api/v1/insights/community): private leaves the player out of it from its next release. It does not cover a partner application the player allowed to see their gender division through Log in with OPEN. */
 			gender_division_visibility?: components['schemas']['Visibility'] | null;
@@ -10566,7 +10648,7 @@ export interface components {
 			picture_visibility?: components['schemas']['Visibility'] | null;
 			/** @description Whether the player appears in any ranking (GET /api/v1/rankings): signed_in to be listed for signed-in players when their rating qualifies, private to be left out of every ranking, whatever area_ranking_visibility says. Rankings exist only for the two official OPEN ratings, singles and doubles. It also decides the community stats: private leaves the player out of every community chart about players, such as the rating spread (GET /api/v1/insights/community), from its next release. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. Not to signed_in while name_format_locked is true (the player is 13 to 17), so a player aged 13 to 17 is in no ranking. Changing it to private and sending the stored value are always accepted. */
 			ranking_visibility?: components['schemas']['Visibility'] | null;
-			/** @description Whether the player appears in player search: signed_in to be found by any signed-in player, private to be left out of every search, the player's own included. It hides nothing else: the display name still shows where it always does, and the player can still be named in a match by OPEN Code. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. */
+			/** @description Whether the player appears in player search: signed_in to be found by any signed-in player, by name or, while city_region_visibility is signed_in too, by region and city; private to be left out of every search, the player's own included. It hides nothing else: the display name still shows where it always does, and the player can still be named in a match by OPEN Code. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. */
 			search_visibility?: components['schemas']['Visibility'] | null;
 			stats_visibility?: components['schemas']['Visibility'] | null;
 		};
@@ -10577,9 +10659,9 @@ export interface components {
 		PrivacyOut: {
 			/** @description Who may see the player's age and age group on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. Neither is shown to anyone before 18, whatever this setting. It also decides the ratings_by_age chart (GET /api/v1/insights/community): private leaves the player out of it from its next release. It does not cover a partner application the player allowed to see their age through Log in with OPEN. */
 			age_group_visibility: components['schemas']['Visibility'];
-			/** @description Whether the player appears in rankings filtered by region or city: signed_in to be listed, private to be left out of them while staying in the rankings with no area. Has no effect while ranking_visibility is private, and the player is never in an area ranking while city_region_visibility is private. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. */
+			/** @description Whether the player appears in rankings filtered by region or city: signed_in to be listed, private to be left out of them while staying in the rankings with no area. Has no effect while ranking_visibility is private, and the player is never in an area ranking while city_region_visibility is private. It covers rankings only: a player search by region or city follows search_visibility and city_region_visibility instead. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. */
 			area_ranking_visibility: components['schemas']['Visibility'];
-			/** @description Who may see the player's city and region on their profile and in player search results: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. At private the player is also in no ranking with a region or city. */
+			/** @description Who may see the player's city and region on their profile and in player search results: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. At private the player is also in no ranking with a region or city, and no search by region or city finds them, their own included. */
 			city_region_visibility: components['schemas']['Visibility'];
 			/** @description Who may see the player's gender division on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. Private also hides the player's mixed, men's, and women's doubles category stats, and their rows in the rating history, from other players (ADR 0097). Private does not stop another player from working the division out from a doubles match when another player in it shows theirs: a player's match list shows the rating change of each match, which can give away whether the match was mixed, men's, or women's doubles (ADR 0156). Rankings exist only for singles and doubles, and follow their own settings. It also decides the ratings_by_division chart (GET /api/v1/insights/community): private leaves the player out of it from its next release. It does not cover a partner application the player allowed to see their gender division through Log in with OPEN. */
 			gender_division_visibility: components['schemas']['Visibility'];
@@ -10591,7 +10673,7 @@ export interface components {
 			picture_visibility: components['schemas']['Visibility'];
 			/** @description Whether the player appears in any ranking (GET /api/v1/rankings): signed_in to be listed for signed-in players when their rating qualifies, private to be left out of every ranking, whatever area_ranking_visibility says. Rankings exist only for the two official OPEN ratings, singles and doubles. It also decides the community stats: private leaves the player out of every community chart about players, such as the rating spread (GET /api/v1/insights/community), from its next release. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. Not to signed_in while name_format_locked is true (the player is 13 to 17), so a player aged 13 to 17 is in no ranking. Changing it to private and sending the stored value are always accepted. */
 			ranking_visibility: components['schemas']['Visibility'];
-			/** @description Whether the player appears in player search: signed_in to be found by any signed-in player, private to be left out of every search, the player's own included. It hides nothing else: the display name still shows where it always does, and the player can still be named in a match by OPEN Code. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. */
+			/** @description Whether the player appears in player search: signed_in to be found by any signed-in player, by name or, while city_region_visibility is signed_in too, by region and city; private to be left out of every search, the player's own included. It hides nothing else: the display name still shows where it always does, and the player can still be named in a match by OPEN Code. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. */
 			search_visibility: components['schemas']['Visibility'];
 			stats_visibility: components['schemas']['Visibility'];
 		};
@@ -10664,7 +10746,7 @@ export interface components {
 			code: string;
 			/**
 			 * Demonstration
-			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @description Always true: no OPEN rating is live yet. Where you show these numbers, say that they are not final and can change.
 			 * @constant
 			 */
 			demonstration: true;
@@ -10714,7 +10796,7 @@ export interface components {
 			area_too_small: boolean;
 			/**
 			 * As Of
-			 * @description The date the latest replay of the ledger rated as of; null before any replay. Ratings are provisional between replays of the ledger: each entry's provisional says whether its rating holds live updates not yet replayed, and a page can shift while live updates and replays land. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @description The date the latest replay of the ledger rated as of; null before any replay. Ratings are provisional between replays of the ledger: each entry's provisional says whether its rating holds live updates not yet replayed, and a page can shift while live updates and replays land. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. No OPEN rating is live yet, so every rating carries demonstration: true and can change.
 			 */
 			as_of: string | null;
 			/**
@@ -10724,7 +10806,7 @@ export interface components {
 			city: string | null;
 			/**
 			 * Demonstration
-			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @description Always true: no OPEN rating is live yet. Where you show these numbers, say that they are not final and can change.
 			 * @constant
 			 */
 			demonstration: true;
@@ -10907,9 +10989,8 @@ export interface components {
 		 *     values are then the ones removed). A live update names its match and
 		 *     the change it made; a replay or removed row names neither. The OPEN
 		 *     standard requires any app
-		 *     that shows an OPEN rating to show its reliability next to it. Every
-		 *     rating is a demonstration rating while the engine is a demonstration
-		 *     package.
+		 *     that shows an OPEN rating to show its reliability next to it. No OPEN rating
+		 *     is live yet, so every rating carries ``demonstration: true`` and can change.
 		 */
 		RatingHistoryItemOut: {
 			/**
@@ -10919,7 +11000,7 @@ export interface components {
 			delta: number | null;
 			/**
 			 * Demonstration
-			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @description Always true: no OPEN rating is live yet. Where you show these numbers, say that they are not final and can change.
 			 * @constant
 			 */
 			demonstration: true;
@@ -10974,13 +11055,13 @@ export interface components {
 		 * @description A player's current rating in one rating format, with its reliability.
 		 *
 		 *     The OPEN standard requires any app that shows an OPEN rating to show its
-		 *     reliability next to it. Every rating is a demonstration rating while
-		 *     the engine is a demonstration package.
+		 *     reliability next to it. No OPEN rating is live yet, so every rating carries
+		 *     ``demonstration: true`` and can change.
 		 */
 		RatingOut: {
 			/**
 			 * Demonstration
-			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @description Always true: no OPEN rating is live yet. Where you show these numbers, say that they are not final and can change.
 			 * @constant
 			 */
 			demonstration: true;
@@ -11050,7 +11131,7 @@ export interface components {
 			change: number | null;
 			/**
 			 * Demonstration
-			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @description Always true: no OPEN rating is live yet. Where you show these numbers, say that they are not final and can change.
 			 * @constant
 			 */
 			demonstration: true;
@@ -11680,6 +11761,11 @@ export interface components {
 			birth_year: number;
 			/** City */
 			city: string;
+			/**
+			 * Estimated Rating
+			 * @description The estimate of their own rating the player gave at signup, with two decimals; null when they gave none. It is not a rating and never changes one. No other player and no partner application sees it.
+			 */
+			estimated_rating: string | null;
 			/** First Name */
 			first_name: string;
 			/**
@@ -11725,7 +11811,7 @@ export interface components {
 		StoredRatingOut: {
 			/**
 			 * Demonstration
-			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @description Always true: no OPEN rating is live yet. Where you show these numbers, say that they are not final and can change.
 			 * @constant
 			 */
 			demonstration: true;
@@ -21692,7 +21778,7 @@ export interface operations {
 				platform_player_id?: string[] | null;
 				/** @description The OPEN Code of the organizer whose links your platform player IDs use. It must own or have granted your application. Required with `platform_player_id`. It is checked whenever it is sent, also in a request with OPEN Codes only. */
 				organizer?: string | null;
-				/** @description Send true to get each found player's peak ratings too, in `peak_ratings`: their highest singles and doubles ratings, in the peak window and ever. A new match can take up to about a week to count in them, so read `ratings` too. False by default. */
+				/** @description Send true to get each found player's peak ratings too, in `peak_ratings`: their highest singles and doubles ratings, in the peak window and ever, from matches after which their reliability was `minimum_reliability` or more. A new match can take up to about a week to count in them, so read `ratings` too. False by default. */
 				include_peaks?: boolean;
 			};
 			header?: never;
@@ -22335,10 +22421,16 @@ export interface operations {
 	};
 	search_players: {
 		parameters: {
-			query: {
-				/** @description The start of a word in the display name, 3 to 64 characters after leading and trailing spaces are removed. */
-				q: string;
+			query?: {
+				/** @description Only players whose region is this, ignoring case and spaces at each end, and who show their city and region to signed-in players. With it, q is optional and the answer has pages. */
+				region?: string | null;
+				/** @description Only players whose city is this too, matched like the region. Needs region. */
+				city?: string | null;
+				/** @description The start of a word in the display name, 3 to 64 characters after leading and trailing spaces are removed. Required without region. With region, both must match. */
+				q?: string | null;
 				limit?: number;
+				/** @description How many players to skip. Over 0 it needs region. No search reaches more than 200 players: an offset of 200 or more is refused, and a page that would pass player 200 is cut short there. */
+				offset?: number;
 			};
 			header?: never;
 			path?: never;

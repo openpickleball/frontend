@@ -1101,6 +1101,7 @@ export interface paths {
 			requestBody?: never;
 			responses: {
 				200: components['responses']['WebAuthnRequestOptionsResponse'];
+				401: components['responses']['Authentication'];
 			};
 		};
 		put?: never;
@@ -1151,6 +1152,7 @@ export interface paths {
 						'application/json': components['schemas']['ErrorResponse'];
 					};
 				};
+				401: components['responses']['Authentication'];
 				429: components['responses']['TooManyRequests'];
 			};
 		};
@@ -2256,7 +2258,9 @@ export interface paths {
 		 *     signup request still sends and checks the age itself. Under 13 gets the
 		 *     same fixed refusal as signup (`signup_refused`), and the session is
 		 *     flagged, so this check and every later signup in it get that refusal,
-		 *     whatever age they send. A missing or malformed value gets a field error.
+		 *     whatever age they send. Every refusal also ends a provider signup that
+		 *     waits for its details, so `auth/provider/signup` then answers 409 on the
+		 *     browser client. A missing or malformed value gets a field error.
 		 *
 		 *     The check counts against signup's rate limit.
 		 */
@@ -2342,9 +2346,10 @@ export interface paths {
 		 *     signup gives for that password and address. A missing, empty, or
 		 *     non-string password gets a field error on `password`.
 		 *
-		 *     Nothing is written to the session and no email is sent. A session whose
-		 *     signup was refused gets signup's fixed refusal (`signup_refused`). The
-		 *     check counts against signup's rate limit.
+		 *     No email is sent, and a password that passes or fails writes nothing to
+		 *     the session. A session whose signup was refused gets signup's fixed
+		 *     refusal (`signup_refused`), which also ends a provider signup that waits
+		 *     for its details. The check counts against signup's rate limit.
 		 */
 		post: {
 			parameters: {
@@ -2705,6 +2710,8 @@ export interface components {
 			last_name: string;
 			city?: string;
 			region?: string;
+			/** @description The player's own estimate of their rating, optional: a number from 2.00 to 8.00 with at most two decimals, as text or a JSON number. Text is read exactly and a JSON number as the nearest float, so send text to have it read as typed. Left out, null, or empty means no answer. It is not a rating and never changes one. Only the player sees it. */
+			estimated_rating?: string;
 			accepted_terms: boolean;
 			accepted_privacy: boolean;
 		};

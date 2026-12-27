@@ -1063,6 +1063,9 @@
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/WebAuthnRequestOptionsResponse"
+					},
+					"401": {
+						"$ref": "#/components/responses/Authentication"
 					}
 				}
 			},
@@ -1124,6 +1127,9 @@
 					},
 					"429": {
 						"$ref": "#/components/responses/TooManyRequests"
+					},
+					"401": {
+						"$ref": "#/components/responses/Authentication"
 					}
 				}
 			}
@@ -2558,7 +2564,7 @@
 			"post": {
 				"tags": ["Authentication: Account"],
 				"summary": "Check the signup age",
-				"description": "Checks only a birth year and month, with the signup age screen's rules,\nbefore the app asks for any other personal detail (a name or a location).\nIt reads no email address.\n\n13 or older gets a success answer and the session keeps nothing: the\nsignup request still sends and checks the age itself. Under 13 gets the\nsame fixed refusal as signup (`signup_refused`), and the session is\nflagged, so this check and every later signup in it get that refusal,\nwhatever age they send. A missing or malformed value gets a field error.\n\nThe check counts against signup's rate limit.\n",
+				"description": "Checks only a birth year and month, with the signup age screen's rules,\nbefore the app asks for any other personal detail (a name or a location).\nIt reads no email address.\n\n13 or older gets a success answer and the session keeps nothing: the\nsignup request still sends and checks the age itself. Under 13 gets the\nsame fixed refusal as signup (`signup_refused`), and the session is\nflagged, so this check and every later signup in it get that refusal,\nwhatever age they send. Every refusal also ends a provider signup that\nwaits for its details, so `auth/provider/signup` then answers 409 on the\nbrowser client. A missing or malformed value gets a field error.\n\nThe check counts against signup's rate limit.\n",
 				"requestBody": {
 					"required": true,
 					"content": {
@@ -2643,7 +2649,7 @@
 			"post": {
 				"tags": ["Authentication: Account"],
 				"summary": "Check the signup password",
-				"description": "Checks only a password, with signup's password rules, before the app asks\nfor the age or any other detail. The email address is optional and is used\nonly to check that the password is not too similar to it: it is never\nvalidated or looked up, so the answer is the same whether or not an\naccount has it.\n\nA password that passes gets a success answer. One that fails gets a 400\nwith one error per failed rule, each with `param` `password` and Django's\nmessage and code (`password_too_short`, `password_too_common`,\n`password_entirely_numeric`, `password_too_similar`,\n`password_breached` for a password found in a data breach, and\n`password_invalid_characters` for one that is not UTF-8 text), the same errors\nsignup gives for that password and address. A missing, empty, or\nnon-string password gets a field error on `password`.\n\nNothing is written to the session and no email is sent. A session whose\nsignup was refused gets signup's fixed refusal (`signup_refused`). The\ncheck counts against signup's rate limit.\n",
+				"description": "Checks only a password, with signup's password rules, before the app asks\nfor the age or any other detail. The email address is optional and is used\nonly to check that the password is not too similar to it: it is never\nvalidated or looked up, so the answer is the same whether or not an\naccount has it.\n\nA password that passes gets a success answer. One that fails gets a 400\nwith one error per failed rule, each with `param` `password` and Django's\nmessage and code (`password_too_short`, `password_too_common`,\n`password_entirely_numeric`, `password_too_similar`,\n`password_breached` for a password found in a data breach, and\n`password_invalid_characters` for one that is not UTF-8 text), the same errors\nsignup gives for that password and address. A missing, empty, or\nnon-string password gets a field error on `password`.\n\nNo email is sent, and a password that passes or fails writes nothing to\nthe session. A session whose signup was refused gets signup's fixed\nrefusal (`signup_refused`), which also ends a provider signup that waits\nfor its details. The check counts against signup's rate limit.\n",
 				"requestBody": {
 					"required": true,
 					"content": {
@@ -4281,6 +4287,10 @@
 					"region": {
 						"type": "string",
 						"maxLength": 100
+					},
+					"estimated_rating": {
+						"type": "string",
+						"description": "The player's own estimate of their rating, optional: a number from 2.00 to 8.00 with at most two decimals, as text or a JSON number. Text is read exactly and a JSON number as the nearest float, so send text to have it read as typed. Left out, null, or empty means no answer. It is not a rating and never changes one. Only the player sees it."
 					},
 					"accepted_terms": {
 						"type": "boolean"

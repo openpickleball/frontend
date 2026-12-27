@@ -42,7 +42,11 @@ type SignupDetailsOut = OpenComponents['schemas']['SignupDetailsOut'];
 type PlayerProfileOut = OpenComponents['schemas']['PlayerProfileOut'];
 type FieldError = OpenComponents['schemas']['FieldError'];
 export type PlayerCreateIn = OpenComponents['schemas']['PlayerCreateIn'];
-type PlayerUpdateIn = OpenComponents['schemas']['PlayerUpdateIn'];
+/**
+ * Without the player's own estimate: a null deletes it for good, so only `removeMyEstimate` sends
+ * it, and any other save that names it does not compile.
+ */
+type PlayerUpdateIn = Omit<OpenComponents['schemas']['PlayerUpdateIn'], 'estimated_rating'>;
 type PrivacyIn = OpenComponents['schemas']['PrivacyIn'];
 type PlayerPictureOut = OpenComponents['schemas']['PlayerPictureOut'];
 

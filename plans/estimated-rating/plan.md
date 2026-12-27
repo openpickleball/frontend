@@ -88,7 +88,7 @@ Docs: `AGENTS.md`, one bullet on the estimate. This plan.
 
 ## Order of work
 
-1. [ ] Refresh the snapshots. `open.json`: `git show v0.3.0:openapi/openapi.json` into a folder, then `BACKEND_DIR` and `pnpm api:pull`. `allauth.json`: from `apps.accounts.openapi.open_schema()` in an export of the same tag, with no server and no database, then Prettier. Then `pnpm api:gen`. In the same commit, what keeps `pnpm check` clean: the `Omit`, and the mocks' new required fields.
+1. [x] Refresh the snapshots. `open.json`: `git show v0.3.0:openapi/openapi.json` into a folder, then `BACKEND_DIR` and `pnpm api:pull`. `allauth.json`: from `apps.accounts.openapi.open_schema()` in an export of the same tag, with no server and no database, expanded with `jq --tab .` so the layout of the snapshot stays, then Prettier. Then `pnpm api:gen`. In the same commit, what keeps `pnpm check` clean: the `Omit`, and the mocks' new required fields.
 2. [ ] The mocks' rules, tests first.
 3. [ ] The schema and both sign-ups, tests first.
 4. [ ] The profile form and Check your details, tests first.
@@ -125,4 +125,4 @@ Measured on `main` at e8894250:
 
 - `pnpm check` with only the v0.3.0 `open.json` in place: 6 errors, in `services.ts` (274, 350), `mocks/players.ts`, `mocks/data-export.ts`, `mocks/handlers/open.ts` and `mocks/handlers/search.ts`.
 - Cause of the two in `services.ts`: `Writable<T>` tests `NonNullable<T[K]> extends $Read<any>`. For a field that is only ever null that is `never`, which extends everything, so the field becomes `undefined` only.
-- The v0.3.0 `open.json` has `minimum_reliability` on `PlayerPeakRatingsOut`, and `estimated_rating` on `PlayerCreateIn`, `PlayerUpdateIn`, `MyPlayerOut` and `SignupDetailsOut`. The generated allauth document adds it to `BaseSignup`, with only two descriptions changed besides.
+- The v0.3.0 `open.json` has `minimum_reliability` on `PlayerPeakRatingsOut`, and `estimated_rating` on `PlayerCreateIn`, `PlayerUpdateIn`, `MyPlayerOut` and `SignupDetailsOut`. The generated allauth document adds it to `BaseSignup`, with two descriptions changed and a 401 added to two passkey calls besides.
