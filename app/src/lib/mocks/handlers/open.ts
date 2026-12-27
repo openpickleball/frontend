@@ -429,7 +429,7 @@ export function createOpenHandlers(store: MockStore) {
 				gender_division: details.genderDivision,
 				city: details.city,
 				region: details.region,
-				estimated_rating: null
+				estimated_rating: details.estimatedRating ?? null
 			});
 		}),
 
