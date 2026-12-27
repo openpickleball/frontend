@@ -38,7 +38,7 @@ The text itself is in the diff of `site/public/privacy/index.html`.
 
 ### Where the text differs from what was collected
 
-- **Estimated rating:** the API takes it, but the app does not ask yet (#982). The text says so, and has to change when the app asks.
+- **Estimated rating:** the API takes it, but the app does not ask yet (#982). The text says that OPEN may ask, so it is true before and after #982 ships. The app needs a way to remove the estimate when it starts to ask, because the text promises one.
 - **What the engine worked out:** adds that the players on the other team can see how your team was rated, that this includes players aged 13 to 17, and that matches with an inactive or deleted player are left out.
 - **Peak ratings:** adds who sees the date of the match behind a peak, and that a match counts only if the rating was reliable enough.
 - **Copy of your data:** says that it leaves out the engine's values for each match and the peaks. The backend's export has neither.
@@ -68,4 +68,4 @@ If it is published after February 6, 2027, change the effective date first.
 
 ## Changes since the first draft
 
-None yet.
+- 2026-12-27: the estimated rating line no longer says that the app doesn't ask yet, so #982 can ship before or after this version without another one.
