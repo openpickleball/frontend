@@ -16,6 +16,7 @@ import {
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
 import {
+	ESTIMATE_SCREENS,
 	PROVIDER_SCREENS,
 	emailsLoaded,
 	expectNoAxeViolations,
@@ -387,9 +388,10 @@ for (const scheme of ['dark', 'light'] as const) {
 	}
 }
 
-// Sign-in with a provider (frontend#765), with the mocks' made-up one turned on.
+// Sign-in with a provider (frontend#765), with the mocks' made-up one turned on, and the player's
+// own estimated rating (frontend#982).
 for (const scheme of ['dark', 'light'] as const) {
-	for (const screen of PROVIDER_SCREENS) {
+	for (const screen of [...PROVIDER_SCREENS, ...ESTIMATE_SCREENS]) {
 		test(`${screen.name} has no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
 			await page.emulateMedia({ colorScheme: scheme });
 			await screen.open(page);
