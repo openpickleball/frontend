@@ -13,6 +13,7 @@ import { mockStore } from './store';
 useMockApi();
 
 const NEW_EMAIL = 'new.player@example.com';
+const NO_PLAYER_EMAIL = 'no.player@example.com';
 const DETAILS = {
 	birth_year: 1990,
 	birth_month: 4,
@@ -168,6 +169,94 @@ describe('POST auth/provider/signup', () => {
 		const result = await finish({ email: NEW_EMAIL });
 		expect(result.error).toMatchObject({ errors: [{ code: 'connected_other' }] });
 		expect((await pendingSignup()).response.status).toBe(409);
+	});
+});
+
+// The backend ends the sign-up at every age refusal, the first and each later one (backend#844).
+describe('an age refusal ends the sign-up that waits', () => {
+	const child = { ...DETAILS, birth_year: new Date().getFullYear() - 8 };
+	type Details = typeof DETAILS;
+
+	const ageCheck = ({ birth_year, birth_month }: Details) =>
+		api.allauth.POST('/_allauth/{client}/v1/auth/signup/age-check', {
+			params: allauthParams,
+			body: { birth_year, birth_month }
+		});
+	const passwordCheck = () =>
+		api.allauth.POST('/_allauth/{client}/v1/auth/signup/password-check', {
+			params: allauthParams,
+			body: { password: 'a-fresh-mock-pass-42', email: NEW_EMAIL }
+		});
+	const emailSignup = (details: Details) =>
+		api.allauth.POST('/_allauth/{client}/v1/auth/signup', {
+			params: allauthParams,
+			body: { ...details, email: NEW_EMAIL, password: 'a-fresh-mock-pass-42' }
+		});
+	const providerSignup = (details: Details) => finish({ ...details, email: NEW_EMAIL });
+	const createPlayer = ({ birth_year, birth_month, gender_division }: Details) =>
+		api.open.POST('/api/v1/me/player', {
+			body: {
+				birth_year,
+				birth_month,
+				gender_division,
+				first_name: 'Rowan',
+				last_name: 'Fennimore'
+			}
+		});
+
+	/** Sign in to an account with no player, which is the only one that can create one. */
+	async function withNoPlayer() {
+		mockStore.signup(NO_PLAYER_EMAIL, MOCK_PASSWORD);
+		const account = mockStore.accountByEmail(NO_PLAYER_EMAIL);
+		if (account) account.verified = true;
+		await signedIn(NO_PLAYER_EMAIL);
+	}
+
+	async function expectEnded() {
+		// Creating a player needs a session, which would hide what waits.
+		mockStore.state.session = null;
+		expect(flowIds(await readSession())).not.toContain('provider_signup');
+		expect((await pendingSignup()).response.status).toBe(409);
+		expect((await finish({ email: NEW_EMAIL })).response.status).toBe(409);
+	}
+
+	it.each([
+		['the age check', ageCheck],
+		['email sign-up', emailSignup],
+		['provider sign-up', providerSignup]
+	])('at %s', async (_, send) => {
+		answerProvider(mockStore, dummy);
+		const refused = await send(child);
+		expect(refused.error).toMatchObject({ errors: [{ code: 'signup_refused' }] });
+		await expectEnded();
+	});
+
+	it('at POST me/player', async () => {
+		await withNoPlayer();
+		mockStore.state.providerSignup = dummy;
+		expect((await createPlayer(child)).response.status).toBe(422);
+		await expectEnded();
+	});
+
+	it.each([
+		['the age check', ageCheck],
+		['the password check', passwordCheck],
+		['email sign-up', emailSignup],
+		['provider sign-up', providerSignup]
+	])('at %s, in a session refused before', async (_, send) => {
+		answerProvider(mockStore, dummy);
+		mockStore.state.signupRefused = true;
+		const refused = await send(DETAILS);
+		expect(refused.error).toMatchObject({ errors: [{ code: 'signup_refused' }] });
+		await expectEnded();
+	});
+
+	it('at POST me/player, in a session refused before', async () => {
+		await withNoPlayer();
+		mockStore.state.providerSignup = dummy;
+		mockStore.state.signupRefused = true;
+		expect((await createPlayer(DETAILS)).response.status).toBe(422);
+		await expectEnded();
 	});
 });
 

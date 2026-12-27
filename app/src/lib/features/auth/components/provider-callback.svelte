@@ -18,7 +18,7 @@
 	import { inviteNext, loginUrl, profileNext } from '../guard.js';
 	import { goAfterSignIn } from '../navigation.js';
 	import { callbackProblem, signedInProblem } from '../provider-errors.js';
-	import { callbackUrl } from '../provider-sign-in.js';
+	import { SIGNUP_GONE, callbackUrl } from '../provider-sign-in.js';
 	import { refreshSession } from '../services.js';
 	import { session } from '../session.svelte.js';
 	import CheckEmail from './check-email.svelte';
@@ -45,9 +45,9 @@
 	const connect = $derived(search.get('error_process') === 'connect');
 	/** A sign-in failed, or a connect that got lost, and the player is signed in. */
 	const signedIn = $derived(!connect && session.isSignedIn);
-	const problem = $derived(
-		signedIn ? signedInProblem(code ?? 'unknown') : callbackProblem(code ?? 'unknown', connect)
-	);
+	/** With no error, the problem is that nothing is left to finish. */
+	const reason = $derived(code ?? SIGNUP_GONE);
+	const problem = $derived(signedIn ? signedInProblem(reason) : callbackProblem(reason, connect));
 	const login = $derived(loginUrl(search.get('next') ?? ''));
 
 	const view = $derived.by(() => {
