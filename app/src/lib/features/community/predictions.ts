@@ -58,12 +58,15 @@ export function predictionState(groups: readonly PredictionGroup[]): ChartState 
 	return groups.every((group) => group.small) ? 'sparse' : 'full';
 }
 
+/** The two values of a group that say how it turned out. */
+type Turnout = Pick<PredictionGroup, 'predictedChance' | 'winRate'>;
+
 /**
  * "Teams won more often than predicted in 5 of 9 groups, less often in 3, and as often as predicted
  * in 1." It compares the two values sent with each group. A part with no group is left out.
  */
-export function predictionSummary(groups: readonly PredictionGroup[]): string {
-	const count = (test: (group: PredictionGroup) => boolean) => groups.filter(test).length;
+export function predictionSummary(groups: readonly Turnout[]): string {
+	const count = (test: (group: Turnout) => boolean) => groups.filter(test).length;
 	const parts = [
 		{
 			first: 'more often than predicted',
@@ -117,7 +120,7 @@ export function predictionNote(
 }
 
 /** What the drawing is, for a screen reader. The values are in the table. */
-export function predictionChartCaption(groups: readonly PredictionGroup[]): string {
+export function predictionChartCaption(groups: readonly unknown[]): string {
 	return `Chart of the average chance the engine gave against how often teams won, for ${plural(groups.length, 'group', 'groups')} of matches. The table under See the numbers has every value.`;
 }
 
@@ -132,7 +135,8 @@ export const PREDICTION_COLUMNS: readonly ChartColumn[] = [
 	{ key: 'matches', label: 'Matches', align: 'end' }
 ];
 
-const between = (low: number, high: number) => `${percentText(low)} to ${percentText(high)}`;
+/** "10% to 20%", for the ends of a group or a range. */
+export const between = (low: number, high: number) => `${percentText(low)} to ${percentText(high)}`;
 
 /** One row per group, in the order sent. */
 export function predictionRows(groups: readonly PredictionGroup[]): ChartRow[] {

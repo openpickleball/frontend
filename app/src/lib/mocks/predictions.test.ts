@@ -59,4 +59,36 @@ describe('GET insights/predictions', () => {
 		const chances = groups.map((group) => group.predicted_chance);
 		expect(chances).toEqual([...chances].sort((a, b) => a - b));
 	});
+
+	it("sends both charts of OPEN's own matches, a small group with no rates", async () => {
+		await api.allauth.POST('/_allauth/{client}/v1/auth/login', {
+			params: allauthParams,
+			body: { email: VERIFIED_EMAIL, password: MOCK_PASSWORD }
+		});
+		const { data } = await read();
+		for (const [chart, groups, matches, sentences] of [
+			[data?.live_predictions, 10, 460, 7],
+			[data?.upset_rate, 5, 450, 8]
+		] as const) {
+			expect(chart).toMatchObject({
+				status: 'published',
+				released_on: '2026-12-07',
+				demonstration: true,
+				engine_version: '1.0.0',
+				progress: null,
+				matches: { at_least: matches, fewer_than: null }
+			});
+			expect(chart?.method).toHaveLength(sentences);
+			expect(chart?.groups).toHaveLength(groups);
+			// The matches are the rounded groups added up, as the backend does past 200.
+			expect(chart?.groups.reduce((sum, group) => sum + (group.matches.at_least ?? 0), 0)).toBe(
+				matches
+			);
+			for (const group of chart?.groups ?? []) {
+				const small = group.matches.fewer_than === 20;
+				expect(group.predicted_chance === null).toBe(small);
+				expect(group.win_rate === null).toBe(small);
+			}
+		}
+	});
 });
