@@ -28,7 +28,7 @@ const RATING_GAPS: readonly Pick<GapOut, 'name' | 'gap_from' | 'gap_to'>[] = [
 const compared = (value: number) => Number(value.toFixed(6));
 
 /** One match as sent, with the gap between the teams, or null when it can't be compared. */
-function ratedMatch(store: MockStore, side: Side) {
+export function ratedMatch(store: MockStore, side: Side) {
 	const { match, own, others } = side;
 	const listed = [...own, ...others].every((code) => {
 		const player = store.playerByCode(code);

@@ -91,7 +91,7 @@ test('comes after Results against your rating and follows the format, with one r
 	expect(titles.slice(at - 1, at + 2)).toEqual([
 		'Results against your rating',
 		'Highlights',
-		'How you play'
+		'Match map'
 	]);
 
 	await pickFormat(page, 'Singles');

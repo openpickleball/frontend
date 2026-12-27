@@ -554,6 +554,35 @@ export type Highlights = {
 	demonstration: boolean;
 };
 
+/** One of your matches on the match map, with the other team's rating just before it. */
+export type MappedMatch = {
+	code: string;
+	/** The date played, `YYYY-MM-DD`. Kept as text so no time zone shifts it. */
+	playedOn: string;
+	result: MatchResult;
+	/** In doubles, the mean of the two players', as sent. */
+	opponentRating: number;
+};
+
+/** Your matches in one format by the other team's rating, from `GET me/insights/match-map`. */
+export type MatchMap = {
+	format: MatchFormat;
+	state: ShownState;
+	/** How many it takes for the map to show. */
+	minimum: number;
+	/** How many more it takes, 0 once it shows. */
+	needed: number;
+	/** Matches with ratings to show, listed or not. */
+	matchesCompared: number;
+	/** Matches that count and are never listed. The backend doesn't say why. */
+	matchesLeftOut: number;
+	/** Matches older than the ones listed. */
+	olderMatchesCount: number;
+	/** The newest ones, oldest first. Empty until `state` is `ready`. */
+	matches: MappedMatch[];
+	demonstration: boolean;
+};
+
 /** A rating as it was stored at one time, as sent. */
 export type StoredRating = {
 	value: number;

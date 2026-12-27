@@ -70,11 +70,19 @@ export function scaleBand(count: number, [r0, r1]: readonly [number, number], ga
 	return { start, middle: (index) => start(index) + width / 2, width };
 }
 
-/** The index of the position in `positions` nearest `x`. The first wins a tie. -1 when empty. */
-export function nearestIndex(positions: readonly number[], x: number): number {
+/** Where a mark is: its x, or both x and y for a chart where marks can share an x. */
+export type ChartPosition = number | { readonly x: number; readonly y: number };
+
+/**
+ * The index of the position in `positions` nearest `x`, or nearest the spot at `x` and `y` for
+ * positions that have both. The first wins a tie. -1 when empty.
+ */
+export function nearestIndex(positions: readonly ChartPosition[], x: number, y = 0): number {
+	const distance = (at: ChartPosition) =>
+		typeof at === 'number' ? Math.abs(at - x) : Math.hypot(at.x - x, at.y - y);
 	let best = -1;
 	for (let i = 0; i < positions.length; i++) {
-		if (best === -1 || Math.abs(positions[i] - x) < Math.abs(positions[best] - x)) best = i;
+		if (best === -1 || distance(positions[i]) < distance(positions[best])) best = i;
 	}
 	return best;
 }
