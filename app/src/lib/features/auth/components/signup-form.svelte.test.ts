@@ -136,6 +136,7 @@ function locked(screen: Screen) {
 		screen.getByLabelText('First name'),
 		screen.getByLabelText('Last name'),
 		screen.getByRole('combobox', { name: 'City (optional)' }),
+		screen.getByLabelText('What is your estimated rating? (optional)'),
 		screen.getByRole('checkbox', { name: /Terms of Service/ }),
 		screen.getByRole('checkbox', { name: /Privacy Policy/ }),
 		screen.getByRole('button', { name: 'Create account' })
@@ -311,6 +312,7 @@ describe('SignupForm, screen 2 layout', () => {
 			'signup-first_name',
 			'signup-last_name',
 			'signup-city',
+			'signup-estimated_rating',
 			'signup-accepted_terms',
 			'signup-accepted_privacy'
 		]);

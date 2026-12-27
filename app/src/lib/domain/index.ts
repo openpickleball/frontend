@@ -6,6 +6,7 @@ export * from './repeat-match';
 export * from './scores';
 export * from './email';
 export * from './schemas';
+export * from './estimate';
 export * from './mappers';
 export * from './birth';
 export * from './results-file';
