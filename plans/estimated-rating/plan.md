@@ -79,7 +79,7 @@ Screens:
 - `src/lib/features/players/own-code-gate.svelte`: the row in `detailRows`, and the value in `formValues`.
 - `src/lib/features/players/estimate-copy.ts` (new): the row's, the dialog's and the toast's words.
 - `src/lib/features/players/profile-details.svelte`: the row at the end of "Your details", with Remove as an inline link button whose accessible name is "Remove your estimated rating".
-- `src/lib/features/players/remove-estimate-dialog.svelte` (new): `ConfirmDialog` with `destructive-solid`. It asks `stillSameAccount()` (`watchSameAccount`) right before the request, because the removal can't be undone and another tab shares the cookie. Focus goes back to Remove after Cancel or a failure, and to the page's h1 after a removal, as for the picture.
+- `src/lib/features/players/remove-estimate-dialog.svelte` (new): `ConfirmDialog` with `destructive-solid`. It scrolls when a failure at large text makes it taller than the screen, as the one on Connected apps. It asks `stillSameAccount()` (`watchSameAccount`) right before the request, because the removal can't be undone and another tab shares the cookie. Focus goes back to Remove after Cancel or a failure, and to the page's h1 after a removal, as for the picture.
 
 Mocks (`src/lib/mocks/`):
 
@@ -94,7 +94,7 @@ Docs: `AGENTS.md`, one bullet on the estimate. This plan.
 3. [x] The schema and both sign-ups, tests first.
 4. [x] The profile form and Check your details, tests first.
 5. [x] The removal: service, store, dialog, row, tests first.
-6. [ ] e2e, `AGENTS.md`, the full gate, the live drive.
+6. [x] e2e, `AGENTS.md`, the full gate, the live drive.
 
 ## Risks
 

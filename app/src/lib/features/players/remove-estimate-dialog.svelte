@@ -81,6 +81,7 @@
 	{busy}
 	action="Remove"
 	actionVariant="destructive-solid"
+	class="max-h-svh overflow-y-auto wrap-anywhere"
 	onconfirm={remove}
 	onclosed={afterAsk}
 >
