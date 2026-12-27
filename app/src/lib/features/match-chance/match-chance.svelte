@@ -31,12 +31,16 @@
 	} from './copy.js';
 	import { ChanceCheck, type ChanceDeps } from './match-chance.svelte.js';
 	import PlayerForm, { type Place, type PlaceGroup } from './player-form.svelte';
+	import ScoreChange from './score-change.svelte';
+	import type { ScoreDeps } from './score-change.svelte.js';
+	import type { ScoreKind } from './score-change.js';
 	import { show } from './show.js';
 	import type { ChanceFormat, ChanceQuestion, MatchChance } from './services.js';
 
 	/**
 	 * Pick who plays, press, and see your team's estimated chance to win (frontend#804). The players
 	 * and the answer live in this component's memory only, and nothing is asked before the press.
+	 * Beside a percentage, `ScoreChange` lets you try a score (frontend#806).
 	 */
 	let {
 		own,
@@ -45,6 +49,7 @@
 		search = searchPlayers,
 		lookup = lookupPlayer,
 		deps,
+		score,
 		after
 	}: {
 		/** Your own OPEN code. The page mounts this again for another one. */
@@ -57,15 +62,19 @@
 		search?: SearchFn;
 		lookup?: typeof lookupPlayer;
 		deps?: ChanceDeps;
+		score?: ScoreDeps;
 		/** Shown last, and never while estimates are off or that isn't known yet. */
 		after?: Snippet;
 	} = $props();
 
-	// The record form's slots: typed codes, names and who is taken. Nothing is kept or sent.
+	// The record form's slots: typed codes, names and who is taken, and the score to try. Nothing is
+	// kept or sent.
 	// svelte-ignore state_referenced_locally
 	const form = new RecordForm(own, { lookup });
 	// svelte-ignore state_referenced_locally
 	const check = new ChanceCheck(own, deps);
+	/** The kind of match to try a score for. Here, like the score, so it outlives a dropped chance. */
+	let kind = $state<ScoreKind | ''>('');
 	onMount(() => void check.open());
 	function stop() {
 		form.stopLookups();
@@ -125,8 +134,11 @@
 	/** The answer in one or two sentences: on the page, and what a screen reader hears. */
 	function sentence(chance: MatchChance): string {
 		if (chance.winPercent !== null) return chanceSentence(chance.format, chance.winPercent);
-		const others = chance.unrated.filter((code) => code !== own);
-		return unratedSentence(chance.format, chance.unrated.includes(own), others.map(nameOf));
+		return unrated(chance.unrated);
+	}
+	function unrated(codes: readonly string[]): string {
+		const others = codes.filter((code) => code !== own);
+		return unratedSentence(format, codes.includes(own), others.map(nameOf));
 	}
 
 	const uid = $props.id();
@@ -206,6 +218,9 @@
 			{/if}
 			{@render players(chance)}
 		</Section>
+		{#if chance.winPercent !== null}
+			<ScoreChange {own} {form} {format} bind:kind {unrated} deps={score} />
+		{/if}
 	{/if}
 	{@render after?.()}
 {/if}

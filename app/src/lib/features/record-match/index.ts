@@ -58,18 +58,22 @@
  * `RecordForm` the way `RecordMatchForm` does: the draft store (`createDraftStore`, `isBlank`,
  * `parseDraft`), the slot search's words and wait (`RECORD_SEARCH_MESSAGES`, `SEARCH_DELAY`),
  * `TOO_OLD_MESSAGE`, `DUPLICATE_MESSAGE`, and the `QueueFn` and `Slot` types. `PlayerSlot` is one
- * place for a player, found by name or OPEN code, for a page that needs only the players
- * (`features/match-chance`).
+ * place for a player, found by name or OPEN code, for a form of another feature (`features/match-chance`).
  *
  * `WinByAndCap` is the "Win by and score cap" row, for another form that asks for the two (the
  * results upload, frontend#956), with a `note` on what they apply to there. `capOf` reads the
  * cap's text, and the domain's `scoreCapProblem` checks it.
+ *
+ * `GameRows` is the rows of game scores with Add and Remove, over a `RecordForm`. It shows the
+ * errors it is given, so a form that uses only the games (`features/match-chance`) leaves the
+ * others out.
  *
  * `MATCH_THANKS` is the thanks for a match that was sent, and `withThanks(text)` a toast's words
  * with it (frontend#912).
  */
 export { default as RecordMatchForm } from './components/record-form.svelte';
 export { default as PlayerSlot } from './components/player-slot.svelte';
+export { default as GameRows } from './components/game-rows.svelte';
 export { default as WinByAndCap } from './components/win-by-and-cap.svelte';
 export { capOf } from './score-cap.js';
 export {

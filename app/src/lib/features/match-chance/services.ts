@@ -75,13 +75,18 @@ export type ChanceAvailable = (
 
 /**
  * Finds out whether the backend has match predictions turned on, which no endpoint says. It asks
- * one question that is wrong on purpose, with the player on both sides. Backend ADR 0146 fixes the
- * order of the checks: turned on, that is a 422 before any other player or rating is read, and
+ * one question that is wrong on purpose (`wrong`), with the player on both sides. Trying a score
+ * asks its own (`createScoreAvailability`). Backend ADR 0146 fixes the order of the checks, and ADR
+ * 0160 keeps it: turned on, that is a 422 before any other player or rating is read, and
  * turned off, everything is a 404. So the 422 in the browser's network log is expected. A known
  * answer is kept, and calls that overlap share the question that is out. `fresh` asks anew, past
  * both, and an older question's late answer never replaces a newer one.
  */
-export function createChanceAvailability(options: ApiOption = {}): ChanceAvailable {
+export function createChanceAvailability(
+	options: ApiOption = {},
+	wrong: (own: string, options: ApiOption) => Promise<unknown> = (own, option) =>
+		fetchMatchChance({ format: 'singles', team: [own], opponents: [own] }, option)
+): ChanceAvailable {
 	/** The newest known answer, by the order the questions were sent in. */
 	let known: { answer: 'on' | 'off'; order: number } | null = null;
 	/** The newest question still out. */
@@ -90,7 +95,7 @@ export function createChanceAvailability(options: ApiOption = {}): ChanceAvailab
 
 	async function ask(own: string, order: number): Promise<ChanceAnswerable> {
 		try {
-			await fetchMatchChance({ format: 'singles', team: [own], opponents: [own] }, options);
+			await wrong(own, options);
 		} catch (cause) {
 			const status = isAppError(cause) ? cause.status : null;
 			if (status === 422 || status === 404) {

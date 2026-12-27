@@ -47,6 +47,9 @@ function answerTo(question: ChanceQuestion, unrated: string[] = []): MatchChance
 	};
 }
 
+/** Trying a score is off: score-change.svelte.test.ts has it. */
+const score = { fetch: () => Promise.reject(refusal(404)), available: async () => 'off' as const };
+
 const refusal = (status: number) =>
 	new AppError({
 		kind: status === 404 ? 'not_found' : 'server',
@@ -66,7 +69,8 @@ async function open({
 	available?: () => Promise<ChanceAnswerable>;
 } = {}) {
 	const spy = vi.fn(fetch);
-	const props = { own: ME, name: 'Tamsin Vale', format, lookup, deps: { fetch: spy, available } };
+	const deps = { fetch: spy, available };
+	const props = { own: ME, name: 'Tamsin Vale', format, lookup, deps, score };
 	const screen = await render(MatchChanceForm, props);
 	return { ...screen, fetch: spy, props };
 }

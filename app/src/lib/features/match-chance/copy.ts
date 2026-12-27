@@ -1,12 +1,21 @@
 /**
  * Every string of the feature. The answer is always called an estimate, and no word comes from
- * betting. The API's own `note` isn't shown, because it uses some.
+ * betting. The API's own `note` isn't shown: a prediction's uses some, and a score's doesn't say pilot
+ * ratings.
  */
-import { AGREEMENTS_REQUIRED, MFA_REQUIRED, waitText, type AppError } from '#lib/api/index.js';
-import { FORMAT_LABELS } from '#lib/features/players/index.js';
+import {
+	AGREEMENTS_REQUIRED,
+	MFA_REQUIRED,
+	failureAdvice,
+	waitText,
+	type AppError
+} from '#lib/api/index.js';
+import { EVENT_KIND_LABELS } from '#lib/domain/index.js';
+import { FORMAT_LABELS, formatDelta } from '#lib/features/players/index.js';
 import { RATING_KIND } from '#lib/ui/demonstration-badge/index.js';
 import type { ChanceFormat, MatchChance } from './services.js';
 import type { Pairing } from './even-teams.js';
+import type { ScoreChange, ScoreKind } from './score-change.js';
 
 /** The page's name, its link and its button. */
 export const PAGE_NAME = 'Check your chance';
@@ -168,4 +177,92 @@ export function evenSentence(best: readonly Pairing[], nameOf: (code: string) =>
 	}
 	const [{ opponents, winPercent }] = best;
 	return `The most even teams are ${teams[0]} against ${opponents.map(nameOf).join(' and ')}. ${chanceSentence('doubles', winPercent!)}`;
+}
+
+/** Trying a score on Check your chance (frontend#806). */
+export const SCORE_TITLE = 'Try a score';
+export const SCORE_BUTTON = 'See the change';
+export const SCORE_CHECKING = 'Working out the change…';
+export const SCORE_OFF = "Trying a score isn't available right now.";
+
+export const scoreIntro = (format: ChanceFormat) =>
+	`Enter a final score to see an estimate of how it would change your ${FORMAT_LABELS[format]} rating.`;
+
+export const KIND_LABEL = 'Kind of match';
+/** The first choice, which is none. The kind is never assumed. */
+export const KIND_NONE = 'Choose one';
+export const KIND_HINT = 'A tournament counts most and a self-reported match counts least.';
+export const KIND_MISSING = 'Choose the kind of match.';
+export const KIND_LABELS: Record<ScoreKind, string> = {
+	...EVENT_KIND_LABELS,
+	self_reported: 'Self-reported'
+};
+const KIND_MATCHES: Record<ScoreKind, string> = {
+	tournament: 'a tournament match',
+	league: 'a league match',
+	rec_verified: 'a verified rec play match',
+	self_reported: 'a self-reported match'
+};
+
+/** Over each column of scores, and in the names of its boxes, as in the record form. */
+export const SCORE_WORDS = {
+	columnA: 'You',
+	columnB: 'Opponents',
+	pointsA: "your team's points",
+	pointsB: "opponents' points"
+} as const;
+
+export const CHANGE_TITLE = 'Your estimated change';
+export const NO_CHANGE = 'No change';
+
+export function changeTitle(outcome: ScoreChange['outcome']): string {
+	if (outcome === 'estimated') return CHANGE_TITLE;
+	return outcome === 'unrated' ? SPARSE_TITLE : NO_CHANGE;
+}
+
+/** True for a change that two decimals would write as 0.00. */
+const tooSmall = (change: number) => change !== 0 && formatDelta(change) === '0.00';
+
+/** The change as sent, large: "+0.02", "−0.02", "Under 0.01" or "No change". */
+export function changeFigure(change: number): string {
+	if (change === 0) return NO_CHANGE;
+	return tooSmall(change) ? 'Under 0.01' : formatDelta(change);
+}
+
+export function changeSentence(format: ChanceFormat, change: number): string {
+	const by = tooSmall(change) ? 'less than 0.01' : formatDelta(change).slice(1);
+	const does = change === 0 ? 'stay the same' : `go ${change > 0 ? 'up' : 'down'} by ${by}`;
+	return `By our estimate, your ${FORMAT_LABELS[format]} rating would ${does}.`;
+}
+
+/** The score and the match it was for, as the backend read them. */
+export function askedSentence({ games, kind, bestOf, gameTarget, winBy }: ScoreChange): string {
+	const scores = games.map(({ teamA, teamB }) => `${teamA}–${teamB}`).join(', ');
+	const length = bestOf === 1 ? 'one game' : `best of ${bestOf} games`;
+	return `For ${scores} in ${KIND_MATCHES[kind]}, ${length} to ${gameTarget}, win by ${winBy}, with side-out scoring.`;
+}
+
+const CHANGE_NOTE = `This is an estimate from ${RATING_KIND} ratings, not a promise. The real change can differ: any match rated first changes the starting point, and a later recalculation can too.`;
+const BOTH_CONFIRM = 'It assumes that both teams confirm the match.';
+
+export function changeNote(format: ChanceFormat, kind: ScoreKind): string {
+	return [
+		CHANGE_NOTE,
+		...(kind === 'self_reported' ? [BOTH_CONFIRM] : []),
+		...(format === 'singles' ? [SINGLES_NOTE] : [])
+	].join(' ');
+}
+
+/** The app couldn't tell who is signed in. A score's own words don't fit, so the shared ones. */
+export function accountProblem(error: AppError): { title: string; text: string } {
+	return { title: FAILED, text: failureAdvice(error.kind) };
+}
+
+/** A failed try in words. OPEN tries one score at a time, so a 503 is ordinary and soon over. */
+export function scoreProblem(error: AppError): { title: string; text: string } {
+	if (error.status !== 503) return problemText(error);
+	return {
+		title: "We can't try a score right now.",
+		text: 'Someone else may be trying one, or ratings are being recalculated. Try again in a moment.'
+	};
 }
