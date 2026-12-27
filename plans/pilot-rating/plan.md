@@ -1,6 +1,6 @@
 # Call ratings "Pilot rating"
 
-**Status:** active. The app says "Pilot rating" with no switch. openpb.org and the other repositories are left (see "Changed on 2026-12-25").
+**Status:** active. The app says "Pilot rating" with no switch, and it is live. openpb.org is in progress (see "openpb.org (2026-12-27)"). Some other repositories and the policy pages are left (see "Changed on 2026-12-25").
 
 ## Changed on 2026-12-25
 
@@ -17,6 +17,58 @@ Left:
 - openpb.org: the copy and the screenshots with their alt texts, together with frontend#822, once the app release is live.
 - `openpickleball/.github`, the backend, the partner docs and the developer site, and the policy pages through #778.
 - When the reset is done: the lines that say everything will be erased. The sentence that confirmed matches will count can come back then.
+
+## openpb.org (2026-12-27)
+
+The app release with "Pilot rating" is live at app.openpb.org, so the site follows. Risk tier: Low. Static copy and images on one page and its docs, no script or style changes, and nothing goes live until `open-sites` is deployed. Domain skills: impeccable, frontend-design, the accessibility and the backend skills are not applicable, because no layout, component or backend code changes. The checks below cover alt text and the page in both themes.
+
+### Acceptance criteria
+
+1. No text, alt text or comment in `site/public/index.html` says "demonstration" in any form, and `site/public/funding.json` doesn't either. The policy pages are not touched (frontend#778 and its weekly pull request).
+2. The copy calls today's ratings pilot ratings, says once, under How it works, that they are for testing and may change, and never suggests that they are official or an OPEN rating. The lines about erasing accounts and matches stay.
+3. The four player screenshots are new captures of the app as released, in both themes, under the same file names, widths and formats. Each rating section in them says "Pilot rating", and none says "Demonstration". They meet "Replacing a screenshot" in `plans/app-screenshots/plan.md`.
+4. Every number, name and state in a player alt text is what its picture shows, in both themes, and the title and line under each picture stay true.
+5. The organizer screenshots, their alt texts and their copy are unchanged (frontend#822).
+6. `site/AGENTS.md`, `site/PRODUCT.md`, `site/DESIGN.md`, `site/.impeccable/design.json` and `plans/app-screenshots/plan.md` ask for the "Pilot rating" label, and no longer describe the change as still to come.
+7. The page looks right at 320, 390, 768 and 1280 wide, in black and ivory, with reduced motion, with no sideways scroll and every image loading.
+
+### The words
+
+| Place in `index.html` | New words |
+| --- | --- |
+| Under the steps in How it works | Today every rating in the app is a pilot rating, and the app labels it so. Pilot ratings are for testing, and they may change as we refine the system. (then the sentence about testing an OPEN rating, unchanged) |
+| Intro of In the app today | These are screenshots of the app. The players, clubs and events in them are made up, and every rating shown is a pilot rating. |
+| Where we are, Done | Rating engine built, and running with pilot ratings |
+| Where we are, Done | App open to players. Ratings in it are pilot ratings, and all accounts and matches will be erased before the pilot opens |
+| Where we are, Done | APIs for approved apps to send match results and read pilot ratings |
+| Player alt texts | "labeled Pilot rating", with what the new pictures show |
+| `funding.json`, the engine | "The engine is a demonstration today. It will be tested" becomes "Its ratings today are pilot ratings, for testing. It will be tested". The rest is unchanged |
+
+### Order of work
+
+1. Run the backend at its release v0.3.0 and the app from this branch (`PUBLIC_API_MOCK=off`) on a database and ports of their own, outside the repository, with made-up players rated by the engine. Nothing of the setup is committed.
+2. Capture Home, Insights, Rankings and the match to confirm at 390 by 844 and 3x, in both themes. The match to confirm shows no label, but Home shows the same match, so both are taken from one run and agree on its date.
+3. Export AVIF and JPEG at 400, 800 and 1170 wide over the old files.
+4. Change the copy, the alt texts, `funding.json` and the docs.
+5. Check the page (criterion 7).
+
+### Risks
+
+- The app has changed since the first captures, so a line under a picture can be false now. Check each against its picture.
+- "Pilot rating" beside "before the pilot opens" can confuse. The sentence under How it works says what a pilot rating is, in the app's own words.
+- A capture shows something that isn't made up. Every name comes from the seed. The player's picture and code are the seed's too.
+
+### Merge hold
+
+Don't merge until the other repositories and the published Privacy Policy say "pilot rating" too. The pull request lists what is left.
+
+### Proof
+
+- Criteria 1, 5 and 6: `git grep -ni demonstration -- site` finds only the policy pages, the component's own name if a doc needs it, and nothing else. `git diff --stat` lists no organizer image and no policy page. On `main` the same search finds 11 lines in `index.html` and one in `funding.json`.
+- Criteria 3 and 4: each capture is opened and compared with its alt text.
+- Criterion 7: `pnpm build` in `site/`, then the page in a browser at each width and theme.
+
+## The app (2026-12-23)
 
 Plan for issue #911. Risk tier: Medium. It touches nearly every section that shows a rating, and one popover gets a much longer text. With the setting off nothing changes, and component tests in a real browser cover the setting on.
 
