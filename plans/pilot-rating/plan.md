@@ -1,6 +1,6 @@
 # Call ratings "Pilot rating"
 
-**Status:** active. The app says "Pilot rating" with no switch, and it is live. openpb.org is in progress (see "openpb.org (2026-12-27)"). Some other repositories and the policy pages are left (see "Changed on 2026-12-25").
+**Status:** active. The app says "Pilot rating" with no switch, and it is live. openpb.org's copy and player screenshots are done (see "openpb.org (2026-12-27)"), but wait for its merge hold and a deploy of `open-sites`. The organizer screenshots (frontend#822), some other repositories and the policy pages are left (see "Changed on 2026-12-25").
 
 ## Changed on 2026-12-25
 
