@@ -64,7 +64,7 @@ Don't merge until the other repositories and the published Privacy Policy say "p
 
 ### Proof
 
-- Criteria 1, 5 and 6: `git grep -ni demonstration -- site` finds only the policy pages, the component's own name if a doc needs it, and nothing else. `git diff --stat` lists no organizer image and no policy page. On `main` the same search finds 11 lines in `index.html` and one in `funding.json`.
+- Criteria 1, 5 and 6: `git grep -ni demonstration -- site` finds only the policy pages, the component's own name if a doc needs it, and nothing else. `git diff --stat` lists no organizer image and no policy page. On `main` the same search finds 12 lines in `index.html` and one in `funding.json`.
 - Criteria 3 and 4: each capture is opened and compared with its alt text.
 - Criterion 7: `pnpm build` in `site/`, then the page in a browser at each width and theme.
 
