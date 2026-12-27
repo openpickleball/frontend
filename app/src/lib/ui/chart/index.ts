@@ -19,7 +19,7 @@ export { default as ChartValueAxis } from './chart-value-axis.svelte';
 export { default as ChartXLabels, type ChartXLabel } from './chart-x-labels.svelte';
 export { default as ChartGuide } from './chart-guide.svelte';
 export { default as ChartLine } from './chart-line.svelte';
-export { default as ChartPoint } from './chart-point.svelte';
+export { default as ChartPoint, type ChartShape } from './chart-point.svelte';
 export { default as ChartBar } from './chart-bar.svelte';
 export { default as ChartLink } from './chart-link.svelte';
 export { default as ChartTooltip } from './chart-tooltip.svelte';
@@ -49,5 +49,6 @@ export {
 	scaleLinear,
 	valueAxis,
 	type BandScale,
+	type ChartPosition,
 	type ValueAxis
 } from './scale.js';

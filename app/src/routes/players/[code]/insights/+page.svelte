@@ -14,6 +14,8 @@
 		FrequentOpponentsView,
 		Highlights,
 		HighlightsView,
+		MatchMap,
+		MatchMapView,
 		Milestones,
 		MilestonesView,
 		MonthRecapLink,
@@ -120,6 +122,15 @@
 		const [mine, format] = [you, pick.group];
 		untrack(() => void highlights.load(mine, format));
 		return () => highlights.cancel();
+	});
+
+	// Your match map (frontend#920), in the picked format and on your own view only, for the same
+	// reason. Its line comes from `series`, which the page has already.
+	const map = new MatchMapView();
+	$effect(() => {
+		const [mine, format] = [you, pick.group];
+		untrack(() => void map.load(mine, format));
+		return () => map.cancel();
 	});
 
 	// The share cards (frontend#805) are offered from 18, like the rating's card on Home.
@@ -230,6 +241,7 @@
 	{/snippet}
 	{#if owner.yours}<ResultsAgainstRating view={performance} />{/if}
 	{#if owner.yours}<Highlights view={highlights} />{/if}
+	{#if owner.yours}<MatchMap view={map} {series} />{/if}
 	{#if owner.yours}<HowYouPlay view={insights} {stats} {sharer} />{/if}
 	{#if owner.yours}<ActivityCalendar view={activity} />{/if}
 	{#if owner.yours}<Milestones view={milestones} {sharer} />{/if}

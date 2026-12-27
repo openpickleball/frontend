@@ -9,6 +9,7 @@ import { createHighlightsHandlers } from './highlights';
 import { createInsightsSummaryHandlers } from './insights-summary';
 import { createInsightsHandlers } from './insights';
 import { createLinkRequestHandlers } from './link-requests';
+import { createMatchMapHandlers } from './match-map';
 import {
 	createMatchPredictionHandlers,
 	createMatchPredictionsOffHandlers
@@ -66,6 +67,7 @@ export function createHandlers(store: MockStore = mockStore) {
 		...createPlayerStatsHandlers(store),
 		...createPerformanceHandlers(store),
 		...createHighlightsHandlers(store),
+		...createMatchMapHandlers(store),
 		...createInsightsSummaryHandlers(store),
 		...createInsightsHandlers(store),
 		...createMilestonesHandlers(store),
