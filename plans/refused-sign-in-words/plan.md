@@ -1,6 +1,6 @@
 # Plan: Don't tell a refused player to start the sign-in again (issue #987)
 
-**Status:** active. Brad approved the change, its words and the Low tier on 2026-12-27.
+**Status:** done. Brad approved the change, its words and the Low tier on 2026-12-27.
 
 Risk tier: Low, by Brad's choice. The files belong to sign-in, which is normally High, but only one text and the mocks change. No request, no session rule and no navigation changes.
 
