@@ -29,7 +29,7 @@ The app release with "Pilot rating" is live at app.openpb.org, so the site follo
 3. The four player screenshots are new captures of the app as released, in both themes, under the same file names, widths and formats. Each rating section in them says "Pilot rating", and none says "Demonstration". They meet "Replacing a screenshot" in `plans/app-screenshots/plan.md`.
 4. Every number, name and state in a player alt text is what its picture shows, in both themes, and the title and line under each picture stay true.
 5. The organizer screenshots, their alt texts and their copy are unchanged (frontend#822).
-6. `site/AGENTS.md`, `site/PRODUCT.md`, `site/DESIGN.md`, `site/.impeccable/design.json` and `plans/app-screenshots/plan.md` ask for the "Pilot rating" label, and no longer describe the change as still to come.
+6. `site/AGENTS.md`, `site/PRODUCT.md`, `site/DESIGN.md`, `site/.impeccable/design.json` and `plans/app-screenshots/plan.md` ask for the "Pilot rating" label, and no longer describe the change as still to come. `plans/expanded-home-page/plan.md`, which holds the page's decided words, keeps them as the record and says that they changed.
 7. The page looks right at 320, 390, 768 and 1280 wide, in black and ivory, with reduced motion, with no sideways scroll and every image loading.
 
 ### The words
@@ -42,7 +42,7 @@ The app release with "Pilot rating" is live at app.openpb.org, so the site follo
 | Where we are, Done | App open to players. Ratings in it are pilot ratings, and all accounts and matches will be erased before the pilot opens |
 | Where we are, Done | APIs for approved apps to send match results and read pilot ratings |
 | Player alt texts | "labeled Pilot rating", with what the new pictures show |
-| `funding.json`, the engine | "The engine is a demonstration today. It will be tested" becomes "Its ratings today are pilot ratings, for testing. It will be tested". The rest is unchanged |
+| `funding.json`, the engine | "The engine is a demonstration today. It will be tested" becomes "The engine's ratings today are pilot ratings, for testing. The engine will be tested". The rest is unchanged |
 
 ### Order of work
 
@@ -163,7 +163,7 @@ Not changed: `PILOT_NOTICE`, the mocks, the API types, the e2e specs, everything
 ## Left for the pilot opening
 
 - Turn `PILOT_OPEN` on, with its pin and the tests of the old words, and change `PILOT_NOTICE` (see "The pilot setting" in `app/AGENTS.md`).
-- openpb.org: the copy, new app screenshots with their alt texts, and the site's design record (see `site/AGENTS.md`).
+- openpb.org: the copy, new app screenshots with their alt texts, and the site's design record (see `site/AGENTS.md`). Done on 2026-12-27, apart from the organizer screenshots (frontend#822).
 - `openpickleball/.github`, the backend, the partner docs and the developer site, and the policy pages through #778.
 
 ## Proof

@@ -49,6 +49,8 @@ Nav: About (`#promises`), For organizers (`#partners`, from PR 4), Get involved 
 
 ## Copy
 
+**Changed on 2026-12-27 (frontend#911).** Where the text below says "demonstration", the page now says "pilot rating": see "openpb.org (2026-12-27)" in `plans/pilot-rating/plan.md` for the words in use. The text below stays as the record.
+
 Final wording for each section. Text in [brackets] is a placeholder that must be filled or removed before its PR merges. Spelling follows the site: "open-source" with a hyphen, "player", "match", "organizer", no em dashes. A PR may change wording only to make a line truer or plainer, and records the change under Decisions.
 
 ### Hero (PR 2)
@@ -248,6 +250,8 @@ There are no automated tests for `site/`. Each PR proves its part by:
 This plan (PR 0) was checked on December 6, 2026 against `CHARTER.md`, `GOVERNANCE.md` and `ROADMAP.md` at the head of `openpickleball/.github` main, the Privacy Policy in `site/public/privacy/index.html` and `site/public/funding.json` at `a226a73d`.
 
 ## Decisions
+
+**Changed on 2026-12-27 (frontend#911).** Where a decision below gives "demonstration" as the word for today's ratings (4, and the one that chose the app's label over "test rating"), the page now says "pilot rating", because the app's label changed: see "openpb.org (2026-12-27)" in `plans/pilot-rating/plan.md`. The decisions stay as the record.
 
 1. **No comparisons.** The page does not compare OPEN with other rating systems, even without names. The `plans/site-content-v2/` decision stands. The draft's comparison lines and the "without the paywall" headline are out. "Nothing to give up" says a player doesn't have to pick one rating, which names nothing and ranks nothing. Two more lines are cut because they compare on price and ownership: "and this one is free" after "Your matches count in one more place", and "Less dependence on any one company for your ratings". "Keep your current rating" and "Already reporting somewhere else?" stay, because they rank nothing. PR 4 replaced the "Works alongside" intro (Decision 20).
 2. **Charter's five terms.** What we promise explains `CHARTER.md`'s five terms in plain words, in its order. "No one can buy influence" goes to Who runs OPEN, backed by `GOVERNANCE.md` ("Donors, grant makers, and sponsors get no seat or say because of their support").
