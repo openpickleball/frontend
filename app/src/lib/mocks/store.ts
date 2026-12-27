@@ -9,7 +9,8 @@
  * - `apps/players/api.py` for the match list and its privacy rules,
  * - django-allauth headless with this backend's settings (email and password,
  *   mandatory verification by link) for accounts. Sign-up also takes the birth month and
- *   year, the gender division, the names, an optional city and region, and the agreements.
+ *   year, the gender division, the names, an optional city and region, an optional
+ *   estimated rating, and the agreements.
  *   A new account keeps those details (`MockAccount.signupDetails`, the backend's
  *   `SignupHold` row, ADR 0094) with a marker of its sign-up password. Verifying the login
  *   address creates the player from them while that password stands; a reset or change

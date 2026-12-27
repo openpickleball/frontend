@@ -202,8 +202,8 @@ export type MySettings = {
 
 /**
  * Every profile detail OPEN holds about the signed-in player, from `GET me/player`. Only the city
- * and region can be changed in the app: the names and the birth and gender details are set at
- * sign-up (backend ADR 0062).
+ * and region and the picture can be changed in the app, and the estimated rating only removed: the
+ * names and the birth and gender details are set at sign-up (backend ADR 0062).
  */
 export type MyProfile = {
 	/** The name other players see, as the backend built it. */

@@ -296,7 +296,8 @@
  * - `ProfileDetails` (Profile > Profile details) reads `GET me/player` once `myCode` is ready,
  *   with `ProfileStore`, and lists every profile detail OPEN holds: the name, email
  *   (from `session.email`), birth month and year and gender, as text. Each says why it
- *   is fixed, and a "delete your account" line opens `DeleteAccountDialog`. Where the player
+ *   is fixed, and a "delete your account" line opens `DeleteAccountDialog`. An estimated rating
+ *   shows too when there is one, and can only be removed (`RemoveEstimateDialog`). Where the player
  *   plays is the one form: sign-up's `LocationField`, saved with `PATCH me/player` sending only
  *   `city` and `region`. An answer that lands after a sign-out or an account switch changes
  *   nothing. The backend refuses a change to the fixed details (ADR 0062). When the player has

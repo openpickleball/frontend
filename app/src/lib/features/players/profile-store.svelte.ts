@@ -68,8 +68,8 @@ function signedInAccount(): string | null {
 
 /**
  * The signed-in player's profile details, read with `GET me/player`, and where they play, saved
- * with `PATCH me/player`. Only the city and region can be changed here: the backend refuses the
- * rest (ADR 0062) and checks every value. This only shows what it answers.
+ * with `PATCH me/player`. It also changes the picture and removes the estimated rating. The backend
+ * refuses a change to the rest (ADR 0062) and checks every value. This only shows what it answers.
  *
  * Each read and save notes the account signed in when it is sent. An answer that comes back
  * after a sign-out, or after another account signed in, changes nothing.

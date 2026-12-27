@@ -16,8 +16,8 @@ export type Credentials = { email: string; password: string };
 
 /**
  * What sign-up sends, taken from the generated allauth schema: the credentials, the birth month
- * and year (no day, ADR 0017), the gender, the names, an optional city and region, and the two
- * agreements. The backend checks all of it.
+ * and year (no day, ADR 0017), the gender, the names, an optional city and region, an optional
+ * estimated rating, and the two agreements. The backend checks all of it.
  */
 export type SignupDetails = AllauthComponents['schemas']['Signup'];
 

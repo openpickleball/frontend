@@ -75,6 +75,7 @@ Rules and requests:
 Screens:
 
 - `src/lib/features/auth/components/signup-details-step.svelte`: the `TextField` after City and before the agreements, inside the fieldset that opens after the age check. `inputmode="decimal"`, `autocomplete="off"`, no placeholder. `SignupValues` gets the field, and `signup-form.svelte` and `finish-signup.svelte` start it empty.
+- `src/lib/features/auth/components/delete-account-dialog.svelte`: "estimated rating" after "city and region" in What goes, because the backend clears it with the account.
 - `src/lib/features/players/player-details-form.svelte`: the same box, last.
 - `src/lib/features/players/own-code-gate.svelte`: the row in `detailRows`, and the value in `formValues`.
 - `src/lib/features/players/estimate-copy.ts` (new): the row's, the dialog's and the toast's words.

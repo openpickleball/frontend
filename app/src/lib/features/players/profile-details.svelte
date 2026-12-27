@@ -32,9 +32,9 @@
 
 	/**
 	 * Profile > Profile details: every profile detail OPEN holds about the player, and where they
-	 * play, which is the one they can change. Each fixed detail says why it is fixed and how to
-	 * fix a wrong one. The backend refuses a change to any of them (ADR 0062): hiding the inputs
-	 * is only a convenience. The page starts with the player's picture when they have one or may
+	 * play, which they can change. Each fixed detail says why it is fixed and how to fix a wrong
+	 * one. An estimated rating can only be removed. The backend refuses any other change to these
+	 * (ADR 0062): hiding the inputs is only a convenience. The page starts with the player's picture when they have one or may
 	 * add one.
 	 */
 	let {

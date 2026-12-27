@@ -374,7 +374,7 @@ function detailsBody(input: DetailsParsed) {
 	};
 }
 
-/** The details screen: age, gender, names, optional city and the two agreements. */
+/** The details screen: age, gender, names, optional city and estimated rating, and the two agreements. */
 export const signupDetailsSchema = z
 	.object(detailsShape)
 	.refine(namesFit, namesTogether)
