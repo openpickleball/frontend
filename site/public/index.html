@@ -184,7 +184,7 @@
       <!-- Teaser: one screen tall, the wordmark above the ball rising out of black. -->
       <section
         id="top"
-        class="hero @container relative isolate grid bg-primary min-h-screen min-h-svh grid-rows-[43.68fr_12.32fr_44fr] overflow-hidden art-land:grid-rows-[34.32fr_9.68fr_56fr] art-wide:grid-rows-[31.2fr_8.8fr_60fr] short:art-land:grid-rows-[40.48fr_3.52fr_56fr] short:art-wide:grid-rows-[36.8fr_3.2fr_60fr]"
+        class="hero @container relative isolate grid bg-primary min-h-screen min-h-svh grid-rows-[43.68fr_12.32fr_44fr] overflow-clip art-land:grid-rows-[34.32fr_9.68fr_56fr] art-wide:grid-rows-[31.2fr_8.8fr_60fr] short:art-land:grid-rows-[40.48fr_3.52fr_56fr] short:art-wide:grid-rows-[36.8fr_3.2fr_60fr]"
       >
         <!--
           Each render has the aspect ratio at the low end of its range, so wider screens only ever
@@ -293,6 +293,28 @@
               class="text-secondary underline underline-offset-4 hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
               >I run events or an app</a
             >
+          </div>
+        </div>
+
+        <!--
+          The pilot announcement, at the bottom of the first screen. The teaser can be taller than the screen (a
+          short laptop window, a phone on its side), so it sticks to the bottom of the window. The row it sits in
+          keeps it off the copy above. It has its own background because the ball behind it is light and dark.
+          It has no hero-copy class: that fade would hide the link while it is still mid-screen and can be focused.
+          Change or remove it when the pilot opens, or once January is no longer realistic (see site/AGENTS.md).
+        -->
+        <div class="row-start-3 flex flex-col justify-end">
+          <div class="sticky bottom-0 px-gutter pt-3 pb-6 short:pb-3">
+            <p class="mx-auto w-fit max-w-md rounded-lg border border-line bg-surface px-5 py-3 text-center leading-normal text-balance md:max-w-none">
+              The OPEN pilot is launching in January 2027.
+              <a
+                href="https://github.com/openpickleball/.github/blob/main/PILOT.md"
+                target="_blank"
+                rel="noopener"
+                class="text-secondary underline underline-offset-4 hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
+                >Read the pilot notice<span class="sr-only"> (opens in a new tab)</span></a
+              >
+            </p>
           </div>
         </div>
       </section>
@@ -1042,7 +1064,8 @@
       </section>
 
       <!--
-        Where we are: what is done and what is next, no dates and no method. Each line is time-bound, so check both
+        Where we are: what is done and what is next, no dates except the pilot's month, and no method. The month
+        changes together with the pilot announcement in the teaser. Each line is time-bound, so check both
         lists against ROADMAP.md in the organization's .github repository and the app whenever the page changes
         (see site/AGENTS.md). Where ROADMAP.md disagrees with the app or a published document, the app and the published documents win. From md, Done and Next sit
         side by side in 5 and 7 of 12 columns. The list heading and the icon carry the state, never color alone. The dot (r=5) and the ring (r=4.25 with a 1.5 stroke) have the same outer size.
@@ -1112,7 +1135,7 @@
                 </li>
                 <li class="reveal flex gap-3 border-t border-line pt-4 @max-3xs:gap-2">
                   <svg class="mt-0.5 size-5 shrink-0 text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.25" /></svg>
-                  <span>Open the pilot, with the first leagues and apps sending real results</span>
+                  <span>Open the pilot in January 2027, with the first leagues and apps sending real results</span>
                 </li>
               </ul>
             </div>
