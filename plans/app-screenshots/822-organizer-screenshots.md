@@ -38,7 +38,7 @@ Not `site/AGENTS.md`, `plan.md` or any other line of `index.html`: #991 (for #91
 ## Decisions
 
 - The line beside the first picture, "Upload your event's results as a CSV file, then see which rows were recorded", stays. The app now has a review before it records, but the line is still true and is about the report that the picture shows.
-- If the two new lines in the summary cut the last row of the report out of the picture, the page scrolls so that whole rows show, or the alt text says what does show. Nothing in the app or the made-up file changes for that.
+- If the two new lines in the summary cut the last row of the report out of the picture, the page scrolls so that whole rows show, or the alt text says what does show. Nothing in the app or the made-up file changes for that. They did cut it, so both themes' pictures are scrolled down 54px: the breadcrumb, the summary and all five rows show.
 - Where we are was checked against `ROADMAP.md` and the app on 2026-12-27. Nothing in it moves.
 
 ## Risks
