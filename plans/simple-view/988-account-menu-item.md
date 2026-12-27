@@ -21,14 +21,14 @@ All paths are under `app/` unless they start with `plans/`.
 - Delete `src/lib/ui/app-shell/account-tab-simple-view.svelte.test.ts`, `account-menu-simple-view.svelte.test.ts` and `src/routes/root-layout-simple-view-menu.svelte.test.ts`.
 - `src/lib/ui/app-shell/account-tab.svelte.test.ts` and `account-menu.svelte.test.ts`: the tests of the item order also check that the separator is between Send feedback and Sign out. Only the deleted files checked that.
 - `e2e/simple-view-release.spec.ts`: delete the two Account menu tests, the imports only they used, and the header comment's words about the menu. Keep the tests of the note.
-- `e2e/account-menu.spec.ts`: the `ITEMS` list, the header comment, the arrow key order, and the count of targets at 320px (4, with the close button) and its comment.
+- `e2e/account-menu.spec.ts`: the `ITEMS` list, the header comment, the arrow key order, and the count of targets at 320px (4, with the close button) and its comment. The sheet's order test now uses `toHaveText` with the close button last, because `toContainText` with a list also passes when there are more items, so it passed with the old item there.
 - `e2e/helpers.ts`: `accountRow` no longer takes "Simple view".
 - `AGENTS.md`: the app shell item (the sheet's items, and `simpleView` in what the layout passes) and the Simple view item (two places, not three, and what `simple-view-release.spec.ts` checks).
 - `plans/simple-view/plan.md`: change the decisions "Players find Simple view in three places" and "The Account menu item is ..." to say what replaced them, with the date and #988, and add a step for #988. `plans/simple-view/764-accessibility.md` is the record of #764, so it gets only one line at the top that points here.
 
 ## Order of work
 
-1. Red: change `e2e/account-menu.spec.ts` and `e2e/helpers.ts` first, and see the item order, arrow key and count tests fail on the old menus. The two component order tests pass before and after, because their account has no `simpleView`.
+1. Red: change `e2e/account-menu.spec.ts` and `e2e/helpers.ts` first, and see the item order (both menus), arrow key and count tests fail on the old menus. The two component order tests pass before and after, because their account has no `simpleView`.
 2. Remove the item, the prop, the layout's value and the tests of the item.
 3. Docs.
 4. The full gate, then the live drive.

@@ -31,6 +31,11 @@ describe('AccountMenu', () => {
 			'Send feedback',
 			'Sign out'
 		]);
+		// The separator sits between Send feedback and Sign out.
+		const children = [...menu().element().children];
+		const separator = children.findIndex((child) => child.getAttribute('role') === 'separator');
+		expect(children[separator - 1].textContent?.trim()).toBe('Send feedback');
+		expect(children[separator + 1].textContent?.trim()).toBe('Sign out');
 		expect(page.getByRole('menuitem', { name: 'Public profile' }).elements()).toHaveLength(0);
 		expect(page.getByRole('menuitem', { name: 'Edit details' }).elements()).toHaveLength(0);
 	});

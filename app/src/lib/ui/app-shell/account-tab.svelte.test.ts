@@ -34,6 +34,10 @@ describe('AccountTab', () => {
 			'Send feedback',
 			'Sign out'
 		]);
+		// The separator, hidden from a screen reader, sits between Send feedback and Sign out.
+		const separator = rows[1].nextElementSibling;
+		expect(separator?.getAttribute('aria-hidden')).toBe('true');
+		expect(separator?.nextElementSibling).toBe(rows[2]);
 		await expect
 			.element(sheet().getByRole('link', { name: 'Settings' }))
 			.toHaveAttribute('href', '/settings');

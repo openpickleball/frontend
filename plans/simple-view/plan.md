@@ -25,6 +25,7 @@ Option A: Home shows the player's rating, then every task as one labeled button.
 - [x] #762: Find a player.
 - [x] #763: Get help.
 - [x] #764: accessibility check, end-to-end tests of every task, then set `SIMPLE_VIEW_RELEASED` to `true`, add the Account menu item and the note on Home, all in one pull request (`plans/simple-view/764-accessibility.md`). Players get it with the next frontend release, which waits for the backend release that serves `separate_from`.
+- [x] #988: remove the Account menu item (`plans/simple-view/988-account-menu-item.md`).
 
 ## How the pieces fit (for #759 to #764)
 
@@ -51,7 +52,7 @@ All of this lands in #758. Read `plans/simple-view/758-switch-and-layout.md` for
 - **Option A** (2026-12-19, the maintainer). B is slow for a short task and needs the most new code. C still has many choices, and every new page would need checking at two sizes.
 - **Kept on the device, like the theme** (2026-12-19). No backend work. A player turns it on once per device. The choice is `localStorage` `simple-view` = `on`, and turning it off removes the name. It survives a sign out, as the theme does.
 - **A link to a page Simple view does not have** opens the standard page with a large "Back to Home" button, which goes to the Simple Home. Simple view stays on. A link to a page Simple view has opens the Simple one (2026-12-19).
-- **Players find Simple view in three places**: Settings, the Account menu and a note on Home they can dismiss (2026-12-19, #764).
+- **Players find Simple view in two places**: Settings and a note on Home they can dismiss (2026-12-27, #988). From #764 until then there was a third, the Account menu.
 - **Simple view records every kind of match** the standard form does, behind "Other rules" (2026-12-19, #761).
 - **Policy wording is batched** (2026-12-20, the maintainer): feature pull requests don't edit the Privacy Policy or the Terms. A new storage name is posted as a comment on frontend#778, and the weekly policy pull request adds it.
 - **Mock builds offer Simple view before the release** (#758). See the flag above. A build players get never does until the flag is on.
@@ -72,5 +73,5 @@ All of this lands in #758. Read `plans/simple-view/758-switch-and-layout.md` for
 - **Simple chrome and the ring are stronger than the standard ones** (#764). The Simple layout's footer text is `text-muted` (7:1) and its links and the OPEN mark are 44px high, and a Simple page's reliability ring draws its empty parts in `faint` (3:1) through `ReliabilityMeter`'s `strong`. The standard footer, top bar and ring do not change.
 - **Simple Home's waiting notice is a live region** (#764): an always-present `role="status"` region wraps it, so it is read out when the Needs you list arrives after the h1 took focus. Focus stays on the h1.
 - **Standard pages on a Simple task's path reflow at 200% text** (#764): Settings' switch rows wrap the switch under the label, and a match's tag wraps inside the column. Other standard pages that scroll sideways at 200% text (Insights' format picker, Notifications, Profile details) go to frontend#829.
-- **The Account menu item is "Simple view", right after Settings** (2026-12-21, #764), in the phone's sheet and the side nav's menu, in the same order: Settings, Simple view, Send feedback, the separator, Sign out. It turns Simple view on and opens "Simple view is on". Simple view has no Account menu, so it never shows inside it.
+- **The Account menu has no "Simple view" item** (2026-12-27, #988). #764 added one right after Settings, in the phone's sheet and the side nav's menu, and #988 removed it. Both menus read Settings, Send feedback, the separator, Sign out.
 - **The Home note shows once per device** (2026-12-21, #764): "Want bigger text and buttons?", with "Turn on Simple view" and "No thanks", above the profile on the player's own Home only. No thanks, or turning Simple view on anywhere, stores `simple-view-note` = `dismissed`, so it never comes back on that device, even after Simple view is turned off. The storage name's Privacy Policy wording goes to frontend#778.
