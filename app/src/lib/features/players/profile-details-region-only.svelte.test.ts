@@ -16,6 +16,7 @@ const SAVED: MyProfile = {
 	genderDivision: 'womens',
 	city: '',
 	region: 'North Fen',
+	estimatedRating: null,
 	picture: null,
 	pictureUploadAllowed: false
 };

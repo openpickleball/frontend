@@ -23,10 +23,12 @@
 		EmailChangeStore,
 		type EmailChangeDeps
 	} from './email-change.svelte.js';
+	import { ESTIMATE_LINE, ESTIMATE_TITLE, REMOVE_ESTIMATE_ABOUT } from './estimate-copy.js';
 	import { myCode } from './my-code.svelte.js';
 	import { birthText, genderText, placeInput } from './profile-copy.js';
 	import ProfilePictureSection from './profile-picture-section.svelte';
 	import { ProfileStore, type ProfileDeps } from './profile-store.svelte.js';
+	import RemoveEstimateDialog from './remove-estimate-dialog.svelte';
 
 	/**
 	 * Profile > Profile details: every profile detail OPEN holds about the player, and where they
@@ -86,6 +88,9 @@
 			myCode.code === loadedFor &&
 			(myCode.status === 'ready' || myCode.status === 'loading')
 	);
+
+	const REMOVE_ESTIMATE_ID = 'profile-remove-estimate';
+	let removingEstimate = $state(false);
 
 	const CITY_ID = 'profile-city';
 	let place = $state<CityInput>({ text: '', chosen: null });
@@ -211,6 +216,20 @@
 	Set once at sign-up. If it's wrong, {@render deleteLink()} and sign up again.
 {/snippet}
 
+<!-- The backend takes the estimate once, at sign-up. After that the player can only remove it. -->
+{#snippet estimateLine()}
+	{ESTIMATE_LINE}
+	<Button
+		id={REMOVE_ESTIMATE_ID}
+		variant="link"
+		size="inline"
+		class="text-sm"
+		onclick={() => (removingEstimate = true)}
+	>
+		Remove<span class="sr-only">{` ${REMOVE_ESTIMATE_ABOUT}`}</span>
+	</Button>
+{/snippet}
+
 {#if shown}
 	<!-- flow-root keeps the first section's margin inside, so the block stays put when the details
 		replace the spinner (frontend#866). -->
@@ -229,7 +248,16 @@
 						setOnceLine
 					)}
 					{@render detail('Gender', genderText(profile.genderDivision), setOnceLine)}
+					{#if profile.estimatedRating}
+						{@render detail(
+							ESTIMATE_TITLE,
+							profile.estimatedRating,
+							estimateLine,
+							'profile-estimate'
+						)}
+					{/if}
 				</ItemGroup>
+				<RemoveEstimateDialog {store} bind:open={removingEstimate} openerId={REMOVE_ESTIMATE_ID} />
 				<EmailChangePending bind:this={pendingView} store={emailChange} />
 			</Section>
 

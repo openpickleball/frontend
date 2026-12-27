@@ -20,6 +20,7 @@ import {
 	fetchRatings,
 	updateMyEmail,
 	mySettingsSaves,
+	removeMyEstimate,
 	updateMyPlace,
 	updateMySettings
 } from './services.js';
@@ -459,6 +460,7 @@ describe('fetchMyProfile', () => {
 			genderDivision: tamsin.genderDivision,
 			city: tamsin.city,
 			region: tamsin.region,
+			estimatedRating: null,
 			picture: null,
 			pictureUploadAllowed: true
 		});
@@ -531,6 +533,45 @@ describe('updateMyPlace', () => {
 			status: 422,
 			fields: { city: [expect.stringMatching(/at most/)] }
 		});
+	});
+});
+
+describe('removeMyEstimate', () => {
+	beforeEach(async () => {
+		Object.assign(mockStore.playerByCode(tamsin.code)!, {
+			estimatedRating: '3.50',
+			estimatedRatingGivenAt: '2026-12-01T12:00:00.000Z'
+		});
+		await signIn(VERIFIED_EMAIL);
+	});
+
+	it('sends exactly a null estimate, and gives back what is held', async () => {
+		expect((await fetchMyProfile({ api }))?.estimatedRating).toBe('3.50');
+		calls.length = 0;
+		expect(await removeMyEstimate({ api })).toBeNull();
+		expect(calls).toEqual([{ call: 'PATCH /api/v1/me/player', body: { estimated_rating: null } }]);
+		expect((await fetchMyProfile({ api }))?.estimatedRating).toBeNull();
+	});
+
+	it('throws a failed removal', async () => {
+		server.use(
+			http.patch('*/api/v1/me/player', () => new HttpResponse(null, { status: 503 }), {
+				once: true
+			})
+		);
+		await expect(removeMyEstimate({ api })).rejects.toBeInstanceOf(AppError);
+	});
+
+	it('is the only save that names the estimate: the others leave it', async () => {
+		await updateMyPlace({ city: null, region: null }, { api });
+		await updateMySettings({ privacy: { stats: 'private' } }, { api });
+		await updateMyEmail('rating_change_emails', false, { api });
+		expect(calls.map(({ body }) => body)).toEqual([
+			{ city: null, region: null },
+			{ privacy: { stats_visibility: 'private' } },
+			{ rating_change_emails: false }
+		]);
+		expect((await fetchMyProfile({ api }))?.estimatedRating).toBe('3.50');
 	});
 });
 

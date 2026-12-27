@@ -92,7 +92,7 @@ Docs: `AGENTS.md`, one bullet on the estimate. This plan.
 2. [x] The mocks' rules, tests first.
 3. [x] The schema and both sign-ups, tests first.
 4. [x] The profile form and Check your details, tests first.
-5. [ ] The removal: service, store, dialog, row, tests first.
+5. [x] The removal: service, store, dialog, row, tests first.
 6. [ ] e2e, `AGENTS.md`, the full gate, the live drive.
 
 ## Risks

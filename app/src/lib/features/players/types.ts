@@ -219,6 +219,8 @@ export type MyProfile = {
 	city: string;
 	/** Empty when not set. */
 	region: string;
+	/** The player's own estimate of their rating, as the backend wrote it. Null for none. */
+	estimatedRating: string | null;
 	/** The player's own picture, or null when they have none or pictures are off. */
 	picture: Picture | null;
 	/**

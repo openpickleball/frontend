@@ -326,6 +326,8 @@ function toMyProfile(dto: MyPlayerOut): MyProfile {
 		genderDivision: dto.gender_division,
 		city: dto.city,
 		region: dto.region,
+		// Older backends don't send it.
+		estimatedRating: dto.estimated_rating ?? null,
 		picture: toPicture(dto.picture),
 		pictureUploadAllowed: dto.picture_upload_allowed
 	};
@@ -356,6 +358,19 @@ export async function updateMyPlace(
 	const dto = await changeOwnPlayer(() => unwrap(api.open.PATCH('/api/v1/me/player', { body })));
 	saves++;
 	return toMyProfile(dto);
+}
+
+/**
+ * Remove the player's own estimated rating with `PATCH me/player`. The backend takes no other
+ * value there, and never takes one again. Returns what it holds now, so null. A second removal
+ * answers the same. Throws an `AppError` on failure.
+ */
+export async function removeMyEstimate({ api = appApi }: ApiOption = {}): Promise<string | null> {
+	// openapi-fetch reads a field that can only be null as read-only and drops it from the body's
+	// type, so this one body needs the cast.
+	const body = { estimated_rating: null } as PlayerUpdateIn;
+	const dto = await changeOwnPlayer(() => unwrap(api.open.PATCH('/api/v1/me/player', { body })));
+	return dto.estimated_rating ?? null;
 }
 
 /** The name the picture goes under. The backend reads the bytes, not the name. */
