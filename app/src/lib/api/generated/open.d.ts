@@ -559,18 +559,34 @@ export interface paths {
 		};
 		/**
 		 * Get Prediction Results
-		 * @description How often the engine's predictions came true in the published evaluation.
+		 * @description How often the engine's predictions came true: in the published
+		 *     evaluation, and in the matches recorded in OPEN.
 		 *
-		 *     A fixed table from OPEN's published evaluation report, the same for
-		 *     everyone. Each group holds the matches the engine gave a similar
-		 *     chance, with the mean chance it gave, how often that came true, and the
-		 *     95% range of that rate. Chances and rates are fractions from 0 to 1.
+		 *     The same for everyone, and never about your matches. Chances and rates
+		 *     are fractions from 0 to 1. Keep the two apart, and never add or compare
+		 *     their numbers as one result: the engine settings differ.
 		 *
-		 *     It covers doubles matches at one club, with engine settings tuned for
-		 *     the test that are not the ones OPEN uses now. It is not about your
-		 *     matches or about matches recorded in OPEN. Show the limits with the
-		 *     results, and mark a small group: its win rate says little. Not stored
-		 *     by clients: the answer is sent with Cache-Control: no-store.
+		 *     The evaluation is a fixed table from OPEN's published report, in groups
+		 *     and the fields about it. Each group holds the matches the engine gave a
+		 *     similar chance, with the mean chance it gave, how often that came true,
+		 *     and the 95% range of that rate. It covers doubles matches at one club,
+		 *     with engine settings tuned for the test that are not the ones OPEN uses
+		 *     now. Show the limits with it, and mark a small group: its win rate says
+		 *     little.
+		 *
+		 *     live_predictions and upset_rate are OPEN's own results. They are made at
+		 *     most once a week, and only after at least 20 more matches, so they can be
+		 *     weeks old. Show released_on, the method, and the engine version with them.
+		 *     Each is in one of three states:
+		 *
+		 *     - null: not available now, which can last for weeks. Say so, and do not show an empty chart.
+		 *     - sparse: too few matches yet. Show the progress toward the minimum.
+		 *     - published: show the groups. One with fewer than 20 matches has no
+		 *       rates: show "fewer than 20", never zero or a missing group. Counts are
+		 *       rounded down, so do not add them up: matches says how many the chart
+		 *       covers, at the least.
+		 *
+		 *     Not stored by clients: the answer is sent with Cache-Control: no-store.
 		 */
 		get: operations['get_prediction_results'];
 		put?: never;
@@ -7215,6 +7231,88 @@ export interface components {
 			status: 'ok';
 		};
 		/**
+		 * LivePredictionGroupOut
+		 * @description The matches in OPEN with a similar chance, and how they turned out.
+		 *
+		 *     Every chance and rate is a fraction from 0 to 1.
+		 */
+		LivePredictionGroupOut: {
+			/**
+			 * Chance From
+			 * @description The lower edge of the group's predicted chances.
+			 */
+			chance_from: number;
+			/**
+			 * Chance To
+			 * @description The upper edge of the group's predicted chances.
+			 */
+			chance_to: number;
+			/** @description The rounded number of matches. "Fewer than 20" can be none: never show it as zero. */
+			matches: components['schemas']['RoundedCountOut'];
+			/**
+			 * Predicted Chance
+			 * @description The mean chance of winning the engine gave the counted team, rounded to 0.01. Null in a group with fewer than 20 matches.
+			 */
+			predicted_chance: number | null;
+			/**
+			 * Win Rate
+			 * @description How often that team won, rounded to 0.01. In upset_rate it is the share of upsets. Null in a group with fewer than 20 matches.
+			 */
+			win_rate: number | null;
+		};
+		/**
+		 * LivePredictionsOut
+		 * @description One chart of how predictions turned out in OPEN, as of its last release.
+		 */
+		LivePredictionsOut: {
+			/**
+			 * Demonstration
+			 * @description Whether the chances come from demonstration ratings: label them when true.
+			 */
+			demonstration: boolean;
+			/**
+			 * Engine Version
+			 * @description The version of the rating engine that worked out every chance. Null in a sparse chart.
+			 */
+			engine_version: string | null;
+			/**
+			 * Groups
+			 * @description Every group, lowest chance first. Empty in a sparse chart. Do not add their matches up: they are rounded down.
+			 */
+			groups: components['schemas']['LivePredictionGroupOut'][];
+			/** @description How many matches the chart covers, at the least: show 200 as "200 or more". Null in a sparse chart, which has progress. */
+			matches: components['schemas']['RoundedCountOut'] | null;
+			/**
+			 * Method
+			 * @description What the chart counts and how, in short plain sentences. Show them with the chart.
+			 */
+			method: string[];
+			/**
+			 * Methods Version
+			 * @description The version of the rounding and hiding rules that made it.
+			 */
+			methods_version: string;
+			/**
+			 * Parameters Version
+			 * @description The fingerprint of the engine settings behind every chance. Null in a sparse chart.
+			 */
+			parameters_version: string | null;
+			/** @description How close a sparse chart is to its minimum. Null in a published one. */
+			progress: components['schemas']['CommunityProgressOut'] | null;
+			/**
+			 * Released On
+			 * Format: date
+			 * @description The UTC date the chart was made. It is made again at most once a week, and only after enough new matches, so it can be weeks old: show the date.
+			 */
+			released_on: string;
+			/**
+			 * Status
+			 * @description published: show the groups. sparse: OPEN has too few predicted matches yet, so show the progress.
+			 * @enum {string}
+			 */
+			status: 'published' | 'sparse';
+		};
+		/**
 		 * LookupRatingOut
 		 * @description A player's current rating in the rating lookup, with its percentile.
 		 *
@@ -10384,7 +10482,10 @@ export interface components {
 		};
 		/**
 		 * PredictionResultsOut
-		 * @description How the engine's predictions turned out in the published evaluation.
+		 * @description How the engine's predictions turned out, in the published evaluation and
+		 *     in OPEN's own matches.
+		 *
+		 *     Every field but live_predictions and upset_rate is about the evaluation.
 		 */
 		PredictionResultsOut: {
 			/**
@@ -10410,6 +10511,8 @@ export interface components {
 			 * @description What the results do not show, in short plain sentences. Show them with the results.
 			 */
 			limits: string[];
+			/** @description How often predictions came true in OPEN's own matches. Null when there is no release of it now: say that it is not available. */
+			live_predictions: components['schemas']['LivePredictionsOut'] | null;
 			/**
 			 * Matches Count
 			 * @description How many matches the results cover.
@@ -10435,6 +10538,8 @@ export interface components {
 			 * @description A group with fewer matches than this is marked small.
 			 */
 			small_group_matches: number;
+			/** @description How often the team with the lower chance won, in OPEN's own matches, in groups up to 0.5. Null as for live_predictions. */
+			upset_rate: components['schemas']['LivePredictionsOut'] | null;
 		};
 		/**
 		 * PrivacyIn

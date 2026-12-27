@@ -58,6 +58,7 @@ it('shows the place of the account that signed in, not of the player before', as
 		pick: new FormatPick(),
 		fetchGroups: never,
 		fetchPredictions: never,
+		fetchLive: never,
 		fetchCharts: never
 	});
 	const again = spread().getByRole('button', { name: 'Try again' });

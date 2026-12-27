@@ -51,6 +51,7 @@ it.each([
 		fetchOwnRatings,
 		fetchGroups: never,
 		fetchPredictions: never,
+		fetchLive: never,
 		fetchCharts: never,
 		readCode
 	});
@@ -81,6 +82,7 @@ it.each([
 		fetchOwnRatings,
 		fetchGroups: never,
 		fetchPredictions: never,
+		fetchLive: never,
 		fetchCharts: never,
 		readCode
 	});

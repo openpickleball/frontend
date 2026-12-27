@@ -67,7 +67,8 @@
 			Community page
 		</Button>
 		shows how ratings are spread, how they vary by age and gender, how many matches are played in OPEN,
-		and how OPEN's predictions turned out in a published test. Only the charts of ratings count players.
+		and how OPEN's predictions turned out in a published test and in OPEN's own matches. Only the charts
+		of ratings count players.
 	</p>
 	<p>
 		Community stats are charts about OPEN as a whole. Every signed-in player can see them, counted
@@ -157,6 +158,10 @@
 			of players under 18 and of players who left rankings.
 		</p>
 		<p>The Community page shows them rounded down, and says "fewer than 10" for a small number.</p>
+		<p>
+			The charts of predictions in OPEN's matches also count matches whoever played them. They show
+			a percentage only for a group of 20 matches or more.
+		</p>
 		<p>
 			OPEN will also publish a few rounded totals that anyone can see, such as how many players have
 			a rating. They will include every player with a rating and an active account, whatever their

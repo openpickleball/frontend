@@ -131,7 +131,7 @@ test.describe('signed in', () => {
 		const groups = page.getByRole('region', { name: 'Ratings by age and gender' });
 		await expect(groups.getByText("These charts aren't available right now.")).toBeVisible();
 		await expect(groups.getByRole('group')).toHaveCount(0);
-		await expect(page.getByTestId('chart-numbers')).toHaveCount(5);
+		await expect(page.getByTestId('chart-numbers')).toHaveCount(7);
 		await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
 	});
 
@@ -160,6 +160,33 @@ test.describe('signed in', () => {
 		await expect(spread.getByTestId('rating-spread')).toBeVisible();
 	});
 
+	test("shows OPEN's own predictions right after the published test, apart from it", async ({
+		page
+	}) => {
+		await page.goto(COMMUNITY);
+		const live = page.getByRole('region', { name: "Predictions in OPEN's matches" });
+		await expect(live.getByTestId('chart-summary')).toHaveText([
+			'Teams won more often than predicted in 4 of 8 groups, less often in 3, and as often as predicted in 1.',
+			'The underdog won 18% of matches when its chance was 10% to 20%, and 46% when it was 40% to 50%.'
+		]);
+		for (const count of [460, 450]) {
+			await expect(
+				live.getByText(`Based on ${count} or more matches, as of 7 Dec 2026. Rating engine 1.0.0.`)
+			).toBeVisible();
+		}
+		await expect(live.getByRole('button', { name: /^Pilot results/ })).toHaveCount(1);
+		await live.locator('summary').first().click();
+		await expect(
+			live.getByRole('row', { name: '0% to 10% Not shown Not shown Fewer than 20', exact: true })
+		).toBeVisible();
+		const titles = await page
+			.getByRole('main')
+			.getByRole('heading', { level: 2 })
+			.allTextContents();
+		const at = titles.indexOf('How our predictions turned out');
+		expect(titles[at + 1]).toBe("Predictions in OPEN's matches");
+	});
+
 	test('shows the matches played in OPEN, in the words of the API', async ({ page }) => {
 		await page.goto(COMMUNITY);
 		const matches = page.getByRole('region', { name: 'Matches in OPEN' });
@@ -173,11 +200,12 @@ test.describe('signed in', () => {
 	});
 
 	// Which read fails, how many tables are left, and how many Try again there are. The spread, the
-	// charts by age and gender and the matches read the same address, each for itself.
+	// charts by age and gender and the matches read the same address, each for itself, and so do the
+	// published test and OPEN's own predictions.
 	for (const [failing, path, left, retries] of [
-		['the predictions', '/insights/predictions', 6, 1],
-		['the community charts', '/insights/community', 1, 3],
-		['your own ratings', `/players/${byKey('tamsin').code}/ratings`, 7, 1]
+		['the predictions', '/insights/predictions', 6, 2],
+		['the community charts', '/insights/community', 3, 3],
+		['your own ratings', `/players/${byKey('tamsin').code}/ratings`, 9, 1]
 	] as const) {
 		test(`a failure of ${failing} leaves the rest, and Try again brings it back`, async ({
 			page
@@ -206,7 +234,7 @@ test.describe('signed in', () => {
 				await again.first().click();
 				await expect(again).toHaveCount(rest - 1);
 			}
-			await expect(page.getByTestId('chart-numbers')).toHaveCount(7);
+			await expect(page.getByTestId('chart-numbers')).toHaveCount(9);
 			await expect(page.getByTestId('spread-marker')).toHaveCount(1);
 		});
 	}
@@ -219,21 +247,32 @@ test.describe('signed in', () => {
 				await page.setViewportSize({ width, height: 800 });
 				await page.emulateMedia({ colorScheme: scheme });
 				await page.goto(COMMUNITY);
-				await expect(page.getByTestId('prediction-group')).toHaveCount(9);
+				const test = page.getByRole('region', { name: 'How our predictions turned out' });
+				await expect(test.getByTestId('prediction-group')).toHaveCount(9);
+				const live = page.getByRole('region', { name: "Predictions in OPEN's matches" });
+				await expect(live.getByTestId('prediction-group')).toHaveCount(8);
+				await expect(live.getByTestId('count-row')).toHaveCount(5);
 				await expect(page.getByTestId('prediction-limits').getByRole('listitem')).toHaveCount(6);
-				await expect(page.getByTestId('count-row')).toHaveCount(21);
+				const matches = page.getByRole('region', { name: 'Matches in OPEN' });
+				await expect(matches.getByTestId('count-row')).toHaveCount(21);
 				await expect(page.getByTestId('spread-band')).toHaveCount(5);
 				await expect(page.getByTestId('spread-marker')).toHaveCount(1);
 				await expect(page.getByTestId('group-row')).toHaveCount(7);
 				// Every table on the page: the ratings, the ratings by age and by gender, the
-				// predictions, then the matches by month, day and format.
+				// published test, the two of OPEN's own predictions, then the matches by month, day and
+				// format.
 				const tables = page.getByTestId('chart-numbers');
-				await expect(tables).toHaveCount(7);
-				for (const table of await tables.all()) {
-					await tabTo(page, table.locator('summary'));
+				await expect(tables).toHaveCount(9);
+				// Those, and what each of OPEN's own two charts counts.
+				const parts = page.getByRole('main').locator('details');
+				await expect(parts).toHaveCount(11);
+				for (const part of await parts.all()) {
+					await tabTo(page, part.locator('summary'));
 					await page.keyboard.press('Enter');
-					await expect(table.getByRole('table')).toBeVisible();
+					await expect(part).toHaveAttribute('open');
 				}
+				await expect(tables.getByRole('table')).toHaveCount(9);
+				await expect(live.getByText('Matches with even chances are left out.')).toBeVisible();
 				const over = await page.evaluate(
 					() => document.documentElement.scrollWidth - document.documentElement.clientWidth
 				);

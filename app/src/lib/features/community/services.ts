@@ -1,9 +1,16 @@
 import { api as appApi, unwrap, type ApiOption } from '#lib/api/index.js';
+import { toLivePredictions } from './live-predictions.js';
 import { toMatchCharts } from './match-charts.js';
 import { toPredictionResults } from './predictions.js';
 import { toRatingGroups } from './rating-groups.js';
 import { toRatingSpreads } from './rating-spread.js';
-import type { MatchChart, PredictionResults, RatingGroups, RatingSpread } from './types.js';
+import type {
+	LivePredictions,
+	MatchChart,
+	PredictionResults,
+	RatingGroups,
+	RatingSpread
+} from './types.js';
 
 /**
  * How the engine's predictions turned out, from `GET insights/predictions`
@@ -14,6 +21,17 @@ export async function fetchPredictionResults({
 	api = appApi
 }: ApiOption = {}): Promise<PredictionResults> {
 	return toPredictionResults(await unwrap(api.open.GET('/api/v1/insights/predictions')));
+}
+
+/**
+ * How predictions turned out in OPEN's own matches, from the same address (`get_prediction_results`,
+ * backend#735). It is a read of its own, so a value one of the two sections can't read never hides
+ * the other. The same for every signed-in account. Throws as `fetchCommunityCharts` does.
+ */
+export async function fetchLivePredictions({
+	api = appApi
+}: ApiOption = {}): Promise<LivePredictions> {
+	return toLivePredictions(await unwrap(api.open.GET('/api/v1/insights/predictions')));
 }
 
 /**

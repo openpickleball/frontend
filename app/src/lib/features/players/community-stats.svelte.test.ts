@@ -75,7 +75,7 @@ describe('How community stats work', () => {
 		await expect
 			.element(today)
 			.toHaveTextContent(
-				"The Community page shows how ratings are spread, how they vary by age and gender, how many matches are played in OPEN, and how OPEN's predictions turned out in a published test. Only the charts of ratings count players."
+				"The Community page shows how ratings are spread, how they vary by age and gender, how many matches are played in OPEN, and how OPEN's predictions turned out in a published test and in OPEN's own matches. Only the charts of ratings count players."
 			);
 		await expect
 			.element(today.getByRole('link', { name: 'Community page' }))
@@ -87,7 +87,8 @@ describe('How community stats work', () => {
 		const totals = screen.getByRole('region', { name: "What you can't opt out of" });
 		for (const words of [
 			"include every confirmed match that isn't disputed or on hold as a possible repeat, whoever played it.",
-			'The Community page shows them rounded down, and says "fewer than 10" for a small number.'
+			'The Community page shows them rounded down, and says "fewer than 10" for a small number.',
+			"The charts of predictions in OPEN's matches also count matches whoever played them. They show a percentage only for a group of 20 matches or more."
 		]) {
 			await expect.element(totals.getByText(words, { exact: false })).toBeVisible();
 		}

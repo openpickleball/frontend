@@ -11,11 +11,13 @@
 	} from '#lib/features/players/index.js';
 	import { Trail, type TrailItem } from '#lib/ui/breadcrumb/index.js';
 	import { SectionLink } from '#lib/ui/section/index.js';
+	import LivePredictionsSection from './live-predictions.svelte';
 	import MatchChartsSection from './match-charts.svelte';
 	import PredictionResultsSection from './prediction-results.svelte';
 	import RatingGroupsSection from './rating-groups.svelte';
 	import RatingSpreadSection from './rating-spread.svelte';
 	import type {
+		LivePredictions,
 		MatchChart,
 		OwnRatings,
 		PredictionResults,
@@ -35,6 +37,7 @@
 		fetchOwnRatings,
 		fetchGroups,
 		fetchPredictions,
+		fetchLive,
 		fetchCharts,
 		readCode = ownPlayerCode
 	}: {
@@ -46,6 +49,7 @@
 		fetchOwnRatings?: (code: string) => Promise<OwnRatings>;
 		fetchGroups?: () => Promise<RatingGroups[]>;
 		fetchPredictions?: () => Promise<PredictionResults>;
+		fetchLive?: () => Promise<LivePredictions>;
 		fetchCharts?: () => Promise<MatchChart[]>;
 		readCode?: (known: string | null) => Promise<string | null>;
 	} = $props();
@@ -112,5 +116,6 @@
 	/>
 	<RatingGroupsSection format={pick.group} fetch={fetchGroups} />
 	<PredictionResultsSection fetch={fetchPredictions} />
+	<LivePredictionsSection fetch={fetchLive} />
 	<MatchChartsSection fetch={fetchCharts} />
 </div>

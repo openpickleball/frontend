@@ -10,13 +10,18 @@
 	import { percentText, predictionChartCaption } from './predictions.js';
 	import type { PredictionGroup } from './types.js';
 
+	/** A group to draw. The matches recorded in OPEN come with no range and no small dot. */
+	type PlottedGroup = Pick<PredictionGroup, 'chanceFrom' | 'predictedChance' | 'winRate'> &
+		Partial<Pick<PredictionGroup, 'winRateLow' | 'winRateHigh' | 'small'>>;
+
 	/**
 	 * Predicted against actual (frontend#794): across, the mean chance the engine gave; up, how often
-	 * that team won, both 0 to 100%. Each group is a dot with a line for its 95% range, hollow when
-	 * the group is small. The dashed diagonal is where the two are equal. The drawing is hidden from
-	 * screen readers: the table under it has every value, so the dots take no focus and no pointer.
+	 * that team won, both 0 to 100%. Each group is a dot with a line for its 95% range, when one is
+	 * sent, and hollow when the group is small. The dashed diagonal is where the two are equal. The
+	 * drawing is hidden from screen readers: the table under it has every value, so the dots take no
+	 * focus and no pointer.
 	 */
-	let { groups }: { groups: readonly PredictionGroup[] } = $props();
+	let { groups }: { groups: readonly PlottedGroup[] } = $props();
 
 	let width = $state(0);
 	// One rem in pixels, read from the page: the labels grow with the text size (frontend#829), so
@@ -73,14 +78,16 @@
 			/>
 			{#each groups as group (group.chanceFrom)}
 				<g data-testid="prediction-group">
-					<line
-						x1={x(group.predictedChance)}
-						x2={x(group.predictedChance)}
-						y1={y(group.winRateLow)}
-						y2={y(group.winRateHigh)}
-						class={CHART_TONES.subtle.stroke}
-						stroke-width="2"
-					/>
+					{#if group.winRateLow !== undefined && group.winRateHigh !== undefined}
+						<line
+							x1={x(group.predictedChance)}
+							x2={x(group.predictedChance)}
+							y1={y(group.winRateLow)}
+							y2={y(group.winRateHigh)}
+							class={CHART_TONES.subtle.stroke}
+							stroke-width="2"
+						/>
+					{/if}
 					<ChartPoint x={x(group.predictedChance)} y={y(group.winRate)} hollow={group.small} />
 				</g>
 			{/each}
