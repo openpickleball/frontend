@@ -708,6 +708,34 @@ export type Milestones = {
 	upcoming: UpcomingMilestone[];
 };
 
+/** One highest rating (frontend#365): the rating right after one match, as sent. */
+export type HighRating = {
+	rating: number;
+	/** The rating's reliability right after that match, 0 to 100. */
+	reliability: number;
+	/** The date played of that match (`YYYY-MM-DD`), or null when the viewer doesn't get it. */
+	reachedOn: string | null;
+	demonstration: boolean;
+};
+
+/** A player's two highs in one format. */
+export type FormatPeaks = {
+	/** From the matches in the window, or null when none of them counts. */
+	windowPeak: HighRating | null;
+	lifetimeHigh: HighRating;
+};
+
+/** A player's highest ratings, from `GET players/{code}/peak-ratings`. */
+export type PeakRatings = {
+	code: string;
+	/** How many days the window goes back. */
+	windowDays: number;
+	/** The lowest reliability a match must leave the player with to count, as sent. */
+	minimumReliability: number;
+	/** Without a format in which the player has no high. */
+	formats: { singles?: FormatPeaks; doubles?: FormatPeaks };
+};
+
 /** One day you played, and how many of your matches that day count toward ratings. */
 export type ActivityDay = {
 	/** The date played, as recorded with the matches (`YYYY-MM-DD`). */
