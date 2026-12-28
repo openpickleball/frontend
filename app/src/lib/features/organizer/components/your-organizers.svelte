@@ -8,23 +8,29 @@
 	import { Button } from '#lib/ui/button/index.js';
 	import { Item, ItemContent, ItemGroup, ItemTitle } from '#lib/ui/item/index.js';
 	import { Section } from '#lib/ui/section/index.js';
+	import { CLOSE_ORGANIZER, closeLabel } from '../close-copy.js';
 	import { LIST_ORGANIZER, TAKE_OFF_ORGANIZER } from '../listing-copy.js';
 	import { MEMBERS_TITLE, RENAME } from '../members-copy.js';
 	import { PLATFORMS_TITLE, YOUR_ORGANIZERS_TITLE, openCodeLine } from '../platforms-copy.js';
 	import { APPLY, applyLabel, notVerifiedYet } from '../verification-copy.js';
+	import CloseOrganizerDialog from './close-organizer-dialog.svelte';
 	import ListingDialog from './listing-dialog.svelte';
 	import RenameOrganizerDialog from './rename-organizer-dialog.svelte';
 
 	/**
 	 * The account's memberships, each with its OPEN Code and the way to its own pages, and for an admin the members,
 	 * the name and the public list on openpb.org. An organizer that isn't verified, with no open request, has a notice in
-	 * its row, with Apply for an admin. Display only.
+	 * its row, with Apply for an admin, and Close organizer as the row's last control. Display only.
 	 */
+	let { onlast }: { /** The last one was closed, and the page stays. */ onlast?: () => void } =
+		$props();
+
 	const memberships = $derived(session.organizers ?? []);
 
-	/** The organizer the rename is for. It stays set while the dialog closes. */
+	/** The organizer the rename or the close is for. It stays set while the dialog closes. */
 	let asked = $state<OrganizerMembership | null>(null);
 	let renameOpen = $state(false);
+	let closeOpen = $state(false);
 	let listingOpen = $state(false);
 	let listing = $state<ReturnType<typeof ListingDialog> | null>(null);
 	/** The code of the organizer whose listing is being read, before its dialog opens. */
@@ -37,6 +43,7 @@
 	onDestroy(
 		session.onLeaveSignedIn(() => {
 			renameOpen = false;
+			closeOpen = false;
 			listingOpen = false;
 			checking = null;
 			asked = null;
@@ -47,6 +54,12 @@
 		asked = membership;
 		opener = button;
 		renameOpen = true;
+	}
+
+	function askClose(membership: OrganizerMembership, button: HTMLElement) {
+		asked = membership;
+		opener = button;
+		closeOpen = true;
 	}
 
 	async function askListing(membership: OrganizerMembership, button: HTMLElement) {
@@ -146,6 +159,20 @@
 											{/if}
 										</Alert>
 									</div>
+									<!-- Display only, as Apply is. The backend also refuses one with an Event or a platform. -->
+									{#if membership.role === 'admin'}
+										<div class="mt-2">
+											<Button
+												variant="link"
+												class="min-h-10 px-0"
+												aria-label={closeLabel(membership.name)}
+												onclick={(event: MouseEvent & { currentTarget: HTMLElement }) =>
+													askClose(membership, event.currentTarget)}
+											>
+												{CLOSE_ORGANIZER}
+											</Button>
+										</div>
+									{/if}
 								{/if}
 							</ItemContent>
 						</Item>
@@ -158,5 +185,6 @@
 
 {#key session.email}
 	<RenameOrganizerDialog bind:open={renameOpen} membership={asked} onclosed={closed} />
+	<CloseOrganizerDialog bind:open={closeOpen} membership={asked} onclosed={closed} {onlast} />
 	<ListingDialog bind:this={listing} bind:open={listingOpen} bind:checking onclosed={closed} />
 {/key}
