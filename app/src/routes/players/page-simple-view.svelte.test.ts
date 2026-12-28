@@ -13,7 +13,11 @@ vi.mock('#lib/features/simple-view/flag.js', () => ({
 	SIMPLE_VIEW_RELEASED: false,
 	simpleViewOffered: true
 }));
-vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}), snapshot: vi.fn() }));
+vi.mock('$app/navigation', () => ({
+	goto: vi.fn(async () => {}),
+	onNavigate: vi.fn(),
+	snapshot: vi.fn()
+}));
 const where = vi.hoisted(() => ({
 	url: new URL('http://localhost/players?format=singles&area=city')
 }));

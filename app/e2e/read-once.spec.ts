@@ -84,6 +84,11 @@ const recapShown = (page: Page) =>
 // The page, its address, and something that shows once it is ready.
 const opened: [string, string, (page: Page) => Locator][] = [
 	['Players', '/players', (page) => page.getByRole('heading', { name: /rankings/i })],
+	[
+		'Players by place',
+		'/players?by=place',
+		(page) => page.getByRole('combobox', { name: 'Look in' })
+	],
 	['Matches', `${own}/matches`, (page) => page.getByRole('heading', { name: 'Your matches' })],
 	['Insights', `${own}/insights`, (page) => page.getByTestId('player-rating-history')],
 	[

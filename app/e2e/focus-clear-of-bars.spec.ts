@@ -10,6 +10,7 @@ const PAGES = [
 	{ name: 'Home', path: '/', ready: 'Current ratings' },
 	{ name: 'Record', path: '/record', ready: 'Game 1' },
 	{ name: 'Players', path: '/players', ready: 'Doubles rankings' },
+	{ name: 'Players by place', path: '/players?by=place', ready: 'Look in' },
 	{ name: 'Settings', path: '/settings', ready: 'Sign out' }
 ];
 

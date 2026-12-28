@@ -320,10 +320,14 @@
  *   calls `downloadDataExport` (`POST me/export/download`) and saves the file as the backend
  *   sent it with `saveDataExport`. A 404 is a used, expired or unknown link.
  *
- * - `ownPlace(known)` is the signed-in player's own region and city, for Rankings' area picker:
- *   what `myCode` holds (`myCode.city`, `myCode.region`, kept in step by Profile details with
+ * - `ownPlace(known)` is the signed-in player's own region and city, for Rankings' area picker
+ *   and the search by place on Players: what `myCode` holds (`myCode.city`, `myCode.region`, kept in step by Profile details with
  *   `myCode.showPlace`), or one read of `GET me/player` that never creates a player. A failed
  *   read rejects with its error; an account with no player is an empty place.
+ *
+ * - `kept-lists.ts` keeps a list of players that the player left, for Back and Forward, in memory
+ *   only: `keepList` and `recallList` by a key in the history entry, for the same `listStamp` only.
+ *   `forgetKeptLists` drops every one: the root layout calls it on a sign out and for another account.
  *
  * `services.ts` calls `me/player` (GET, POST and PATCH), another player's profile, the ratings,
  * the rating history, the stats, the partners and the head-to-head with the generated types.
@@ -418,7 +422,6 @@ export {
 	fetchPlayerStats,
 	fetchRatingHistory,
 	fetchRatings,
-	mySettingsSaves,
 	removeMyPicture,
 	reportPicture,
 	uploadMyPicture,
@@ -466,6 +469,8 @@ export type {
 
 export { default as PlayerRow, type PlayerRowRating } from './player-row.svelte';
 export { playerTrail } from './profile-trail.js';
+export { forgetKeptLists, keepList, listStamp, newListKey, recallList } from './kept-lists.js';
+export { placeInput } from './profile-copy.js';
 export { forgetPlayerName, hintPlayerName, playerNameHint } from './name-hint.js';
 export { forgetOwnPlayerRead } from './own-player-read.js';
 export { pageOwner, type PageOwner } from './page-owner.svelte.js';

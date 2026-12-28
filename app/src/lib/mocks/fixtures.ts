@@ -2089,3 +2089,42 @@ export function rankingRatings(player: FixtureRankingPlayer): RatingsByFormat {
 		...(player.singles ? { singles: rankingRating('singles', n, player.singles) } : {})
 	};
 }
+
+const PLACE_FIRST = ['Zebedee', 'Ysolde', 'Quorra', 'Ulric', 'Vashti', 'Xanthe'];
+const PLACE_LAST = ['Umberfield', 'Yewdale', 'Vexford', 'Zellwood'];
+
+/**
+ * 24 made-up players of one made-up region, Larkenfell, for a search by place: more than its page
+ * of 20. Four live in Tallowmere and the rest in Eddlewick. They are in player search, unlike the
+ * ranking players, so their names start as no other fixture player's does. They are in no ranking.
+ * Every sixth has no rating.
+ */
+export const PLACE_PLAYERS: readonly FixtureRankingPlayer[] = Array.from({ length: 24 }, (_, n) => {
+	const displayName = `${PLACE_FIRST[n % 6]} ${PLACE_LAST[Math.floor(n / 6)]}`;
+	return {
+		// After the ranking players' codes, which come from the same counter.
+		code: buildCode('player', rankingRandom(1000 + n)),
+		displayName,
+		accountEmail: `place-${n}@example.com`,
+		birthYear: 1965 + n,
+		birthMonth: 1 + (n % 12),
+		city: n % 6 === 0 ? 'Tallowmere' : 'Eddlewick',
+		region: 'Larkenfell',
+		...(n % 6 === 5
+			? {}
+			: { doubles: { rating: to2(4.6 - n * 0.07), reliability: 12 + n * 3, provisional: false } })
+	};
+});
+
+/** The place players' settings: shown to signed-in players and in search, but in no ranking. */
+export const PLACE_PRIVACY: PrivacyOut = {
+	...signedIn,
+	ranking_visibility: 'private',
+	area_ranking_visibility: 'private'
+};
+
+/** A place player's current rating, or none. */
+export function placeRatings(player: FixtureRankingPlayer): RatingsByFormat {
+	const n = PLACE_PLAYERS.indexOf(player);
+	return player.doubles ? { doubles: rankingRating('doubles', n, player.doubles) } : {};
+}
