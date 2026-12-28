@@ -6,14 +6,16 @@
 	import { navigating } from '$app/state';
 	import { isAppError, type AppErrorKind } from '#lib/api/index.js';
 	import { ROUTES } from '#lib/domain/index.js';
-	import { session } from '#lib/features/auth/index.js';
 	import {
 		FORMAT_LABELS,
 		PlayerRow,
 		StatsAlert,
-		mySettingsSaves,
+		keepList,
+		listStamp,
 		myCode,
+		newListKey,
 		ownPlace,
+		recallList,
 		type OwnPlace
 	} from '#lib/features/players/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -31,8 +33,7 @@
 		type AreaChoice,
 		type AreaControl
 	} from './area.js';
-	import { keepRanking, newRankingKey, recallRanking, type KeptRanking } from './kept-rankings.js';
-	import { RankingFeed } from './ranking-feed.svelte.js';
+	import { RankingFeed, type KeptRanking } from './ranking-feed.svelte.js';
 	import { EVERYWHERE, RANKING_DEPTH, type RankingArea, type RankingFormat } from './rankings.js';
 
 	/** The place `myCode` holds, or null before it has the player. */
@@ -123,11 +124,9 @@
 	});
 
 	// Back and Forward show the rows the player left, not the first page again (frontend#861). The
-	// history entry keeps only a key, and the rows are in memory (`kept-rankings.ts`). With none for
+	// history entry keeps only a key, and the rows are in memory (`kept-lists.ts`). With none for
 	// the key, such as after a reload, the first page loads as on a new visit.
-	const stamp = () =>
-		session.isSignedIn && !session.signOutPending ? `${mySettingsSaves()} ${session.email}` : null;
-	let key = newRankingKey();
+	let key = newListKey();
 	let left: KeptRanking | null = null;
 	/** Whom the list on the page was read for. */
 	let readFor: string | null = null;
@@ -135,17 +134,17 @@
 		id: 'rankings',
 		capture: () => {
 			const list = feed.kept;
-			if (list === null || readFor === null || readFor !== stamp()) return null;
-			keepRanking(key, readFor, list);
+			if (list === null || readFor === null || readFor !== listStamp()) return null;
+			keepList(key, readFor, list);
 			return key;
 		},
 		restore: (value) => {
-			key = value ?? newRankingKey();
-			left = recallRanking(key, stamp());
+			key = value ?? newListKey();
+			left = recallList<KeptRanking>(key, listStamp());
 		},
 		// The page stays for a new entry, such as the Players link from another pick: its own key.
 		reset: () => {
-			key = newRankingKey();
+			key = newListKey();
 			left = null;
 		}
 	});
@@ -162,7 +161,7 @@
 			onpick?.(picked, area);
 			const back = left;
 			left = null;
-			readFor = stamp();
+			readFor = listStamp();
 			if (
 				back?.format === picked &&
 				back.area.region === listed.region &&

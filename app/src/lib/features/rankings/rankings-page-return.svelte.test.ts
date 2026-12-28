@@ -9,7 +9,7 @@ import { page } from 'vitest/browser';
 import { snapshot } from '$app/navigation';
 import { navigating } from '$app/state';
 import { session } from '#lib/features/auth/index.js';
-import { forgetRankings } from './kept-rankings.js';
+import { forgetKeptLists as forgetRankings } from '#lib/features/players/index.js';
 import { RankingFeed, type RankingFetcher } from './ranking-feed.svelte.js';
 import RankingsPage from './rankings-page.svelte';
 import type { RankingFormat } from './rankings.js';

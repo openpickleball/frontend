@@ -11,7 +11,10 @@ import { devicePush } from '#lib/features/notifications/index.js';
 import { offlineQueue } from '#lib/features/offline/index.js';
 import { myCode } from '#lib/features/players/index.js';
 // eslint-disable-next-line boundaries/dependencies -- the test looks inside the store the layout clears
-import { keepRanking, recallRanking } from '#lib/features/rankings/kept-rankings.js';
+import {
+	keepList as keepRanking,
+	recallList as recallRanking
+} from '#lib/features/players/index.js';
 import RootLayout from './+layout.svelte';
 
 vi.mock('$app/navigation', () => ({
