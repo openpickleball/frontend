@@ -87,6 +87,46 @@ test('Community stays put as it loads', async ({ page }) => {
 	expect(await score(page)).toBeLessThanOrEqual(GOOD);
 });
 
+// Where you stand (frontend#1001) comes first and its groups load on their own, so it holds their
+// place: with the bar in Doubles, and with no bar in Singles.
+for (const width of [390, 1280]) {
+	for (const [format, text] of [
+		['doubles', 'These compare your rating now'],
+		['singles', 'You need a settled singles rating']
+	]) {
+		test(`Insights stays put as it loads (${format}, ${width}px)`, async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await page.goto(`/players/${tamsin.code}/insights?format=${format}`);
+			await expect(page.getByText(text)).toBeVisible();
+			expect(await score(page)).toBeLessThanOrEqual(GOOD);
+		});
+	}
+}
+
+// The page can't show Where you stand before it knows that the page is yours, which is a read of its
+// own. So the page waits for that read too, however late it is.
+for (const width of [390, 1280]) {
+	for (const format of ['doubles', 'singles']) {
+		test(`Insights stays put when whose page it is comes last (${format}, ${width}px)`, async ({
+			page
+		}) => {
+			await page.addInitScript(() => {
+				const slowed = window.fetch;
+				window.fetch = async (input, init) => {
+					const answer = await slowed(input, init);
+					const { pathname } = new URL(input instanceof Request ? input.url : input, location.href);
+					if (pathname === '/api/v1/me/player') await new Promise((done) => setTimeout(done, 500));
+					return answer;
+				};
+			});
+			await page.setViewportSize({ width, height: 844 });
+			await page.goto(`/players/${tamsin.code}/insights?format=${format}`);
+			await expect(page.getByRole('heading', { name: 'Where you stand' })).toBeVisible();
+			expect(await score(page)).toBeLessThanOrEqual(GOOD);
+		});
+	}
+}
+
 test('the footer waits below the screen, and comes back when the page fails', async ({ page }) => {
 	await page.addInitScript((path) => {
 		const slowed = window.fetch;
