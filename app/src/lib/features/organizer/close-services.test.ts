@@ -5,7 +5,7 @@
  */
 import { HttpResponse, http } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { allauthParams, createApi, type Api } from '#lib/api/index.js';
+import { AppError, allauthParams, createApi, type Api } from '#lib/api/index.js';
 import {
 	ReauthCancelled,
 	loadAccountState,
@@ -225,4 +225,61 @@ it('drops the outcome when another account signed in here meanwhile', async () =
 	};
 	await expect(close()).rejects.toBeInstanceOf(AccountChanged);
 	expect(calls).toEqual([CLOSE]);
+});
+
+describe('the check before each send', () => {
+	const checked = (check: () => Promise<void>) => closeOrganizer(MALLOWFEN, { api, check });
+	const lost = () =>
+		new AppError({
+			kind: 'network',
+			status: null,
+			code: 'network',
+			message: "We can't reach the server.",
+			fields: {}
+		});
+	const sends = () => calls.filter((call) => call === CLOSE).length;
+
+	it('runs before the only send', async () => {
+		const at: number[] = [];
+		expect(await checked(async () => void at.push(sends()))).toBe('closed');
+		expect(at).toEqual([0]);
+	});
+
+	it('runs again before the send that follows the code', async () => {
+		mockStore.ageSteps();
+		const at: number[] = [];
+		const closing = checked(async () => void at.push(sends()));
+		await vi.waitFor(() => expect(reauthPrompt.request).not.toBeNull());
+		await reauthenticateMfa(MOCK_TOTP_CODE, { api });
+		reauthPrompt.settle(true);
+		expect(await closing).toBe('closed');
+		expect(at).toEqual([0, 1]);
+	});
+
+	it('sends nothing, and reads nothing, when it stops or fails', async () => {
+		for (const stop of [new ReauthCancelled(), lost()]) {
+			await expect(checked(() => Promise.reject(stop))).rejects.toBe(stop);
+		}
+		expect(calls).toEqual([]);
+	});
+
+	it.each([
+		['stops', () => new ReauthCancelled()],
+		['fails', lost]
+	])('sends nothing more, and reads nothing, when it %s after the code', async (_, stop) => {
+		mockStore.ageSteps();
+		const error = stop();
+		let runs = 0;
+		const closing = checked(async () => {
+			if (++runs === 2) throw error;
+		});
+		closing.catch(() => {});
+		await vi.waitFor(() => expect(reauthPrompt.request).not.toBeNull());
+		await reauthenticateMfa(MOCK_TOTP_CODE, { api });
+		reauthPrompt.settle(true);
+		await expect(closing).rejects.toBe(error);
+		expect(sends()).toBe(1);
+		expect(calls).not.toContain(READ);
+		expect(own()).toHaveLength(2);
+	});
 });

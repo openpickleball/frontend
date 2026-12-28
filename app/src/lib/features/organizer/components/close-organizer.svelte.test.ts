@@ -10,7 +10,10 @@ import YourOrganizers from './your-organizers.svelte';
 
 vi.mock('svelte-sonner', () => ({ toast: vi.fn() }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidateAll: vi.fn() }));
-vi.mock('$app/state', () => ({ page: { route: { id: '/organizer' }, params: {} } }));
+vi.mock('$app/state', () => ({
+	page: { route: { id: '/organizer' }, params: {} },
+	navigating: { to: null }
+}));
 // The account that is signed in here is the one the backend knows, unless a test says otherwise.
 const { refreshSession, loadAccountState } = vi.hoisted(() => ({
 	refreshSession: vi.fn(),
@@ -26,6 +29,8 @@ vi.mock('../services.js', async (importOriginal) => ({
 	closeOrganizer: vi.fn()
 }));
 const close = vi.mocked(services.closeOrganizer);
+/** Stands for the POST: the check runs before it, as in the real `closeOrganizer`. */
+const post = vi.fn<(organizer: string) => Promise<'closed' | 'gone'>>();
 
 const ORG = 'Saltmarsh Open Play';
 const CODE = 'G-TEST-0001';
@@ -72,7 +77,7 @@ async function opened() {
 	return screen;
 }
 async function refusedWith(fields: Partial<AppErrorFields>) {
-	close.mockRejectedValue(error(fields));
+	post.mockRejectedValue(error(fields));
 	const screen = await opened();
 	await action(screen).click();
 	return screen;
@@ -81,7 +86,11 @@ async function refusedWith(fields: Partial<AppErrorFields>) {
 beforeEach(() => {
 	vi.resetAllMocks();
 	refreshSession.mockImplementation(async () => ({ status: 'signed_in', email: session.email }));
-	close.mockResolvedValue('closed');
+	close.mockImplementation(async (organizer, options) => {
+		await (options as { check?: () => Promise<void> } | undefined)?.check?.();
+		return post(organizer);
+	});
+	post.mockResolvedValue('closed');
 	session.apply({ status: 'signed_in', email: 'admin@example.com' });
 	session.organizers = [UNVERIFIED, OTHER];
 	session.clubs = [];
@@ -105,7 +114,7 @@ describe('the dialog', () => {
 		}
 		expect(buttons(screen)).toEqual(['Cancel', 'Close organizer']);
 		await expect.element(cancel(screen)).toHaveFocus();
-		expect(close).not.toHaveBeenCalled();
+		expect(post).not.toHaveBeenCalled();
 		expect(refreshSession).not.toHaveBeenCalled();
 	});
 
@@ -115,7 +124,7 @@ describe('the dialog', () => {
 		else await userEvent.keyboard('{Escape}');
 		await expect.element(dialog(screen)).not.toBeInTheDocument();
 		await expect.element(opener(screen)).toHaveFocus();
-		expect(close).not.toHaveBeenCalled();
+		expect(post).not.toHaveBeenCalled();
 		expect(names()).toEqual([ORG, OTHER.name]);
 	});
 
@@ -124,7 +133,7 @@ describe('the dialog', () => {
 		await action(screen).click();
 		await expect.element(dialog(screen)).not.toBeInTheDocument();
 		expect(refreshSession).toHaveBeenCalledOnce();
-		expect(close.mock.calls).toEqual([[CODE]]);
+		expect(post.mock.calls).toEqual([[CODE]]);
 		expect(names()).toEqual([OTHER.name]);
 		expect(toast).toHaveBeenCalledExactlyOnceWith(`${ORG} is closed.`);
 		expect(loadAccountState).toHaveBeenCalledOnce();
@@ -136,7 +145,7 @@ describe('the dialog', () => {
 
 	it('cannot be dismissed or sent again while it is out', async () => {
 		let answer!: (outcome: 'closed') => void;
-		close.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+		post.mockReturnValue(new Promise((resolve) => (answer = resolve)));
 		const screen = await opened();
 		await action(screen).click();
 		await expect.element(action(screen)).toHaveAttribute('aria-busy', 'true');
@@ -145,7 +154,7 @@ describe('the dialog', () => {
 		await userEvent.keyboard('{Escape}');
 		await new Promise((resolve) => setTimeout(resolve, 50));
 		await expect.element(dialog(screen)).toBeVisible();
-		expect(close).toHaveBeenCalledOnce();
+		expect(post).toHaveBeenCalledOnce();
 		answer('closed');
 		await expect.element(dialog(screen)).not.toBeInTheDocument();
 	});
@@ -172,7 +181,7 @@ describe('two-factor', () => {
 		await expect.element(cancel(screen)).toHaveFocus();
 		await cancel(screen).click();
 		await expect.element(opener(screen)).toHaveFocus();
-		expect(close).not.toHaveBeenCalled();
+		expect(post).not.toHaveBeenCalled();
 	});
 
 	it('is asked for when the backend says so', async () => {
@@ -182,7 +191,7 @@ describe('two-factor', () => {
 	});
 
 	it('shows no error and closes nothing when "Confirm it\'s you" is canceled', async () => {
-		close.mockRejectedValue(new ReauthCancelled());
+		post.mockRejectedValue(new ReauthCancelled());
 		const screen = await opened();
 		await action(screen).click();
 		await expect.element(action(screen)).not.toHaveAttribute('aria-busy', 'true');
@@ -216,7 +225,7 @@ describe('a refusal that another press cannot change', () => {
 		await dialog(screen).getByRole('button', { name: 'OK' }).click();
 		await expect.element(dialog(screen)).not.toBeInTheDocument();
 		await expect.element(opener(screen)).toHaveFocus();
-		expect(close).toHaveBeenCalledOnce();
+		expect(post).toHaveBeenCalledOnce();
 		expect(names()).toEqual([ORG, OTHER.name]);
 		// The next one starts fresh.
 		await opener(screen).click();
@@ -281,7 +290,7 @@ describe('a failure', () => {
 		await expect.element(alert).toHaveFocus();
 		expect(buttons(screen)).toEqual(['Cancel', 'Close organizer']);
 		expect(names()).toEqual([ORG, OTHER.name]);
-		close.mockResolvedValue('closed');
+		post.mockResolvedValue('closed');
 		await action(screen).click();
 		await expect.element(dialog(screen)).not.toBeInTheDocument();
 		expect(names()).toEqual([OTHER.name]);
@@ -294,11 +303,11 @@ describe('a failure', () => {
 		const screen = await opened();
 		await action(screen).click();
 		await expect.element(dialog(screen).getByRole('alert')).toHaveTextContent("We can't reach it.");
-		expect(close).not.toHaveBeenCalled();
+		expect(post).not.toHaveBeenCalled();
 	});
 
 	it('says that it is gone, never that this closed it, when it is not in the list', async () => {
-		close.mockResolvedValue('gone');
+		post.mockResolvedValue('gone');
 		const screen = await opened();
 		await action(screen).click();
 		await expect.element(dialog(screen)).not.toBeInTheDocument();
@@ -309,7 +318,7 @@ describe('a failure', () => {
 	});
 
 	it('uses the name that the failure brought', async () => {
-		close.mockImplementation(async () => {
+		post.mockImplementation(async () => {
 			session.organizers = [{ ...UNVERIFIED, name: 'Saltmarsh Paddle Crew' }, OTHER];
 			throw error({ kind: 'conflict', status: 409, code: 'organizer_has_events' });
 		});
@@ -328,7 +337,7 @@ describe('another account', () => {
 		await action(screen).click();
 		await vi.waitFor(() => expect(refreshSession).toHaveBeenCalledOnce());
 		await expect.element(action(screen)).not.toHaveAttribute('aria-busy', 'true');
-		expect(close).not.toHaveBeenCalled();
+		expect(post).not.toHaveBeenCalled();
 		expect(toast).not.toHaveBeenCalled();
 	});
 
@@ -336,10 +345,10 @@ describe('another account', () => {
 		'loses no membership and gets no toast when it signed in here before "%s" came',
 		async (outcome) => {
 			let answer!: (outcome: 'closed' | 'gone') => void;
-			close.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+			post.mockReturnValue(new Promise((resolve) => (answer = resolve)));
 			const screen = await opened();
 			await action(screen).click();
-			await vi.waitFor(() => expect(close).toHaveBeenCalledOnce());
+			await vi.waitFor(() => expect(post).toHaveBeenCalledOnce());
 			session.apply({ status: 'signed_in', email: 'second@example.com' });
 			session.organizers = [UNVERIFIED, OTHER];
 			answer(outcome);

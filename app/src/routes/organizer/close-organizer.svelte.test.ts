@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from 'vitest-browser-svelte';
 import { toast } from 'svelte-sonner';
 import { goto, invalidateAll } from '$app/navigation';
-import { session, type OrganizerMembership } from '#lib/features/auth/index.js';
+import { reauthPrompt, session, type OrganizerMembership } from '#lib/features/auth/index.js';
 // eslint-disable-next-line boundaries/dependencies -- waits for the read that a close leaves out
 import { accountStateRead } from '#lib/features/auth/account-state.js';
 import Page from './+page.svelte';
@@ -39,7 +39,13 @@ const backend = {
 	/** What the reads of the clubs wait for. */
 	held: null as Promise<void> | null,
 	closes: 0,
-	status: 204
+	status: 204,
+	/** Who the cookie signs in. Null: no answer. */
+	email: EMAIL as string | null,
+	/** The two-factor step is too old for the next close. */
+	oldStep: false,
+	/** What the answer of a close waits for. */
+	answer: null as Promise<void> | null
 };
 /** Every read and move, in order. */
 let log: string[];
@@ -49,6 +55,11 @@ const fakeFetch: typeof fetch = async (input, init) => {
 	const path = new URL(request.url).pathname;
 	if (path.endsWith('/close') && request.method === 'POST') {
 		backend.closes += 1;
+		if (backend.oldStep) {
+			backend.oldStep = false;
+			return json({ code: 'reauthentication_required', message: 'x', errors: [] }, 403);
+		}
+		await backend.answer;
 		backend.memberships = backend.memberships.filter((m) => !path.includes(m.organizer));
 		return json({ code: 'not_found', message: 'Made up.', errors: [] }, backend.status);
 	}
@@ -61,7 +72,8 @@ const fakeFetch: typeof fetch = async (input, init) => {
 		return backend.clubs === 'down' ? json({ code: 'x', message: 'x' }, 503) : json(backend.clubs);
 	}
 	if (path.endsWith('/auth/session')) {
-		return json({ status: 200, data: { user: { email: EMAIL } }, meta: {} });
+		if (backend.email === null) throw new TypeError('Failed to fetch');
+		return json({ status: 200, data: { user: { email: backend.email } }, meta: {} });
 	}
 	if (path.endsWith('/account/authenticators')) {
 		return json({ status: 200, data: [{ type: 'totp', created_at: 1, last_used_at: null }] });
@@ -90,24 +102,35 @@ vi.mock('$app/navigation', () => ({
 	invalidateAll: vi.fn(async () => {}),
 	afterNavigate: vi.fn()
 }));
-const { where } = vi.hoisted(() => ({
-	where: { route: { id: '/organizer' }, params: {}, url: new URL('http://localhost/organizer') }
+const { where, navigating } = vi.hoisted(() => ({
+	where: {
+		route: { id: '/organizer' },
+		params: {} as Record<string, string>,
+		url: new URL('http://localhost/organizer')
+	},
+	navigating: { to: null as object | null, complete: null as Promise<void> | null }
 }));
-vi.mock('$app/state', () => ({ page: where, navigating: { to: null } }));
+vi.mock('$app/state', () => ({ page: where, navigating }));
 
 const inApp = () => session.organizers?.map((m) => m.name);
 
 beforeEach(() => {
 	log = [];
 	where.route.id = '/organizer';
+	where.params = {};
+	Object.assign(navigating, { to: null, complete: null });
 	Object.assign(backend, {
 		memberships: [MEMBERSHIP],
 		clubs: [],
 		held: null,
 		closes: 0,
-		status: 204
+		status: 204,
+		email: EMAIL,
+		oldStep: false,
+		answer: null
 	});
-	vi.mocked(goto).mockImplementation(async () => {
+	vi.mocked(goto).mockImplementation(async (address) => {
+		where.route.id = String(address);
 		log.push(`goto with ${inApp()?.length}`);
 	});
 	vi.mocked(invalidateAll).mockImplementation(async () => {
@@ -120,6 +143,7 @@ beforeEach(() => {
 });
 afterEach(async () => {
 	await cleanup();
+	reauthPrompt.settle(false);
 	// The read after a close is out still: with the same address, the next test would get its answer.
 	await accountStateRead();
 	vi.clearAllMocks();
@@ -249,5 +273,49 @@ describe('with the last one closed', () => {
 		expect(goto).not.toHaveBeenCalled();
 		expect(toast).not.toHaveBeenCalled();
 		expect(inApp()).toEqual([OTHER.name]);
+	});
+});
+
+describe('while "Confirm it\'s you" is open', () => {
+	async function asked() {
+		backend.oldStep = true;
+		const screen = await closeIt();
+		await vi.waitFor(() => expect(reauthPrompt.request).not.toBeNull());
+		return screen;
+	}
+	const action = (screen: Screen) =>
+		screen.getByRole('dialog').getByRole('button', { name: 'Close organizer', exact: true });
+
+	it('closes nothing for another account that signed in in another tab', async () => {
+		await asked();
+		backend.email = 'second@example.com';
+		reauthPrompt.settle(true);
+		await settled();
+		expect(backend.closes).toBe(1);
+		expect(toast).not.toHaveBeenCalled();
+	});
+
+	it('closes nothing once the player left the page, whatever they confirm', async () => {
+		const screen = await asked();
+		await screen.unmount();
+		where.route.id = '/players';
+		reauthPrompt.settle(true);
+		await settled();
+		expect(backend.closes).toBe(1);
+		expect(inApp()).toEqual([ORG]);
+		expect(toast).not.toHaveBeenCalled();
+	});
+
+	it('says that the server is out of reach, never that it may have worked', async () => {
+		const screen = await asked();
+		backend.email = null;
+		reauthPrompt.settle(true);
+		await expect
+			.element(screen.getByRole('dialog').getByRole('alert'))
+			.toHaveTextContent("We can't reach the server. Check your connection and try again.");
+		await expect.element(action(screen)).toHaveAttribute('aria-disabled', 'false');
+		expect(backend.closes).toBe(1);
+		expect(log).toEqual([]);
+		expect(inApp()).toEqual([ORG]);
 	});
 });

@@ -20,9 +20,10 @@ vi.mock('../services.js', async (importOriginal) => ({
 }));
 vi.mock('svelte-sonner', () => ({ toast: vi.fn() }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidateAll: vi.fn() }));
-vi.mock('$app/state', () => ({
-	page: { route: { id: '/organizer/verification/[code]' }, params: { code: 'g-qh5d-9vlm' } }
+const { where } = vi.hoisted(() => ({
+	where: { route: { id: '' }, params: { code: 'g-qh5d-9vlm' } }
 }));
+vi.mock('$app/state', () => ({ page: where, navigating: { to: null } }));
 const { refreshSession, loadAccountState } = vi.hoisted(() => ({
 	refreshSession: vi.fn(),
 	loadAccountState: vi.fn()
@@ -203,6 +204,7 @@ describe('the close after a withdrawal', () => {
 	const inDialog = (name: string) => dialog().getByRole('button', { name, exact: true });
 
 	beforeEach(() => {
+		where.route.id = '/organizer/verification/[code]';
 		session.clubs = [];
 		refreshSession.mockImplementation(async () => ({ status: 'signed_in', email: session.email }));
 		mocked.withdrawVerification.mockResolvedValue();
@@ -296,7 +298,8 @@ describe('the close after a withdrawal', () => {
 	])('goes to %s, before the membership is dropped', async (_, have, left, to) => {
 		have();
 		let atLeave = 0;
-		vi.mocked(goto).mockImplementation(async () => {
+		vi.mocked(goto).mockImplementation(async (address) => {
+			where.route.id = String(address);
 			atLeave = session.organizers!.length;
 		});
 		await offered();
