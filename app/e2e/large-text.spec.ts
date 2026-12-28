@@ -123,6 +123,9 @@ for (const layout of ['standard', 'simple'] as const) {
 						await expect(page.getByRole('heading', { name: 'Where you stand' })).toBeVisible();
 					}
 					if (name === 'Insights') {
+						// Your age group and division under it (frontend#1001) load after the page.
+						await expect(page.getByRole('group', { name: 'In your age group' })).toBeVisible();
+						await expect(page.getByRole('group', { name: 'In your division' })).toBeVisible();
 						// Highest rating (frontend#365), with both highs, in both layouts.
 						await expect(page.getByTestId('highest-rating').locator('dl > div')).toHaveCount(2);
 						// Results against your rating (frontend#798) loads after the page, in both layouts.

@@ -118,6 +118,9 @@ for (const [name, address, ready] of opened) {
 			expect(reads.filter((read) => read.includes('/me/insights/recap'))).toHaveLength(1);
 		}
 		expect(reads.filter((read, index) => reads.indexOf(read) !== index)).toEqual([]);
+		if (name === 'Insights') {
+			expect(reads.filter((read) => read.includes('/group-standing'))).toHaveLength(1);
+		}
 		if (name === 'Matches') expect(reads.filter((read) => read.includes('/ratings'))).toEqual([]);
 	});
 }

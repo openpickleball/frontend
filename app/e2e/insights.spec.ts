@@ -541,16 +541,17 @@ test("another player's Insights has the same table, with unlinked points", async
 });
 
 // Where you stand (frontend#366): on your own Insights only, from the percentile the mock sends
-// for Tamsin's Doubles (a fixed made-up 64). Her Singles has none.
+// for Tamsin's Doubles (a fixed made-up 64). Her Singles has none, so there the section has only her
+// age group and division (frontend#1001, group-standing.spec.ts).
 const standing = (page: Page) => page.getByRole('region', { name: 'Where you stand', exact: true });
 const standingHeading = (page: Page) => page.getByRole('heading', { name: 'Where you stand' });
 
-test('Where you stand shows first after the picker, then goes with Singles and comes back', async ({
+test('Where you stand shows first after the picker, and its bar goes with Singles and comes back', async ({
 	page
 }) => {
 	await page.goto(PAGE);
 	await expect(standing(page)).toBeVisible();
-	await expect(standing(page).getByTestId('chart-summary')).toHaveText(
+	await expect(standing(page).getByTestId('chart-summary').first()).toHaveText(
 		'Your doubles rating is higher than 64% of ranked players.'
 	);
 	await expect(
@@ -575,9 +576,10 @@ test('Where you stand shows first after the picker, then goes with Singles and c
 
 	await picker(page).getByRole('radio', { name: 'Singles' }).click();
 	await expect(chart(page)).toHaveAttribute('data-format', 'singles');
-	await expect(standingHeading(page)).toHaveCount(0);
+	await expect(standing(page).getByTestId('player-standing')).toHaveCount(0);
+	await expect(standing(page).getByRole('link', { name: 'Rankings' })).toHaveCount(0);
 	await picker(page).getByRole('radio', { name: 'Doubles' }).click();
-	await expect(standing(page)).toBeVisible();
+	await expect(standing(page).getByTestId('player-standing')).toBeVisible();
 });
 
 test('Where you stand links to the Doubles rankings', async ({ page }) => {
