@@ -75,7 +75,7 @@ Changed:
 
 - `own-insight-view.svelte.ts`: the fetch gets the player's code (`(player: string) => Promise<T | null>`), so this read reuses its states and late-answer rules instead of a new class. The two views built on it don't change. Its comment says that a read about any player may use it.
 - `types.ts`, `index.ts`.
-- `src/routes/players/[code]/insights/+page.svelte`: the view, given to `PlayerProfile` with the history as `section={combineSections(series, highest)}`, so the page waits for both and nothing jumps when a 404 leaves the section out. `<HighestRating>` right after `<PlayerRatingHistory>` in the `history` snippet.
+- `src/routes/players/[code]/insights/+page.svelte`: the view, given to `PlayerProfile` with the history as `section={combineSections(series, highest)}`, so the page waits for both and nothing jumps when a 404 leaves the section out. `<HighestRating>` right after `<PlayerRatingHistory>` in the `history` snippet. An effect on the signed-in account reads `highest` again for another account, and clears it for none. Its test is `insights-account-change.svelte.test.ts` beside the page.
 - Mocks: `handlers/highest-rating.ts` and one line in `handlers/index.ts`, after the OPEN handlers so their gates run first. Fixed made-up answers with a fixed window and `minimum_reliability: 60`. Every reliability in them is from 60 to 100. The mock follows the backend's rules on dates, `view_as` (`readViewer`), other formats (`showsCategories`) and the 404 (`isListed`). `missing` mode leaves the route to the backend. The players:
   - Tamsin: Doubles with two different highs, no Singles (her Singles never reached 60). Her women's doubles (reliability 40) has none.
   - Oren: Singles and Doubles, so another player's page shows a Singles date (his opponent is active) and no Doubles date.
@@ -156,3 +156,4 @@ Nothing new is stored in the browser. Version 32 (#986) has the wording on both 
 - The section waits with the page, not on its own, because it sits between two sections that do.
 - Brad, 2026-12-26: a highest rating needs a reliability of 60 or more, applied by the backend. The texts it changes are from the comments of 2026-12-26 and 2026-12-27 on the issue.
 - The minimum shows only in the empty text, where it explains what is missing. With a high on the page every reliability shown is over it already.
+- When another account signs in on the open page, the page reads the highest rating again, because the first player's dates are theirs alone. The preview is left to `PlayerProfile`, which reads again by itself. The page's other reads behaved this way before, so they are out of scope here.

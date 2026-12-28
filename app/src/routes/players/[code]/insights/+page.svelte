@@ -4,6 +4,7 @@
 	import { ROUTES } from '#lib/domain/index.js';
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
 	import { SectionLink } from '#lib/ui/section/index.js';
+	import { session } from '#lib/features/auth/index.js';
 	import { CommunityLink } from '#lib/features/community/index.js';
 	import {
 		HowYouPlay,
@@ -72,6 +73,19 @@
 	// Any player's (frontend#365), and `viewAs` keeps your own dates out of the preview.
 	const highest = new OwnInsightView((code) => fetchPeakRatings(code, { viewAs: owner.viewAs }));
 	const section = combineSections(series, highest);
+	// Your own answer has dates that others never get, so another account on the open page reads its
+	// own, and with nobody signed in it goes. PlayerProfile reads it as the page opens, and again by
+	// itself in the preview.
+	const account = () => (session.isSignedIn ? session.email : null);
+	let readFor = untrack(account);
+	$effect(() => {
+		const now = account();
+		untrack(() => {
+			if (now === readFor) return;
+			readFor = now;
+			if (!data.preview) void highest.load(now === null ? null : code);
+		});
+	});
 	const stats = new PlayerStatsView((code) => fetchPlayerStats(code, { viewAs: owner.viewAs }));
 	const partners = new PartnerStatsView((code) =>
 		fetchPartnerStats(code, { viewAs: owner.viewAs })
