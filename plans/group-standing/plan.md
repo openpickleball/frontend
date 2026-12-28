@@ -130,7 +130,7 @@ Existing tests that may change, only because the section now shows without a bar
 1. [x] The snapshot and types.
 2. [x] The words, test first.
 3. [x] The read and the view, test first.
-4. [ ] The mock and its tests, checked against `apps/insights/group_standing.py`.
+4. [x] The mock and its tests, checked against `apps/insights/group_standing.py`.
 5. [ ] The section in every state, in component tests.
 6. [ ] The page, then the e2e tests for who sees it and who asks.
 7. [ ] Layout shift, large text, axe.
