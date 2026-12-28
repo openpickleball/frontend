@@ -11,6 +11,7 @@ import {
 	ORGANIZER_EMAIL,
 	PLAYERS,
 	RANKING_PLAYERS,
+	THISTLE_BAY,
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
 import { buildCode } from '../src/lib/domain/codes';
@@ -1288,6 +1289,53 @@ for (const scheme of ['light', 'dark'] as const) {
 			await action.click();
 			await expect(dialog.getByRole('alert')).toBeFocused();
 			await expectDialogFits('a refused close', dialog.getByRole('button', { name: 'OK' }));
+		});
+	}
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+	for (const width of [320, 390]) {
+		test(`the verification request and its forms fit at 200% text: ${scheme}, ${width}px`, async ({
+			page
+		}) => {
+			await page.setViewportSize({ width, height: 800 });
+			await page.emulateMedia({ colorScheme: scheme });
+			await signInWithCode(page, MANAGER_EMAIL);
+			await largeText(page);
+			const request = `/organizer/verification/${THISTLE_BAY}`;
+
+			await page.goto(request);
+			await expect(page.getByRole('heading', { name: 'Checks' })).toBeVisible();
+			await expectFits(page, 'the verification request');
+
+			await nameItLong(page, THISTLE_BAY);
+			await page.goto(request);
+			await expect(page.getByText(LONG_NAME).first()).toBeVisible();
+			await expect(page.getByRole('heading', { name: 'Checks' })).toBeVisible();
+			await expectFits(page, 'the verification request with a long name');
+			// By keyboard: on a phone, a press lands beside its button while the page is too wide.
+			await page.getByRole('button', { name: 'Check again' }).press('Enter');
+			await expect(page.getByText('The checks are running.', { exact: false })).toBeVisible();
+			await expectFits(page, 'the verification request while its checks run');
+
+			await page.getByRole('button', { name: 'Answer by updating the form' }).press('Enter');
+			await expect(page.getByRole('button', { name: 'Send answer' })).toBeVisible();
+			await expectFits(page, 'the answer form');
+
+			await page.goto(request);
+			await page.getByRole('button', { name: 'Withdraw request' }).press('Enter');
+			await page
+				.getByRole('alertdialog')
+				.getByRole('button', { name: 'Withdraw request' })
+				.press('Enter');
+			await expect(page.getByRole('button', { name: 'Send for review' })).toBeVisible();
+			await page.getByLabel('Club code').fill('C-JNPR-4CRT');
+			await page.getByRole('button', { name: 'Add', exact: true }).press('Enter');
+			await expect(page.getByText('Juniper Court Club')).toBeVisible();
+			await expectFits(page, 'the application form after a withdrawal');
+			await page.getByRole('button', { name: 'Send for review' }).press('Enter');
+			await expect(page.getByText('Give at least one event listing link.')).toBeVisible();
+			await expectFits(page, 'the application form with errors');
 		});
 	}
 }
