@@ -52,7 +52,7 @@ No API, mock, storage or Privacy Policy change.
 - **A player with one verified and one unverified organizer sees nothing about the second in Events.** The issue asks for this. New Event is there, and the row has the notice.
 - **Two notices for one organizer, or none.** The two conditions are opposites on `verification_requested`, and the tests render both sections from the same memberships.
 - **The row at large text.** The `Alert` puts its words under the icon only inside a `@container`, so the row needs one.
-- **An organizer's name that is one long word.** Found in review: it made Organize scroll sideways at 320px, because the notice's title didn't wrap inside a word. The titles of all three notices that name an organizer now have `wrap-anywhere`: the one in the row, and the two that Events already had, for an open request and for a trial.
+- **A name that is one long word.** Found in review: an organizer's name made Organize scroll sideways at 320px, in the new notice, in the two notices that Events already had (an open request and a trial), and in the line of each Event's row with the organizer and the dates. Every element in the two sections that shows an organizer's or an Event's name now wraps it, with `wrap-anywhere` on that element. One class on the whole section was tried and dropped, because at 200% text it breaks our own words ("again" in Try again, "authentication" in the two-factor notice).
 
 Left out on purpose: a link or a jump from Events to the row (the text is enough, and an anchor would need focus handling), and any change to the order of the sections, which the maintainer chose in frontend#870.
 
@@ -62,7 +62,7 @@ Left out on purpose: a link or a jump from Events to the row (the text is enough
 - Criteria 2 and 3, `your-organizers.svelte.test.ts`: an admin and a match manager of an unverified organizer, one with an open request, and a verified one.
 - Criterion 6, `verification-request.svelte.test.ts`: the sentence written out.
 - Whole path, `organizer-verification.spec.ts`: after a withdrawal, Organize has no See request, and the organizer's row has Apply, which opens the form by keyboard.
-- Criterion 7, `large-text.spec.ts`: Organize for `captain@example.com`, who is the admin of a verified and an unverified organizer, in both themes at 320px and 390px. Also Organize at 320px with a long one-word name, once for each of the three notices.
+- Criterion 7, `large-text.spec.ts`: Organize for `captain@example.com`, who is the admin of a verified and an unverified organizer, in both themes at 320px and 390px. Also Organize at 320px with a long one-word name, once for each of the three notices and once for an Event's row.
 - Live drive, against the mocks: Organize as the captain (Apply in the row), as `steward@example.com` (a match manager with only an unverified organizer: the line, and no button) and as `manager@example.com` (See request in Events, withdraw, then Apply in the row), at 320px in both themes.
 
 Gate, in `app/`: `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:build`, `pnpm check:size`, `pnpm e2e`.

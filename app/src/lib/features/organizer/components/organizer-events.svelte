@@ -272,7 +272,7 @@
 								</Button>
 								<Badge>{EVENT_KIND_LABELS[event.kind]}</Badge>
 							</div>
-							<p class="text-base text-muted">
+							<p class="text-base wrap-anywhere text-muted">
 								{organizerName(event.organizer)} · {dates(event)}
 							</p>
 							<div class="@container flex flex-wrap gap-3">
