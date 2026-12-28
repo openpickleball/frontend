@@ -127,7 +127,7 @@ Existing tests that may change, only because the section now shows without a bar
 
 ## Order of work
 
-1. [ ] The snapshot and types.
+1. [x] The snapshot and types.
 2. [ ] The words, test first.
 3. [ ] The read and the view, test first.
 4. [ ] The mock and its tests, checked against `apps/insights/group_standing.py`.
