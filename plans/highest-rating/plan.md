@@ -45,7 +45,7 @@ One answer holds every format, so a format pick sends no new request.
 | The format is missing, or `peaks` is empty | "No highest Doubles rating yet. It needs a match that leaves the reliability at 60 or more. A new match can take up to about a week to count here." The 60 is `minimum_reliability` as sent. No label. The same words on every page, with no "your" |
 | 404 (an older backend, an unknown code, an inactive account) | No section, no message |
 | Failure, offline, too many requests | `StatsAlert` with Try again, in this section only: "Highest rating didn't load." / "Highest rating needs a connection." |
-| Still loading | The page's own loading state. After Try again, a line in the section: "Loading highest rating…" |
+| Still loading | The page's own loading state. After Try again, or when another account signs in on the open page, a line in the section: "Loading highest rating…" |
 
 - `window_days` of 365 reads "the last 12 months". Any other number reads "the last N days". The label never assumes 12 months.
 - Equal ratings from two different matches keep two lines, because their date and reliability differ. The same goes for two ratings that only round to the same two decimals.
@@ -107,7 +107,7 @@ Not changed: the API snapshot and generated types, the rating history chart, the
 
 ## Risks
 
-- **Your own dates in the preview.** The view loads only through `PlayerProfile`, which waits until it knows whose page it is and loads again when the preview changes. An e2e test checks the request and that a doubles date on your own page is gone in the preview.
+- **Your own dates in the preview.** The view loads through `PlayerProfile`, which waits until it knows whose page it is and loads again when the preview changes. The page itself loads it only when the signed-in account changes, and never in the preview. An e2e test checks the request and that a doubles date on your own page is gone in the preview.
 - **Every Insights visit waits for one more read.** It runs beside the others, and the backend measured about 4 ms for its query. A slow or failed one can only show this section's error, but a hanging one holds the page, as the history and Stats do today.
 - **Download size.** On #982's head, 8900dc5d: Home 227.5 of 228 KB, Sign in 202.0 of 203, Insights 270.9 (no limit). Nothing here is imported by Home. If shared chunks still push Home up, save the bytes in this PR and don't raise the limit.
 - **A high under the current rating looks like a fault.** The note says that a new match can take about a week. A match that leaves the reliability under the minimum can also raise the current rating alone.
@@ -125,6 +125,7 @@ Not changed: the API snapshot and generated types, the rating history chart, the
 | --- | --- |
 | 1, 2, 5 | e2e: the order on all three pages, a format pick with one request, `view_as` in the preview |
 | 3, 4 | unit tests for each row of the table, 365 and other window lengths, equal and nearly equal highs. Component tests for what shows and what doesn't |
+| 5, another account on the open page | `insights-account-change.svelte.test.ts`, which renders the route's page |
 | 6 | component: the label with a demonstration, without one, and in the empty state, in both wordings |
 | 7 | `large-text.spec.ts`, axe on the section in both themes, live drive |
 | 10 | unit: a made-up minimum other than 60 (62.5) shows in the empty text |
