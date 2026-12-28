@@ -20,6 +20,7 @@ const OLD: MyProfile = {
 	genderDivision: 'womens',
 	city: 'Zorvale',
 	region: 'Quenmarch',
+	estimatedRating: null,
 	picture: OLD_PICTURE,
 	pictureUploadAllowed: true
 };

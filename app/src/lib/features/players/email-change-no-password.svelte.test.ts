@@ -42,6 +42,7 @@ async function texts(passwordless: boolean) {
 					genderDivision: 'womens',
 					city: 'Zorvale',
 					region: 'Quenmarch',
+					estimatedRating: null,
 					picture: null,
 					pictureUploadAllowed: false
 				})

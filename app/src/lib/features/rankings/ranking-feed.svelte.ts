@@ -1,5 +1,4 @@
 import { isAppError, type AppErrorKind } from '#lib/api/index.js';
-import type { KeptRanking } from './kept-rankings.js';
 import {
 	EVERYWHERE,
 	type RankingArea,
@@ -8,6 +7,16 @@ import {
 	type RankingPage
 } from './rankings.js';
 import { listRankings } from './services.js';
+
+/** A ranking as the player left it: its pick and every row loaded so far. */
+export type KeptRanking = {
+	format: RankingFormat;
+	area: RankingArea;
+	entries: RankingEntry[];
+	areaTooSmall: boolean;
+	demonstration: boolean;
+	hasMore: boolean;
+};
 
 /** Fetches one page of a ranking, `offset` entries in. */
 export type RankingFetcher = (

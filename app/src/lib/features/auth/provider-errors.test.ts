@@ -35,6 +35,13 @@ describe('callbackProblem', () => {
 		}
 	);
 
+	it('does not say to start again when nothing is left to finish', () => {
+		expect(callbackProblem('signup_gone', false)).toEqual({
+			title: "There's no sign-in to finish here.",
+			detail: "It may have ended, or it's already done."
+		});
+	});
+
 	it('asks to wait a minute after too many tries', () => {
 		expect(callbackProblem('rate_limited', false)).toEqual({
 			title: 'Too many sign-ins right now.',

@@ -184,7 +184,7 @@
       <!-- Teaser: one screen tall, the wordmark above the ball rising out of black. -->
       <section
         id="top"
-        class="hero @container relative isolate grid bg-primary min-h-screen min-h-svh grid-rows-[43.68fr_12.32fr_44fr] overflow-hidden art-land:grid-rows-[34.32fr_9.68fr_56fr] art-wide:grid-rows-[31.2fr_8.8fr_60fr] short:art-land:grid-rows-[40.48fr_3.52fr_56fr] short:art-wide:grid-rows-[36.8fr_3.2fr_60fr]"
+        class="hero @container relative isolate grid bg-primary min-h-screen min-h-svh grid-rows-[43.68fr_12.32fr_44fr] overflow-clip art-land:grid-rows-[34.32fr_9.68fr_56fr] art-wide:grid-rows-[31.2fr_8.8fr_60fr] short:art-land:grid-rows-[40.48fr_3.52fr_56fr] short:art-wide:grid-rows-[36.8fr_3.2fr_60fr]"
       >
         <!--
           Each render has the aspect ratio at the low end of its range, so wider screens only ever
@@ -295,6 +295,28 @@
             >
           </div>
         </div>
+
+        <!--
+          The pilot announcement, at the bottom of the first screen. The teaser can be taller than the screen (a
+          short laptop window, a phone on its side), so it sticks to the bottom of the window. The row it sits in
+          keeps it off the copy above. It has its own background because the ball behind it is light and dark.
+          It has no hero-copy class: that fade would hide the link while it is still mid-screen and can be focused.
+          Change or remove it when the pilot opens, or once January is no longer realistic (see site/AGENTS.md).
+        -->
+        <div class="row-start-3 flex flex-col justify-end">
+          <div class="sticky bottom-0 px-gutter pt-3 pb-6 short:pb-3">
+            <p class="mx-auto w-fit max-w-md rounded-lg border border-line bg-surface px-5 py-3 text-center leading-normal text-balance md:max-w-none">
+              The OPEN pilot is launching in January 2027.
+              <a
+                href="https://github.com/openpickleball/.github/blob/main/PILOT.md"
+                target="_blank"
+                rel="noopener"
+                class="text-secondary underline underline-offset-4 hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
+                >Read the pilot notice<span class="sr-only"> (opens in a new tab)</span></a
+              >
+            </p>
+          </div>
+        </div>
       </section>
 
       <!--
@@ -388,7 +410,8 @@
             </li>
           </ol>
           <p class="reveal mt-12 max-w-2xl text-[clamp(17px,1.4vw,19px)] leading-normal text-pretty text-muted">
-            Today every rating in the app is a demonstration rating, and the app labels it so.
+            Today every rating in the app is a pilot rating, and the app labels it so.
+            Pilot ratings are for testing, and they may change as we refine the system.
             Before anyone relies on an OPEN rating, we'll test it on real matches and publish how accurate it is.
           </p>
         </div>
@@ -397,7 +420,7 @@
       <!--
         In the app today: screenshots of the app, captured locally with made-up players and events.
         They are an approved exception to the rule on rating graphics (plans/app-screenshots/).
-        Keep the note that the people are made up and the ratings are demonstrations.
+        Keep the note that the people are made up and the ratings are pilot ratings.
       -->
       <section id="app" aria-labelledby="app-title" class="border-t border-line py-[clamp(72px,11vw,148px)]">
         <div class="wrap">
@@ -406,7 +429,7 @@
           </h2>
           <p class="reveal mt-7 max-w-2xl text-[clamp(17px,1.5vw,20px)] leading-normal text-pretty text-muted">
             These are screenshots of the app. The players, clubs and events in them are made up, and every rating
-            shown is a demonstration rating.
+            shown is a pilot rating.
           </p>
           <h3 class="reveal mt-[clamp(56px,7vw,96px)] text-xl font-semibold">For players</h3>
           <!-- One column below sm, two from sm, four from lg. Each item: the screen, then its title and one line. role="list" keeps the list in Safari. -->
@@ -424,7 +447,7 @@
                     height="2532"
                     loading="lazy"
                     decoding="async"
-                    alt="The app's Home screen on a phone. Current ratings, labeled Demonstration: Doubles 3.56, Reliable, and Singles 3.43, Building. Below them, Recent matches, also labeled Demonstration, with a doubles match still pending."
+                    alt="The app's Home screen on a phone. Current ratings, labeled Pilot rating: Doubles 3.54, Reliable, and Singles 3.51, Building. Below them, Recent matches, also labeled Pilot rating, with a doubles match lost 8 to 11."
                     class="block h-auto w-full rounded-lg border border-line"
                   />
                 </picture>
@@ -438,7 +461,7 @@
                     height="2532"
                     loading="lazy"
                     decoding="async"
-                    alt="The app's Home screen on a phone. Current ratings, labeled Demonstration: Doubles 3.56, Reliable, and Singles 3.43, Building. Below them, Recent matches, also labeled Demonstration, with a doubles match still pending."
+                    alt="The app's Home screen on a phone. Current ratings, labeled Pilot rating: Doubles 3.54, Reliable, and Singles 3.51, Building. Below them, Recent matches, also labeled Pilot rating, with a doubles match lost 8 to 11."
                     class="block h-auto w-full rounded-lg border border-line"
                   />
                 </picture>
@@ -459,7 +482,7 @@
                     height="2532"
                     loading="lazy"
                     decoding="async"
-                    alt="The Insights screen on a phone. A rating history chart, labeled Demonstration, that climbs from August to December, then Stats: 71 played, 39 won, 32 lost."
+                    alt="The Insights screen on a phone. Rating history, labeled Pilot rating: a chart of the doubles rating, 3.51 on 30 August and 3.54 on 27 December, with rises and falls between. A strip under it shows the reliability growing."
                     class="block h-auto w-full rounded-lg border border-line"
                   />
                 </picture>
@@ -473,7 +496,7 @@
                     height="2532"
                     loading="lazy"
                     decoding="async"
-                    alt="The Insights screen on a phone. A rating history chart, labeled Demonstration, that climbs from August to December, then Stats: 71 played, 39 won, 32 lost."
+                    alt="The Insights screen on a phone. Rating history, labeled Pilot rating: a chart of the doubles rating, 3.51 on 30 August and 3.54 on 27 December, with rises and falls between. A strip under it shows the reliability growing."
                     class="block h-auto w-full rounded-lg border border-line"
                   />
                 </picture>
@@ -494,7 +517,7 @@
                     height="2532"
                     loading="lazy"
                     decoding="async"
-                    alt="The Players screen on a phone, showing doubles rankings in Kirkwood, labeled Demonstration. The player is fourth, marked You."
+                    alt="The Players screen on a phone, showing doubles rankings in Kirkwood, labeled Pilot rating. The player is fourth, marked You."
                     class="block h-auto w-full rounded-lg border border-line"
                   />
                 </picture>
@@ -508,7 +531,7 @@
                     height="2532"
                     loading="lazy"
                     decoding="async"
-                    alt="The Players screen on a phone, showing doubles rankings in Kirkwood, labeled Demonstration. The player is fourth, marked You."
+                    alt="The Players screen on a phone, showing doubles rankings in Kirkwood, labeled Pilot rating. The player is fourth, marked You."
                     class="block h-auto w-full rounded-lg border border-line"
                   />
                 </picture>
@@ -661,7 +684,7 @@
                     height="1600"
                     loading="lazy"
                     decoding="async"
-                    alt="The Events screen on a computer: a winter singles ladder, a fall league and a Thursday open play, each with Upload results, Edit and Delete."
+                    alt="The Organize screen on a computer: a winter singles ladder, a fall league and a Thursday open play, each with Upload results, Edit and Delete."
                     class="block h-auto w-full rounded-lg border border-line"
                   />
                 </picture>
@@ -678,7 +701,7 @@
                     height="1600"
                     loading="lazy"
                     decoding="async"
-                    alt="The Events screen on a computer: a winter singles ladder, a fall league and a Thursday open play, each with Upload results, Edit and Delete."
+                    alt="The Organize screen on a computer: a winter singles ladder, a fall league and a Thursday open play, each with Upload results, Edit and Delete."
                     class="block h-auto w-full rounded-lg border border-line"
                   />
                 </picture>
@@ -1041,7 +1064,8 @@
       </section>
 
       <!--
-        Where we are: what is done and what is next, no dates and no method. Each line is time-bound, so check both
+        Where we are: what is done and what is next, no dates except the pilot's month, and no method. The month
+        changes together with the pilot announcement in the teaser. Each line is time-bound, so check both
         lists against ROADMAP.md in the organization's .github repository and the app whenever the page changes
         (see site/AGENTS.md). Where ROADMAP.md disagrees with the app or a published document, the app and the published documents win. From md, Done and Next sit
         side by side in 5 and 7 of 12 columns. The list heading and the icon carry the state, never color alone. The dot (r=5) and the ring (r=4.25 with a 1.5 stroke) have the same outer size.
@@ -1061,11 +1085,11 @@
               <ul role="list" aria-labelledby="status-done" class="@container mt-6 grid gap-4 leading-normal text-pretty text-muted">
                 <li class="reveal flex gap-3 border-t border-line pt-4 @max-3xs:gap-2">
                   <svg class="mt-0.5 size-5 shrink-0 text-secondary" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="5" /></svg>
-                  <span>Rating engine built, and running with demonstration ratings</span>
+                  <span>Rating engine built, and running with pilot ratings</span>
                 </li>
                 <li class="reveal flex gap-3 border-t border-line pt-4 @max-3xs:gap-2">
                   <svg class="mt-0.5 size-5 shrink-0 text-secondary" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="5" /></svg>
-                  <span>App open to players. Ratings in it are demonstrations, and all accounts and matches will be erased before the pilot opens</span>
+                  <span>App open to players. Ratings in it are pilot ratings, and all accounts and matches will be erased before the pilot opens</span>
                 </li>
                 <li class="reveal flex gap-3 border-t border-line pt-4 @max-3xs:gap-2">
                   <svg class="mt-0.5 size-5 shrink-0 text-secondary" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="5" /></svg>
@@ -1073,7 +1097,7 @@
                 </li>
                 <li class="reveal flex gap-3 border-t border-line pt-4 @max-3xs:gap-2">
                   <svg class="mt-0.5 size-5 shrink-0 text-secondary" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="5" /></svg>
-                  <span>APIs for approved apps to send match results and read demonstration ratings</span>
+                  <span>APIs for approved apps to send match results and read pilot ratings</span>
                 </li>
                 <li class="reveal flex gap-3 border-t border-line pt-4 @max-3xs:gap-2">
                   <svg class="mt-0.5 size-5 shrink-0 text-secondary" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="5" /></svg>
@@ -1111,7 +1135,7 @@
                 </li>
                 <li class="reveal flex gap-3 border-t border-line pt-4 @max-3xs:gap-2">
                   <svg class="mt-0.5 size-5 shrink-0 text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.25" /></svg>
-                  <span>Open the pilot, with the first leagues and apps sending real results</span>
+                  <span>Open the pilot in January 2027, with the first leagues and apps sending real results</span>
                 </li>
               </ul>
             </div>

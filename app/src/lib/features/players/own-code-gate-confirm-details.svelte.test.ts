@@ -23,7 +23,8 @@ const WAITING: SignupDetails = {
 	birthMonth: 3,
 	genderDivision: 'womens',
 	city: 'Larchmere',
-	region: 'Fennmoor'
+	region: 'Fennmoor',
+	estimatedRating: null
 };
 
 const INTRO =
@@ -80,6 +81,25 @@ describe('OwnCodeGate with details to check', () => {
 			['Birth month and year', 'March 1988'],
 			['Gender', 'Man']
 		]);
+	});
+
+	it('shows the estimate that waits, last', async () => {
+		myCode.signupDetails = { ...WAITING, estimatedRating: '3.50' };
+		await render(OwnCodeGate, { children, signedOut: 'x' });
+		await expect.element(page.getByText('Your estimated rating')).toBeVisible();
+		expect(rows().at(-1)).toEqual(['Your estimated rating', '3.50']);
+	});
+
+	it('starts the form with the estimate that waits, and sends it with the rest', async () => {
+		const submit = vi.spyOn(myCode, 'submitDetails').mockResolvedValue();
+		myCode.signupDetails = { ...WAITING, estimatedRating: '3.50' };
+		await render(OwnCodeGate, { children, signedOut: 'x' });
+		await page.getByRole('button', { name: 'Change details' }).click();
+		await expect
+			.element(page.getByLabelText('What is your estimated rating? (optional)'))
+			.toHaveValue('3.50');
+		await page.getByRole('button', { name: 'Save and show my code' }).click();
+		expect(submit).toHaveBeenCalledWith(expect.objectContaining({ estimated_rating: '3.50' }));
 	});
 
 	it('shows only the region when no city was given', async () => {

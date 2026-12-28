@@ -113,7 +113,7 @@ function waitSeconds(retryAfter: number | null): number {
  *   starts with "P-", or has a digit as typed and is as long as a code ("P-T6BZ-ONQP",
  *   "PT6BZONQX"), so "Jo3", "Kimberly" and "Pemberton" are names.
  */
-function isCode(text: string, looksLike: (text: string) => boolean): boolean {
+export function isCode(text: string, looksLike: (text: string) => boolean): boolean {
 	const upper = text.toUpperCase();
 	const raw = looksLike(text);
 	if (upper.includes(' ')) return upper.startsWith('P ') && raw;

@@ -87,8 +87,8 @@
  *   reliability mark, and nothing else. Each format's match count and when it was
  *   last played are in the section's info popover (`ratingTerms`), and the record is on
  *   Insights (frontend#562). The profile shows only Singles and Doubles (maintainer rule,
- *   2026-11-29): the tiles, the stats and the chart show only those. It shows
- *   reliability once, on the tiles, not in the stats' mean ratings or the chart. Your
+ *   2026-11-29): the tiles, the stats and the chart show only those. The
+ *   profile shows reliability once, on the tiles, and the stats' mean ratings show none. Your
  *   own code has the same sections, as the preview.
  * - Rating history: `fetchRatingHistory(code, offset)` reads a page from
  *   `GET players/{code}/rating-history` (`list_player_rating_history`), newest first, and returns
@@ -106,7 +106,7 @@
  *   above the plot, the reliability strip, the See the numbers table, a disclosure built from the
  *   same changes, and a How this works link, frontend#787; its time range kept in `?range=` after
  *   `?format=`, on this page only), an
- *   "All changes" link in its header, the full Stats (with a "Partner stats" link in its header for Doubles). Partners and "Other changes" are not on it. The profile (Home and
+ *   "All changes" link in its header, the highest rating, the full Stats (with a "Partner stats" link in its header for Doubles). Partners and "Other changes" are not on it. The profile (Home and
  *   `/players/[code]`) links to it as "Insights" in the "Current ratings" header.
  *   `/players/[code]/insights/history` is "Rating history": the picker, then `EveryChange`, every
  *   change in the picked format, recounts and removals among the updates after a match, in the
@@ -230,6 +230,10 @@
  *   me/insights/opponents`: the signed-in player's own record against each, whichever page asks, so
  *   only your own Insights page asks. `null` on a 404. `FrequentOpponentsView` loads them for one
  *   player and drops late answers. `FrequentOpponents` is the section, whose rows link to Compare.
+ * - Highest rating (`highest-rating.ts`, frontend#365). `fetchPeakRatings(code)` reads `GET
+ *   players/{code}/peak-ratings`: any player's highest rating of the last 12 months and lifetime
+ *   high, in Singles and Doubles. `null` on a 404. The Insights page loads it with an
+ *   `OwnInsightView` and gives it to `HighestRating`, the section. A preview must pass `viewAs`.
  * - Season recap (`season-recap.ts`, frontend#807). `fetchMySeasonRecap(year)` reads `GET
  *   me/insights/recap`: one calendar year of the signed-in player's own matches, whichever page asks,
  *   so only your own pages ask. `SeasonRecapView` loads one year for one player and drops late
@@ -296,7 +300,8 @@
  * - `ProfileDetails` (Profile > Profile details) reads `GET me/player` once `myCode` is ready,
  *   with `ProfileStore`, and lists every profile detail OPEN holds: the name, email
  *   (from `session.email`), birth month and year and gender, as text. Each says why it
- *   is fixed, and a "delete your account" line opens `DeleteAccountDialog`. Where the player
+ *   is fixed, and a "delete your account" line opens `DeleteAccountDialog`. An estimated rating
+ *   shows too when there is one, and can only be removed (`RemoveEstimateDialog`). Where the player
  *   plays is the one form: sign-up's `LocationField`, saved with `PATCH me/player` sending only
  *   `city` and `region`. An answer that lands after a sign-out or an account switch changes
  *   nothing. The backend refuses a change to the fixed details (ADR 0062). When the player has
@@ -310,10 +315,14 @@
  *   calls `downloadDataExport` (`POST me/export/download`) and saves the file as the backend
  *   sent it with `saveDataExport`. A 404 is a used, expired or unknown link.
  *
- * - `ownPlace(known)` is the signed-in player's own region and city, for Rankings' area picker:
- *   what `myCode` holds (`myCode.city`, `myCode.region`, kept in step by Profile details with
+ * - `ownPlace(known)` is the signed-in player's own region and city, for Rankings' area picker
+ *   and the search by place on Players: what `myCode` holds (`myCode.city`, `myCode.region`, kept in step by Profile details with
  *   `myCode.showPlace`), or one read of `GET me/player` that never creates a player. A failed
  *   read rejects with its error; an account with no player is an empty place.
+ *
+ * - `kept-lists.ts` keeps a list of players that the player left, for Back and Forward, in memory
+ *   only: `keepList` and `recallList` by a key in the history entry, for the same `listStamp` only.
+ *   `forgetKeptLists` drops every one: the root layout calls it on a sign out and for another account.
  *
  * `services.ts` calls `me/player` (GET, POST and PATCH), another player's profile, the ratings,
  * the rating history, the stats, the partners and the head-to-head with the generated types.
@@ -358,6 +367,9 @@ export { ActivityView } from './activity-view.svelte.js';
 export { default as ActivityCalendar } from './activity-calendar.svelte';
 export { MilestonesView } from './milestones-view.svelte.js';
 export { default as Milestones } from './milestones.svelte';
+export { OwnInsightView } from './own-insight-view.svelte.js';
+export { fetchPeakRatings } from './highest-rating-services.js';
+export { default as HighestRating } from './highest-rating.svelte';
 export { FrequentOpponentsView } from './frequent-opponents.svelte.js';
 export { default as FrequentOpponents } from './frequent-opponents.svelte';
 export { RecapOffer, SeasonRecapView } from './season-recap-view.svelte.js';
@@ -404,7 +416,6 @@ export {
 	fetchPlayerStats,
 	fetchRatingHistory,
 	fetchRatings,
-	mySettingsSaves,
 	removeMyPicture,
 	reportPicture,
 	uploadMyPicture,
@@ -452,6 +463,8 @@ export type {
 
 export { default as PlayerRow, type PlayerRowRating } from './player-row.svelte';
 export { playerTrail } from './profile-trail.js';
+export { forgetKeptLists, keepList, listStamp, newListKey, recallList } from './kept-lists.js';
+export { placeInput } from './profile-copy.js';
 export { forgetPlayerName, hintPlayerName, playerNameHint } from './name-hint.js';
 export { forgetOwnPlayerRead } from './own-player-read.js';
 export { pageOwner, type PageOwner } from './page-owner.svelte.js';

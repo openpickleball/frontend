@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page } from '@playwright/test';
-import { MOCK_PASSWORD, MOCK_TOTP_CODE, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
+import { MOCK_PASSWORD, MOCK_TOTP_CODE, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 
 /** Fill in and submit the sign-in form, which must already be open. */
 export async function submitSignIn(page: Page, email: string, password: string) {
@@ -135,10 +135,7 @@ export async function openAccountMenu(page: Page) {
 }
 
 /** A row of the account menu or sheet. Settings is a link, the rest buttons. */
-export function accountRow(
-	page: Page,
-	name: AccountPage | 'Simple view' | 'Send feedback' | 'Sign out'
-) {
+export function accountRow(page: Page, name: AccountPage | 'Send feedback' | 'Sign out') {
 	const menu = accountMenu(page);
 	if (name === 'Settings') {
 		return menu.getByRole(isPhone(page) ? 'link' : 'menuitem', { name, exact: true });
@@ -497,6 +494,53 @@ export const PROVIDER_SCREENS: { name: string; open: (page: Page) => Promise<voi
 			await turnOnProvider(page, GOOGLE);
 			await page.goto('/account/login');
 			await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+		}
+	}
+];
+
+/** Give a player an estimated rating in the mocks (frontend#982). Load the page again after it. */
+export async function giveEstimate(page: Page, code: string, estimate: string) {
+	await mocksReady(page);
+	await page.evaluate(
+		([who, value]) =>
+			window.__openMock!.edit((state) => {
+				const player = state.players.find((one) => one.code === who)!;
+				player.estimatedRating = value;
+				player.estimatedRatingGivenAt = '2026-12-01T12:00:00.000Z';
+			}),
+		[code, estimate]
+	);
+}
+
+/** The screens with a player's own estimated rating, each opened from nothing. */
+export const ESTIMATE_SCREENS: { name: string; open: (page: Page) => Promise<void> }[] = [
+	{
+		name: 'Sign-up with a wrong estimated rating',
+		open: async (page) => {
+			await page.goto('/account/signup');
+			await fillSignup(page, 'estimate.wrong@example.com', 'a-long-enough-pass');
+			const box = page.getByLabel('What is your estimated rating? (optional)');
+			await box.fill('3,5');
+			await page.getByRole('button', { name: 'Create account' }).click();
+			await expect(page.getByText('Use a point for decimals, not a comma.')).toBeVisible();
+			await expect(box).toBeFocused();
+		}
+	},
+	{
+		name: 'Profile details with an estimated rating',
+		open: async (page) => {
+			await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+			await giveEstimate(page, PLAYERS.find((p) => p.key === 'tamsin')!.code, '3.50');
+			await page.goto('/profile/details');
+			await expect(page.getByTestId('profile-estimate')).toContainText('3.50');
+		}
+	},
+	{
+		name: 'Remove your estimated rating',
+		open: async (page) => {
+			await ESTIMATE_SCREENS[1].open(page);
+			await page.getByRole('button', { name: 'Remove your estimated rating' }).click();
+			await expect(page.getByRole('alertdialog')).toBeVisible();
 		}
 	}
 ];

@@ -24,6 +24,7 @@ import {
 	codePoints,
 	hasControlCharacter,
 	isOldEnough,
+	parseEstimate,
 	signupNameIssues,
 	strip
 } from '../player-rules';
@@ -138,8 +139,8 @@ function birthIssues(body: Record<string, unknown>): AllauthIssue[] {
 
 /**
  * The backend's `SignupAgeForm` fields, with its messages, in its field order: birth year and
- * month, gender, names, optional city and region, then the two agreements. The
- * values are never echoed back.
+ * month, gender, names, optional city and region, the optional estimated rating, then the two
+ * agreements. The values are never echoed back.
  */
 export function signupAgeIssues(body: Record<string, unknown>): AllauthIssue[] {
 	const issues = birthIssues(body);
@@ -161,6 +162,8 @@ export function signupAgeIssues(body: Record<string, unknown>): AllauthIssue[] {
 	for (const issue of [placeIssue(body.city, 'city'), placeIssue(body.region, 'region')]) {
 		if (issue) issues.push(issue);
 	}
+	const estimate = parseEstimate(body.estimated_rating);
+	if ('issue' in estimate) issues.push({ ...estimate.issue, param: 'estimated_rating' });
 	if (body.accepted_terms !== true) {
 		issues.push({
 			code: 'required',
@@ -181,6 +184,7 @@ export function signupAgeIssues(body: Record<string, unknown>): AllauthIssue[] {
 /** The details the backend holds for the create, from a body that passed `signupAgeIssues`. */
 export function signupDetails(body: Record<string, unknown>): SignupDetails {
 	const place = (value: unknown) => (typeof value === 'string' ? strip(value) : '');
+	const estimate = parseEstimate(body.estimated_rating);
 	return {
 		birthYear: Number(body.birth_year),
 		birthMonth: Number(body.birth_month),
@@ -188,7 +192,8 @@ export function signupDetails(body: Record<string, unknown>): SignupDetails {
 		firstName: strip(String(body.first_name)),
 		lastName: strip(String(body.last_name)),
 		city: place(body.city),
-		region: place(body.region)
+		region: place(body.region),
+		...('value' in estimate && estimate.value ? { estimatedRating: estimate.value } : {})
 	};
 }
 
@@ -223,10 +228,11 @@ function recoveryCodesOut(account: MockAccount) {
 /**
  * allauth headless at `/_allauth/browser/v1`, with this backend's settings: email and
  * password. Sign-up also takes the birth month and year, the gender, the names, an
- * optional city and region, and the two agreements. The age check takes the birth month and
- * year. A sign-up stores its details with a new account and holds them in the session
- * (`store.signup`), and verifying creates the player from them (`store.verifyEmail`). An age refusal
- * sets the session's refusal flag and drops any hold (`store.refuseSignup`). Verification is mandatory and by link
+ * optional city and region, an optional estimated rating, and the two agreements. The age
+ * check takes the birth month and year. A sign-up stores its details with a new account and
+ * holds them in the session (`store.signup`), and verifying creates the player from them (`store.verifyEmail`). An age refusal
+ * sets the session's refusal flag and drops any hold and any provider sign-up that waits
+ * (`store.refuseSignup`). Verification is mandatory and by link
  * (not by code), with no login on verification or on password reset. Because verification is
  * by link, `resend` is always a 409, as in allauth's `ResendEmailVerificationCodeView`.
  */
@@ -334,6 +340,7 @@ export function createAllauthHandlers(store: MockStore) {
 				if (!csrfValid(request, cookies, store)) return response.untyped(allauthCsrfFailed(store));
 				if (store.currentAccount()) return response.untyped(allauthStatus(store, 409));
 				if (store.state.signupRefused) {
+					store.refuseSignup();
 					return response.untyped(allauthErrors(store, [SIGNUP_REFUSED]));
 				}
 				// The same password rules as sign-up, with the email for the similarity rule. Nothing is

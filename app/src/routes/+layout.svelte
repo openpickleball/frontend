@@ -37,12 +37,17 @@
 		type QueuedMatch,
 		type SentMatch
 	} from '#lib/features/offline/index.js';
-	import { forgetRankings } from '#lib/features/rankings/index.js';
 	import { clearAllDrafts, withThanks } from '#lib/features/record-match/index.js';
 	import { toast } from 'svelte-sonner';
 	import { ROUTES } from '#lib/domain/index.js';
-	import { forgetOwnPlayerRead, initials, isPreview, myCode } from '#lib/features/players/index.js';
-	import { simpleView, simpleViewOffered } from '#lib/features/simple-view/index.js';
+	import {
+		forgetKeptLists,
+		forgetOwnPlayerRead,
+		initials,
+		isPreview,
+		myCode
+	} from '#lib/features/players/index.js';
+	import { simpleView } from '#lib/features/simple-view/index.js';
 	import { replayEarlyBack } from '#lib/early-back.js';
 	import { AppShell, focusAccountTrigger } from '#lib/ui/app-shell/index.js';
 	import { Toaster } from '#lib/ui/sonner/index.js';
@@ -65,9 +70,7 @@
 		initials: myCode.displayName ? initials(myCode.displayName) : '',
 		picture: myCode.picture?.small,
 		signOut: () => signOutDialog?.start(),
-		signOutHeld: session.signingOut || session.deleting,
-		// The "Simple view" item, only where it is offered (frontend#764).
-		simpleView: simpleViewOffered ? () => void simpleView.turnOn() : undefined
+		signOutHeld: session.signingOut || session.deleting
 	});
 
 	// The match cache belongs to one account and one player code. session.email is read straight
@@ -88,7 +91,7 @@
 				matchCache.reset();
 				needsYou.reset();
 				notifications.reset();
-				forgetRankings();
+				forgetKeptLists();
 				// Another account on this device must never get this one's notices.
 				if (wasSignedIn) void devicePush.forget();
 			});
@@ -144,7 +147,7 @@
 			myCode.reset();
 			needsYou.reset();
 			notifications.reset();
-			forgetRankings();
+			forgetKeptLists();
 			// The backend removes this device's subscription on a sign out. The browser drops it too.
 			const push = devicePush.forget();
 			const matches = email ? offlineQueue.forgetEmail(email) : offlineQueue.forget();

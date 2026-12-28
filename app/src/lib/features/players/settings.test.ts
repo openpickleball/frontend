@@ -93,11 +93,19 @@ describe('privacyNote', () => {
 	});
 
 	it('says hiding the city and region leaves an adult out of the community chart by state', () => {
-		for (const shown of [true, false]) {
-			expect(privacyNote('city_region', shown, false)).toBe(
-				'While this is hidden, the community chart by state will leave you out.'
-			);
-		}
+		expect(privacyNote('city_region', false, false)).toBe(
+			'While this is hidden, the community chart by state will leave you out.'
+		);
+		expect(privacyNote('city_region', true, false)).toContain(
+			'While this is hidden, the community chart by state will leave you out.'
+		);
+	});
+
+	it('says that a shown city and region also finds an adult in player search', () => {
+		const line = "While you're in player search, other players can also find you by them.";
+		expect(privacyNote('city_region', true, false)).toContain(line);
+		expect(privacyNote('city_region', false, false)).not.toContain(line);
+		expect(privacyNote('city_region', true, true)).toBeNull();
 	});
 
 	it('says the age is in years, never the birth month or year, for a player whose name is not locked', () => {
@@ -138,7 +146,8 @@ describe('checkDetails', () => {
 		birth_year: ' 1990 ',
 		gender_division: 'womens',
 		first_name: '  Fern ',
-		last_name: ' Mock  '
+		last_name: ' Mock  ',
+		estimated_rating: ''
 	};
 
 	it('gives the backend body for filled details', () => {
@@ -154,6 +163,26 @@ describe('checkDetails', () => {
 		});
 	});
 
+	it('adds the estimate as the text typed, and no key for an empty one', () => {
+		const body = (estimated_rating: string) => {
+			const result = checkDetails({ ...filled, estimated_rating });
+			return result.ok ? result.value : null;
+		};
+		expect(body(' 3.50 ')?.estimated_rating).toBe('3.50');
+		expect(body('3')?.estimated_rating).toBe('3');
+		expect(body('  ')).not.toHaveProperty('estimated_rating');
+	});
+
+	it('refuses a wrong estimate, alongside the other fields', () => {
+		expect(checkDetails({ ...filled, first_name: '', estimated_rating: '3.255' })).toEqual({
+			ok: false,
+			errors: {
+				first_name: 'Enter your first name.',
+				estimated_rating: 'Enter at most two decimal places.'
+			}
+		});
+	});
+
 	it("asks for every field with the backend's messages", () => {
 		expect(
 			checkDetails({
@@ -161,7 +190,8 @@ describe('checkDetails', () => {
 				birth_year: '',
 				gender_division: '',
 				first_name: ' ',
-				last_name: ''
+				last_name: '',
+				estimated_rating: ' '
 			})
 		).toEqual({
 			ok: false,

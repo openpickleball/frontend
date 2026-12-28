@@ -66,6 +66,7 @@ test('from Insights, a doubles match gets one estimate, and the trail goes back'
 	await expect(page.locator('#main section h2')).toHaveText([
 		'Where you stand',
 		'Rating history',
+		'Highest rating',
 		'Your chance in a match',
 		'Stats',
 		'Results against your rating',

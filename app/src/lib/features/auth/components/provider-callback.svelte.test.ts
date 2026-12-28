@@ -33,6 +33,7 @@ const NAME = 'Made Up Provider';
 const EMAIL = 'tamsin.vale@example.com';
 const INVITE = '/organizer/invites/made-up-key';
 const inPlace = { replaceState: true };
+const NOTHING_TO_FINISH = "There's no sign-in to finish here.";
 
 beforeEach(() => {
 	vi.mocked(goto).mockReset().mockResolvedValue(undefined);
@@ -220,10 +221,20 @@ describe('the session', () => {
 		expect(screen.getByRole('button', { name: 'Start over' }).elements()).toHaveLength(0);
 	});
 
-	it('with nothing to go on with says that it did not work', async () => {
+	// A refused age ends the sign-up on the backend, and a reload then finds nothing at all.
+	it('with nothing to go on with says that nothing is left to finish', async () => {
 		session.apply({ status: 'signed_out' });
-		const screen = await open();
-		await expect.element(screen.getByText("We couldn't finish the sign-in.")).toBeVisible();
+		const screen = await open({ next: '/matches' });
+		await expect
+			.element(screen.getByRole('heading', { level: 1, name: NOTHING_TO_FINISH }))
+			.toHaveFocus();
+		await expect
+			.element(screen.getByText("It may have ended, or it's already done."))
+			.toBeVisible();
+		await expect
+			.element(screen.getByRole('link', { name: 'Go to sign in' }))
+			.toHaveAttribute('href', '/account/login?next=%2Fmatches');
+		expect(document.body.textContent).not.toMatch(/start again/i);
 	});
 });
 
@@ -338,7 +349,7 @@ describe('finishing the sign-up', () => {
 
 	it.each([
 		['connected_other', 'That account is already connected to an OPEN account.'],
-		['signup_gone', "We couldn't finish the sign-in."]
+		['signup_gone', NOTHING_TO_FINISH]
 	])('ends with words and a way on after %s', async (code, title) => {
 		waitingSignup();
 		vi.mocked(finishProviderSignup).mockRejectedValue(error(code));
@@ -353,7 +364,7 @@ describe('finishing the sign-up', () => {
 		waitingSignup();
 		vi.mocked(pendingProviderEmail).mockResolvedValue(null);
 		const screen = await open();
-		await expect.element(screen.getByText("We couldn't finish the sign-in.")).toBeVisible();
+		await expect.element(screen.getByText(NOTHING_TO_FINISH)).toBeVisible();
 	});
 
 	it('still works when the suggestion can not be read', async () => {
@@ -374,6 +385,7 @@ describe('finishing the sign-up', () => {
 			expect(vi.mocked(goto).mock.calls).toEqual([['/account/login?next=%2Fmatches', inPlace]])
 		);
 		expect(screen.getByText("We couldn't finish the sign-in.").elements()).toHaveLength(0);
+		expect(screen.getByText(NOTHING_TO_FINISH).elements()).toHaveLength(0);
 	});
 
 	it('Use another way stays, and says why, when the backend did not answer', async () => {

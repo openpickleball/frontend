@@ -12,6 +12,7 @@ export const DETAILS_FIELDS = [
 	'first_name',
 	'last_name',
 	'city',
+	'estimated_rating',
 	'accepted_terms',
 	'accepted_privacy'
 ];

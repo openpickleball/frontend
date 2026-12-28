@@ -79,6 +79,39 @@ export const FULL_NAME_FROM_18 = 'Your full last name can be shown only from age
 /** A name refused by signup's checks, on the field that holds it. */
 export type NameIssue = { code: string; message: string; param: 'first_name' | 'last_name' };
 
+/** The backend's `REMOVE_ONLY_MESSAGE`: the player may remove their estimate, never set it. */
+const ESTIMATE_REMOVE_ONLY = "Your estimated rating can't be changed, only removed.";
+
+export type EstimateIssue = { code: string; message: string };
+
+/**
+ * The backend's `parse_estimated_rating` (`apps/players/estimate.py`): the player's own estimate
+ * with two decimals, or null for no answer (null, left out or blank). Text of at most 32
+ * characters and JSON numbers count. The range comes before the decimals, and is read from the
+ * digits, so a value a float would round to 8 is still out of range.
+ */
+export function parseEstimate(value: unknown): { value: string | null } | { issue: EstimateIssue } {
+	const refuse = (code: string, message = 'Enter a number from 2.00 to 8.00.') => ({
+		issue: { code, message }
+	});
+	if (value === undefined || value === null) return { value: null };
+	if (typeof value !== 'string' && typeof value !== 'number') return refuse('invalid');
+	const given = String(value);
+	if (codePoints(given) > 32) return refuse('invalid');
+	const text = strip(given);
+	if (text === '') return { value: null };
+	const parts = /^(-?)([0-9]+)(?:\.([0-9]+))?$/.exec(text);
+	if (!parts) return refuse('invalid');
+	const [, minus, whole, decimals = ''] = parts;
+	const units = Number(whole);
+	if (minus || units < 2) return refuse('min_value');
+	if (units > 8 || (units === 8 && /[1-9]/.test(decimals))) return refuse('max_value');
+	if (decimals.length > 2) {
+		return refuse('max_decimal_places', 'Enter at most two decimal places.');
+	}
+	return { value: `${units}.${decimals.padEnd(2, '0')}` };
+}
+
 /** A required name: stripped, then required, control characters, and its own length. */
 function nameCheck(
 	value: unknown,
@@ -228,10 +261,16 @@ export const PRIVACY_SETTINGS: readonly (keyof PrivacyOut)[] = [
 	'name_format'
 ];
 
-const CREATE_KEYS = new Set([...STRING_FIELDS, ...BIRTH_FIELDS]);
+const CREATE_KEYS = new Set([...STRING_FIELDS, ...BIRTH_FIELDS, 'estimated_rating']);
 /** The emails a player can turn off (backend#303, backend#58), each a `StrictBool`. */
 const EMAIL_KEYS = ['recorded_match_emails', 'rating_change_emails'] as const;
-const UPDATE_KEYS = new Set<string>(['city', 'region', ...EMAIL_KEYS, 'privacy']);
+const UPDATE_KEYS = new Set<string>([
+	'city',
+	'region',
+	...EMAIL_KEYS,
+	'estimated_rating',
+	'privacy'
+]);
 /**
  * The backend's `SET_ONCE_MESSAGES`. The display name is built from the names given at signup
  * (ADR 0062), so it is refused like the others. There is no legal name (ADR 0119): it is an
@@ -285,10 +324,14 @@ function typeIssues(body: Record<string, unknown>): FieldIssue[] {
 	return issues;
 }
 
-/** `PlayerCreateIn` (pydantic): unknown keys, text and strict integers. */
+/** `PlayerCreateIn` (pydantic): unknown keys, text, strict integers and the player's estimate. */
 export function createSchemaIssues(body: unknown): FieldIssue[] {
 	if (!isObject(body)) return [notObject('body')];
 	const issues = typeIssues(body);
+	const estimate = parseEstimate(body.estimated_rating);
+	if ('issue' in estimate) {
+		issues.push(issue('body.estimated_rating', estimate.issue.code, estimate.issue.message));
+	}
 	for (const key of Object.keys(body)) if (!CREATE_KEYS.has(key)) issues.push(extra(`body.${key}`));
 	return issues;
 }
@@ -314,6 +357,9 @@ export function updateSchemaIssues(body: unknown): FieldIssue[] {
 		if (value !== null && typeof value !== 'boolean') {
 			issues.push(issue(`body.${key}`, 'bool_type', 'Input should be a valid boolean'));
 		}
+	}
+	if (Object.hasOwn(body, 'estimated_rating') && body.estimated_rating !== null) {
+		issues.push(issue('body.estimated_rating', 'set_once', ESTIMATE_REMOVE_ONLY));
 	}
 	const privacy = body.privacy;
 	if (privacy !== undefined && privacy !== null) {

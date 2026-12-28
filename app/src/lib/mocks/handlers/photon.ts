@@ -14,7 +14,10 @@ const PLACES: MockPlace[] = [
 	{ name: 'Riverbend', state: 'Oregon', country: 'United States' },
 	{ name: 'Maple Hollow', state: 'Ontario', country: 'Canada' },
 	{ name: 'Lakeport Shores', state: 'Victoria', country: 'Australia' },
-	{ name: 'Harbor Point', country: 'Iceland' }
+	{ name: 'Harbor Point', country: 'Iceland' },
+	// Where the made-up players for a search by place are (`PLACE_PLAYERS`).
+	{ name: 'Eddlewick', state: 'Larkenfell', country: 'Australia' },
+	{ name: 'Tallowmere', state: 'Larkenfell', country: 'Australia' }
 ];
 
 const DEFAULT_LIMIT = 15;

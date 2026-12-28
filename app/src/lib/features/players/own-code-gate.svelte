@@ -17,6 +17,7 @@
 	import { Section } from '#lib/ui/section/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import { cn } from '#lib/ui/utils.js';
+	import { ESTIMATE_TITLE } from './estimate-copy.js';
 	import { gateErrorText } from './gate-error.js';
 	import { myCode } from './my-code.svelte.js';
 	import type { DetailValues } from './settings.js';
@@ -90,7 +91,8 @@
 			{ term: 'Name', value: `${details.firstName} ${details.lastName}` },
 			{ term: 'Birth month and year', value: `${month} ${details.birthYear}` },
 			{ term: 'Gender', value: gender?.label ?? details.genderDivision },
-			...(place ? [{ term: 'Where you play', value: place }] : [])
+			...(place ? [{ term: 'Where you play', value: place }] : []),
+			...(details.estimatedRating ? [{ term: ESTIMATE_TITLE, value: details.estimatedRating }] : [])
 		];
 	}
 
@@ -102,7 +104,8 @@
 			birth_year: String(details.birthYear),
 			gender_division: details.genderDivision,
 			first_name: details.firstName,
-			last_name: details.lastName
+			last_name: details.lastName,
+			estimated_rating: details.estimatedRating ?? ''
 		};
 	}
 

@@ -9,7 +9,8 @@
  * - `apps/players/api.py` for the match list and its privacy rules,
  * - django-allauth headless with this backend's settings (email and password,
  *   mandatory verification by link) for accounts. Sign-up also takes the birth month and
- *   year, the gender division, the names, an optional city and region, and the agreements.
+ *   year, the gender division, the names, an optional city and region, an optional
+ *   estimated rating, and the agreements.
  *   A new account keeps those details (`MockAccount.signupDetails`, the backend's
  *   `SignupHold` row, ADR 0094) with a marker of its sign-up password. Verifying the login
  *   address creates the player from them while that password stands; a reset or change
@@ -57,12 +58,15 @@ import {
 	MOCK_TOTP_SECRET,
 	NOTIFICATIONS,
 	OTHER_SESSIONS,
+	PLACE_PLAYERS,
+	PLACE_PRIVACY,
 	PLAYERS,
 	RANKING_PLAYERS,
 	RANKING_PRIVACY,
 	RATINGS,
 	UNVERIFIED_EMAIL,
 	VERIFIED_EMAIL,
+	placeRatings,
 	rankingRatings,
 	type AgreementName,
 	type FixtureAccount,
@@ -382,6 +386,12 @@ export type MockPlayer = {
 	 */
 	recordedMatchEmails?: boolean;
 	ratingChangeEmails?: boolean;
+	/**
+	 * The player's own estimate of their rating, as text with two decimals, and when they gave it.
+	 * Left out or null for none. Older snapshots have neither.
+	 */
+	estimatedRating?: string | null;
+	estimatedRatingGivenAt?: string | null;
 };
 
 export type MockDecision = { player: string; decision: 'confirm' | 'dispute' | 'withdraw' };
@@ -504,6 +514,8 @@ export type SignupHold = {
 	lastName: string;
 	city: string;
 	region: string;
+	/** The player's own estimate of their rating. Left out for none, as in older snapshots. */
+	estimatedRating?: string | null;
 };
 
 export type SignupDetails = Omit<SignupHold, 'email'>;
@@ -698,8 +710,8 @@ export function passwordErrors(password: string, email: string): PasswordError[]
 	return errors;
 }
 
-/** A made-up ranking player as the store holds them: an adult showing their full name. */
-function rankingPlayer(p: FixtureRankingPlayer): MockPlayer {
+/** A made-up ranking or place player as the store holds them: an adult showing their full name. */
+function rankingPlayer(p: FixtureRankingPlayer, privacy: PrivacyOut): MockPlayer {
 	const [firstName, ...rest] = p.displayName.split(' ');
 	return {
 		code: p.code,
@@ -712,12 +724,12 @@ function rankingPlayer(p: FixtureRankingPlayer): MockPlayer {
 		genderDivision: '',
 		city: p.city,
 		region: p.region,
-		privacy: { ...RANKING_PRIVACY }
+		privacy: { ...privacy }
 	};
 }
 
-/** Each ranking player's account: active, so they are listed. */
-const RANKING_ACCOUNTS: FixtureAccount[] = RANKING_PLAYERS.map((p) => ({
+/** Each ranking and place player's account: active, so they are listed. */
+const RANKING_ACCOUNTS: FixtureAccount[] = [...RANKING_PLAYERS, ...PLACE_PLAYERS].map((p) => ({
 	email: p.accountEmail,
 	password: MOCK_PASSWORD,
 	verified: true,
@@ -732,6 +744,7 @@ function seed(): MockState {
 		ratings[code(key as PlayerKey)] = structuredClone(value);
 	}
 	for (const player of RANKING_PLAYERS) ratings[player.code] = rankingRatings(player);
+	for (const player of PLACE_PLAYERS) ratings[player.code] = placeRatings(player);
 	// Fixtures list newest first. `seq` counts up, so the oldest gets the lowest.
 	const total = MATCHES.length;
 	return {
@@ -790,7 +803,8 @@ function seed(): MockState {
 				privacy: { ...p.privacy },
 				...(p.picture === undefined ? {} : { picture: { version: p.picture } })
 			})),
-			...RANKING_PLAYERS.map(rankingPlayer)
+			...RANKING_PLAYERS.map((p) => rankingPlayer(p, RANKING_PRIVACY)),
+			...PLACE_PLAYERS.map((p) => rankingPlayer(p, PLACE_PRIVACY))
 		],
 		matches: MATCHES.map((m, index) => ({
 			code: buildCode('match', m.random),
@@ -912,6 +926,9 @@ export type CreatePlayerResult =
 	| { ok: false; kind: 'unverified' }
 	| { ok: false; kind: 'validation'; issues: FieldIssue[] };
 
+/** A saved estimate: text, or none. A snapshot from before the field has none. */
+const isSavedEstimate = (value: unknown): boolean => value == null || typeof value === 'string';
+
 /** A saved player in this version's shape. */
 function isMockPlayer(value: unknown): boolean {
 	if (typeof value !== 'object' || value === null) return false;
@@ -926,6 +943,8 @@ function isMockPlayer(value: unknown): boolean {
 		typeof player.genderDivision === 'string' &&
 		typeof player.city === 'string' &&
 		typeof player.region === 'string' &&
+		isSavedEstimate(player.estimatedRating) &&
+		isSavedEstimate(player.estimatedRatingGivenAt) &&
 		typeof player.privacy === 'object' &&
 		player.privacy !== null &&
 		// A snapshot from before backend ADR 0097 still has the retired settings: drop it.
@@ -955,7 +974,8 @@ function isSignupHold(value: unknown): boolean {
 		(hold.email === null || typeof hold.email === 'string') &&
 		typeof hold.birthYear === 'number' &&
 		typeof hold.birthMonth === 'number' &&
-		texts.every((key) => typeof hold[key] === 'string')
+		texts.every((key) => typeof hold[key] === 'string') &&
+		isSavedEstimate(hold.estimatedRating)
 	);
 }
 

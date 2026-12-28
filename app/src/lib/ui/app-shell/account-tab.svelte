@@ -1,7 +1,6 @@
 <script lang="ts">
 	import UserIcon from '@lucide/svelte/icons/user';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
-	import ALargeSmallIcon from '@lucide/svelte/icons/a-large-small';
 	import MessageSquareTextIcon from '@lucide/svelte/icons/message-square-text';
 	import SettingsIcon from '@lucide/svelte/icons/settings';
 	import { resolve } from '$app/paths';
@@ -90,15 +89,6 @@
 					{/snippet}
 				</Sidebar.MenuButton>
 			</Sidebar.MenuItem>
-			{#if account.simpleView}
-				{const turnOn = $derived(account.simpleView)}
-				<Sidebar.MenuItem>
-					<Sidebar.MenuButton onclick={() => then(turnOn)}>
-						<ALargeSmallIcon aria-hidden="true" />
-						Simple view
-					</Sidebar.MenuButton>
-				</Sidebar.MenuItem>
-			{/if}
 			<Sidebar.MenuItem>
 				<Sidebar.MenuButton onclick={() => then(() => (feedbackOpen = true))}>
 					<MessageSquareTextIcon aria-hidden="true" />

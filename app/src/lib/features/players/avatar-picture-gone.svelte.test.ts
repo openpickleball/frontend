@@ -64,6 +64,7 @@ describe('ProfilePictureSection after Remove', () => {
 			genderDivision: 'womens',
 			city: 'Zorvale',
 			region: 'Quenmarch',
+			estimatedRating: null,
 			picture: { small: MADE_UP_PICTURE, large: MADE_UP_PICTURE },
 			pictureUploadAllowed: true
 		};

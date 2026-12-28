@@ -6,7 +6,8 @@ export type OwnInsightStatus = 'idle' | 'loading' | 'ready' | 'hidden' | 'error'
 /**
  * One read about the signed-in player for a section of their own Insights page (frontend#917,
  * #919). `hidden` is a 404, which `fetch` gives as `null`. A newer `load` wins, and an answer for an
- * earlier player, or one that lands after `cancel()`, is dropped.
+ * earlier player, or one that lands after `cancel()`, is dropped. `fetch` gets the player's code, so
+ * a read about any player may use this too, as Highest rating does (frontend#365).
  */
 export class OwnInsightView<T> {
 	status = $state<OwnInsightStatus>('idle');
@@ -16,16 +17,16 @@ export class OwnInsightView<T> {
 	errorKind = $state<AppErrorKind | null>(null);
 
 	#run = 0;
-	#fetch: () => Promise<T | null>;
+	#fetch: (player: string) => Promise<T | null>;
 	#player: string | null = null;
 
-	constructor(fetch: () => Promise<T | null>) {
+	constructor(fetch: (player: string) => Promise<T | null>) {
 		this.#fetch = fetch;
 	}
 
 	/**
-	 * Load the answer for `player`, the signed-in player's own code, or clear it for `null`. The
-	 * request names no player, so the caller passes a code only on that player's own page. Never
+	 * Load the answer for `player`, or clear it for `null`. When the request names no player, the
+	 * answer is the signed-in player's, so the caller passes a code only on their own page. Never
 	 * rejects. Resolves `true` when the answer was kept, and `false` when a later `load` or
 	 * `cancel()` dropped it.
 	 */
@@ -40,7 +41,7 @@ export class OwnInsightView<T> {
 		}
 		this.status = 'loading';
 		try {
-			const answer = await this.#fetch();
+			const answer = await this.#fetch(player);
 			if (run !== this.#run) return false;
 			this.answer = answer;
 			this.status = answer === null ? 'hidden' : 'ready';

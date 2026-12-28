@@ -1,4 +1,4 @@
-import { birthYearSchema, playerNamesSchema } from '#lib/domain/index.js';
+import { birthYearSchema, estimatedRatingSchema, playerNamesSchema } from '#lib/domain/index.js';
 import type { VisibilityKey } from './types.js';
 
 /**
@@ -75,6 +75,13 @@ export const RANKING_ROWS: readonly {
  */
 export const CITY_REGION_FROM_18 = 'You can show your city and region from age 18.';
 
+/**
+ * What showing the city and region does, for an adult: the search by place on Players finds them
+ * (frontend#1000), unless they left player search.
+ */
+export const CITY_REGION_SEARCH =
+	"While you're in player search, other players can also find you by them.";
+
 /** The line for Profile picture while it is locked off, as for City and region. */
 export const PICTURE_FROM_18 = 'You can show your profile picture from age 18.';
 
@@ -122,7 +129,10 @@ export function privacyNote(
 	switch (key) {
 		case 'city_region':
 			if (locked) return CITY_REGION_FROM_18;
-			return nameLocked ? null : COMMUNITY_NOTES.city_region;
+			if (nameLocked) return null;
+			return shown
+				? `${CITY_REGION_SEARCH} ${COMMUNITY_NOTES.city_region}`
+				: COMMUNITY_NOTES.city_region;
 		case 'picture':
 			return locked ? PICTURE_FROM_18 : null;
 		case 'gender_division':
@@ -157,6 +167,7 @@ export type DetailValues = {
 	gender_division: string;
 	first_name: string;
 	last_name: string;
+	estimated_rating: string;
 };
 
 /**
@@ -169,6 +180,8 @@ export type DetailBody = {
 	gender_division: string;
 	first_name: string;
 	last_name: string;
+	/** The estimate as the text typed. No key when the player gave none. */
+	estimated_rating?: string;
 };
 
 export type DetailsCheck =
@@ -198,7 +211,9 @@ export function checkDetails(values: DetailValues): DetailsCheck {
 			errors[field] ??= issue.message;
 		}
 	}
-	if (Object.keys(errors).length > 0 || !names.success || !year.success) {
+	const estimate = estimatedRatingSchema.safeParse(values.estimated_rating);
+	if (!estimate.success) errors.estimated_rating = estimate.error.issues[0]?.message ?? '';
+	if (Object.keys(errors).length > 0 || !names.success || !year.success || !estimate.success) {
 		return { ok: false, errors };
 	}
 	return {
@@ -208,7 +223,8 @@ export function checkDetails(values: DetailValues): DetailsCheck {
 			birth_year: year.data,
 			gender_division: values.gender_division,
 			first_name: names.data.first_name,
-			last_name: names.data.last_name
+			last_name: names.data.last_name,
+			...(estimate.data === undefined ? {} : { estimated_rating: estimate.data })
 		}
 	};
 }

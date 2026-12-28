@@ -193,6 +193,20 @@ test('under 13 gets the refusal email sign-up gives', async ({ page }) => {
 	await expect(page.getByRole('button', { name: 'Create account' })).toBeDisabled();
 });
 
+test('a reload after the refusal does not say to start again', async ({ page }) => {
+	await turnOnProvider(page);
+	await answerProvider(page);
+	await page.goto(`${CALLBACK}?next=%2Fplayers`);
+	await submitAgeCheck(page, String(new Date().getFullYear() - 8));
+	await expect(page.getByText("We can't create an account with these details.")).toBeVisible();
+	await page.reload();
+	await expect(h1(page, "There's no sign-in to finish here.")).toBeFocused();
+	await expect(page.getByText("It may have ended, or it's already done.")).toBeVisible();
+	await expect(page.getByText(/start again/i)).toHaveCount(0);
+	await page.getByRole('link', { name: 'Go to sign in' }).click();
+	await expect(page).toHaveURL(/\/account\/login\?next=%2Fplayers$/);
+});
+
 test('an account with two-factor gets the code step, then next', async ({ page }) => {
 	await turnOnProvider(page);
 	await standIn(page);

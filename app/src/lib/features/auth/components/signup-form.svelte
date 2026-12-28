@@ -47,6 +47,7 @@
 		first_name: '',
 		last_name: '',
 		city: { text: '', chosen: null },
+		estimated_rating: '',
 		accepted_terms: false,
 		accepted_privacy: false
 	});

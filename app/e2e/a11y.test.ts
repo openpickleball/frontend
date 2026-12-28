@@ -16,6 +16,7 @@ import {
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
 import {
+	ESTIMATE_SCREENS,
 	PROVIDER_SCREENS,
 	emailsLoaded,
 	expectNoAxeViolations,
@@ -151,6 +152,25 @@ for (const scheme of ['dark', 'light'] as const) {
 		await expect(table.getByText('Recorded', { exact: true })).toBeVisible();
 		await expect(table.getByText('Failed', { exact: true })).toBeVisible();
 		await expect(table.getByText(/^Warning/)).toBeVisible();
+		expect((await axe()).violations).toEqual([]);
+	});
+
+	test(`the search by place has no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
+		await page.emulateMedia({ colorScheme: scheme });
+		await signInAsPlayer(page);
+		await page.goto('/players?by=place');
+		await expect(page.getByRole('combobox', { name: 'City' })).toHaveValue('Zorvale, Quenmarch');
+		await page.getByRole('button', { name: 'Search', exact: true }).click();
+		await expect(page.getByTestId('place-results')).toBeVisible();
+		const axe = () =>
+			new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+		expect((await axe()).violations).toEqual([]);
+
+		await page.getByRole('searchbox', { name: 'Name (optional)' }).fill('ki');
+		await page.getByRole('button', { name: 'Search', exact: true }).click();
+		await expect(page.getByText('Type at least 3 letters of a name')).toBeVisible();
+		await page.getByRole('combobox', { name: 'City' }).fill('edd');
+		await expect(page.getByRole('option')).toBeVisible();
 		expect((await axe()).violations).toEqual([]);
 	});
 
@@ -387,9 +407,10 @@ for (const scheme of ['dark', 'light'] as const) {
 	}
 }
 
-// Sign-in with a provider (frontend#765), with the mocks' made-up one turned on.
+// Sign-in with a provider (frontend#765), with the mocks' made-up one turned on, and the player's
+// own estimated rating (frontend#982).
 for (const scheme of ['dark', 'light'] as const) {
-	for (const screen of PROVIDER_SCREENS) {
+	for (const screen of [...PROVIDER_SCREENS, ...ESTIMATE_SCREENS]) {
 		test(`${screen.name} has no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
 			await page.emulateMedia({ colorScheme: scheme });
 			await screen.open(page);

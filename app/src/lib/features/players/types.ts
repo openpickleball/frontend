@@ -16,6 +16,8 @@ export type SignupDetails = {
 	/** Empty when not given at sign-up. */
 	city: string;
 	region: string;
+	/** The player's own estimate of their rating, as the backend wrote it. Null when not given. */
+	estimatedRating: string | null;
 };
 
 /**
@@ -200,8 +202,8 @@ export type MySettings = {
 
 /**
  * Every profile detail OPEN holds about the signed-in player, from `GET me/player`. Only the city
- * and region can be changed in the app: the names and the birth and gender details are set at
- * sign-up (backend ADR 0062).
+ * and region and the picture can be changed in the app, and the estimated rating only removed: the
+ * names and the birth and gender details are set at sign-up (backend ADR 0062).
  */
 export type MyProfile = {
 	/** The name other players see, as the backend built it. */
@@ -217,6 +219,8 @@ export type MyProfile = {
 	city: string;
 	/** Empty when not set. */
 	region: string;
+	/** The player's own estimate of their rating, as the backend wrote it. Null for none. */
+	estimatedRating: string | null;
 	/** The player's own picture, or null when they have none or pictures are off. */
 	picture: Picture | null;
 	/**
@@ -702,6 +706,34 @@ export type Milestones = {
 	reached: Milestone[];
 	/** The next one of each kind, closest first. Without a kind whose last one you reached. */
 	upcoming: UpcomingMilestone[];
+};
+
+/** One highest rating (frontend#365): the rating right after one match, as sent. */
+export type HighRating = {
+	rating: number;
+	/** The rating's reliability right after that match, 0 to 100. */
+	reliability: number;
+	/** The date played of that match (`YYYY-MM-DD`), or null when the viewer doesn't get it. */
+	reachedOn: string | null;
+	demonstration: boolean;
+};
+
+/** A player's two highs in one format. */
+export type FormatPeaks = {
+	/** From the matches in the window, or null when none of them counts. */
+	windowPeak: HighRating | null;
+	lifetimeHigh: HighRating;
+};
+
+/** A player's highest ratings, from `GET players/{code}/peak-ratings`. */
+export type PeakRatings = {
+	code: string;
+	/** How many days the window goes back. */
+	windowDays: number;
+	/** The lowest reliability a match must leave the player with to count, as sent. */
+	minimumReliability: number;
+	/** Without a format in which the player has no high. */
+	formats: { singles?: FormatPeaks; doubles?: FormatPeaks };
 };
 
 /** One day you played, and how many of your matches that day count toward ratings. */

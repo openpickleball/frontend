@@ -1,7 +1,7 @@
 <script lang="ts">
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { tick, untrack } from 'svelte';
-	import { GENDER_OPTIONS, MONTHS } from '#lib/domain/index.js';
+	import { ESTIMATE_HINT, ESTIMATE_LABEL, GENDER_OPTIONS, MONTHS } from '#lib/domain/index.js';
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import {
@@ -44,6 +44,7 @@
 		gender_division: '',
 		first_name: '',
 		last_name: '',
+		estimated_rating: '',
 		// The form owns its values once it starts: a later change to `initial` is not shown.
 		...untrack(() => initial)
 	});
@@ -149,6 +150,16 @@
 		autocomplete="family-name"
 		bind:value={values.last_name}
 		error={shown('last_name')}
+	/>
+	<TextField
+		id="{id}-estimated_rating"
+		name="estimated_rating"
+		label={ESTIMATE_LABEL}
+		hint={ESTIMATE_HINT}
+		inputmode="decimal"
+		autocomplete="off"
+		bind:value={values.estimated_rating}
+		error={shown('estimated_rating')}
 	/>
 	<div class="grid gap-4">
 		<Button
