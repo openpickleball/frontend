@@ -114,6 +114,24 @@ describe('PlacePlayers', () => {
 		expect(players.query).toEqual(TEXAS);
 	});
 
+	it('says whether the answer to a search came in, or was dropped', async () => {
+		const players = new PlacePlayers(search);
+		const first = players.search(AUSTIN);
+		const second = players.search(TEXAS);
+		answers[1](refused('offline'));
+		answers[0](found(0, 1));
+		expect(await first).toBe(false);
+		// A failure is an answer too.
+		expect(await second).toBe(true);
+		const third = players.search(AUSTIN);
+		answers[2](found(0, 1));
+		expect(await third).toBe(true);
+		const last = players.search(TEXAS);
+		players.cancel();
+		answers[3](found(0, 1));
+		expect(await last).toBe(false);
+	});
+
 	it('drops a page that lands after a new search or after the page is gone', async () => {
 		once(found(0, 20, { hasMore: true }));
 		const players = new PlacePlayers(search);
