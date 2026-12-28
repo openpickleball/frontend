@@ -57,8 +57,9 @@ In `app/src/`:
 - `lib/features/players/kept-lists.ts` (new) and `players/index.ts`: the memory in `rankings/kept-rankings.ts`, for any list, with `forgetKeptLists`. `rankings` uses it, and `routes/+layout.svelte` calls it in the two places it calls `forgetRankings`. One module instead of two keeps the layout's own code the same size.
 - `routes/players/+page.ts` and `+page.svelte`: read and write `?by=place`, the segmented control, and the `keepScroll` readiness for the Place results.
 - `lib/features/players/settings.ts`: the sentence in criterion 14.
+- `lib/ui/radio-group/radio-group-item.svelte`, found by the large text test: a choice in a segmented control that is wider than its track now wraps inside its pill. "Name or OPEN Code" is wider than a 320px or 390px phone at 200% text. This is the pill of every segmented control. A choice that fits looks as before.
 - `lib/mocks/handlers/search.ts` and `lib/mocks/fixtures.ts`: `region`, `city`, `offset`, `has_more`, the depth of 200, the 422s and the limit of 100 a day, as in the backend at v0.3.0. Enough made-up players in one made-up region for a second page, kept out of name searches in existing tests.
-- Tests beside each, `e2e/players-by-place.spec.ts` (new), and a line each in `e2e/large-text.spec.ts`, `e2e/a11y.test.ts` and `e2e/focus-clear-of-bars.spec.ts`.
+- Tests beside each, `e2e/players-by-place.spec.ts` (new), a test each in `e2e/large-text.spec.ts` and `e2e/a11y.test.ts`, and a line each in `e2e/focus-clear-of-bars.spec.ts` and `e2e/read-once.spec.ts` (which `app/AGENTS.md` asks for with a new page).
 
 Docs: the `/players` part of `app/AGENTS.md`, and this plan. The policy pages are not edited here.
 
@@ -89,6 +90,8 @@ Search by distance, a map, sorting or filtering by rating, a place in Simple vie
 - Criteria 1, 11, 12, 13, 16: `e2e/players-by-place.spec.ts`, and the existing `players-search`, `rankings`, `simple-find-player` and `invite-friend` specs, unchanged.
 - Criterion 14: the settings tests. Criterion 15: `pnpm check:size`.
 - Live drive on the mocks, at 320, 390 and 1280, in both themes: a city, the whole region, a name, Show more, none found, a 429, no connection, Back from a profile, a reload, and the keyboard only.
+- Criterion 13, large text: the test in `e2e/large-text.spec.ts` was committed first, failing in both themes with "the form scrolls sideways: DIV.inline-flex w-fit max-w-full flex-wrap r | BUTTON.flex min-h-11 cursor-pointer items-cente", expected 0, received 93. With the pill fixed, the same test failed with "a long name scrolls sideways: H2.section-title", expected 0, received 1364, so the results' title wraps anywhere too.
+- The test "wraps a label wider than the track inside its pill, with large text" in `segmented.svelte.test.ts` does not show the pill's defect. It passed before the fix, because it compares the pill with the track, and the track grew with the pill.
 - Measured with the public Photon service on 2026-12-27: Austin gives the region "Texas" and London "England". Berlin, Tokyo and Singapore give none.
 
 ## Decisions
@@ -100,3 +103,10 @@ The maintainer approved this plan on 2026-12-28, with every recommendation in th
 3. **The place stays out of the address.** It holds only `?by=place`. Back and Forward bring the results back from memory.
 4. **Only a press on Search searches,** because an account has 100 of these searches a day.
 5. **Profile visibility says it in one sentence** under City and region: "While you're in player search, other players can also find you by them." Players who turned that setting on did so before this search existed.
+
+The build added four texts that the criteria don't have:
+
+- "Find players in a city or a region." is the line above the form.
+- "That search is not valid. Try another place or name." shows when the backend refuses the search itself.
+- "The search by place didn't load." shows when the form's code can't load, with Try again.
+- "Loading the search…" shows beside the spinner while that code loads.

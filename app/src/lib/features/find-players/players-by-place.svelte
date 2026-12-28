@@ -229,7 +229,7 @@
 	</Field>
 	<div><Button type="submit">Search</Button></div>
 	<!-- Always in the page, so a screen reader hears each change of it. -->
-	<p role="status" aria-live="polite" class="text-muted">{note}</p>
+	<p role="status" aria-live="polite" class="wrap-anywhere text-muted">{note}</p>
 </form>
 
 {#if players.items.length > 0}
@@ -237,7 +237,7 @@
 		{title}
 		bind:ref={section}
 		tabindex={-1}
-		class="outline-none"
+		class="wrap-anywhere outline-none"
 		data-testid="place-results"
 	>
 		{#snippet tag()}
