@@ -16,7 +16,6 @@
 
 	let { data }: PageProps = $props();
 
-	let heading = $state<HTMLElement | null>(null);
 	let content = $state<HTMLDivElement | null>(null);
 	const focusContent = () => content?.focus();
 
@@ -48,7 +47,7 @@
 	<title>{PAGE_TITLE} · OPEN Pickleball</title>
 </svelte:head>
 
-<h1 class="page-title outline-none" tabindex="-1" bind:this={heading}>{PAGE_TITLE}</h1>
+<h1 class="page-title outline-none" tabindex="-1">{PAGE_TITLE}</h1>
 
 <div bind:this={content} tabindex="-1" class="outline-none">
 	{#if session.isOrganizer}
@@ -57,7 +56,7 @@
 		<!-- After the Events: before them, the Events would read as part of this section. -->
 		<OrganizerDisputes />
 
-		<YourOrganizers onlast={() => heading?.focus()} />
+		<YourOrganizers />
 	{:else if organizersUnread}
 		<Section title={EVENTS_TITLE}>
 			<ListUnread

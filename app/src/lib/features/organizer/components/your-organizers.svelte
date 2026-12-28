@@ -23,9 +23,6 @@
 	 * the name and the public list on openpb.org. An organizer that isn't verified, with no open request, has a notice in
 	 * its row, with Apply for an admin, and Close organizer as the row's last control. Display only.
 	 */
-	let { onlast }: { /** The last one was closed, and the page stays. */ onlast?: () => void } =
-		$props();
-
 	const memberships = $derived(session.organizers ?? []);
 
 	/** The organizer the rename or the close is for. It stays set while the dialog closes. */
@@ -188,6 +185,6 @@
 
 {#key session.email}
 	<RenameOrganizerDialog bind:open={renameOpen} membership={asked} onclosed={closed} />
-	<CloseOrganizerDialog bind:open={closeOpen} membership={asked} onclosed={closed} {onlast} />
+	<CloseOrganizerDialog bind:open={closeOpen} membership={asked} onclosed={closed} />
 	<ListingDialog bind:this={listing} bind:open={listingOpen} bind:checking onclosed={closed} />
 {/key}

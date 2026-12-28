@@ -2,10 +2,8 @@
 	import { onDestroy, tick, untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { resolve } from '$app/paths';
-	import { page } from '$app/state';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { MFA_REQUIRED, toAppError, type AppError } from '#lib/api/index.js';
-	import { ROUTES } from '#lib/domain/index.js';
 	import {
 		ReauthCancelled,
 		session,
@@ -38,7 +36,7 @@
 		isCloseRefused
 	} from '../close-copy.js';
 	import { closeBegins, isClosing } from '../closes-out.svelte.js';
-	import { dropClosed } from '../leave-closed.js';
+	import { dropClosed, focusOrganize } from '../leave-closed.js';
 	import { MEMBERS_TWO_FACTOR_TEXT } from '../members-copy.js';
 	import { AccountChanged, closeOrganizer, isUnclearClose } from '../services.js';
 	import { SEE_THE_REQUEST } from '../verification-copy.js';
@@ -53,7 +51,6 @@
 		open = $bindable(false),
 		membership,
 		onclosed,
-		onlast,
 		onseerequest
 	}: {
 		open?: boolean;
@@ -61,11 +58,6 @@
 		membership: OrganizerMembership | null;
 		/** The dialog closed: put focus back. */
 		onclosed: () => void;
-		/**
-		 * The account's last membership went, and Organize stays because of its clubs. The section this
-		 * dialog belongs to is gone then: put focus on the page.
-		 */
-		onlast?: () => void;
 		/** On the request's own page: show the open request there. Otherwise the refusal links to it. */
 		onseerequest?: () => void;
 	} = $props();
@@ -76,6 +68,8 @@
 	let refused = $state<string | null>(null);
 	let busy = $state(false);
 	let needsTwoFactor = $state(false);
+	/** What a close does shows only while the player can press it. */
+	const explains = $derived(!needsTwoFactor && !refused);
 	let cancel = $state<HTMLElement | null>(null);
 	let message = $state<HTMLDivElement | null>(null);
 	let destroyed = false;
@@ -128,12 +122,10 @@
 	/** The organizer is gone. */
 	async function leave(organizer: string, text: string, current: () => boolean) {
 		if (!(await dropClosed(organizer, current))) return;
-		const last = page.route.id === ROUTES.organizer && !session.isOrganizer ? onlast : undefined;
 		busy = false;
 		open = false;
 		toast(text);
-		await tick();
-		last?.();
+		await focusOrganize();
 	}
 
 	async function failed(
@@ -191,13 +183,14 @@
 	>
 		<DialogHeader>
 			<DialogTitle>{closeTitle(name)}</DialogTitle>
-			{#if !needsTwoFactor && !refused}
-				<DialogDescription class="grid gap-4">
+			<!-- It stays, empty and hidden, without its text: the dialog points to it as long as it is open. -->
+			<DialogDescription class={explains ? 'grid gap-4' : 'hidden'}>
+				{#if explains}
 					{#each CLOSE_MEANS as paragraph (paragraph)}
 						<span>{`${paragraph} `}</span>
 					{/each}
-				</DialogDescription>
-			{/if}
+				{/if}
+			</DialogDescription>
 		</DialogHeader>
 		{#if needsTwoFactor}
 			<div bind:this={message} tabindex="-1" class="outline-none">

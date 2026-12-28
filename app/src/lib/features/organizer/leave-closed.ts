@@ -1,3 +1,4 @@
+import { tick } from 'svelte';
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { navigating, page } from '$app/state';
@@ -88,4 +89,15 @@ export async function dropClosed(organizer: string, current: () => boolean): Pro
 	if (staysUnread) void rereadMemberships(current);
 	else void loadAccountState();
 	return true;
+}
+
+/**
+ * After the drop: when the last membership went and Organize stays for its clubs, the section that had
+ * focus is gone. Puts focus on the page's title then, unless the player is using something else.
+ */
+export async function focusOrganize(): Promise<void> {
+	await tick();
+	if (page.route.id !== ROUTES.organizer || session.isOrganizer) return;
+	const held = document.activeElement;
+	if (!held || held === document.body) document.querySelector('h1')?.focus();
 }
