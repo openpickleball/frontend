@@ -4,6 +4,7 @@
 	import { ROUTES } from '#lib/domain/index.js';
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
 	import { SectionLink } from '#lib/ui/section/index.js';
+	import { session } from '#lib/features/auth/index.js';
 	import { CommunityLink } from '#lib/features/community/index.js';
 	import {
 		HowYouPlay,
@@ -12,6 +13,7 @@
 		ActivityView,
 		FrequentOpponents,
 		FrequentOpponentsView,
+		HighestRating,
 		Highlights,
 		HighlightsView,
 		MatchMap,
@@ -20,6 +22,7 @@
 		MilestonesView,
 		MonthRecapLink,
 		MonthRecapOffer,
+		OwnInsightView,
 		PartnerStatsView,
 		PerformanceView,
 		PlayerDetail,
@@ -31,7 +34,9 @@
 		ResultsAgainstRating,
 		SeasonRecapLink,
 		canShareCard,
+		combineSections,
 		fetchPartnerStats,
+		fetchPeakRatings,
 		fetchPlayerStats,
 		fetchRatingHistory,
 		myCode,
@@ -58,13 +63,29 @@
 	// frontend#467). It never creates a player.
 	const owner = pageOwner({ code: () => code, asked: () => data.preview });
 
-	// The rating history, the stats and the partners, each loaded with the profile and waited for,
-	// so the page never shows one and then a 404 takes it away. The partners feed the "Partner
-	// stats" link. PlayerProfile loads the stats and the partners itself, so the history is the
-	// only `section`.
+	// The rating history, the highest rating, the stats and the partners, each loaded with the
+	// profile and waited for, so the page never shows one and then a 404 takes it away. The partners
+	// feed the "Partner stats" link. PlayerProfile loads the stats and the partners itself, so the
+	// history and the highest rating are the only parts of `section`.
 	const series = new RatingHistorySeries((code, offset, limit) =>
 		fetchRatingHistory(code, offset, { limit, viewAs: owner.viewAs })
 	);
+	// Any player's (frontend#365), and `viewAs` keeps your own dates out of the preview.
+	const highest = new OwnInsightView((code) => fetchPeakRatings(code, { viewAs: owner.viewAs }));
+	const section = combineSections(series, highest);
+	// Your own answer has dates that others never get, so another account on the open page reads its
+	// own, and with nobody signed in it goes. PlayerProfile reads it as the page opens, and again by
+	// itself in the preview.
+	const account = () => (session.isSignedIn ? session.email : null);
+	let readFor = untrack(account);
+	$effect(() => {
+		const now = account();
+		untrack(() => {
+			if (now === readFor) return;
+			readFor = now;
+			if (!data.preview) void highest.load(now === null ? null : code);
+		});
+	});
 	const stats = new PlayerStatsView((code) => fetchPlayerStats(code, { viewAs: owner.viewAs }));
 	const partners = new PartnerStatsView((code) =>
 		fetchPartnerStats(code, { viewAs: owner.viewAs })
@@ -186,7 +207,7 @@
 
 <PlayerProfile
 	{code}
-	section={series}
+	{section}
 	{pick}
 	{stats}
 	{partners}
@@ -227,6 +248,7 @@
 				{/if}
 			{/snippet}
 		</PlayerRatingHistory>
+		<HighestRating view={highest} format={pick.group} yours={owner.yours} />
 		{#if chanceOn && owner.yours && series.items.some((change) => change.format === pick.format)}
 			<ChanceLink code={profile.code} query={pick.query} />
 		{/if}

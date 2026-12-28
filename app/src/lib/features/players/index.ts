@@ -87,8 +87,8 @@
  *   reliability mark, and nothing else. Each format's match count and when it was
  *   last played are in the section's info popover (`ratingTerms`), and the record is on
  *   Insights (frontend#562). The profile shows only Singles and Doubles (maintainer rule,
- *   2026-11-29): the tiles, the stats and the chart show only those. It shows
- *   reliability once, on the tiles, not in the stats' mean ratings or the chart. Your
+ *   2026-11-29): the tiles, the stats and the chart show only those. The
+ *   profile shows reliability once, on the tiles, and the stats' mean ratings show none. Your
  *   own code has the same sections, as the preview.
  * - Rating history: `fetchRatingHistory(code, offset)` reads a page from
  *   `GET players/{code}/rating-history` (`list_player_rating_history`), newest first, and returns
@@ -106,7 +106,7 @@
  *   above the plot, the reliability strip, the See the numbers table, a disclosure built from the
  *   same changes, and a How this works link, frontend#787; its time range kept in `?range=` after
  *   `?format=`, on this page only), an
- *   "All changes" link in its header, the full Stats (with a "Partner stats" link in its header for Doubles). Partners and "Other changes" are not on it. The profile (Home and
+ *   "All changes" link in its header, the highest rating, the full Stats (with a "Partner stats" link in its header for Doubles). Partners and "Other changes" are not on it. The profile (Home and
  *   `/players/[code]`) links to it as "Insights" in the "Current ratings" header.
  *   `/players/[code]/insights/history` is "Rating history": the picker, then `EveryChange`, every
  *   change in the picked format, recounts and removals among the updates after a match, in the
@@ -230,6 +230,10 @@
  *   me/insights/opponents`: the signed-in player's own record against each, whichever page asks, so
  *   only your own Insights page asks. `null` on a 404. `FrequentOpponentsView` loads them for one
  *   player and drops late answers. `FrequentOpponents` is the section, whose rows link to Compare.
+ * - Highest rating (`highest-rating.ts`, frontend#365). `fetchPeakRatings(code)` reads `GET
+ *   players/{code}/peak-ratings`: any player's highest rating of the last 12 months and lifetime
+ *   high, in Singles and Doubles. `null` on a 404. The Insights page loads it with an
+ *   `OwnInsightView` and gives it to `HighestRating`, the section. A preview must pass `viewAs`.
  * - Season recap (`season-recap.ts`, frontend#807). `fetchMySeasonRecap(year)` reads `GET
  *   me/insights/recap`: one calendar year of the signed-in player's own matches, whichever page asks,
  *   so only your own pages ask. `SeasonRecapView` loads one year for one player and drops late
@@ -359,6 +363,9 @@ export { ActivityView } from './activity-view.svelte.js';
 export { default as ActivityCalendar } from './activity-calendar.svelte';
 export { MilestonesView } from './milestones-view.svelte.js';
 export { default as Milestones } from './milestones.svelte';
+export { OwnInsightView } from './own-insight-view.svelte.js';
+export { fetchPeakRatings } from './highest-rating-services.js';
+export { default as HighestRating } from './highest-rating.svelte';
 export { FrequentOpponentsView } from './frequent-opponents.svelte.js';
 export { default as FrequentOpponents } from './frequent-opponents.svelte';
 export { RecapOffer, SeasonRecapView } from './season-recap-view.svelte.js';

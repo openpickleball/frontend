@@ -11,6 +11,8 @@ import { PILOT_ANY, PILOT_OWN, labelSays } from '#lib/ui/demonstration-badge/tes
 import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
 import EveryChange from './every-change.svelte';
 import { FormatPick } from './format-pick.svelte.js';
+import { PEAKS, loadedPeaks } from './highest-rating-testing.js';
+import HighestRating from './highest-rating.svelte';
 import { cardRating } from './player-card-testing.js';
 import PlayerDetail from './player-detail.svelte';
 import PlayerProfile from './player-profile.svelte';
@@ -135,6 +137,14 @@ describe('Rating history and All changes', () => {
 		await render(EveryChange, { series, format: 'doubles', linkMatches: mine === OREN });
 		expect(await labelSays('All changes')).toBe(text);
 	});
+});
+
+it.each([
+	[true, PILOT_OWN],
+	[false, PILOT_ANY]
+])('Highest rating says "your" only on your own view: %s', async (yours, text) => {
+	await render(HighestRating, { view: await loadedPeaks(PEAKS), format: 'doubles', yours });
+	expect(await labelSays('Highest rating')).toBe(text);
 });
 
 it('says "your" on the season recap, which is only ever yours', async () => {

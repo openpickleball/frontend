@@ -136,7 +136,7 @@ test.describe('what the page asks for', () => {
 	}) => {
 		const reads = playerReads(page, tamsin.code);
 		const expected = [
-			['', '/rating-history', '/ratings', '/stats', '/stats/partners'],
+			['', '/peak-ratings', '/rating-history', '/ratings', '/stats', '/stats/partners'],
 			['', '/rating-history'],
 			['', '/stats/partners']
 		];

@@ -112,8 +112,8 @@
 		pageName?: string;
 		/**
 		 * On the Insights page (`detail`), what shows right after the picker, given the
-		 * profile: the rating history, whose chart the picker drives. Stats comes
-		 * after it.
+		 * profile: the rating history, whose chart the picker drives, and the highest rating.
+		 * Stats comes after them.
 		 */
 		history?: Snippet<[PlayerProfile]>;
 		/** What shows right under the name and place, once the player is found. */

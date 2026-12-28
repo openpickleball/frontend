@@ -17,6 +17,7 @@ describe('createMissingHandlers (PUBLIC_API_MOCK=missing)', () => {
 		['GET', `/api/v1/players/${tamsin}`],
 		['GET', `/api/v1/players/${tamsin}/ratings`],
 		['GET', `/api/v1/players/${tamsin}/rating-history`],
+		['GET', `/api/v1/players/${tamsin}/peak-ratings`],
 		['GET', `/api/v1/players/${tamsin}/stats`],
 		['GET', `/api/v1/players/${tamsin}/stats/partners`],
 		['GET', `/api/v1/players/${tamsin}/stats/head-to-head/${PLAYERS[1].code}`],

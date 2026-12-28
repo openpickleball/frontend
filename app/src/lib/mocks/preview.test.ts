@@ -13,7 +13,7 @@ import {
 import { cookieJarApi, useMockApi } from './node';
 import { mockStore } from './store';
 
-// `view_as=signed_in` on the seven player reads, after the backend's `apps/players/preview.py` and
+// `view_as=signed_in` on the eight player reads, after the backend's `apps/players/preview.py` and
 // its tests (ADR 0098). Made-up players.
 
 useMockApi();
@@ -21,11 +21,12 @@ useMockApi();
 const code = (key: string) => PLAYERS.find((p) => p.key === key)!.code;
 const TAMSIN = code('tamsin');
 
-/** The seven reads, as a path under /api/v1/players/{code}. */
+/** The eight reads, as a path under /api/v1/players/{code}. */
 const READS = {
 	profile: '',
 	ratings: '/ratings',
 	'rating history': '/rating-history',
+	'highest ratings': '/peak-ratings',
 	stats: '/stats',
 	partners: '/stats/partners',
 	'head-to-head': `/stats/head-to-head/${code('oren')}`,
