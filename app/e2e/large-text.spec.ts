@@ -1339,3 +1339,67 @@ for (const scheme of ['light', 'dark'] as const) {
 		});
 	}
 }
+
+for (const scheme of ['light', 'dark'] as const) {
+	test(`each answer of the dialog that closes an organizer fits at 200% text: ${scheme}, 320px`, async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 320, height: 640 });
+		await page.emulateMedia({ colorScheme: scheme });
+		await signInWithCode(page, MANAGER_EMAIL);
+		await nameItLong(page, THISTLE_BAY);
+		await largeText(page);
+		const dialog = page.getByRole('dialog', { name: `Close ${LONG_NAME}?` });
+		const action = dialog.getByRole('button', { name: 'Close organizer' });
+		const row = page.getByRole('button', { name: `Close organizer, ${LONG_NAME}` });
+		const expectDialogFits = async (state: string, last: string) => {
+			await expectFits(page, state);
+			const over = await dialog.evaluate((one) => one.scrollWidth - one.clientWidth);
+			expect(over, `${state} scrolls sideways inside`).toBeLessThanOrEqual(0);
+			const button = dialog.getByRole('button', { name: last });
+			await button.scrollIntoViewIfNeeded();
+			await expect(button).toBeInViewport({ ratio: 1 });
+		};
+
+		// The memberships the app has are from before the request.
+		await page.evaluate((code) => {
+			window.__openMock!.edit((state) => {
+				for (const account of state.accounts) {
+					const own = account.organizers?.find((m) => m.organizer === code);
+					if (own) own.verification_requested = false;
+				}
+			});
+		}, THISTLE_BAY);
+		await page.goto('/organizer');
+		await row.press('Enter');
+		await action.press('Enter');
+		await expect(dialog.getByRole('link', { name: 'See the request' })).toBeVisible();
+		await expectDialogFits('a close with an open request', 'OK');
+
+		await page.goto(`/organizer/verification/${THISTLE_BAY}`);
+		await page.getByRole('button', { name: 'Withdraw request' }).press('Enter');
+		await page
+			.getByRole('alertdialog')
+			.getByRole('button', { name: 'Withdraw request' })
+			.press('Enter');
+		await expect(
+			page.getByText(`Don't need ${LONG_NAME} any more?`, { exact: false })
+		).toBeVisible();
+		await expectFits(page, 'the offer above the form');
+		await page.getByRole('button', { name: 'Close organizer', exact: true }).press('Enter');
+		await action.press('Enter');
+		await expect(dialog.locator('a[href^="mailto:"]')).toBeVisible();
+		await expectDialogFits('a close of an organizer that owns a platform', 'OK');
+
+		await page.evaluate((email) => {
+			window.__openMock!.edit((state) => {
+				delete state.accounts.find((account) => account.email === email)!.totp;
+			});
+		}, MANAGER_EMAIL);
+		await page.goto('/organizer');
+		await row.press('Enter');
+		await expect(dialog).toBeVisible();
+		await expect(action).toHaveCount(0);
+		await expectDialogFits('a close without two-factor', 'Cancel');
+	});
+}

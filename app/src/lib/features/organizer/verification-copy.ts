@@ -3,7 +3,8 @@
  * notice and Apply button in a row of Your organizers, See request in Events, the form, the request,
  * its checks and a moderator's question. The offer to close the organizer after a withdrawal is in
  * `close-copy.ts`. The limits on requests and checks hold for each organizer and for each account, so
- * an admin can reach one with another organizer: no text may say that only this organizer's count.
+ * an admin can reach one with another organizer: no new text may say that only this organizer's count.
+ * `WITHDRAW_NEW_REQUEST` names only the limit for each organizer, and keeps its words on purpose.
  * No copy promises verification or a time frame: a moderator decides.
  */
 
