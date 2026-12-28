@@ -100,6 +100,7 @@ In `app/src/lib/features/organizer/` unless said otherwise:
   - Stay when another membership is left, or a club, or the clubs could not be read (`clubsFailed`, when Organize opens anyway). Wait for `settledClubs()` first. Otherwise leave to Home. The verification page always leaves, to Organize or Home.
   - Leave with `goto(..., { replaceState: true })`, then drop the membership (`dropMembershipsRead()` and a filtered `session.organizers`), then `loadAccountState()`, then the toast. When it stays, the drop comes first.
   - It reads the address at that moment, not the one of the press, so a player who went Back meanwhile isn't moved. The drop, the read and the toast still happen.
+- `closes-out.svelte.ts` (new): which organizers have a close out, by account, in memory. While one is out, the button in that organizer's row and in the offer is held, so a player who went Back and Forward can't send a second one.
 - `components/your-organizers.svelte`: the button and the dialog, inside the `{#key session.email}` there. A new `onlast` prop is called when the last membership goes and the page stays, because the section and the dialog go with it.
 - `app/src/routes/organizer/+page.svelte`: `onlast` focuses the h1.
 - `components/verification-page.svelte`: the offer after `withdrawn()`, until the request is sent, the code or the account changes, or the page goes. For criterion 11: `wrap-anywhere` on the name, a badge that wraps (`h-auto max-w-full shrink whitespace-normal`), a `@container` around both alerts.

@@ -9,6 +9,7 @@
 	import { Item, ItemContent, ItemGroup, ItemTitle } from '#lib/ui/item/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import { CLOSE_ORGANIZER, closeLabel } from '../close-copy.js';
+	import { isClosing } from '../closes-out.svelte.js';
 	import { LIST_ORGANIZER, TAKE_OFF_ORGANIZER } from '../listing-copy.js';
 	import { MEMBERS_TITLE, RENAME } from '../members-copy.js';
 	import { PLATFORMS_TITLE, YOUR_ORGANIZERS_TITLE, openCodeLine } from '../platforms-copy.js';
@@ -57,6 +58,7 @@
 	}
 
 	function askClose(membership: OrganizerMembership, button: HTMLElement) {
+		if (isClosing(membership.organizer)) return;
 		asked = membership;
 		opener = button;
 		closeOpen = true;
@@ -166,6 +168,7 @@
 												variant="link"
 												class="min-h-10 px-0"
 												aria-label={closeLabel(membership.name)}
+												aria-disabled={isClosing(membership.organizer)}
 												onclick={(event: MouseEvent & { currentTarget: HTMLElement }) =>
 													askClose(membership, event.currentTarget)}
 											>

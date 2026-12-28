@@ -41,6 +41,7 @@
 		goneText,
 		isCloseRefused
 	} from '../close-copy.js';
+	import { closeBegins, isClosing } from '../closes-out.svelte.js';
 	import { MEMBERS_TWO_FACTOR_TEXT } from '../members-copy.js';
 	import { AccountChanged, closeOrganizer, isUnclearClose, looseCode } from '../services.js';
 	import { SEE_THE_REQUEST } from '../verification-copy.js';
@@ -99,10 +100,11 @@
 
 	async function close() {
 		const target = membership;
-		if (!target || busy) return;
+		if (!target || busy || isClosing(target.organizer)) return;
 		const sender = session.mark();
 		problem = '';
 		busy = true;
+		const ends = closeBegins(target.organizer);
 		/** The last send went out, so a failure is about it and not about the check before it. */
 		let sent = false;
 		// Before each send: "Confirm it's you" can stay open while the player goes Back, or while another
@@ -121,6 +123,7 @@
 			if (cause instanceof AccountChanged || cause instanceof ReauthCancelled) return;
 			await failed(toAppError(cause), target, sent, () => session.isCurrent(sender));
 		} finally {
+			ends();
 			busy = false;
 		}
 	}

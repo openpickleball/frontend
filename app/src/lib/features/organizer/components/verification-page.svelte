@@ -19,6 +19,7 @@
 		type VerificationRequest
 	} from '../services.js';
 	import { CLOSE_ORGANIZER, closeOffer } from '../close-copy.js';
+	import { isClosing } from '../closes-out.svelte.js';
 	import {
 		ANSWER_SENT,
 		ANSWER_TITLE,
@@ -207,7 +208,12 @@
 		<div class="mt-8 grid max-w-md gap-4">
 			<p class="text-base wrap-anywhere text-muted">{closeOffer(name)}</p>
 			<div>
-				<Button variant="outline" bind:ref={closeButton} onclick={() => (closeOpen = true)}>
+				<Button
+					variant="outline"
+					bind:ref={closeButton}
+					aria-disabled={isClosing(membership.organizer)}
+					onclick={() => (closeOpen = !isClosing(membership.organizer))}
+				>
 					{CLOSE_ORGANIZER}
 				</Button>
 			</div>
