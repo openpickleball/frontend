@@ -122,6 +122,8 @@ for (const layout of ['standard', 'simple'] as const) {
 						await expect(page.getByRole('heading', { name: 'Where you stand' })).toBeVisible();
 					}
 					if (name === 'Insights') {
+						// Highest rating (frontend#365), with both highs, in both layouts.
+						await expect(page.getByTestId('highest-rating').locator('dl > div')).toHaveCount(2);
 						// Results against your rating (frontend#798) loads after the page, in both layouts.
 						await expect(page.getByTestId('results-chart').locator('svg')).toBeVisible();
 						// Highlights (frontend#799) loads after the page too, with a bar and its rows.

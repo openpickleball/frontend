@@ -230,6 +230,10 @@
  *   me/insights/opponents`: the signed-in player's own record against each, whichever page asks, so
  *   only your own Insights page asks. `null` on a 404. `FrequentOpponentsView` loads them for one
  *   player and drops late answers. `FrequentOpponents` is the section, whose rows link to Compare.
+ * - Highest rating (`highest-rating.ts`, frontend#365). `fetchPeakRatings(code)` reads `GET
+ *   players/{code}/peak-ratings`: any player's highest rating of the last 12 months and lifetime
+ *   high, in Singles and Doubles. `null` on a 404. The Insights page loads it with an
+ *   `OwnInsightView` and gives it to `HighestRating`, the section. A preview must pass `viewAs`.
  * - Season recap (`season-recap.ts`, frontend#807). `fetchMySeasonRecap(year)` reads `GET
  *   me/insights/recap`: one calendar year of the signed-in player's own matches, whichever page asks,
  *   so only your own pages ask. `SeasonRecapView` loads one year for one player and drops late
@@ -359,6 +363,9 @@ export { ActivityView } from './activity-view.svelte.js';
 export { default as ActivityCalendar } from './activity-calendar.svelte';
 export { MilestonesView } from './milestones-view.svelte.js';
 export { default as Milestones } from './milestones.svelte';
+export { OwnInsightView } from './own-insight-view.svelte.js';
+export { fetchPeakRatings } from './highest-rating-services.js';
+export { default as HighestRating } from './highest-rating.svelte';
 export { FrequentOpponentsView } from './frequent-opponents.svelte.js';
 export { default as FrequentOpponents } from './frequent-opponents.svelte';
 export { RecapOffer, SeasonRecapView } from './season-recap-view.svelte.js';

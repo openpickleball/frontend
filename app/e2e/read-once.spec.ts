@@ -35,6 +35,7 @@ test('Insights sends each read once', async ({ page }) => {
 		[player]: 1,
 		[`${player}/ratings`]: 1,
 		[`${player}/rating-history`]: 1,
+		[`${player}/peak-ratings`]: 1,
 		[`${player}/stats`]: 1,
 		[`${player}/stats/partners`]: 1
 	});
