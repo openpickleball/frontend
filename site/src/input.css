@@ -185,6 +185,71 @@
   }
 }
 
+/*
+  The page at /flyer/, which organizers cast to a TV. It has to fill one screen without scrolling,
+  from a small tablet to a 4K TV, and Tailwind's fixed steps can't fit one layout to both. So every
+  size follows one length, --u: 1% of the window's height, or 0.6% of its width if that is smaller.
+  The text and the QR code have a floor in rem, for phones and for large text. The two columns are a
+  container query in rem, so large text gets one column.
+*/
+@utility flyer {
+  --u: min(1svh, 0.6svw);
+  --qr: max(16rem, calc(66 * var(--u)));
+  display: grid;
+  align-content: center;
+  gap: max(2rem, calc(5 * var(--u)));
+  min-height: 100svh;
+  padding: max(20px, 5svh) max(20px, 5svw);
+  font-size: max(1rem, calc(3.5 * var(--u)));
+  line-height: 1.35;
+  text-wrap: balance;
+
+  @media (min-aspect-ratio: 1/1) {
+    @container (min-width: 48rem) {
+      grid-template-columns: minmax(0, 1fr) var(--qr);
+      align-items: center;
+    }
+  }
+
+  & h1 {
+    margin-top: 0.6em;
+    font-size: 2.1em;
+    line-height: 1.05;
+    font-weight: 500;
+    letter-spacing: -0.025em;
+  }
+  & h2 {
+    margin-top: 1.2em;
+    font-size: 1.4em;
+    line-height: 1.2;
+    font-weight: 600;
+  }
+  & :is(h1, h2) + p {
+    margin-top: 0.6em;
+    color: var(--color-muted);
+  }
+  & .flyer-brand {
+    font-size: min(1.6em, 15cqi); /* fits a 320px phone with large text */
+  }
+  & .flyer-fine {
+    margin-top: 1.4em;
+    font-size: 0.8em;
+    color: var(--color-muted);
+  }
+  & .flyer-scan {
+    display: grid;
+    justify-items: center;
+    gap: 0.8em;
+    text-align: center;
+  }
+  & .flyer-scan h2 {
+    margin-top: 0;
+  }
+  & img {
+    width: min(100%, var(--qr));
+  }
+}
+
 /* Text link followed by an arrow that nudges right on hover. */
 @utility arrow-link {
   display: inline-flex;

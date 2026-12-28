@@ -290,6 +290,13 @@
       "description": "Small uppercase spaced text in the body face over a footer column.",
       "html": "<h2 class=\"ds-label\">Contact</h2>",
       "css": ".ds-label { margin: 0; font-family: var(--font-body); font-size: 11px; font-weight: 400; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-secondary); }"
+    },
+    {
+      "name": "Flyer",
+      "kind": "custom",
+      "description": "The one screen at /flyer/, cast to a TV: the wordmark and copy on the left, the QR code to sign up on the right, one column on a phone held upright or with large text. Every size follows one length, the smaller of 1% of the window's height and 0.6% of its width, with a floor in rem. The QR code is the largest thing, black on a white panel in both themes. No nav, footer, button, rule or motion.",
+      "html": "<div class=\"ds-flyer\"><div><h1>Your rating belongs to you.</h1><p>OPEN is a free, open-source pickleball rating system, built by volunteers.</p></div><div class=\"ds-flyer-scan\"><h2>Scan to sign up. It's free.</h2><img src=\"assets/img/qr-signup.svg\" width=\"37\" height=\"37\" alt=\"QR code that opens Create account in the OPEN app\" /><a href=\"#\">app.openpb.org/account/signup</a></div></div>",
+      "css": ".ds-flyer { --u: min(1svh, 0.6svw); --qr: max(16rem, calc(66 * var(--u))); display: grid; grid-template-columns: minmax(0, 1fr) var(--qr); align-content: center; align-items: center; gap: max(2rem, calc(5 * var(--u))); min-height: 100svh; padding: max(20px, 5svh) max(20px, 5svw); background: var(--color-primary); color: var(--color-secondary); font-family: var(--font-body); font-size: max(1rem, calc(3.5 * var(--u))); line-height: 1.35; text-wrap: balance; } .ds-flyer h1 { margin: 0; font-size: 2.1em; line-height: 1.05; font-weight: 500; letter-spacing: -0.025em; } .ds-flyer h2 { margin: 0; font-size: 1.4em; line-height: 1.2; font-weight: 600; } .ds-flyer p { margin: 0.6em 0 0; color: var(--color-muted); } .ds-flyer-scan { display: grid; justify-items: center; gap: 0.8em; text-align: center; } .ds-flyer img { width: min(100%, var(--qr)); height: auto; } .ds-flyer a { font-weight: 600; color: var(--color-secondary); text-decoration: underline; text-underline-offset: 4px; } .ds-flyer a:hover { color: var(--color-muted); } .ds-flyer a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }"
     }
   ],
   "narrative": {
@@ -319,6 +326,11 @@
         "section": "colors"
       },
       {
+        "name": "The QR Code Rule",
+        "body": "The flyer's QR code is black on white in both themes, never in the tokens, so a phone can read it.",
+        "section": "colors"
+      },
+      {
         "name": "The One Wordmark Rule",
         "body": "Krona One sets the word OPEN and nothing else. Headlines, labels and buttons use Instrument Sans.",
         "section": "typography"
@@ -337,7 +349,7 @@
     "dos": [
       "**Do** take every color from a token, and check each change in both themes.",
       "**Do** use Instrument Sans for all text except the word OPEN.",
-      "**Do** split sections and list items with a 1px Line rule. Only the checklist in Free, all of it and the partner entries in Partner platforms have no rules.",
+      "**Do** split sections and list items with a 1px Line rule. Only the checklist in Free, all of it, the partner entries in Partner platforms and the flyer have no rules.",
       "**Do** keep one filled button per screen. A second button is an outline pill, and every other action is a text link.",
       "**Do** give every new motion a reduced-motion fallback that shows the same content standing still.",
       "**Do** prefer Tailwind's default scales. Use a bracket value only where the \"Tailwind values\" section of `AGENTS.md` allows it: a value that needs `env()` or `calc()`, with a comment saying why, or one of the values it lists as left on purpose."
@@ -346,7 +358,7 @@
       "**Don't** use Krona One for headlines, labels or buttons.",
       "**Don't** add shadows, cards or boxed sections to the home page. The one exception is the pilot announcement, which needs a background because the ball is behind it.",
       "**Don't** add a second filled button to a screen.",
-      "**Don't** add a color outside the six tokens. Pickleball green belongs to the ivory horizon only, the app's own colors stay inside its screenshots, and a partner's logo keeps its own colors.",
+      "**Don't** add a color outside the six tokens. Pickleball green belongs to the ivory horizon only, the app's own colors stay inside its screenshots, a partner's logo keeps its own colors, and the flyer's QR code is black on white.",
       "**Don't** add graphics for ratings, data or a roadmap until they are published. Where we are is a plain list of what is done and what is next, with no dates except the pilot's month, no method and no chart. The one exception is the app screenshots in In the app today, which show the app as it is, labeled Pilot rating, with made-up players."
     ]
   }
