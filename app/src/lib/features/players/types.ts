@@ -587,6 +587,26 @@ export type MatchMap = {
 	demonstration: boolean;
 };
 
+/** Where your rating is among the players counted in one group, or why there is no answer. */
+export type GroupStanding = {
+	/** Null when there is a `reason`. */
+	standing: OpenComponents['schemas']['Standing'] | null;
+	/** The group's name in the chart, as sent: "30 to 39", `mens`. Null without a standing. */
+	group: string | null;
+	/** The calendar date of the monthly chart. Null without a standing. */
+	releasedOn: string | null;
+	/** Null when there is a `standing`. */
+	reason: OpenComponents['schemas']['NoStanding'] | null;
+};
+
+/** Your own standing by age and by division in one format, each apart (frontend#1001). */
+export type GroupStandings = {
+	format: MatchFormat;
+	age: GroupStanding;
+	division: GroupStanding;
+	demonstration: boolean;
+};
+
 /** A rating as it was stored at one time, as sent. */
 export type StoredRating = {
 	value: number;
