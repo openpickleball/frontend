@@ -10,7 +10,7 @@ Today a club has an OPEN Code, a name and a place, and only its admins can open 
 
 **How this relates to `plans/clubs/`.** That plan (frontend#518, done) is the admin's side: create a club, edit it, and manage its admins and organizers. This plan is the player's side. It takes over the address `/clubs/{code}` and moves the admin page to an address of its own. These lines there stop being true, and the pull request that changes each one updates it:
 
-- Criteria 1 and 7, on the admin page's address and nav (PR 1).
+- Criteria 1, 4, 6 and 7, on the admin page's address, its nav and the links to it (PR 1).
 - Criterion 5, that a club's page is not found for anyone who isn't its admin, and the last decision, "A club's page is for its admins" (PR 3).
 - "What the backend does", that a home club can lock a club's name (backend#884, so PR 5).
 
@@ -91,18 +91,18 @@ The app has no feature switches, and a `v*` tag releases all of `main`. So each 
 | 9 | The club's picture | backend#885 live | Once #885's schema is on `main` |
 | 10 | Your clubs on Home (question 5) | backend#884 live | With PR 4 |
 
-**Merge order:** 1, then 2 and 3 together, then 4, then 5 and 6 together. After 3, PR 9 can go in at any time. After 5 and 6, PRs 7, 8 and 10 can go in in any order. PRs 5 and 6 go together because the words at Join are about the member list. PRs 6, 7 and 8 are separate sections, so they can be built at the same time.
+**Merge order:** 1, then 2 and 3 together, then 4, 5 and 6 together, in the same app release. After 3, PR 9 can go in at any time. After 6, PRs 7, 8 and 10 can go in in any order. PRs 4, 5 and 6 go together because the words at the setting and at Join are about the member list. PRs 6, 7 and 8 are separate sections, so they can be built at the same time.
 
 - [ ] **PR 1: move the admin page.** `/clubs/{code}/manage` gets today's `ClubPage`, renamed `ManageClubPage`, with its load and `leaveOnClubLoss`. Until PR 3, `/clubs/{code}` sends an admin on to it with `sendOn`, and gives everyone else the not found page, as today. Links, trails and `isCurrent` as above.
 - [ ] **PR 2: the welcome.** See "Signed-out visitors". It stays stacked under PR 3, because until then a player who signs in would land on a not found page.
 - [ ] **PR 3: the page.** A new `ClubPage` that reads `GET clubs/{code}` itself, never `session.clubs`, which holds only the clubs the account is an admin of. The header without the number of members and the picture, "OPEN hasn't verified this club", Share, Manage club for an admin, and Report this club. It has no empty sections and no "coming soon".
-- [ ] **PR 4: the setting.** The "Home club" switch on Profile visibility becomes "Clubs", with new words, on the field the backend has by then (question 4). It comes first, because the text at Join links to it.
+- [ ] **PR 4: the setting.** The "Home club" switch on Profile visibility becomes "Clubs", with new words, on the field the backend has by then (question 4). It is the first of the three, because the text at Join links to it.
 - [ ] **PR 5: membership.** Join, Leave, home club and the number of members.
 - [ ] **PR 6: Members.** The list, Show more, and the search.
 - [ ] **PR 7: Rankings.**
 - [ ] **PR 8: Matches.**
 - [ ] **PR 9: the picture.** Add, change and remove on `/manage`, the picture in the header, and Report picture. It reuses `PictureCropDialog`, `ProfilePictureSection`'s rules and `ReportPictureDialog`, taken apart where they are tied to a player.
-- [ ] **PR 10: your clubs.** A "Your clubs" section at the end of Home, only when you are in a club, with the home club marked. It never shows on another player's page or in the preview. Simple Home is a page of its own, so it needs its own large "Your clubs" button or list (see Simple view).
+- [ ] **PR 10: your clubs.** A "Your clubs" section at the end of Home, only when you are in a club, with the home club marked. It never shows on another player's page or in the preview. Simple Home is a page of its own, so it needs its own links to the player's clubs (see Simple view).
 
 The last pull request to merge says `Closes #993`. The others say `Refs #993`.
 
@@ -161,7 +161,7 @@ The last pull request to merge says `Closes #993`. The others say `Refs #993`.
 
 A club's page opens the standard page inside the Simple layout, as other pages without a Simple version do (question 9). So every PR checks its part there: the "Back to Home" button, 320px, and 200% text. The welcome has no Simple version either.
 
-Simple view has its own Home (`SimpleHome`), so the section from PR 10 doesn't reach it. PR 10 adds the player's clubs there too, as large links after Find a player, only when they have one. Without it, a player in Simple view could get back to a club only by its link. With answer 5c, neither Home has them.
+Simple view has its own Home (`SimpleHome`), so the section from PR 10 doesn't reach it. PR 10 adds the player's clubs there too, as large links after Find a player, only when they have one. Without it, a player in Simple view could get back to a club only by its link. With answer 5b, Simple view's Find a player needs them in the same way, because `/players` has a page of its own there too. With 5c, no page has them.
 
 ## Accessibility
 
@@ -206,7 +206,7 @@ They are asked and answered there. "Approved" on backend#884 accepts the recomme
 
 | # | Question | Options | What changes here |
 | --- | --- | --- | --- |
-| 1 | May a player aged 13 to 17 show their clubs before 18? | **a. No (recommended).** b. Yes, they start hidden and can turn it on | **a:** the switch is locked off with "You can show your clubs from age 18." (PR 4), and Join tells them that they won't be in the list (PR 5). No match with a player aged 13 to 17 is ever in Matches. **It also means accepting an exception:** a player of that age who shows their home club today is hidden by the migration, although the issue says that the migration changes nobody's visibility. **b:** no lock and no extra words |
+| 1 | May a player aged 13 to 17 show their clubs before 18? | **a. No (recommended).** b. Yes, they start hidden and can turn it on | **a:** the switch is locked off with "You can show your clubs from age 18." (PR 4), and Join tells them that they won't be in the list (PR 5). No match with a player aged 13 to 17 is ever in Matches. **It also means accepting an exception:** a player of that age who shows their home club today is hidden by the migration, although the issue says that the migration changes nobody's visibility. **b:** no lock. But with 2a they still never appear in Members or the number, because they can't turn on player search before 18. Join then has to say that, and the setting changes only Matches and what the API sends with their profile |
 | 2 | Does the member list also leave out players who hide from player search? | **a. Yes (recommended).** b. No | **a:** the note under "Player search" says that it also covers club member lists (PR 4). Join and the hidden member's line need words for "you're not in player search" too (PR 5). **b:** only the clubs setting matters, with one text |
 | 3 | What happens when a player sets a home club they haven't joined? | **a. It joins (recommended).** b. It is refused | Little. The app offers "Set as home club" only to a member. **a:** the mocks join, and the limit of 10 can refuse a home club too. **b:** the mocks refuse, and the app words that for a player who left in another tab (PR 5) |
 | 4 | Reuse `home_club_visibility`, or replace it? | a. Reuse it. **b. Replace it (recommended).** c. Add a second setting that starts hidden | **a:** PR 4 changes only words. **b:** PR 4 also moves to the new field, and both sides have to agree on the release order (Risks). **c goes against the decision that one setting covers all of a player's clubs,** and against "Done when" in frontend#993. It means two switches, "Home club" and "Clubs". Join says that you are hidden until you turn it on, and Members and Matches start nearly empty |
@@ -234,8 +234,8 @@ Questions 1 and 2 change text and one lock. Only 4c changes the shape of PR 4. P
    - **a. No (recommended).** The standard page opens in the Simple layout.
    - b. Yes, as another PR after PR 6, with the name, Join or Leave, and the members.
 10. **How are players told that their setting covers more?** Backend#884 says that a player who shows their home club today must be told before more is shown. The app has never had a way to set a home club, so probably nobody has one. All accounts will also be erased once before the pilot opens (backend#711).
-    - **a. Through the new policy version, which every player has to accept, and the new words at the switch (recommended).** If backend#884 ships after the reset, nobody is left to tell.
-    - b. Also a notice in the app for a player who has a home club. It is one more part of PR 4.
+    - **a. Through the new policy version, which every player has to accept, published before backend#884 is released (recommended).** That does the telling. The new words at the switch only repeat it, because PR 4 comes after the backend's release. If backend#884 ships after the reset, nobody is left to tell.
+    - b. Also a notice in the app for a player who has a home club. To come before the change, it has to be a pull request of its own, released before backend#884 is.
     - c. An email. That is backend work.
 
 ## Risks
