@@ -1057,6 +1057,42 @@ for (const scheme of ['light', 'dark'] as const) {
 	}
 }
 
+// An organizer's name can be one long word. Each notice that names it wraps it (frontend#994).
+for (const [notice, text, standing] of [
+	['not verified yet', "isn't verified yet", {}],
+	['waiting for verification', 'is waiting for verification', { verification_requested: true }],
+	[
+		'in its trial',
+		'is in its trial',
+		{
+			verified: true,
+			in_trial: true,
+			trial: { confirmed_matches: 3, matches_required: 10, earliest_end: '2026-12-28' }
+		}
+	]
+] as const) {
+	test(`a long organizer name wraps in its notice at 320px and 200% text: ${notice}`, async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 320, height: 800 });
+		await largeText(page);
+		await signInWithCode(page, CAPTAIN_EMAIL);
+		await page.evaluate(
+			([email, edits]) =>
+				window.__openMock!.edit((state) => {
+					const account = state.accounts.find((one) => one.email === email)!;
+					// The unverified one alone, so the page has this notice and no other.
+					account.organizers = account.organizers!.slice(0, 1);
+					Object.assign(account.organizers[0], edits);
+				}),
+			[CAPTAIN_EMAIL, { name: 'PickleballClubNorthumberlandEast', ...standing }] as const
+		);
+		await page.goto('/organizer');
+		await expect(page.getByText(`PickleballClubNorthumberlandEast ${text}`)).toBeVisible();
+		await expectPageFits(page, 'Organize', text);
+	});
+}
+
 /**
  * What is wrong with the scoreboard's points: two in a row that touch, one past the board's right
  * edge, or one that is not under its game's header. The boxes are the digits', not the cells'.
