@@ -95,6 +95,7 @@
 
 	// Back and Forward show the page as the player left it. The history entry keeps only a key, as
 	// the rankings' does (`kept-lists.ts`), and with nothing under it the page opens as on a visit.
+	// Each form is for one history entry: the page makes a new one on Back and Forward.
 	let key = newListKey();
 	/** Whom the page is for: what it shows is kept for this account only. */
 	let readFor: string | null = null;
@@ -112,15 +113,9 @@
 			} satisfies KeptPlace);
 			return key;
 		},
-		// At once, not in an effect: the page scrolls to where the player was in the same update, and
-		// the rows have to be there by then. The form can already be on the page, when the player goes
-		// back from one search by place to another.
 		restore: (value) => {
 			key = value ?? newListKey();
 			show(recallList<KeptPlace>(key, listStamp()));
-		},
-		reset: () => {
-			key = newListKey();
 		}
 	});
 	// SvelteKit restores at the end of a Back or Forward, so wait for it.
@@ -134,7 +129,6 @@
 
 	function show(back: KeptPlace | null) {
 		readFor = listStamp();
-		cityError = nameError = '';
 		homeRead = null;
 		place = back?.place ?? NO_PLACE;
 		lookIn = back?.lookIn ?? 'city';

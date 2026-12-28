@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { goto } from '$app/navigation';
+	import { goto, onNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { ROUTES } from '#lib/domain/index.js';
@@ -61,6 +61,17 @@
 	const placeForm = new Late(loadPlayersByPlace);
 	$effect(() => {
 		if (by === 'place' && !simpleView.active) untrack(() => void placeForm.load());
+	});
+
+	// Each Back or Forward to the page gets a new form, because two entries can have the same address
+	// and the page then stays: nothing of the search in one may show in the other. It runs once
+	// SvelteKit has kept what was in the entry the player leaves, and before it gives back what the
+	// other one had. The page's own changes of the address keep the form.
+	let visit = $state(0);
+	onNavigate(({ type, to }) => {
+		if (type !== 'popstate' || to?.route.id !== '/players') return;
+		visit++;
+		placeName = '';
 	});
 
 	// Back or Forward to the page returns to where the player left it, once the rankings or the
@@ -162,7 +173,9 @@
 		{#if by === 'name'}
 			<PlayersSearch bind:query bind:ready={resultsReady} />
 		{:else if placeForm.current}
-			<placeForm.current bind:name={placeName} bind:ready={placeReady} />
+			{#key visit}
+				<placeForm.current bind:name={placeName} bind:ready={placeReady} />
+			{/key}
 		{:else if placeForm.failed}
 			<LateProblem late={placeForm} title="The search by place didn't load." />
 		{:else}
