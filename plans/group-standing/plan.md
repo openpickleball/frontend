@@ -81,8 +81,8 @@ The section keeps its title and its one "Pilot rating" label. It has up to three
 | When | What shows |
 | --- | --- |
 | Loading | The bar, if there is one, then "Loading your age group and division…" in a space about as high as the answer |
-| It fails to load | The bar, then "Your age group and division didn't load." with Try again |
-| 404 (a backend without it) | The section as it is today: the bar, or nothing |
+| It fails to load | The bar, then "Your age group and division didn't load." with Try again. With no connection, the shared words for a section: "You're offline. Your age group and division need a connection. Check it, then try again." |
+| 404 (a backend without it) | The section as it is today: the bar with no group label, or nothing |
 | No bar, and an answer | The section with the groups only. No Rankings link, because that belongs to the bar |
 | Another player's page, the preview, Home, Simple Home | Nothing, and no request |
 
@@ -114,6 +114,7 @@ All under `app/` unless noted.
   - `group-standing-view.svelte.ts`: `fetchMyGroupStanding(format)` (`null` on a 404, through `nullOn404`) and `GroupStandingView`, an `OwnFormatView`. Not in `services.ts`, which Home downloads.
   - `group-standing.svelte`: the two groups, or one, from `ChartGroup` (`full` with a `summary` and a `note` for a standing, `empty` with `unlock` for a reason), and the loading and failed states.
   - `group-standing-testing.ts`, and tests beside each file.
+- `src/lib/ui/chart/chart-group.svelte`: the `title` can be left out. After a 404 the bar has no group label, and it stays the same bar, so nothing a player opened or focused in it goes when the answer comes.
 - `src/lib/features/players/types.ts`: the answer's type. `index.ts`: the exports.
 - `src/lib/features/players/player-standing.svelte`: a `Section` that holds the bar (in a `ChartGroup`, "Among ranked players") and the groups, and decides when the section shows and when it has the label. `player-standing.ts`: the new group label.
 - `src/lib/features/players/player-detail.svelte` and `player-profile.svelte`: `standing` becomes `GroupStandingView | false` in place of a boolean. `player-profile.svelte` already passes it on and only checks whether it was given, so only its type and comment change, and Home downloads nothing more.
@@ -131,7 +132,7 @@ Existing tests that may change, only because the section now shows without a bar
 2. [x] The words, test first.
 3. [x] The read and the view, test first.
 4. [x] The mock and its tests, checked against `apps/insights/group_standing.py`.
-5. [ ] The section in every state, in component tests.
+5. [x] The section in every state, in component tests.
 6. [ ] The page, then the e2e tests for who sees it and who asks.
 7. [ ] Layout shift, large text, axe.
 8. [ ] `app/AGENTS.md`, then the full gate and `pnpm check:size`.

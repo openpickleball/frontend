@@ -11,6 +11,7 @@ import { PILOT_ANY, PILOT_OWN, labelSays } from '#lib/ui/demonstration-badge/tes
 import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
 import EveryChange from './every-change.svelte';
 import { FormatPick } from './format-pick.svelte.js';
+import { GroupStandingView } from './group-standing-view.svelte.js';
 import { PEAKS, loadedPeaks } from './highest-rating-testing.js';
 import HighestRating from './highest-rating.svelte';
 import { cardRating } from './player-card-testing.js';
@@ -78,7 +79,7 @@ describe('Current ratings', () => {
 });
 
 describe('the Insights page', () => {
-	const open = (whose: object, standing: boolean) =>
+	const open = (whose: object, standing: GroupStandingView | false) =>
 		render(PlayerProfile, {
 			code: OREN,
 			deps: deps(),
@@ -91,7 +92,7 @@ describe('the Insights page', () => {
 		});
 
 	it('says "your" at Where you stand and Stats on your own view', async () => {
-		await open({ yours: true }, true);
+		await open({ yours: true }, new GroupStandingView());
 		expect(await labelSays('Where you stand')).toBe(PILOT_OWN);
 		expect(await labelSays('Stats')).toBe(PILOT_OWN);
 	});

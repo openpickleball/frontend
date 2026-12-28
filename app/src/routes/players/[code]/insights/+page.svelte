@@ -13,6 +13,7 @@
 		ActivityView,
 		FrequentOpponents,
 		FrequentOpponentsView,
+		GroupStandingView,
 		HighestRating,
 		Highlights,
 		HighlightsView,
@@ -154,6 +155,15 @@
 		return () => map.cancel();
 	});
 
+	// Your age group and division in Where you stand (frontend#1001), in the picked format and on your
+	// own view only, for the same reason.
+	const standing = new GroupStandingView();
+	$effect(() => {
+		const [mine, format] = [you, pick.group];
+		untrack(() => void standing.load(mine, format));
+		return () => standing.cancel();
+	});
+
 	// The share cards (frontend#805) are offered from 18, like the rating's card on Home.
 	const sharer = $derived(
 		canShareCard(myCode.birthYear, myCode.birthMonth) ? { name: myCode.displayName } : undefined
@@ -212,7 +222,7 @@
 	{stats}
 	{partners}
 	detail={PlayerDetail}
-	standing={owner.yours}
+	standing={owner.yours && standing}
 	pageName="Insights"
 	loadingDelay={250}
 	{owner}

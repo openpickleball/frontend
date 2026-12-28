@@ -9,6 +9,7 @@
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { NotFound } from '#lib/ui/not-found/index.js';
 	import type { FormatPick } from './format-pick.svelte.js';
+	import type { GroupStandingView } from './group-standing-view.svelte.js';
 	import { forgetPlayerName, hintPlayerName, playerNameHint } from './name-hint.js';
 	import { ownPage } from './own-page.js';
 	import type { PageOwner } from './page-owner.svelte.js';
@@ -164,11 +165,12 @@
 		fixedHint?: string;
 		/**
 		 * On the Insights page (`detail`), "Where you stand" right after the picker, for the picked
-		 * format (frontend#366). Only your own page as you see it asks for it: never another
-		 * player's, the preview, the profile or Home. Insights passes false for those, since it reads
-		 * the ratings before it knows whose page it is. Left out, the page reads no ratings.
+		 * format (frontend#366), given what loads your age group and division in it (frontend#1001).
+		 * Only your own page as you see it asks for it: never another player's, the preview, the
+		 * profile or Home. Insights passes false for those, since it reads the ratings before it knows
+		 * whose page it is. Left out, the page reads no ratings.
 		 */
-		standing?: boolean;
+		standing?: GroupStandingView | false;
 		/** A control in each rating tile, given the rating: Share, on Home only (frontend#797). */
 		ratingAction?: Snippet<[Rating]>;
 		/** What goes under the rating tiles, given the ratings: the player card, on Home only. */

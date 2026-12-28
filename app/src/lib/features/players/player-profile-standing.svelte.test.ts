@@ -3,6 +3,8 @@ import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import { buildCode } from '#lib/domain/index.js';
 import { FormatPick } from './format-pick.svelte.js';
+import { answer, none } from './group-standing-testing.js';
+import { GroupStandingView } from './group-standing-view.svelte.js';
 import ProfileFixture from './player-profile-picker-fixture.test.svelte';
 import type { PlayerProfileDeps } from './player-profile.svelte.js';
 import { RatingHistorySeries } from './rating-history-series.svelte.js';
@@ -51,7 +53,7 @@ const deps: PlayerProfileDeps = {
 	fetchRatings: async () => RATINGS
 };
 
-async function shown(standing: boolean) {
+async function shown(standing: GroupStandingView | false = new GroupStandingView()) {
 	const series = new RatingHistorySeries(async () => ({ items: [], count: 0 }));
 	await series.load(OREN);
 	await render(ProfileFixture, {
@@ -71,7 +73,7 @@ const heading = () => page.getByRole('heading', { name: 'Where you stand' });
 
 describe('Where you stand on Insights', () => {
 	it('shows right after the picker and before the rating history', async () => {
-		await shown(true);
+		await shown();
 		await expect.element(standing()).toBeVisible();
 		const picker = page.getByTestId('format-picker').element();
 		const section = standing().element();
@@ -87,8 +89,21 @@ describe('Where you stand on Insights', () => {
 		expect(heading().elements()).toHaveLength(0);
 	});
 
-	it('follows the pick: gone on Singles, with no percentile, and back on Doubles', async () => {
-		await shown(true);
+	it('stays on Singles, with no percentile, while there is an answer for your groups', async () => {
+		const groups = new GroupStandingView(async (format) =>
+			answer(none('not_established'), none('not_established'), { format })
+		);
+		await groups.load(OREN, 'singles');
+		await shown(groups);
+		await page.getByRole('radio', { name: 'Singles' }).click();
+		await expect.element(page.getByTestId('player-standing')).not.toBeInTheDocument();
+		await expect
+			.element(standing().getByText('You need a settled singles rating to see this.'))
+			.toBeVisible();
+	});
+
+	it('follows the pick with no answer for your groups: gone on Singles, with no percentile, and back on Doubles', async () => {
+		await shown();
 		await expect.element(standing()).toBeVisible();
 		await page.getByRole('radio', { name: 'Singles' }).click();
 		await expect.element(heading()).not.toBeInTheDocument();
