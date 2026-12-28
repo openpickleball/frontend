@@ -146,7 +146,7 @@ The last pull request to merge says `Closes #993`. The others say `Refs #993`.
 - An admin sees no more members than any other player.
 - The member search text stays out of the address, the browser's storage and logs.
 - Share sends a fixed text with no club name, no player name and no rating: "A pickleball club on OPEN". The link is always `https://app.openpb.org/clubs/{code}`. A club's name can be a person's name.
-- Rows kept for Back and Forward stay in memory, for the same account only. They go on a sign out, for another account, and after a change to a privacy setting or a membership, as `kept-rankings.ts` does it.
+- Rows kept for Back and Forward stay in memory, for the same account only. They go on a sign out, for another account, and after a change to a privacy setting or a membership, as `features/players/kept-lists.ts` does it.
 - Mocks, tests and screenshots use made-up clubs and players.
 
 ## Design notes

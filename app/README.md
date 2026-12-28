@@ -42,7 +42,7 @@ Anything else counts as `off`. The value is fixed when the dev server starts, so
 
 `PUBLIC_STATUS_URL` is the address of OPEN's status page, which Settings > Help and about links to. Unset, it is `https://status.openpb.org/`. Set it only to point a build somewhere else, such as staging. The value is fixed in the same way, and a value that is not an `http:` or `https:` address counts as unset.
 
-The City field at signup and on Profile details (`/profile/details`) asks Photon (`photon.komoot.io`) for suggestions from the browser. In `off` it calls the real Photon, so it needs a network connection. In `missing` and `all` a mock answers with made-up places.
+The City field at signup, on Profile details (`/profile/details`) and in the search by place on Players (`/players?by=place`) asks Photon (`photon.komoot.io`) for suggestions from the browser. In `off` it calls the real Photon, so it needs a network connection. In `missing` and `all` a mock answers with made-up places. In `missing` the search by place itself goes to the real API, so a made-up city finds nobody there.
 
 With `all`, you can sign in as `player@example.com` (see `src/lib/mocks/fixtures.ts` for the password and the other made-up players).
 

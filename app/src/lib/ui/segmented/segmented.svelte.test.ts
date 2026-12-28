@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
@@ -107,5 +107,27 @@ describe('Segmented', () => {
 		const box = legend.element().getBoundingClientRect();
 		expect(box.width).toBeLessThanOrEqual(1);
 		expect(box.height).toBeLessThanOrEqual(1);
+	});
+
+	it('wraps a label wider than the track inside its pill, with large text', async () => {
+		const screen = await render(Segmented, {
+			name: 'search-by',
+			label: 'Search by',
+			options: [
+				{ value: 'name', label: 'Name or OPEN Code' },
+				{ value: 'place', label: 'Place' }
+			],
+			value: 'name'
+		});
+		// A 320px phone less the gutters, at 200% text.
+		screen.container.style.width = '256px';
+		document.documentElement.style.fontSize = '200%';
+		onTestFinished(() => {
+			document.documentElement.style.fontSize = '';
+		});
+		const track = page.getByRole('radiogroup').element().getBoundingClientRect();
+		const pill = page.getByRole('radio', { name: 'Name or OPEN Code' }).element();
+		expect(pill.getBoundingClientRect().right).toBeLessThanOrEqual(track.right);
+		expect(pill.scrollWidth).toBeLessThanOrEqual(pill.clientWidth);
 	});
 });

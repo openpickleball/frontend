@@ -30,8 +30,11 @@ export type RankingQuery = {
 	offset: number;
 };
 
-/** `_area_text` in `apps/ratings/schemas.py`: stripped, with fixed messages only. */
-function areaText(field: string, raw: string | null, issues: FieldIssue[]): string | null {
+/**
+ * `_area_text` in `apps/ratings/schemas.py`: stripped, with fixed messages only. The player search
+ * checks its region and city the same way.
+ */
+export function areaText(field: string, raw: string | null, issues: FieldIssue[]): string | null {
 	if (raw === null) return null;
 	const text = raw.trim();
 	if (!text) {

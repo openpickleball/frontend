@@ -155,6 +155,25 @@ for (const scheme of ['dark', 'light'] as const) {
 		expect((await axe()).violations).toEqual([]);
 	});
 
+	test(`the search by place has no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
+		await page.emulateMedia({ colorScheme: scheme });
+		await signInAsPlayer(page);
+		await page.goto('/players?by=place');
+		await expect(page.getByRole('combobox', { name: 'City' })).toHaveValue('Zorvale, Quenmarch');
+		await page.getByRole('button', { name: 'Search', exact: true }).click();
+		await expect(page.getByTestId('place-results')).toBeVisible();
+		const axe = () =>
+			new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+		expect((await axe()).violations).toEqual([]);
+
+		await page.getByRole('searchbox', { name: 'Name (optional)' }).fill('ki');
+		await page.getByRole('button', { name: 'Search', exact: true }).click();
+		await expect(page.getByText('Type at least 3 letters of a name')).toBeVisible();
+		await page.getByRole('combobox', { name: 'City' }).fill('edd');
+		await expect(page.getByRole('option')).toBeVisible();
+		expect((await axe()).violations).toEqual([]);
+	});
+
 	test(`${SETTLE_ROUTE} has no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
 		await page.emulateMedia({ colorScheme: scheme });
 		await page.goto('/account/login');

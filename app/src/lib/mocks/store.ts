@@ -58,12 +58,15 @@ import {
 	MOCK_TOTP_SECRET,
 	NOTIFICATIONS,
 	OTHER_SESSIONS,
+	PLACE_PLAYERS,
+	PLACE_PRIVACY,
 	PLAYERS,
 	RANKING_PLAYERS,
 	RANKING_PRIVACY,
 	RATINGS,
 	UNVERIFIED_EMAIL,
 	VERIFIED_EMAIL,
+	placeRatings,
 	rankingRatings,
 	type AgreementName,
 	type FixtureAccount,
@@ -707,8 +710,8 @@ export function passwordErrors(password: string, email: string): PasswordError[]
 	return errors;
 }
 
-/** A made-up ranking player as the store holds them: an adult showing their full name. */
-function rankingPlayer(p: FixtureRankingPlayer): MockPlayer {
+/** A made-up ranking or place player as the store holds them: an adult showing their full name. */
+function rankingPlayer(p: FixtureRankingPlayer, privacy: PrivacyOut): MockPlayer {
 	const [firstName, ...rest] = p.displayName.split(' ');
 	return {
 		code: p.code,
@@ -721,12 +724,12 @@ function rankingPlayer(p: FixtureRankingPlayer): MockPlayer {
 		genderDivision: '',
 		city: p.city,
 		region: p.region,
-		privacy: { ...RANKING_PRIVACY }
+		privacy: { ...privacy }
 	};
 }
 
-/** Each ranking player's account: active, so they are listed. */
-const RANKING_ACCOUNTS: FixtureAccount[] = RANKING_PLAYERS.map((p) => ({
+/** Each ranking and place player's account: active, so they are listed. */
+const RANKING_ACCOUNTS: FixtureAccount[] = [...RANKING_PLAYERS, ...PLACE_PLAYERS].map((p) => ({
 	email: p.accountEmail,
 	password: MOCK_PASSWORD,
 	verified: true,
@@ -741,6 +744,7 @@ function seed(): MockState {
 		ratings[code(key as PlayerKey)] = structuredClone(value);
 	}
 	for (const player of RANKING_PLAYERS) ratings[player.code] = rankingRatings(player);
+	for (const player of PLACE_PLAYERS) ratings[player.code] = placeRatings(player);
 	// Fixtures list newest first. `seq` counts up, so the oldest gets the lowest.
 	const total = MATCHES.length;
 	return {
@@ -799,7 +803,8 @@ function seed(): MockState {
 				privacy: { ...p.privacy },
 				...(p.picture === undefined ? {} : { picture: { version: p.picture } })
 			})),
-			...RANKING_PLAYERS.map(rankingPlayer)
+			...RANKING_PLAYERS.map((p) => rankingPlayer(p, RANKING_PRIVACY)),
+			...PLACE_PLAYERS.map((p) => rankingPlayer(p, PLACE_PRIVACY))
 		],
 		matches: MATCHES.map((m, index) => ({
 			code: buildCode('match', m.random),

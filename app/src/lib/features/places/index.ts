@@ -1,5 +1,6 @@
 /**
- * City suggestions for the sign-up form. The only file other code imports from this feature.
+ * City suggestions for the City field (`LocationField`): sign-up, Profile details and the search by
+ * place on Players. The only file other code imports from this feature.
  *
  * - `PlaceSearch`: a runes class. Call `query(text)` on each keystroke, read `status`,
  *   `items` and `message`, and call `clear()` when a suggestion is picked or the field is cleared.
