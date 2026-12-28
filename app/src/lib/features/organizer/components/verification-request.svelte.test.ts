@@ -6,7 +6,6 @@ import * as services from '../services.js';
 import {
 	CHECKS_RUNNING,
 	CHECKS_SLOW,
-	checksLimit,
 	COPY_VALUE,
 	WITHDRAW,
 	WITHDRAW_FAILED,
@@ -144,7 +143,14 @@ describe('VerificationRequestView', () => {
 		);
 		await show();
 		await page.getByRole('button', { name: 'Check again' }).click();
-		await expect.element(page.getByText(checksLimit('in 30 minutes'))).toBeVisible();
+		await expect
+			.element(
+				page.getByText(
+					'The checks can run only a few times an hour for each organizer and each account. Try again in 30 minutes.',
+					{ exact: true }
+				)
+			)
+			.toBeVisible();
 		expect(mocked.getVerificationRequest).not.toHaveBeenCalled();
 	});
 

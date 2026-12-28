@@ -91,7 +91,7 @@ test('Check again starts the checks and reads them again; a fourth run waits', a
 	}
 	await again.click();
 	await expect(
-		page.getByText('The checks can run a few times an hour', { exact: false })
+		page.getByText('The checks can run only a few times an hour', { exact: false })
 	).toBeVisible();
 	await expect(page.getByText('Try again in 30 minutes', { exact: false })).toBeVisible();
 });

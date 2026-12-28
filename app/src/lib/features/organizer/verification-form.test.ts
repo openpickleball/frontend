@@ -19,7 +19,6 @@ import {
 	NO_OPEN_QUESTION,
 	SEND_NEEDS_TWO_FACTOR,
 	alreadyOpen,
-	dailyLimit,
 	alreadyVerified,
 	enterCount
 } from './verification-copy.js';
@@ -227,7 +226,9 @@ describe('a refused send', () => {
 		mocked.requestVerification.mockRejectedValue(refusal(429, {}, { retryAfter: 1800 }));
 		const form = filled();
 		await form.submit();
-		expect(form.formError?.message).toBe(dailyLimit('in 30 minutes'));
+		expect(form.formError?.message).toBe(
+			"You can't send another request right now. There is a limit on how many verification requests each organizer and each account can send a day. Try again in 30 minutes."
+		);
 		expect(form.formError?.message).not.toMatch(/\d requests/);
 	});
 
