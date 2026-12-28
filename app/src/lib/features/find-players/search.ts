@@ -1,13 +1,21 @@
 /**
- * Finding a player by display name, for the Players page and the player slots of the record form.
+ * Finding a player by display name, for the Players page and the player slots of the record form,
+ * and the players of a place, for the Players page.
  *
- * `searchPlayers` calls `GET /api/v1/players/search` and answers with a result, never a throw,
- * for every failure the caller words itself: a bad query (422), too many searches (429, with the
- * wait from `Retry-After`), a lapsed sign-in (401) and the rest. Only a cancelled request
- * throws, so the caller can tell "stale" from "failed". Names and codes in results come from the
- * backend as is.
+ * `searchPlayers` and `searchByPlace` call `GET /api/v1/players/search` and answer with a result,
+ * never a throw, for every failure the caller words itself: a bad query (422), too many searches
+ * (429, with the wait from `Retry-After`), a lapsed sign-in (401) and the rest. Only a cancelled
+ * request throws, so the caller can tell "stale" from "failed". Names and codes in results come from
+ * the backend as is.
  */
-import { AGREEMENTS_REQUIRED, api, toAppError, type ApiOption } from '#lib/api/index.js';
+import {
+	AGREEMENTS_REQUIRED,
+	api,
+	toAppError,
+	type ApiOption,
+	type OpenComponents,
+	type OpenPaths
+} from '#lib/api/index.js';
 import type { ReliabilityLevel } from '#lib/ui/reliability-meter/index.js';
 import { ALPHABET, parsePlayerCode, type PlayerCode } from '#lib/domain/index.js';
 
@@ -15,6 +23,9 @@ import { ALPHABET, parsePlayerCode, type PlayerCode } from '#lib/domain/index.js
 export const MIN_SEARCH_LENGTH = 3;
 /** The most results a search asks for. */
 export const SEARCH_LIMIT = 10;
+
+/** The most players the backend gives in one page of a search by place. */
+export const PLACE_PAGE_SIZE = 20;
 
 /** One current rating on a result row, as the backend sent it. */
 export type HitRating = {
@@ -46,14 +57,28 @@ const FORMAT_ORDER = ['doubles', 'singles', 'mixed_doubles', 'doubles_women', 'd
 /** `held`: the agreements hold (backend ADR 0082) refused the search. */
 export type SearchFailure = 'invalid' | 'throttled' | 'signed-out' | 'offline' | 'held' | 'other';
 
-export type SearchResult =
-	| { ok: true; items: PlayerHit[] }
+export type SearchRefusal = {
+	ok: false;
+	kind: SearchFailure;
+	/** Seconds to wait, when the backend said so on a 429. */
+	retryAfter: number | null;
+};
+
+export type SearchResult = { ok: true; items: PlayerHit[] } | SearchRefusal;
+
+/** A region, a city in it and the start of a name. An empty city or name is not part of the search. */
+export type PlaceQuery = { region: string; city: string; q: string };
+
+export type PlaceResult =
 	| {
-			ok: false;
-			kind: SearchFailure;
-			/** Seconds to wait, when the backend said so on a 429. */
-			retryAfter: number | null;
-	  };
+			ok: true;
+			items: PlayerHit[];
+			/** How many players the backend sent, a row the app couldn't read included. */
+			sent: number;
+			/** The backend says that more follow. */
+			hasMore: boolean;
+	  }
+	| SearchRefusal;
 
 export type SearchOptions = ApiOption & {
 	/** Cancels the request. A cancelled search rejects with an `AbortError`. */
@@ -61,6 +86,10 @@ export type SearchOptions = ApiOption & {
 };
 
 export type SearchFn = (query: string, options?: SearchOptions) => Promise<SearchResult>;
+export type PlaceSearchFn = (
+	query: PlaceQuery & { offset?: number },
+	options?: SearchOptions
+) => Promise<PlaceResult>;
 
 /** `Retry-After` as whole seconds. The date form is not used by the backend, so it counts as unknown. */
 export function parseRetryAfter(value: string | null): number | null {
@@ -68,42 +97,44 @@ export function parseRetryAfter(value: string | null): number | null {
 	return Number(value.trim());
 }
 
-export const searchPlayers: SearchFn = async (query, options = {}) => {
-	const client = options.api ?? api;
-	const text = query.trim();
-	if (text.length < MIN_SEARCH_LENGTH) return { ok: false, kind: 'invalid', retryAfter: null };
+type SearchParams = NonNullable<OpenPaths['/api/v1/players/search']['get']['parameters']['query']>;
+type SearchPage = OpenComponents['schemas']['PlayerSearchOut'];
 
+const refusal = (kind: SearchFailure, retryAfter: number | null = null): SearchRefusal => ({
+	ok: false,
+	kind,
+	retryAfter
+});
+
+/** One search. A refusal is an answer, and only a cancelled request throws. */
+async function ask(
+	query: SearchParams,
+	options: SearchOptions
+): Promise<{ ok: true; page: SearchPage | undefined } | SearchRefusal> {
 	let result;
 	try {
-		result = await client.open.GET('/api/v1/players/search', {
-			params: { query: { q: text, limit: SEARCH_LIMIT } },
+		result = await (options.api ?? api).open.GET('/api/v1/players/search', {
+			params: { query },
 			signal: options.signal
 		});
 	} catch (cause) {
 		if (options.signal?.aborted) throw cause;
-		const kind = toAppError(cause).kind === 'network' ? 'offline' : 'other';
-		return { ok: false, kind, retryAfter: null };
+		return refusal(toAppError(cause).kind === 'network' ? 'offline' : 'other');
 	}
-
-	if (!result.response.ok) {
-		const status = result.response.status;
-		if (status === 429) {
-			return {
-				ok: false,
-				kind: 'throttled',
-				retryAfter: parseRetryAfter(result.response.headers.get('Retry-After'))
-			};
-		}
-		const code = (result.error as { code?: unknown } | undefined)?.code;
-		if (status === 403 && code === AGREEMENTS_REQUIRED) {
-			return { ok: false, kind: 'held', retryAfter: null };
-		}
-		const kind = status === 422 ? 'invalid' : status === 401 ? 'signed-out' : 'other';
-		return { ok: false, kind, retryAfter: null };
+	if (result.response.ok) return { ok: true, page: result.data };
+	const status = result.response.status;
+	if (status === 429) {
+		return refusal('throttled', parseRetryAfter(result.response.headers.get('Retry-After')));
 	}
+	const code = (result.error as { code?: unknown } | undefined)?.code;
+	if (status === 403 && code === AGREEMENTS_REQUIRED) return refusal('held');
+	return refusal(status === 422 ? 'invalid' : status === 401 ? 'signed-out' : 'other');
+}
 
+/** The players of an answer, in its order. A row with no readable code or name is left out. */
+function toHits(page: SearchPage | undefined): PlayerHit[] {
 	const items: PlayerHit[] = [];
-	for (const item of result.data?.items ?? []) {
+	for (const item of page?.items ?? []) {
 		const code = parsePlayerCode(item.code);
 		if (code.ok && item.display_name.trim() !== '') {
 			const hit: PlayerHit = { code: code.value, name: item.display_name };
@@ -125,7 +156,41 @@ export const searchPlayers: SearchFn = async (query, options = {}) => {
 			items.push(hit);
 		}
 	}
-	return { ok: true, items };
+	return items;
+}
+
+export const searchPlayers: SearchFn = async (query, options = {}) => {
+	const text = query.trim();
+	if (text.length < MIN_SEARCH_LENGTH) return refusal('invalid');
+	const answer = await ask({ q: text, limit: SEARCH_LIMIT }, options);
+	return answer.ok ? { ok: true, items: toHits(answer.page) } : answer;
+};
+
+/**
+ * One page of the players of a region, or of a city in it, with or without a name (frontend#1000).
+ * `offset` is how many players the backend sent so far. An account has 100 of these a day, so only
+ * a press asks. Both places match whole and in any case, so pass them as the city list spells them.
+ */
+export const searchByPlace: PlaceSearchFn = async (query, options = {}) => {
+	const [region, city, q] = [query.region.trim(), query.city.trim(), query.q.trim()];
+	if (region === '') return refusal('invalid');
+	const answer = await ask(
+		{
+			region,
+			...(city === '' ? {} : { city }),
+			...(q === '' ? {} : { q }),
+			limit: PLACE_PAGE_SIZE,
+			...(query.offset ? { offset: query.offset } : {})
+		},
+		options
+	);
+	if (!answer.ok) return answer;
+	return {
+		ok: true,
+		items: toHits(answer.page),
+		sent: answer.page?.items.length ?? 0,
+		hasMore: answer.page?.has_more === true
+	};
 };
 
 /** The longest player code without its hyphens and spaces: the P and eight characters. */
