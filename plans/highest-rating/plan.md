@@ -140,7 +140,7 @@ Domain skills: test-driven-development and verification-before-completion for th
 
 The PR stays open when its checks pass, until both are true:
 
-1. Privacy Policy version 32 (PR #986) is live on openpb.org. It describes the highest ratings. Merging #986 publishes it, because the `open-sites` app deploys on every push to `main`.
+1. Privacy Policy version 32 (PR #986) is live on openpb.org. It describes the highest ratings. Merging #986 publishes it, because the `open-sites` app deploys on every push to `main`. #986 has its own hold, which puts the backend release that asks players to accept version 32 before it.
 2. The backend release with backend#417 and backend#868 is live in production. On 2026-12-27 production's API document had the route and `minimum_reliability`, so this looks met. Whether the first full recalculation has run there was not checked.
 
 Two holds are over: the #954 merge freeze, and the wait for #998 (#982), which merged on 2026-12-27, before version 32 was live.
