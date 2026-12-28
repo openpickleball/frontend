@@ -12,7 +12,14 @@ import {
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
 import { buildCode } from '../src/lib/domain/codes';
-import { PROVIDER_SCREENS, mainNav, signIn, signInWithCode, turnOnProvider } from './helpers';
+import {
+	ESTIMATE_SCREENS,
+	PROVIDER_SCREENS,
+	mainNav,
+	signIn,
+	signInWithCode,
+	turnOnProvider
+} from './helpers';
 import { COMEBACKS, DECIDING, seedThreeGameMatches } from './three-game-matches';
 import { LEAGUE as EVENT, UPLOAD, seedUpload, uploadedMatch } from './uploads';
 
@@ -615,10 +622,8 @@ for (const scheme of ['light', 'dark'] as const) {
 	});
 }
 
-for (const screen of PROVIDER_SCREENS) {
-	test(`${screen.name} does not scroll sideways at 200% text, 320px (frontend#765)`, async ({
-		page
-	}) => {
+for (const screen of [...PROVIDER_SCREENS, ...ESTIMATE_SCREENS]) {
+	test(`${screen.name} does not scroll sideways at 200% text, 320px`, async ({ page }) => {
 		await page.setViewportSize({ width: 320, height: 800 });
 		await largeText(page);
 		await screen.open(page);

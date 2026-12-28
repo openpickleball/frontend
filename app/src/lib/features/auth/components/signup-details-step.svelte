@@ -12,6 +12,7 @@
 		first_name: string;
 		last_name: string;
 		city: CityInput;
+		estimated_rating: string;
 		accepted_terms: boolean;
 		accepted_privacy: boolean;
 	};
@@ -25,7 +26,7 @@
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { CardContent, CardFooter, CardHeader, CardTitle } from '#lib/ui/card/index.js';
-	import { GENDER_OPTIONS, MONTHS } from '#lib/domain/index.js';
+	import { ESTIMATE_HINT, ESTIMATE_LABEL, GENDER_OPTIONS, MONTHS } from '#lib/domain/index.js';
 	import {
 		FieldDescription,
 		FieldError,
@@ -217,6 +218,16 @@
 				error={errors.city}
 				locked={!agePassed}
 				{places}
+			/>
+			<TextField
+				id="signup-estimated_rating"
+				name="estimated_rating"
+				label={ESTIMATE_LABEL}
+				hint={ESTIMATE_HINT}
+				inputmode="decimal"
+				autocomplete="off"
+				bind:value={values.estimated_rating}
+				error={errors.estimated_rating}
 			/>
 			{#each AGREEMENTS as agreement (agreement.name)}
 				{const id = $derived(`signup-${agreement.name}`)}

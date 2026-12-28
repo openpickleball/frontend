@@ -17,7 +17,13 @@ import {
 	PICTURE_UNUSABLE,
 	pictureThrottled
 } from './profile-copy.js';
-import { fetchMyProfile, removeMyPicture, updateMyPlace, uploadMyPicture } from './services.js';
+import {
+	fetchMyProfile,
+	removeMyEstimate,
+	removeMyPicture,
+	updateMyPlace,
+	uploadMyPicture
+} from './services.js';
 import type { MyProfile, Picture, PlaceChange } from './types.js';
 
 /**
@@ -37,6 +43,8 @@ export type ProfileDeps = {
 	uploadMyPicture: (file: Blob) => Promise<MyProfile>;
 	/** `DELETE me/player/picture`. */
 	removeMyPicture: () => Promise<void>;
+	/** `PATCH me/player` with a null estimate. Answers the estimate held now. */
+	removeMyEstimate: () => Promise<string | null>;
 	/** The account signed in now, or `null` when nobody is. */
 	account: () => string | null;
 	/** The signed-in player's code as the nav knows it, or `null`. */
@@ -60,8 +68,8 @@ function signedInAccount(): string | null {
 
 /**
  * The signed-in player's profile details, read with `GET me/player`, and where they play, saved
- * with `PATCH me/player`. Only the city and region can be changed here: the backend refuses the
- * rest (ADR 0062) and checks every value. This only shows what it answers.
+ * with `PATCH me/player`. It also changes the picture and removes the estimated rating. The backend
+ * refuses a change to the rest (ADR 0062) and checks every value. This only shows what it answers.
  *
  * Each read and save notes the account signed in when it is sent. An answer that comes back
  * after a sign-out, or after another account signed in, changes nothing.
@@ -80,6 +88,10 @@ export class ProfileStore {
 	pictureBusy = $state(false);
 	/** Why the last picture upload or removal failed, in words for the player. */
 	pictureError = $state<string | null>(null);
+	/** The removal of the player's estimated rating is in flight. */
+	estimateBusy = $state(false);
+	/** Why the last removal of the estimate failed, in words for the player. */
+	estimateError = $state<string | null>(null);
 
 	/** The player's picture, or null for none (initials). */
 	get picture(): Picture | null {
@@ -97,6 +109,7 @@ export class ProfileStore {
 			updateMyPlace: deps.updateMyPlace ?? updateMyPlace,
 			uploadMyPicture: deps.uploadMyPicture ?? ((file) => uploadMyPicture(file)),
 			removeMyPicture: deps.removeMyPicture ?? (() => removeMyPicture()),
+			removeMyEstimate: deps.removeMyEstimate ?? (() => removeMyEstimate()),
 			account: deps.account ?? signedInAccount,
 			ownCode: deps.ownCode ?? (() => myCode.code),
 			showPicture: deps.showPicture ?? ((code, picture) => myCode.showPicture(code, picture))
@@ -201,6 +214,33 @@ export class ProfileStore {
 		});
 	}
 
+	/**
+	 * Remove the player's own estimated rating, for good. True when it is gone and shown so. False
+	 * when it failed (`estimateError` says why) or its answer was dropped, as in `savePlace`. The
+	 * answer changes only the estimate, and no other answer touches it, so an older one can't bring
+	 * it back.
+	 */
+	async removeEstimate(): Promise<boolean> {
+		if (this.estimateBusy || !this.profile) return false;
+		const sentBy = this.#deps.account();
+		if (sentBy === null) return false;
+		const run = this.#run;
+		this.estimateBusy = true;
+		this.estimateError = null;
+		try {
+			const estimatedRating = await this.#deps.removeMyEstimate();
+			if (run !== this.#run || this.#changed(sentBy) || !this.profile) return false;
+			this.profile = { ...this.profile, estimatedRating };
+			return true;
+		} catch (error) {
+			if (run !== this.#run || this.#changed(sentBy)) return false;
+			this.estimateError = saveErrorText(error);
+			return false;
+		} finally {
+			this.estimateBusy = false;
+		}
+	}
+
 	/** Forget the last picture change's message, such as when the player picks another file. */
 	clearPictureError(): void {
 		this.pictureError = null;
@@ -269,15 +309,7 @@ export class ProfileStore {
 	}
 
 	#showError(error: unknown): void {
-		if (!isAppError(error)) {
-			this.formError = FALLBACK;
-			return;
-		}
-		if (error.status === 429) {
-			this.formError = `Too many changes. Try again ${waitText(error.retryAfter ?? null)}.`;
-			return;
-		}
-		if (error.status === 422) {
+		if (isAppError(error) && error.status === 422) {
 			const city = error.fields.city?.[0];
 			const region = error.fields.region?.[0];
 			const errors: PlaceErrors = {};
@@ -291,8 +323,16 @@ export class ProfileStore {
 			else if (!city && !region) this.formError = error.message || FALLBACK;
 			return;
 		}
-		this.formError = error.message || FALLBACK;
+		this.formError = saveErrorText(error);
 	}
+}
+
+/** The words for a failed save that is not about one field. */
+function saveErrorText(error: unknown): string {
+	if (!isAppError(error)) return FALLBACK;
+	if (error.status === 429)
+		return `Too many changes. Try again ${waitText(error.retryAfter ?? null)}.`;
+	return error.message || FALLBACK;
 }
 
 /** The 403 codes that ask the player to do something first, not a refusal of pictures. */

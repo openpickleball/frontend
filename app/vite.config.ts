@@ -119,7 +119,7 @@ const sharedCode = [
 		name: 'core',
 		test: new RegExp(
 			`${NPM}(svelte|devalue|tailwind-merge|tailwind-variants|clsx|svelte-sonner|openapi-fetch)/` +
-				'|src/lib/(api/|domain/(?!schemas|zod|csv-rows|index))'
+				'|src/lib/(api/|domain/(?!schemas|zod|csv-rows|estimate|index))'
 		)
 	},
 	{

@@ -428,7 +428,8 @@ export function createOpenHandlers(store: MockStore) {
 				birth_month: details.birthMonth,
 				gender_division: details.genderDivision,
 				city: details.city,
-				region: details.region
+				region: details.region,
+				estimated_rating: details.estimatedRating ?? null
 			});
 		}),
 

@@ -41,7 +41,8 @@ describe('Simple Home in the gate states', () => {
 				birthMonth: 4,
 				genderDivision: 'womens',
 				city: '',
-				region: ''
+				region: '',
+				estimatedRating: null
 			};
 		}
 		await open();

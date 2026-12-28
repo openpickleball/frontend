@@ -10,6 +10,7 @@
  */
 import { z } from './zod';
 import { emailError, lowercase, normalizeEmail } from './email';
+import { estimatedRatingSchema } from './estimate';
 import {
 	EVENT_KINDS,
 	type BestOf,
@@ -315,6 +316,7 @@ const detailsShape = {
 	first_name: firstNameSchema,
 	last_name: lastNameSchema,
 	city: citySchema,
+	estimated_rating: estimatedRatingSchema,
 	accepted_terms: agreement('Accept the Terms of Service.'),
 	accepted_privacy: agreement('Accept the Privacy Policy.')
 };
@@ -348,12 +350,16 @@ type DetailsParsed = {
 	first_name: string;
 	last_name: string;
 	city: { city?: string; region?: string };
+	estimated_rating?: string;
 	accepted_terms: true;
 	accepted_privacy: true;
 };
 
-/** Puts `city` and `region` at the top level, and leaves the keys out when there is none. */
-function flattenCity(input: DetailsParsed) {
+/**
+ * The details as the request body has them: `city` and `region` at the top level, and no key for a
+ * city or an estimate that wasn't given.
+ */
+function detailsBody(input: DetailsParsed) {
 	// Named keys only, so anything else on the input (such as a password confirmation) is left out.
 	return {
 		birth_year: input.birth_year,
@@ -362,29 +368,30 @@ function flattenCity(input: DetailsParsed) {
 		first_name: input.first_name,
 		last_name: input.last_name,
 		...input.city,
+		...(input.estimated_rating === undefined ? {} : { estimated_rating: input.estimated_rating }),
 		accepted_terms: input.accepted_terms,
 		accepted_privacy: input.accepted_privacy
 	};
 }
 
-/** The details screen: age, gender, names, optional city and the two agreements. */
+/** The details screen: age, gender, names, optional city and estimated rating, and the two agreements. */
 export const signupDetailsSchema = z
 	.object(detailsShape)
 	.refine(namesFit, namesTogether)
-	.transform(flattenCity);
+	.transform(detailsBody);
 
 /** The whole sign-up, for the final send. The output is exactly the request body. */
 export const signupSchema = z
 	.object({ ...accountShape, ...detailsShape })
 	.refine((input) => input.password_confirm === input.password, passwordsMatch)
 	.refine(namesFit, namesTogether)
-	.transform((input) => ({ email: input.email, password: input.password, ...flattenCity(input) }));
+	.transform((input) => ({ email: input.email, password: input.password, ...detailsBody(input) }));
 
 /** Finishing a sign-up that started with a provider: the same details, and no password. */
 export const providerSignupSchema = z
 	.object({ email: emailSchema, ...detailsShape })
 	.refine(namesFit, namesTogether)
-	.transform((input) => ({ email: input.email, ...flattenCity(input) }));
+	.transform((input) => ({ email: input.email, ...detailsBody(input) }));
 
 export const passwordResetRequestSchema = z.object({ email: canonicalEmailSchema });
 export const passwordResetSchema = z.object({

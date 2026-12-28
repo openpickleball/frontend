@@ -156,7 +156,8 @@ export function createSearchHandlers(store: MockStore, options: SearchOptions = 
 								)
 					};
 				});
-			return response(200).json({ items });
+			// Only a list by area says whether there are more. A search by name has null.
+			return response(200).json({ items, has_more: null });
 		})
 	];
 }

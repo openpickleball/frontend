@@ -350,7 +350,8 @@ describe('myCode for an account with no player (backend#124, ADR 0094)', () => {
 		birthMonth: 3,
 		genderDivision: 'womens',
 		city: 'Larchmere',
-		region: 'Fennmoor'
+		region: 'Fennmoor',
+		estimatedRating: null
 	};
 	let gets: number;
 	let posts: PlayerCreateIn[];
@@ -710,6 +711,7 @@ describe('myCode for an account with no player (backend#124, ADR 0094)', () => {
 					first_name: 'Too long.',
 					last_name: 'Both too long.',
 					birth_year: 'Too early.',
+					estimated_rating: 'Not a number.',
 					city: 'Bad city.'
 				}
 			}));
@@ -719,7 +721,8 @@ describe('myCode for an account with no player (backend#124, ADR 0094)', () => {
 			expect(mine.detailErrors).toEqual({
 				first_name: 'Too long.',
 				last_name: 'Both too long.',
-				birth_year: 'Too early.'
+				birth_year: 'Too early.',
+				estimated_rating: 'Not a number.'
 			});
 			expect(mine.detailProblem).toBe('Bad city.');
 		});

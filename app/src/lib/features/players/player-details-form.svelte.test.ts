@@ -13,7 +13,7 @@ async function fill() {
 }
 
 describe('PlayerDetailsForm', () => {
-	it('asks only for the birth month and year, the gender and the first and last name', async () => {
+	it('asks only for the birth month and year, the gender, the names and an estimate', async () => {
 		await render(PlayerDetailsForm, { onsubmit: vi.fn() });
 		await expect.element(page.getByRole('group', { name: 'Birth month and year' })).toBeVisible();
 		await expect.element(page.getByLabelText('Month')).toBeVisible();
@@ -27,8 +27,8 @@ describe('PlayerDetailsForm', () => {
 		await expect.element(last).toHaveAttribute('name', 'last_name');
 		await expect.element(last).toHaveAttribute('autocomplete', 'family-name');
 		await expect.element(page.getByLabelText('Display name')).not.toBeInTheDocument();
-		// Month, year, first and last name, plus the two radios. Nothing else.
-		expect(page.getByRole('textbox').elements()).toHaveLength(3);
+		// Month, year, first and last name and the estimate, plus the two radios. Nothing else.
+		expect(page.getByRole('textbox').elements()).toHaveLength(4);
 		expect(page.getByRole('combobox').elements()).toHaveLength(1);
 		expect(page.getByRole('radio').elements()).toHaveLength(2);
 		expect(page.getByRole('checkbox').elements()).toHaveLength(0);
@@ -142,5 +142,65 @@ describe('PlayerDetailsForm', () => {
 		await expect.element(page.getByText('Enter your birth year.')).toBeVisible();
 		await expect.element(page.getByText(/at most 61 characters/)).not.toBeInTheDocument();
 		expect(onsubmit).not.toHaveBeenCalled();
+	});
+
+	describe('the estimated rating', () => {
+		const box = () => page.getByLabelText('What is your estimated rating? (optional)');
+		const save = () => page.getByRole('button', { name: 'Save and show my code' });
+
+		it('is an empty box, last, with its words and the decimal keyboard', async () => {
+			await render(PlayerDetailsForm, { onsubmit: vi.fn() });
+			await expect.element(box()).toHaveValue('');
+			await expect
+				.element(box())
+				.toHaveAccessibleDescription(
+					"A number from 2.00 to 8.00. It doesn't change your rating, and only you can see it. You can remove it later, but not change it."
+				);
+			await expect.element(box()).toHaveAttribute('inputmode', 'decimal');
+			await expect.element(box()).toHaveAttribute('autocomplete', 'off');
+			await expect.element(box()).not.toHaveAttribute('placeholder');
+			expect(page.getByRole('textbox').elements().at(-1)?.id).toBe('details-estimated_rating');
+		});
+
+		it('is sent as the text typed', async () => {
+			const onsubmit = vi.fn(async () => {});
+			await render(PlayerDetailsForm, { onsubmit });
+			await fill();
+			await box().fill(' 3.50 ');
+			await save().click();
+			expect(onsubmit).toHaveBeenCalledWith(expect.objectContaining({ estimated_rating: '3.50' }));
+		});
+
+		it('starts from the one that waits, and emptying it sends no key', async () => {
+			const onsubmit = vi.fn<(body: object) => Promise<void>>(async () => {});
+			await render(PlayerDetailsForm, { onsubmit, initial: { estimated_rating: '3.25' } });
+			await expect.element(box()).toHaveValue('3.25');
+			await fill();
+			await box().fill('');
+			await save().click();
+			expect(onsubmit).toHaveBeenCalledTimes(1);
+			expect(onsubmit.mock.calls[0][0]).not.toHaveProperty('estimated_rating');
+		});
+
+		it('shows an error for a wrong value, focuses it and sends nothing', async () => {
+			const onsubmit = vi.fn();
+			await render(PlayerDetailsForm, { onsubmit });
+			await fill();
+			await box().fill('1.99');
+			await save().click();
+			await expect.element(box()).toHaveAccessibleDescription('Enter a number from 2.00 to 8.00.');
+			await expect.element(box()).toHaveAttribute('aria-invalid', 'true');
+			await expect.element(box()).toHaveFocus();
+			await expect.element(page.getByLabelText('First name')).toHaveValue('Fern');
+			expect(onsubmit).not.toHaveBeenCalled();
+		});
+
+		it("shows the backend's error under it", async () => {
+			await render(PlayerDetailsForm, {
+				onsubmit: vi.fn(),
+				errors: { estimated_rating: 'Enter at most two decimal places.' }
+			});
+			await expect.element(box()).toHaveAccessibleDescription('Enter at most two decimal places.');
+		});
 	});
 });

@@ -16,6 +16,8 @@ export type SignupDetails = {
 	/** Empty when not given at sign-up. */
 	city: string;
 	region: string;
+	/** The player's own estimate of their rating, as the backend wrote it. Null when not given. */
+	estimatedRating: string | null;
 };
 
 /**
@@ -200,8 +202,8 @@ export type MySettings = {
 
 /**
  * Every profile detail OPEN holds about the signed-in player, from `GET me/player`. Only the city
- * and region can be changed in the app: the names and the birth and gender details are set at
- * sign-up (backend ADR 0062).
+ * and region and the picture can be changed in the app, and the estimated rating only removed: the
+ * names and the birth and gender details are set at sign-up (backend ADR 0062).
  */
 export type MyProfile = {
 	/** The name other players see, as the backend built it. */
@@ -217,6 +219,8 @@ export type MyProfile = {
 	city: string;
 	/** Empty when not set. */
 	region: string;
+	/** The player's own estimate of their rating, as the backend wrote it. Null for none. */
+	estimatedRating: string | null;
 	/** The player's own picture, or null when they have none or pictures are off. */
 	picture: Picture | null;
 	/**

@@ -199,6 +199,22 @@ describe('confirm reads the details again', () => {
 			expect(mine.detailProblem).toBe('Your details changed. Check them again before you confirm.');
 		});
 
+		it.each([
+			['new', null, '3.50'],
+			['different', '3.50', '4.00'],
+			['removed', '3.50', null]
+		])('counts a %s estimate as changed details', async (_, before, after) => {
+			const { mine, posts } = make([
+				{ ...SHOWN, estimatedRating: before },
+				{ ...SHOWN, estimatedRating: after }
+			]);
+			await mine.load();
+			await mine.confirmDetails();
+			expect(posts).toEqual([]);
+			expect(mine.signupDetails?.estimatedRating).toBe(after);
+			expect(mine.detailProblem).toBe('Your details changed. Check them again before you confirm.');
+		});
+
 		it('sends nothing when none wait any more, and shows what a load would', async () => {
 			const { mine, posts } = make([SHOWN, 'none']);
 			await mine.load();

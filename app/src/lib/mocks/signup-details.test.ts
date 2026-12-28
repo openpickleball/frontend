@@ -202,7 +202,8 @@ describe('GET me/signup-details', () => {
 			birth_month: 6,
 			gender_division: 'mens',
 			city: 'Vexmoor',
-			region: 'Norvane'
+			region: 'Norvane',
+			estimated_rating: null
 		});
 	});
 

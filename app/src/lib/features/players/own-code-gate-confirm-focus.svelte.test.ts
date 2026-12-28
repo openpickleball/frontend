@@ -26,7 +26,8 @@ beforeEach(() => {
 		birthMonth: 3,
 		genderDivision: 'womens',
 		city: '',
-		region: ''
+		region: '',
+		estimatedRating: null
 	};
 });
 

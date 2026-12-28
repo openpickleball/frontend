@@ -14,6 +14,7 @@ import {
 	isOldEnough,
 	missingIssues,
 	nameFormatIssues,
+	parseEstimate,
 	privacyNullIssues,
 	profileIssues,
 	shownAge,
@@ -63,7 +64,8 @@ const PROFILE_FIELDS = [
 	'birth_month',
 	'gender_division',
 	'city',
-	'region'
+	'region',
+	'estimated_rating'
 ] as const;
 
 /**
@@ -112,6 +114,17 @@ function dropSignupDetails(store: MockStore, account: MockAccount): void {
 	if (store.state.signupHold?.email === account.email) store.state.signupHold = null;
 }
 
+/** The player's own estimate of their rating, and when they gave it. */
+type Estimate = { value: string; givenAt: string };
+
+/** The estimate in kept details, given when they were, or null for none. */
+function estimateOf(details: SignupDetails & { createdAt?: string }): Estimate | null {
+	if (!details.estimatedRating) return null;
+	return { value: details.estimatedRating, givenAt: details.createdAt ?? isoNow() };
+}
+
+const isoNow = (): string => new Date(now() * 1000).toISOString();
+
 /**
  * `create_player` from checked names and values: the age first, then the name issues, then
  * the model's checks. The new player is added on success. `age` says the age was refused.
@@ -122,7 +135,8 @@ function makePlayer(
 	first: string,
 	last: string,
 	values: ProfileValues,
-	nameIssues: FieldIssue[] = []
+	nameIssues: FieldIssue[] = [],
+	estimate: Estimate | null = null
 ): { ok: true; player: MockPlayer } | { ok: false; age: boolean; issues: FieldIssue[] } {
 	const year = values.birth_year as number;
 	const month = values.birth_month as number;
@@ -150,7 +164,10 @@ function makePlayer(
 		genderDivision: clean.gender_division as string,
 		city: clean.city ?? '',
 		region: clean.region ?? '',
-		privacy
+		privacy,
+		...(estimate
+			? { estimatedRating: estimate.value, estimatedRatingGivenAt: estimate.givenAt }
+			: {})
 	};
 	store.state.players.push(player);
 	return { ok: true, player };
@@ -165,7 +182,8 @@ function detailsOf(stored: StoredSignupDetails): SignupDetails {
 		firstName: stored.firstName,
 		lastName: stored.lastName,
 		city: stored.city,
-		region: stored.region
+		region: stored.region,
+		...(stored.estimatedRating ? { estimatedRating: stored.estimatedRating } : {})
 	};
 }
 
@@ -181,6 +199,8 @@ export function myPlayerOut(store: MockStore, player: MockPlayer): MyPlayerOut {
 		gender_division: player.genderDivision,
 		city: player.city,
 		region: player.region,
+		estimated_rating: player.estimatedRating ?? null,
+		estimated_rating_given_at: player.estimatedRatingGivenAt ?? null,
 		privacy: { ...player.privacy },
 		name_format_locked: isNameFormatLocked(player.birthYear, player.birthMonth),
 		home_club: null,
@@ -206,7 +226,7 @@ export function storeSignupDetails(store: MockStore, email: string, details: Sig
 	account.signupDetails = {
 		...details,
 		passwordStamp: account.passwordStamp,
-		createdAt: new Date(now() * 1000).toISOString()
+		createdAt: isoNow()
 	};
 }
 
@@ -235,13 +255,21 @@ export function createPlayerFromSignup(store: MockStore, account: MockAccount): 
 	if (account.passwordStamp === undefined || account.passwordStamp !== stored.passwordStamp) {
 		return;
 	}
-	const made = makePlayer(store, account.email, stored.firstName, stored.lastName, {
-		birth_year: stored.birthYear,
-		birth_month: stored.birthMonth,
-		gender_division: stored.genderDivision,
-		city: stored.city,
-		region: stored.region
-	});
+	const made = makePlayer(
+		store,
+		account.email,
+		stored.firstName,
+		stored.lastName,
+		{
+			birth_year: stored.birthYear,
+			birth_month: stored.birthMonth,
+			gender_division: stored.genderDivision,
+			city: stored.city,
+			region: stored.region
+		},
+		[],
+		estimateOf(stored)
+	);
 	if (made.ok) dropSignupDetails(store, account);
 }
 
@@ -271,14 +299,20 @@ export function createMyPlayer(
 		return { ok: false, kind: 'validation', issues: [AGE_REFUSAL] };
 	}
 	const stored = account.signupDetails;
-	const sendsProfile = PROFILE_FIELDS.some((field) => body[field] != null);
+	const parsed = parseEstimate(body.estimated_rating);
+	const sent = 'value' in parsed ? parsed.value : null;
+	// An empty estimate counts as not sent.
+	const profile = { ...body, estimated_rating: sent };
+	const sendsProfile = PROFILE_FIELDS.some((field) => profile[field] != null);
 	const session = store.state.signupHold?.email === email ? store.state.signupHold : null;
 	const held = sendsProfile && stored ? null : (stored ?? session);
 	let first: string;
 	let last: string;
 	let nameIssues: FieldIssue[] = [];
 	let values: ProfileValues;
+	let estimate: Estimate | null;
 	if (held) {
+		estimate = estimateOf(held);
 		[first, last] = [held.firstName, held.lastName];
 		values = {
 			birth_year: held.birthYear,
@@ -298,6 +332,7 @@ export function createMyPlayer(
 			code,
 			message
 		}));
+		estimate = sent === null ? null : { value: sent, givenAt: isoNow() };
 		values = {
 			birth_year: body.birth_year as number,
 			birth_month: body.birth_month as number,
@@ -306,7 +341,7 @@ export function createMyPlayer(
 			region: body.region
 		};
 	}
-	const made = makePlayer(store, email, first, last, values, nameIssues);
+	const made = makePlayer(store, email, first, last, values, nameIssues, estimate);
 	if (!made.ok) {
 		if (made.age) {
 			store.refuseSignup();
@@ -331,6 +366,7 @@ export function updateMyPlayer(
 		privacy,
 		recorded_match_emails: recordedMatchEmails,
 		rating_change_emails: ratingChangeEmails,
+		estimated_rating: estimate,
 		...profile
 	} = body;
 	const { issues, clean } = profileIssues(profile);
@@ -354,6 +390,11 @@ export function updateMyPlayer(
 	if (clean.region != null) player.region = clean.region;
 	if (recordedMatchEmails != null) player.recordedMatchEmails = recordedMatchEmails;
 	if (ratingChangeEmails != null) player.ratingChangeEmails = ratingChangeEmails;
+	// The schema lets only null through, which removes the estimate with its time.
+	if (estimate === null) {
+		player.estimatedRating = null;
+		player.estimatedRatingGivenAt = null;
+	}
 	if (privacy) Object.assign(player.privacy, privacy);
 	// `_rebuild_display_name`: a player with no stored names keeps the display name.
 	if (privacy?.name_format && player.firstName && player.lastName) {

@@ -93,7 +93,8 @@ describe('OrganizerDisputes', () => {
 					birthYear: 1980,
 					genderDivision: 'womens',
 					city: '',
-					region: ''
+					region: '',
+					estimatedRating: null
 				};
 			}
 			list.mockResolvedValue({ items: [], count: 0 });

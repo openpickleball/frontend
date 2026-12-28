@@ -9,7 +9,8 @@
  * - `apps/players/api.py` for the match list and its privacy rules,
  * - django-allauth headless with this backend's settings (email and password,
  *   mandatory verification by link) for accounts. Sign-up also takes the birth month and
- *   year, the gender division, the names, an optional city and region, and the agreements.
+ *   year, the gender division, the names, an optional city and region, an optional
+ *   estimated rating, and the agreements.
  *   A new account keeps those details (`MockAccount.signupDetails`, the backend's
  *   `SignupHold` row, ADR 0094) with a marker of its sign-up password. Verifying the login
  *   address creates the player from them while that password stands; a reset or change
@@ -382,6 +383,12 @@ export type MockPlayer = {
 	 */
 	recordedMatchEmails?: boolean;
 	ratingChangeEmails?: boolean;
+	/**
+	 * The player's own estimate of their rating, as text with two decimals, and when they gave it.
+	 * Left out or null for none. Older snapshots have neither.
+	 */
+	estimatedRating?: string | null;
+	estimatedRatingGivenAt?: string | null;
 };
 
 export type MockDecision = { player: string; decision: 'confirm' | 'dispute' | 'withdraw' };
@@ -504,6 +511,8 @@ export type SignupHold = {
 	lastName: string;
 	city: string;
 	region: string;
+	/** The player's own estimate of their rating. Left out for none, as in older snapshots. */
+	estimatedRating?: string | null;
 };
 
 export type SignupDetails = Omit<SignupHold, 'email'>;
@@ -912,6 +921,9 @@ export type CreatePlayerResult =
 	| { ok: false; kind: 'unverified' }
 	| { ok: false; kind: 'validation'; issues: FieldIssue[] };
 
+/** A saved estimate: text, or none. A snapshot from before the field has none. */
+const isSavedEstimate = (value: unknown): boolean => value == null || typeof value === 'string';
+
 /** A saved player in this version's shape. */
 function isMockPlayer(value: unknown): boolean {
 	if (typeof value !== 'object' || value === null) return false;
@@ -926,6 +938,8 @@ function isMockPlayer(value: unknown): boolean {
 		typeof player.genderDivision === 'string' &&
 		typeof player.city === 'string' &&
 		typeof player.region === 'string' &&
+		isSavedEstimate(player.estimatedRating) &&
+		isSavedEstimate(player.estimatedRatingGivenAt) &&
 		typeof player.privacy === 'object' &&
 		player.privacy !== null &&
 		// A snapshot from before backend ADR 0097 still has the retired settings: drop it.
@@ -955,7 +969,8 @@ function isSignupHold(value: unknown): boolean {
 		(hold.email === null || typeof hold.email === 'string') &&
 		typeof hold.birthYear === 'number' &&
 		typeof hold.birthMonth === 'number' &&
-		texts.every((key) => typeof hold[key] === 'string')
+		texts.every((key) => typeof hold[key] === 'string') &&
+		isSavedEstimate(hold.estimatedRating)
 	);
 }
 
