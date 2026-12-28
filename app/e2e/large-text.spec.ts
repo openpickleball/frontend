@@ -4,6 +4,7 @@ import {
 	CAPTAIN_EMAIL,
 	COUNTED_EVENT_MATCH,
 	EVENT_MATCH,
+	MALLOWFEN,
 	MANAGER_EMAIL,
 	MOCK_KEYS,
 	MOCK_PASSWORD,
@@ -1228,6 +1229,65 @@ for (const width of [320, 390]) {
 			await expect(board.getByRole('cell')).toHaveCount(count * 2);
 			expect(await board.evaluate(scoreboardFaults)).toEqual([]);
 			expect(await sideways(page)).toBe(0);
+		});
+	}
+}
+
+/** One word with nowhere to break. */
+const LONG_NAME = 'Brindlequayandlarchmerepaddleclub';
+
+/** Gives the organizer the long name, for every member. */
+const nameItLong = (page: Page, organizer: string) =>
+	page.evaluate(
+		([code, name]) =>
+			window.__openMock!.edit((state) => {
+				for (const account of state.accounts) {
+					const own = account.organizers?.find((m) => m.organizer === code);
+					if (own) own.name = name;
+				}
+			}),
+		[organizer, LONG_NAME]
+	);
+
+for (const scheme of ['light', 'dark'] as const) {
+	for (const width of [320, 390]) {
+		test(`the dialog that closes an organizer fits at 200% text: ${scheme}, ${width}px`, async ({
+			page
+		}) => {
+			await page.setViewportSize({ width, height: 640 });
+			await page.emulateMedia({ colorScheme: scheme });
+			await signInWithCode(page, CAPTAIN_EMAIL);
+			await nameItLong(page, MALLOWFEN);
+			await largeText(page);
+			await page.goto('/organizer');
+			const opener = page.getByRole('button', { name: `Close organizer, ${LONG_NAME}` });
+			await expect(opener).toBeVisible();
+			await expectFits(page, 'Organize');
+			await opener.click();
+			const dialog = page.getByRole('dialog', { name: `Close ${LONG_NAME}?` });
+			const action = dialog.getByRole('button', { name: 'Close organizer' });
+
+			/** It stays on the screen, scrolls inside, and its last button can be reached. */
+			const expectDialogFits = async (state: string, last = action) => {
+				await expectFits(page, state);
+				const box = (await dialog.boundingBox())!;
+				expect(box.y, state).toBeGreaterThanOrEqual(0);
+				expect(box.y + box.height, state).toBeLessThanOrEqual(640);
+				const over = await dialog.evaluate((one) => one.scrollWidth - one.clientWidth);
+				expect(over, `${state} scrolls sideways inside`).toBeLessThanOrEqual(0);
+				await last.scrollIntoViewIfNeeded();
+				await expect(last).toBeInViewport({ ratio: 1 });
+			};
+			await expect(dialog).toBeVisible();
+			expect(await dialog.evaluate((one) => one.scrollHeight > one.clientHeight)).toBe(true);
+			await expectDialogFits('the dialog that closes an organizer');
+
+			await page.evaluate((organizer) => {
+				window.__openMock!.edit((state) => state.events.push({ ...state.events[0], organizer }));
+			}, MALLOWFEN);
+			await action.click();
+			await expect(dialog.getByRole('alert')).toBeFocused();
+			await expectDialogFits('a refused close', dialog.getByRole('button', { name: 'OK' }));
 		});
 	}
 }
