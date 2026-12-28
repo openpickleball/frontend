@@ -10,7 +10,7 @@ Bring the policy up to date with backend v0.3.0 and the app that shipped with it
 
 ## Sign-off
 
-**Brad has not signed off on this wording as a whole.** It is a draft for them to read. On December 28, 2026 they chose to add the three texts of that date below.
+**Brad has not signed off on this wording as a whole.** It is a draft for them to read. On December 28, 2026 they chose to add the four texts of that date below.
 
 ## This version is the only one that week
 
@@ -37,6 +37,7 @@ The text itself is in the diff of `site/public/privacy/index.html`.
 | City suggestions when a player looks for others by place | 2026-12-28, #1000 | Location search; the note on Photon |
 | Where a player stands in their age group and gender division | 2026-12-28, #1001, backend#893 | What you give us; What OPEN records; Who can see what; Community stats |
 | Closing an organizer | 2026-12-28, backend#889 | Invites; A request to verify; emails; Deleting |
+| Reporting a club, and a club whose page a moderator took down | 2026-12-28, backend#888 | Reporting a club; emails; Home club; A club's name; Deleting; Copy |
 | Which clubs allow an organizer | 2026-12-24, #895 | An organizer's name |
 
 ### Where the text differs from what was collected
@@ -54,11 +55,11 @@ The Terms need no change and stay at version 9. No cookie, storage name or third
 
 A merge publishes the page at once, because `open-sites` deploys each push to `main`.
 
-1. The steward signs off on the wording.
-2. It is January 1, 2027 or later. Version 31 was published on December 25, 2026.
-3. The backend release that asks for version 32 is live. It has backend#893 (standing in a group) and backend#896 (closing an organizer), because the text describes both.
-4. This merges right after that release. Until then, players are asked to accept a version they can't read. Check that openpb.org shows 32.
-5. "Agreement versions" is run by hand on backend `main`.
+Nothing holds this. On December 28, 2026 Brad lifted the hold, because OPEN has no users yet.
+
+1. This merges. Check that openpb.org shows 32.
+2. The next backend release asks for version 32. It has backend#893 (standing in a group), backend#896 (closing an organizer) and backend#897 (reporting a club), which make those texts true.
+3. "Agreement versions" is run by hand on backend `main`.
 
 If it is published after February 6, 2027, change the effective date first.
 
@@ -72,5 +73,6 @@ If it is published after February 6, 2027, change the effective date first.
 ## Changes since the first draft
 
 - 2026-12-27: the estimated rating line no longer says that the app doesn't ask yet, so #982 can ship before or after this version without another one.
-- 2026-12-28: added city suggestions from Photon when a player looks for others by place (#1000), where a player stands in their age group and gender division (#1001), and closing an organizer (backend#889). The app PRs for the first two, #1005 and #1007, wait for this version.
+- 2026-12-28: added city suggestions from Photon when a player looks for others by place (#1000), where a player stands in their age group and gender division (#1001), and closing an organizer (backend#889).
 - 2026-12-28: the text on closing an organizer says "doesn't own a partner app", not "no partner app" as collected. An app that the organizer only allows to act for it doesn't stop a close (backend ADR 0054).
+- 2026-12-28: added reporting a club (backend#888). It goes further than what was collected: moderators see the reporter only by OPEN Code, a moderator who is an admin of the club doesn't see the report, and a club whose page is down is not shown to every signed-in player. Players can report a club in the app once #993 ships, so the text says "when you report a club".
