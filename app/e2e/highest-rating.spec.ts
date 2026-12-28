@@ -215,6 +215,14 @@ test('is nowhere but on Insights', async ({ page }) => {
 	await page.goto(`${MINE}/history`);
 	await expect(page.getByRole('heading', { name: 'All changes' })).toBeVisible();
 	await expect(section(page)).toHaveCount(0);
+
+	await page.evaluate(() => localStorage.setItem('simple-view', 'on'));
+	for (const path of ['/', `/players/${oren.code}`]) {
+		await page.goto(path);
+		await expect(page.getByRole('button', { name: 'Use the standard view' })).toBeVisible();
+		await expect(page.getByRole('main')).toContainText(/doubles rating/i);
+		await expect(page.getByRole('main')).not.toContainText(/highest rating|out of 100/i);
+	}
 	expect(reads).toEqual([]);
 });
 
