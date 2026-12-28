@@ -172,6 +172,37 @@ test('Back between the search by place and the rankings follows the address', as
 	expect(sent).toEqual([]);
 });
 
+test('Back to a place, from another search by place, keeps every row and the position', async ({
+	page
+}) => {
+	await open(page);
+	await pickEddlewick(page);
+	await lookIn(page).selectOption('All of Larkenfell');
+	await search(page).click();
+	await more(page).click();
+	await expect(rows(page)).toHaveCount(PLACE_PLAYERS.length);
+	await rows(page).nth(21).scrollIntoViewIfNeeded();
+	const before = await page.evaluate(() => scrollY);
+	expect(before).toBeGreaterThan(500);
+
+	// A new entry that becomes a search by place, so the form is on the page when Back goes to the
+	// first one, at the same address.
+	await openFromNav(page, 'Players');
+	await expect(page).toHaveURL('/players');
+	await page.getByRole('radio', { name: 'Place' }).click();
+	await expect(page).toHaveURL('/players?by=place');
+	await expect(city(page)).toHaveValue('Zorvale, Quenmarch');
+	await expect(rows(page)).toHaveCount(0);
+
+	const sent = searches(page);
+	await page.goBack();
+	await expect(rows(page)).toHaveCount(PLACE_PLAYERS.length);
+	await expect(city(page)).toHaveValue(EDDLEWICK);
+	await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before - 5);
+	expect(await page.evaluate(() => scrollY)).toBeLessThan(before + 5);
+	expect(sent).toEqual([]);
+});
+
 test('works with the keyboard alone', async ({ page }) => {
 	await page.goto('/players');
 	const byName = page.getByRole('radio', { name: 'Name or OPEN Code' });

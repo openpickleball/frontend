@@ -111,6 +111,33 @@ describe('PlayersByPlace on Back', () => {
 		expect(rows().elements()).toHaveLength(0);
 	});
 
+	it.each<[string, () => Promise<typeof HOME>]>([
+		['had not answered', () => new Promise(() => {})],
+		['had failed', () => Promise.reject(new Error('made-up failure'))]
+	])('reads the own place again when that read %s', async (_, readPlace) => {
+		await open(readPlace);
+		await expect.element(city()).toHaveValue('');
+		await page.getByRole('searchbox', { name: 'Name (optional)' }).fill('made');
+		const key = entry.capture();
+		await cleanup();
+		await back(key);
+		await expect.element(city()).toHaveValue('Zorvale, Quenmarch');
+		await expect
+			.element(page.getByRole('searchbox', { name: 'Name (optional)' }))
+			.toHaveValue('made');
+	});
+
+	it('keeps the City field empty when the player emptied it', async () => {
+		await open();
+		await expect.element(city()).toHaveValue('Zorvale, Quenmarch');
+		await city().fill('');
+		const key = entry.capture();
+		await cleanup();
+		await back(key);
+		await new Promise((done) => setTimeout(done, 50));
+		await expect.element(city()).toHaveValue('');
+	});
+
 	it('keeps only a key in the history entry, never a place or a name', async () => {
 		expect(await leave()).toMatch(/^\d+-\d+$/);
 	});

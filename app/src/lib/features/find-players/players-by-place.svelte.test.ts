@@ -121,6 +121,17 @@ describe("the player's own place", () => {
 });
 
 describe('a press that cannot be sent', () => {
+	it('drops the error when the own place comes in after the press', async () => {
+		let arrive: (own: typeof HOME) => void = () => {};
+		await open(new Promise((resolve) => (arrive = resolve)));
+		await press();
+		await expect.element(city()).toHaveAccessibleDescription('Choose a city from the list.');
+		arrive(HOME);
+		await expect.element(city()).toHaveValue('Zorvale, Quenmarch');
+		await expect.element(city()).toHaveAccessibleDescription('');
+		await expect.element(city()).not.toHaveAttribute('aria-invalid');
+	});
+
 	it('asks for a city from the list, at the field', async () => {
 		await open();
 		await city().fill('Aus');
@@ -241,6 +252,38 @@ describe('the results of a search by place', () => {
 		await open(Promise.resolve(HOME));
 		await press();
 		await said(message);
+	});
+
+	it('does not read as a total once the backend has sent its 200 players', async () => {
+		search.mockResolvedValue(pageOf(200));
+		await open(Promise.resolve(HOME));
+		await press();
+		await said('First 200 players');
+	});
+
+	it('sends the same search once while it is out, however often it is pressed', async () => {
+		let answer: (result: PlaceResult) => void = () => {};
+		search.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+		await open(Promise.resolve(HOME), 'made');
+		await expect.element(city()).toHaveValue('Zorvale, Quenmarch');
+		await name().click();
+		await userEvent.keyboard('{Enter}{Enter}');
+		await press();
+		await said('Searching…');
+		expect(search).toHaveBeenCalledOnce();
+		expect(search.mock.calls[0][1]?.signal?.aborted).toBe(false);
+
+		// Another search wins at once.
+		await lookIn().selectOptions('All of Quenmarch');
+		await press();
+		expect(search).toHaveBeenCalledTimes(2);
+		expect(search.mock.calls[0][1]?.signal?.aborted).toBe(true);
+
+		// Once the answer is in, the same search can be sent again.
+		answer(pageOf(3));
+		await said('3 players found');
+		await press();
+		expect(search).toHaveBeenCalledTimes(3);
 	});
 
 	it('says that it is searching, and cancels the read when the page goes', async () => {
