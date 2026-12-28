@@ -360,3 +360,25 @@ describe('another account', () => {
 		}
 	);
 });
+
+it('has no description left, and names none that is gone, once it only says why not', async () => {
+	/** What the ids of the description give: nothing when each is there and empty. */
+	const described = (screen: Screen) =>
+		(dialog(screen).element().getAttribute('aria-describedby') ?? '')
+			.split(' ')
+			.filter(Boolean)
+			.map((id) => document.getElementById(id)?.textContent?.trim() ?? 'not there')
+			.filter(Boolean);
+
+	for (const [status, code, button] of [
+		[409, 'organizer_has_events', 'OK'],
+		[403, 'mfa_required', 'Cancel']
+	] as const) {
+		const screen = await refusedWith({ kind: 'conflict', status, code });
+		await vi.waitFor(() => expect(buttons(screen)).toEqual([button]));
+		expect(described(screen)).toEqual([]);
+		await screen.unmount();
+	}
+	session.mfaEnrolled = false;
+	expect(described(await opened())).toEqual([]);
+});
