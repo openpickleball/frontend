@@ -4,9 +4,10 @@ import { page } from 'vitest/browser';
 import { toast } from 'svelte-sonner';
 import { goto } from '$app/navigation';
 import { AppError } from '#lib/api/index.js';
-import { session, type OrganizerMembership } from '#lib/features/auth/index.js';
+import { ReauthCancelled, session, type OrganizerMembership } from '#lib/features/auth/index.js';
 import * as services from '../services.js';
 import { ANSWER_INTRO, NOT_AN_ADMIN, TWO_FACTOR_TITLE, applyIntro } from '../verification-copy.js';
+import YourOrganizers from './your-organizers.svelte';
 import VerificationPage from './verification-page.svelte';
 
 vi.mock('../services.js', async (importOriginal) => ({
@@ -350,5 +351,24 @@ describe('the close after a withdrawal', () => {
 		await inDialog('OK').click();
 		await expect.element(h1()).toHaveFocus();
 		expect(button().elements()).toHaveLength(0);
+	});
+
+	it('is held while a close of the same organizer is out', async () => {
+		let answer!: () => void;
+		mocked.closeOrganizer.mockReturnValue(
+			new Promise((_, reject) => (answer = () => reject(new ReauthCancelled())))
+		);
+		const list = await render(YourOrganizers);
+		await page.getByRole('button', { name: 'Close organizer, Saltmarsh Open Play' }).click();
+		await inDialog('Close organizer').click();
+		await vi.waitFor(() => expect(mocked.closeOrganizer).toHaveBeenCalledOnce());
+		await list.unmount();
+		await withdrawn();
+		await expect.element(button()).toHaveAttribute('aria-disabled', 'true');
+		(button().element() as HTMLElement).click();
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(dialog().elements()).toHaveLength(0);
+		answer();
+		await expect.element(button()).toHaveAttribute('aria-disabled', 'false');
 	});
 });

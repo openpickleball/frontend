@@ -319,3 +319,70 @@ describe('while "Confirm it\'s you" is open', () => {
 		expect(inApp()).toEqual([ORG]);
 	});
 });
+
+describe('while a close is out and the player comes back', () => {
+	const dialogs = (screen: Screen) => screen.getByRole('dialog').elements();
+	const held = (screen: Screen) =>
+		expect.element(row(screen)).toHaveAttribute('aria-disabled', 'true');
+	const free = (screen: Screen) =>
+		expect.element(row(screen)).toHaveAttribute('aria-disabled', 'false');
+
+	/** Back and Forward: the page is new, and the first close is still out. */
+	async function cameBack() {
+		session.organizers = backend.memberships = [MEMBERSHIP, OTHER];
+		let release!: () => void;
+		backend.answer = new Promise((resolve) => (release = resolve));
+		const first = await closeIt();
+		await vi.waitFor(() => expect(backend.closes).toBe(1));
+		await first.unmount();
+		const screen = await render(Page, { data: { page: 1 }, params: {} } as never);
+		return { screen, release };
+	}
+
+	it('holds the button of that organizer only, and a press opens nothing', async () => {
+		const { screen, release } = await cameBack();
+		await held(screen);
+		await expect
+			.element(screen.getByRole('button', { name: `Close organizer, ${OTHER.name}` }))
+			.toHaveAttribute('aria-disabled', 'false');
+		(row(screen).element() as HTMLElement).click();
+		await settled();
+		expect(dialogs(screen)).toHaveLength(0);
+		release();
+		await said();
+		await expect.element(row(screen)).not.toBeInTheDocument();
+		expect(backend.closes).toBe(1);
+	});
+
+	it('frees it after a failure', async () => {
+		backend.status = 503;
+		const { screen, release } = await cameBack();
+		await held(screen);
+		backend.memberships = [MEMBERSHIP, OTHER];
+		release();
+		await vi.waitFor(() => expect(toast).toHaveBeenCalledOnce());
+		await free(screen);
+		await row(screen).click();
+		await expect.element(screen.getByRole('dialog')).toBeVisible();
+	});
+
+	it('holds it while "Confirm it\'s you" is open, and frees it on Cancel', async () => {
+		backend.oldStep = true;
+		const first = await closeIt();
+		await vi.waitFor(() => expect(reauthPrompt.request).not.toBeNull());
+		await first.unmount();
+		const screen = await render(Page, { data: { page: 1 }, params: {} } as never);
+		await held(screen);
+		reauthPrompt.settle(false);
+		await free(screen);
+	});
+
+	it("does not hold another account's button", async () => {
+		const { screen, release } = await cameBack();
+		await held(screen);
+		session.apply({ status: 'signed_in', email: 'second@example.com' });
+		session.organizers = [MEMBERSHIP];
+		await free(screen);
+		release();
+	});
+});
