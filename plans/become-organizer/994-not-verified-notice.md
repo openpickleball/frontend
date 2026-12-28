@@ -1,6 +1,6 @@
 # Plan: Move the "isn't verified yet" notice into the organizer's row (issue #994)
 
-**Status:** approved by Brad on 2026-12-28
+**Status:** done. Brad approved the plan on 2026-12-28.
 
 ## Decisions
 
@@ -16,7 +16,7 @@ Domain skills: superpowers:test-driven-development, invoke. django, django-allau
 
 ## Scope
 
-Only the part of the issue under "Can be done now, in its own PR". Closing an organizer waits for backend#889, whose pull request (backend#896) was open and not merged on 2026-12-28. Nothing in this change mentions closing. The PR says `Refs #994`, so the issue stays open.
+Only the part of the issue under "Can be done now, in its own PR". The close button is not in this plan. It waited for backend#889, whose pull request (backend#896) merged on 2026-12-28 while this was being built, so it needs a plan of its own. Nothing in this change mentions closing. The PR says `Refs #994`, so the issue stays open.
 
 ## Acceptance criteria
 
