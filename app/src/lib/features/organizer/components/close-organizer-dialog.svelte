@@ -103,12 +103,17 @@
 		const sender = session.mark();
 		problem = '';
 		busy = true;
-		/** The close went out, so a failure is about it and not about the check before it. */
+		/** The last send went out, so a failure is about it and not about the check before it. */
 		let sent = false;
-		try {
-			if (!(await stillSameAccount()) || destroyed) return;
+		// Before each send: "Confirm it's you" can stay open while the player goes Back, or while another
+		// tab signs in. Nobody can undo a close, so it goes out only from an open dialog.
+		const check = async () => {
+			sent = false;
+			if (!(await stillSameAccount()) || destroyed) throw new ReauthCancelled();
 			sent = true;
-			const outcome = await closeOrganizer(target.organizer);
+		};
+		try {
+			const outcome = await closeOrganizer(target.organizer, { check });
 			const text = outcome === 'closed' ? closedText(name) : goneText(name);
 			const current = () => session.isCurrent(sender);
 			if (current()) await leave(target.organizer, text, current);

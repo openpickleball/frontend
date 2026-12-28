@@ -562,18 +562,25 @@ export const isUnclearClose = (error: AppError): boolean =>
  * organizer or an open request reads the membership again first. Throws `ReauthCancelled` on Cancel
  * and `AccountChanged` when another account signed in meanwhile.
  *
+ * `check` runs before every send, the one after "Confirm it's you" too. When it throws, nothing is
+ * sent, and its error is thrown as it is: it says nothing about the close.
+ *
  * It never takes the membership out of the session: the page would show as not found before the
  * caller could leave it.
  */
 export async function closeOrganizer(
 	organizer: string,
-	options: ApiOption = {}
+	options: ApiOption & { check?: () => Promise<void> } = {}
 ): Promise<'closed' | 'gone'> {
-	const { api = appApi } = options;
+	const { api = appApi, check } = options;
 	return forThisAccount(async (changed) => {
+		let checking = false;
 		try {
 			await withReauth(
-				() => {
+				async () => {
+					checking = true;
+					await check?.();
+					checking = false;
 					// As `removeMember`: a read that is out can see the close first, or bring the row back.
 					dropMembershipsRead();
 					return unwrap(
@@ -586,7 +593,7 @@ export async function closeOrganizer(
 			);
 			return 'closed';
 		} catch (error) {
-			if (changed() || !isAppError(error)) throw error;
+			if (changed() || checking || !isAppError(error)) throw error;
 			if (error.code === 'already_verified' || error.code === 'request_open') {
 				await freshMembership(organizer, options).catch(() => null);
 			} else if (error.kind === 'not_found' || isUnclearClose(error)) {
