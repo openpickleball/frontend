@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onDestroy, tick, untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
-	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
@@ -9,10 +8,7 @@
 	import { ROUTES } from '#lib/domain/index.js';
 	import {
 		ReauthCancelled,
-		dropMembershipsRead,
-		loadAccountState,
 		session,
-		settledClubs,
 		watchSameAccount,
 		type OrganizerMembership
 	} from '#lib/features/auth/index.js';
@@ -42,8 +38,9 @@
 		isCloseRefused
 	} from '../close-copy.js';
 	import { closeBegins, isClosing } from '../closes-out.svelte.js';
+	import { dropClosed } from '../leave-closed.js';
 	import { MEMBERS_TWO_FACTOR_TEXT } from '../members-copy.js';
-	import { AccountChanged, closeOrganizer, isUnclearClose, looseCode } from '../services.js';
+	import { AccountChanged, closeOrganizer, isUnclearClose } from '../services.js';
 	import { SEE_THE_REQUEST } from '../verification-copy.js';
 	import TwoFactorNeeded from './two-factor-needed.svelte';
 
@@ -128,32 +125,12 @@
 		}
 	}
 
-	/**
-	 * The organizer is gone. A page that can't stay without its membership is left first, and only
-	 * then is the membership dropped: dropping it there would show the page as not found.
-	 */
+	/** The organizer is gone. */
 	async function leave(organizer: string, text: string, current: () => boolean) {
-		const others = () => (session.organizers ?? []).filter((m) => m.organizer !== organizer);
-		// Without a membership the clubs decide whether there is an Organize page, as in its load.
-		if (others().length === 0) await settledClubs();
-		if (!current()) return;
-		const organize = others().length > 0 || session.isClubAdmin || session.clubsFailed;
-		// Where the player is now: Back works while the close is out.
-		const onOrganize = page.route.id === ROUTES.organizer;
-		const onRequest =
-			page.route.id === '/organizer/verification/[code]' &&
-			looseCode(page.params.code ?? '') === looseCode(organizer);
-		if (onRequest || (onOrganize && !organize)) {
-			await goto(resolve(organize ? ROUTES.organizer : ROUTES.home), { replaceState: true });
-			if (!current()) return;
-		}
-		const last = onOrganize && organize && others().length === 0 ? onlast : undefined;
-		// Whatever a read that is out answers.
-		dropMembershipsRead();
-		session.organizers = others();
+		if (!(await dropClosed(organizer, current))) return;
+		const last = page.route.id === ROUTES.organizer && !session.isOrganizer ? onlast : undefined;
 		busy = false;
 		open = false;
-		void loadAccountState();
 		toast(text);
 		await tick();
 		last?.();
