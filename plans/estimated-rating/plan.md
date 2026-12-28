@@ -88,7 +88,7 @@ Mocks (`src/lib/mocks/`):
 
 - `player-rules.ts` (the field's checks, the create and update keys, `set_once`), `handlers/allauth.ts` (sign-up and provider sign-up), `store.ts` (types and the snapshot checks: an older snapshot without the field still loads), `players.ts` (hold, create, read, update), `handlers/open.ts` (`me/signup-details`), `data-export.ts` and `handlers/search.ts` (`has_more: null`, a new required field in v0.3.0). `estimated_rating` joins the create's profile fields, so an estimate alone counts as replacing the details.
 
-Docs: `AGENTS.md`, one bullet on the estimate. This plan.
+Docs: `AGENTS.md`, one bullet on the estimate, and one line of `README.md`. This plan.
 
 ## Order of work
 
@@ -112,7 +112,7 @@ Not done on purpose: showing when the estimate was given, any use of it as a sta
 
 ## Proof
 
-- 1, 2, 3: `schemas.test.ts` for each accepted and refused text and its message. `signup-form.svelte.test.ts` and a test for `finish-signup` for the raw request body with and without a value, a refused value that keeps the other fields, and the backend's 400 on the field. e2e by email and with the mock provider.
+- 1, 2, 3: `estimate.test.ts` for each accepted and refused text and its message. `signup-estimate.svelte.test.ts`, for both sign-ups, for the raw request body with and without a value, a refused value that keeps the other fields, and the backend's 400 on the field. e2e by email and with the mock provider.
 - 4: component tests for the empty value, no placeholder, `inputmode`, the label, and `aria-describedby` and `aria-invalid` with the hint and the error. e2e with the keyboard only: Tab to the box, type, Enter with a wrong value, focus on the box.
 - 5, 6: `player-details-form.svelte.test.ts`, `own-code-gate-confirm-details.svelte.test.ts`, `my-code.test.ts`, and e2e with an account whose details wait.
 - 7, 8: store and dialog tests (cancel, 5xx, no answer, another account, a double press, a sign out meanwhile), and e2e: sign up with an estimate, remove it, reload.
