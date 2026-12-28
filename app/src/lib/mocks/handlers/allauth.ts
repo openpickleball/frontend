@@ -228,9 +228,9 @@ function recoveryCodesOut(account: MockAccount) {
 /**
  * allauth headless at `/_allauth/browser/v1`, with this backend's settings: email and
  * password. Sign-up also takes the birth month and year, the gender, the names, an
- * optional city and region, an optional estimated rating, and the two agreements. The age check takes the birth month and
- * year. A sign-up stores its details with a new account and holds them in the session
- * (`store.signup`), and verifying creates the player from them (`store.verifyEmail`). An age refusal
+ * optional city and region, an optional estimated rating, and the two agreements. The age
+ * check takes the birth month and year. A sign-up stores its details with a new account and
+ * holds them in the session (`store.signup`), and verifying creates the player from them (`store.verifyEmail`). An age refusal
  * sets the session's refusal flag and drops any hold and any provider sign-up that waits
  * (`store.refuseSignup`). Verification is mandatory and by link
  * (not by code), with no login on verification or on password reset. Because verification is

@@ -34,8 +34,8 @@
 	 * Profile > Profile details: every profile detail OPEN holds about the player, and where they
 	 * play, which they can change. Each fixed detail says why it is fixed and how to fix a wrong
 	 * one. An estimated rating can only be removed. The backend refuses any other change to these
-	 * (ADR 0062): hiding the inputs is only a convenience. The page starts with the player's picture when they have one or may
-	 * add one.
+	 * (ADR 0062): hiding the inputs is only a convenience. The page starts with the player's picture
+	 * when they have one or may add one.
 	 */
 	let {
 		deps = {},
@@ -216,7 +216,10 @@
 	Set once at sign-up. If it's wrong, {@render deleteLink()} and sign up again.
 {/snippet}
 
-<!-- The backend takes the estimate once, at sign-up. After that the player can only remove it. -->
+<!--
+	The backend takes the estimate once, at sign-up or when the player is created. After that the
+	player can only remove it.
+-->
 {#snippet estimateLine()}
 	{ESTIMATE_LINE}
 	<Button

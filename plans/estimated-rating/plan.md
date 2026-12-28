@@ -1,6 +1,8 @@
 # Plan: Ask for an optional estimated rating at sign-up (issue #982)
 
-**Status:** active. Brad approved the plan on 2026-12-27: the High tier, the words, Remove as a row in "Your details", and a message for a decimal comma.
+**Status:** done. Brad approved the plan on 2026-12-27: the High tier, the words, Remove as a row in "Your details", and a message for a decimal comma.
+
+Merging waits for Privacy Policy version 32 (#986) to be published and for the backend to ask players to accept it.
 
 Risk tier: High. The change starts from Low and goes up for the changed API types, form and dialog states a unit test can't fully show, and more than a few files. It also touches sign-up, and the removal deletes data for good.
 
