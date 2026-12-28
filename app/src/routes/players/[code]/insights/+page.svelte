@@ -66,14 +66,24 @@
 
 	// The rating history, the highest rating, the stats and the partners, each loaded with the
 	// profile and waited for, so the page never shows one and then a 404 takes it away. The partners
-	// feed the "Partner stats" link. PlayerProfile loads the stats and the partners itself, so the
-	// history and the highest rating are the only parts of `section`.
+	// feed the "Partner stats" link. PlayerProfile loads the stats and the partners itself, so they
+	// are not in `section`.
 	const series = new RatingHistorySeries((code, offset, limit) =>
 		fetchRatingHistory(code, offset, { limit, viewAs: owner.viewAs })
 	);
 	// Any player's (frontend#365), and `viewAs` keeps your own dates out of the preview.
 	const highest = new OwnInsightView((code) => fetchPeakRatings(code, { viewAs: owner.viewAs }));
-	const section = combineSections(series, highest);
+	// Whose page it is comes from a read of its own, and "Where you stand" shows first on yours only.
+	// So the page waits for the first answer or failure, or it would push everything down.
+	let settleOwner = () => {};
+	const ownerSettled = new Promise<void>((resolve) => (settleOwner = resolve));
+	$effect(() => {
+		if (owner.status !== 'loading') settleOwner();
+	});
+	const section = combineSections(series, highest, {
+		load: () => ownerSettled,
+		cancel: () => {}
+	});
 	// Your own answer has dates that others never get, so another account on the open page reads its
 	// own, and with nobody signed in it goes. PlayerProfile reads it as the page opens, and again by
 	// itself in the preview.

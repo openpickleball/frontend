@@ -26,6 +26,8 @@ let hold = false;
 let release: (() => void) | null = null;
 /** Holds back who the other account's player is. */
 let releasePlayer: (() => void) | null = null;
+/** Who the account's player is can't be read. */
+let playerFails = false;
 
 const missing = () => Response.json({ code: 'not_found', message: 'Not found.' }, { status: 404 });
 
@@ -34,6 +36,7 @@ beforeEach(() => {
 	hold = false;
 	release = null;
 	releasePlayer = null;
+	playerFails = false;
 	session.reset();
 	session.apply({ status: 'signed_in', email: OWNER });
 	vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
@@ -61,6 +64,9 @@ beforeEach(() => {
 			});
 		}
 		if (url.pathname === '/api/v1/me/player') {
+			if (playerFails) {
+				return Response.json({ code: 'failed', message: 'Failed.' }, { status: 500 });
+			}
 			if (account !== OWNER) await new Promise<void>((resolve) => (releasePlayer = resolve));
 			return Response.json({ code: account === OWNER ? CODE : 'P-9HJD-3XKB' });
 		}
@@ -136,9 +142,21 @@ it('asks nothing in the preview of your own page', async () => {
 it('asks nothing on the page of another player', async () => {
 	session.apply({ status: 'signed_in', email: OTHER });
 	await open();
-	await expect.element(name()).toBeVisible();
+	// The page waits to know whose it is.
 	await expect.poll(() => releasePlayer).not.toBeNull();
+	await settle();
+	expect(name().elements()).toHaveLength(0);
 	releasePlayer!();
+	await expect.element(name()).toBeVisible();
+	await settle();
+	expect(heading().elements()).toHaveLength(0);
+	expect(reads).toEqual([]);
+});
+
+it('opens with no groups when the app could not tell whose page it is', async () => {
+	playerFails = true;
+	await open();
+	await expect.element(name()).toBeVisible();
 	await settle();
 	expect(heading().elements()).toHaveLength(0);
 	expect(reads).toEqual([]);
