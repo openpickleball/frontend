@@ -79,20 +79,24 @@ export class PlacePlayers {
 		return out !== null && out.region === region && out.city === city && out.q === q;
 	}
 
-	/** Clear the list and read the first page. Never rejects. */
-	async search(query: PlaceQuery): Promise<void> {
+	/**
+	 * Clear the list and read the first page. Never rejects. True once its answer is in, a failure
+	 * included, and false when a later `search` or `cancel()` dropped it.
+	 */
+	async search(query: PlaceQuery): Promise<boolean> {
 		this.#show('loading', query);
 		const answer = await this.#ask(query, 0);
-		if (answer === null) return;
+		if (answer === null) return false;
 		if (!answer.ok) {
 			this.message = answer.message;
 			this.status = 'error';
-			return;
+			return true;
 		}
 		this.items = answer.items;
 		this.#sent = answer.sent;
 		this.#more = answer.hasMore;
 		this.status = 'ready';
+		return true;
 	}
 
 	/**

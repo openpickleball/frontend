@@ -177,7 +177,20 @@
 		// Enter held or pressed again: each search counts toward the 100 a day.
 		if (players.isOut(query) && readFor === listStamp()) return;
 		readFor = listStamp();
-		await players.search(query);
+		const answer = players.search(query);
+		await showNote();
+		if (await answer) await showNote();
+	}
+
+	let noteBox = $state<HTMLElement | null>(null);
+
+	/**
+	 * Brings the line about the search clear of the bars. Focus stays on the button or in the name
+	 * box, and on a small phone the line is under the tab bar. It doesn't scroll when all of it shows.
+	 */
+	async function showNote() {
+		await tick();
+		noteBox?.scrollIntoView({ block: 'nearest' });
 	}
 
 	/** The live region: how many are listed, or why nobody is. */
@@ -240,7 +253,9 @@
 	</Field>
 	<div><Button type="submit">Search</Button></div>
 	<!-- Always in the page, so a screen reader hears each change of it. -->
-	<p role="status" aria-live="polite" class="wrap-anywhere text-muted">{note}</p>
+	<p bind:this={noteBox} role="status" aria-live="polite" class="wrap-anywhere text-muted">
+		{note}
+	</p>
 </form>
 
 {#if players.items.length > 0}
