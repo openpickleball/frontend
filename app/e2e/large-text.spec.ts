@@ -177,6 +177,57 @@ for (const layout of ['standard', 'simple'] as const) {
 }
 
 for (const scheme of ['light', 'dark'] as const) {
+	test(`the search by place does not scroll sideways at 200% text, 320px (${scheme})`, async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 320, height: 800 });
+		await page.emulateMedia({ colorScheme: scheme });
+		await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+		await largeText(page);
+		await page.goto('/players?by=place');
+		const expectFits = async (what: string) => {
+			const over = await sideways(page);
+			const who = over === 0 ? '' : await offenders(page);
+			expect(over, `${what} scrolls sideways: ${who}`).toBe(0);
+		};
+		const city = page.getByRole('combobox', { name: 'City' });
+		const name = page.getByRole('searchbox', { name: 'Name (optional)' });
+		const search = page.getByRole('button', { name: 'Search', exact: true });
+		await expect(city).toHaveValue('Zorvale, Quenmarch');
+		await expectFits('the form');
+
+		await city.fill('edd');
+		await expect(page.getByRole('option')).toBeVisible();
+		await expectFits('the city list');
+		await page.getByRole('option').click();
+		await page.getByRole('combobox', { name: 'Look in' }).selectOption('All of Larkenfell');
+		await search.click();
+		await expect(page.getByRole('button', { name: 'Show more' })).toBeVisible();
+		await expectFits('the results');
+
+		// The longest name the search takes, with no place to break. It is in the results' title too.
+		const longest = 'Z'.repeat(64);
+		await page.evaluate(
+			(displayName) =>
+				window.__openMock!.edit((state) => {
+					state.players.find((p) => p.region === 'Larkenfell')!.displayName = displayName;
+				}),
+			longest
+		);
+		await name.fill(longest);
+		await search.click();
+		await expect(page.getByTestId('place-results').getByRole('listitem')).toHaveCount(1);
+		await expectFits('a long name');
+
+		await city.fill('');
+		await name.fill('ki');
+		await search.click();
+		await expect(page.getByText('Choose a city from the list.')).toBeVisible();
+		await expectFits('the errors');
+	});
+}
+
+for (const scheme of ['light', 'dark'] as const) {
 	test(`the rating spread's failed reads do not scroll sideways at 200% text, 320px (${scheme})`, async ({
 		page
 	}) => {
