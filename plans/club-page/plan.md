@@ -76,7 +76,7 @@ The app never counts members, sorts ratings, filters a list by a setting or work
 
 ## Pull requests
 
-The app has no feature switches, and a `v*` tag releases all of `main`. So each pull request has to be true and useful by itself once it is merged. It can be built and reviewed early, against mocks made from the backend's schema. It merges only when its backend part is live in production and the published Privacy Policy covers it (see Privacy Policy below).
+The app has no feature switches, and a `v*` tag releases all of `main`. So each pull request, or group that merges together, has to be true and useful by itself once it is merged. It can be built and reviewed early, against mocks made from the backend's schema. It merges only when its backend part is live in production and the published Privacy Policy covers it (see Privacy Policy below).
 
 | PR | What | Needs from the backend | Can start |
 | --- | --- | --- | --- |
@@ -100,7 +100,7 @@ The app has no feature switches, and a `v*` tag releases all of `main`. So each 
 - [ ] **PR 5: membership.** Join, Leave, home club and the number of members.
 - [ ] **PR 6: Members.** The list, Show more, and the search.
 - [ ] **PR 7: Rankings.**
-- [ ] **PR 8: Matches.**
+- [ ] **PR 8: Matches.** The words at the setting and at Join also say from here on that matches at a club can be listed on its page.
 - [ ] **PR 9: the picture.** Add, change and remove on `/manage`, the picture in the header, and Report picture. It reuses `PictureCropDialog`, `ProfilePictureSection`'s rules and `ReportPictureDialog`, taken apart where they are tied to a player.
 - [ ] **PR 10: your clubs.** A "Your clubs" section at the end of Home, only when you are in a club, with the home club marked. It never shows on another player's page or in the preview. Simple Home is a page of its own, so it needs its own links to the player's clubs (see Simple view).
 
@@ -111,7 +111,7 @@ The last pull request to merge says `Closes #993`. The others say `Refs #993`.
 - `/clubs/{code}` shows the same kind of welcome as a player's link. `welcomeVisitor` decides it in the load, and `data.welcome` already makes the layout bare.
 - `ProfileWelcome` gets one other line for a club: "Club pages are only for signed-in players." It takes which kind of link it is, never the code. Nothing asks the backend about the club, and the page is the same for a malformed code.
 - `guard.ts` guards all of `/clubs` today. `/clubs/{one part}` has to be let through to its load, except `/clubs/new`. `/clubs/invites` with no key then gets the welcome too, as any malformed code does. The pages under a club stay guarded. `/clubs/invites/{key}` keeps every rule it has.
-- `keepNext` carries only a well-formed club address, built again from its code, as `profileNext` does for a player. So `domain/codes.ts` gets the club's code type (prefix C, 8 characters). The mocks make club codes such as `C-MOCK-0001`, which fail the check character, so they have to use `buildCode`.
+- `keepNext` carries only a well-formed club address, built again from its code, as `profileNext` does for a player. So `domain/codes.ts` gets the club's code type (prefix C, 8 characters). The mocks' club codes, the fixtures' and the ones made there such as `C-MOCK-0001`, fail the check character. They have to use `buildCode`, and so do tests that have one typed in.
 - The same limits as for a profile: only Sign in and Create account carry it, a sign out never does, and Create account on Sign in drops it after an expired session or a sign out here.
 - Check your email says how to get back: "To see the club, come back to this page to sign in. You can also open its link again."
 
@@ -177,7 +177,7 @@ For every PR: unit tests for services and state, component tests for each state 
 
 | PR | Also |
 | --- | --- |
-| 1 | `e2e/clubs.spec.ts` and `breadcrumbs.spec.ts` at the new address. An admin can still do everything. `isCurrent` on each address |
+| 1 | `e2e/clubs.spec.ts`, `club-invite.spec.ts` and `breadcrumbs.spec.ts` at the new address. `back-while-sent-on.spec.ts` gets `/clubs/{code}` while it sends an admin on. An admin can still do everything. `isCurrent` on each address |
 | 2 | Guard tests for `new`, `invites` with and without a key, the pages under a club and malformed codes. An e2e like `profile-welcome.spec.ts`: the same page for a real, unknown and malformed code, with no API call that has the code in it. An e2e like `signup-profile-link.spec.ts` that ends on the club |
 | 3 | Unknown code. Each report answer. Share and copy. `large-text`, `steady-loading`, `read-once` and `focus-clear-of-bars` get the page |
 | 4 | The switch reads and saves the new field. The lock for players aged 13 to 17, if question 1 is "no" |
@@ -209,7 +209,7 @@ They are asked and answered there. "Approved" on backend#884 accepts the recomme
 | 1 | May a player aged 13 to 17 show their clubs before 18? | **a. No (recommended).** b. Yes, they start hidden and can turn it on | **a:** the switch is locked off with "You can show your clubs from age 18." (PR 4), and Join tells them that they won't be in the list (PR 5). No match with a player aged 13 to 17 is ever in Matches. **It also means accepting an exception:** a player of that age who shows their home club today is hidden by the migration, although the issue says that the migration changes nobody's visibility. **b:** no lock. But with 2a they still never appear in Members or the number, because they can't turn on player search before 18. Join then has to say that, and the setting changes only Matches and what the API sends with their profile |
 | 2 | Does the member list also leave out players who hide from player search? | **a. Yes (recommended).** b. No | **a:** the note under "Player search" says that it also covers club member lists (PR 4). Join and the hidden member's line need words for "you're not in player search" too (PR 5). **b:** only the clubs setting matters, with one text |
 | 3 | What happens when a player sets a home club they haven't joined? | **a. It joins (recommended).** b. It is refused | Little. The app offers "Set as home club" only to a member. **a:** the mocks join, and the limit of 10 can refuse a home club too. **b:** the mocks refuse, and the app words that for a player who left in another tab (PR 5) |
-| 4 | Reuse `home_club_visibility`, or replace it? | a. Reuse it. **b. Replace it (recommended).** c. Add a second setting that starts hidden | **a:** PR 4 changes only words. **b:** PR 4 also moves to the new field, and both sides have to agree on the release order (Risks). **c goes against the decision that one setting covers all of a player's clubs,** and against "Done when" in frontend#993. It means two switches, "Home club" and "Clubs". Join says that you are hidden until you turn it on, and Members and Matches start nearly empty |
+| 4 | Reuse `home_club_visibility`, or replace it? | a. Reuse it. **b. Replace it (recommended).** c. Add a second setting that starts hidden | **a:** PR 4 changes only words. **b:** PR 4 also moves to the new field, and both sides have to agree on the release order (Risks). **c goes against the decision that one setting covers all of a player's clubs,** and against "Done when" in frontend#993. It means two switches, "Home club" and "Clubs". Join says that you are hidden until you turn it on, and Members and Matches start nearly empty. Nobody is shown without choosing it, so 1a needs no exception for the new setting |
 
 Questions 1 and 2 change text and one lock. Only 4c changes the shape of PR 4. PRs 1, 2, 3 and 9 don't depend on any of the four.
 
@@ -234,7 +234,7 @@ Questions 1 and 2 change text and one lock. Only 4c changes the shape of PR 4. P
    - **a. No (recommended).** The standard page opens in the Simple layout.
    - b. Yes, as another PR after PR 6, with the name, Join or Leave, and the members.
 10. **How are players told that their setting covers more?** Backend#884 says that a player who shows their home club today must be told before more is shown. The app has never had a way to set a home club, so probably nobody has one. All accounts will also be erased once before the pilot opens (backend#711).
-    - **a. Through the new policy version, which every player has to accept, published before backend#884 is released (recommended).** That does the telling. The new words at the switch only repeat it, because PR 4 comes after the backend's release. If backend#884 ships after the reset, nobody is left to tell.
+    - **a. Through the new policy version, which every player has to accept, asked for by a backend release before the one with backend#884 (recommended).** That does the telling. Publishing the page alone asks nobody: the backend asks once its own version number goes up. If both came in one release, the change would take effect before anybody accepted. A player who doesn't open the app between the two releases still isn't told first. The new words at the switch only repeat it, because PR 4 comes after the backend's release. If backend#884 ships after the reset, nobody is left to tell.
     - b. Also a notice in the app for a player who has a home club. To come before the change, it has to be a pull request of its own, released before backend#884 is.
     - c. An email. That is backend work.
 
