@@ -294,7 +294,7 @@ Browsers without CSS scroll-driven animations, and anyone who prefers reduced mo
 
 - **Do** take every color from a token, and check each change in both themes.
 - **Do** use Instrument Sans for all text except the word OPEN.
-- **Do** split sections and list items with a 1px Line rule. Only the checklist in Free, all of it and the partner entries in Partner platforms have no rules.
+- **Do** split sections and list items with a 1px Line rule. Only the checklist in Free, all of it, the partner entries in Partner platforms and the flyer have no rules.
 - **Do** keep one filled button per screen. A second button is an outline pill, and every other action is a text link.
 - **Do** give every new motion a reduced-motion fallback that shows the same content standing still.
 - **Do** prefer Tailwind's default scales. Use a bracket value only where the "Tailwind values" section of `AGENTS.md` allows it: a value that needs `env()` or `calc()`, with a comment saying why, or one of the values it lists as left on purpose.

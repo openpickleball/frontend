@@ -112,6 +112,7 @@ Measured on the built page on December 28, 2026, in Chromium and WebKit (Playwri
 
 - No scrolling at any size in criterion 3, or at 3840 x 2160. The smallest margin is 5.0% of the window. The QR code is the largest thing at each of these sizes: 475px wide at 1280 x 720, 713px at 1920 x 1080 and 406px at 1024 x 768.
 - No sideways scrolling and no overlap at 320, 390 and 844px, or at eight window sizes in between, at 100% and 200% text. The prototype's 13px at 320px and 200% are gone, because the wordmark's size now has a limit from the page's width. There, the text takes more room than the QR code, which is as wide as the page allows.
+- A phone reads in one column when it is held upright. On its side, at 844 x 390, the page keeps the TV's two columns, because they fit there without scrolling.
 - With 200% text, the smaller windows in criterion 3 get one column and scroll down.
 - The committed SVG reads as exactly the sign-up address, with a quiet zone of 4 modules.
 - OpenCV read exactly the sign-up address in 81 of 84 pictures: seven sizes, both themes and both browsers, at full, half and quarter size. The three misses are the ivory 1024 x 768 page at a quarter (both browsers) and the ivory 3840 x 2160 page at full size (Chromium). It read the same screenshots at every other scale tried, just above and below. A second reader, ZXing, read every picture, so the misses are OpenCV's and not a fault in the code.
