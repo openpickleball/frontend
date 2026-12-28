@@ -55,7 +55,8 @@
 		open = $bindable(false),
 		membership,
 		onclosed,
-		onlast
+		onlast,
+		onseerequest
 	}: {
 		open?: boolean;
 		/** It stays set while the dialog closes, so its text stays too. */
@@ -67,6 +68,8 @@
 		 * dialog belongs to is gone then: put focus on the page.
 		 */
 		onlast?: () => void;
+		/** On the request's own page: show the open request there. Otherwise the refusal links to it. */
+		onseerequest?: () => void;
 	} = $props();
 
 	let name = $state('');
@@ -172,6 +175,11 @@
 		if (next || !busy) open = next;
 	}
 
+	function seeRequest() {
+		open = false;
+		onseerequest?.();
+	}
+
 	function holdWhileBusy(blocked: Event) {
 		if (busy) blocked.preventDefault();
 	}
@@ -216,13 +224,17 @@
 				<AlertTitle>{problem}</AlertTitle>
 				{#if refused === 'request_open' && membership}
 					<AlertDescription>
-						<Button
-							variant="link"
-							size="inline"
-							href={resolve('/organizer/verification/[code]', { code: membership.organizer })}
-						>
-							{SEE_THE_REQUEST}
-						</Button>
+						{#if onseerequest}
+							<Button variant="link" size="inline" onclick={seeRequest}>{SEE_THE_REQUEST}</Button>
+						{:else}
+							<Button
+								variant="link"
+								size="inline"
+								href={resolve('/organizer/verification/[code]', { code: membership.organizer })}
+							>
+								{SEE_THE_REQUEST}
+							</Button>
+						{/if}
 					</AlertDescription>
 				{:else if refused === 'organizer_owns_application'}
 					<AlertDescription>

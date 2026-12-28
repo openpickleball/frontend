@@ -12,6 +12,10 @@ import { platformsProblem } from './platforms-copy.js';
 export const CLOSE_ORGANIZER = 'Close organizer';
 export const closeLabel = (name: string) => `${CLOSE_ORGANIZER}, ${name}`;
 
+/** After a withdrawal, above the application form. */
+export const closeOffer = (name: string) =>
+	`Don't need ${name} any more? You can close it for good.`;
+
 export const closeTitle = (name: string) => `Close ${name}?`;
 /** What a close does, one paragraph each. It follows what the backend deletes, blanks and keeps. */
 export const CLOSE_MEANS = [
