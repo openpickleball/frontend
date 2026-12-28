@@ -82,7 +82,7 @@ The app has no feature switches, and a `v*` tag releases all of `main`. So each 
 | --- | --- | --- | --- |
 | 1 | Move the admin page to `/manage` | Nothing | Now |
 | 2 | Welcome, and back to the club after sign in | Nothing | Now |
-| 3 | The page: header, Share, Report this club | backend#888 live | Now, all but the report |
+| 3 | The page: header, Share, Report this club | backend#888 live | Now, all but the report. Its trail follows question 5 |
 | 4 | One setting for your clubs | backend#884 live | Once #884's schema is on the backend's `main` |
 | 5 | Join, leave, home club, number of members | backend#884 live | With PR 4 |
 | 6 | Members | backend#884 live | With PR 4 |
@@ -95,11 +95,11 @@ The app has no feature switches, and a `v*` tag releases all of `main`. So each 
 
 - [ ] **PR 1: move the admin page.** `/clubs/{code}/manage` gets today's `ClubPage`, renamed `ManageClubPage`, with its load and `leaveOnClubLoss`. Until PR 3, `/clubs/{code}` sends an admin on to it with `sendOn`, and gives everyone else the not found page, as today. Links, trails and `isCurrent` as above.
 - [ ] **PR 2: the welcome.** See "Signed-out visitors". It stays stacked under PR 3, because until then a player who signs in would land on a not found page.
-- [ ] **PR 3: the page.** A new `ClubPage` that reads `GET clubs/{code}` itself, never `session.clubs`, which holds only the clubs the account is an admin of. The header without the number of members and the picture, "OPEN hasn't verified this club", Share, Manage club for an admin, and Report this club. It has no empty sections and no "coming soon".
+- [ ] **PR 3: the page.** A new `ClubPage` that reads `GET clubs/{code}` itself, never `session.clubs`, which holds only the clubs the account is an admin of. The header without the number of members and the picture, "OPEN hasn't verified this club", Share, Manage club for an admin (left out while the account's clubs couldn't be read), and Report this club. It has no empty sections and no "coming soon".
 - [ ] **PR 4: the setting.** The "Home club" switch on Profile visibility becomes "Clubs", with new words, on the field the backend has by then (question 4). It is the first of the three, because the text at Join links to it.
 - [ ] **PR 5: membership.** Join, Leave, home club and the number of members.
 - [ ] **PR 6: Members.** The list, Show more, and the search.
-- [ ] **PR 7: Rankings.**
+- [ ] **PR 7: Rankings.** From here on, the words at the setting and at Join also say that a member who is in OPEN's rankings shows in the club's rankings, with their rating.
 - [ ] **PR 8: Matches.** The words at the setting and at Join also say from here on that matches at a club can be listed on its page.
 - [ ] **PR 9: the picture.** Add, change and remove on `/manage`, the picture in the header, and Report picture. It reuses `PictureCropDialog`, `ProfilePictureSection`'s rules and `ReportPictureDialog`, taken apart where they are tied to a player.
 - [ ] **PR 10: your clubs.** A "Your clubs" section at the end of Home, only when you are in a club, with the home club marked. It never shows on another player's page or in the preview. Simple Home is a page of its own, so it needs its own links to the player's clubs (see Simple view).
@@ -234,7 +234,7 @@ Questions 1 and 2 change text and one lock. Only 4c changes the shape of PR 4. P
    - **a. No (recommended).** The standard page opens in the Simple layout.
    - b. Yes, as another PR after PR 6, with the name, Join or Leave, and the members.
 10. **How are players told that their setting covers more?** Backend#884 says that a player who shows their home club today must be told before more is shown. The app has never had a way to set a home club, so probably nobody has one. All accounts will also be erased once before the pilot opens (backend#711).
-    - **a. Through the new policy version, which every player has to accept, asked for by a backend release before the one with backend#884 (recommended).** That does the telling. Publishing the page alone asks nobody: the backend asks once its own version number goes up. If both came in one release, the change would take effect before anybody accepted. A player who doesn't open the app between the two releases still isn't told first. The new words at the switch only repeat it, because PR 4 comes after the backend's release. If backend#884 ships after the reset, nobody is left to tell.
+    - **a. Through the new policy version, which every player has to accept, asked for by a backend release before the one with backend#884 (recommended).** That does the telling. Publishing the page alone asks nobody: the backend asks once its own version number goes up. If both came in one release, the change would take effect before anybody accepted. A player who doesn't open the app between the two releases still isn't told first, so this option means accepting that for them. The new words at the switch only repeat it, because PR 4 comes after the backend's release. If backend#884 ships after the reset, nobody is left to tell.
     - b. Also a notice in the app for a player who has a home club. To come before the change, it has to be a pull request of its own, released before backend#884 is.
     - c. An email. That is backend work.
 
@@ -252,7 +252,7 @@ Questions 1 and 2 change text and one lock. Only 4c changes the shape of PR 4. P
 They were noted on the issues on December 27, 2026.
 
 - backend#884: the order of the member list, the shortest search, what joining or leaving twice answers, and both fields for a while (4b).
-- backend#886: the same members as the list (2a).
+- backend#886: the same members as the list (2a). It also asks whether club rankings need a setting of their own. This plan assumes not, as the decision there implies. If they do, PR 7 adds a switch.
 - backend#887: what a row's Event holds. The app's match type needs the organizer's OPEN Code there, and the issue says not to show the organizer.
 - backend#888: a member's and an admin's view of a page that was taken down.
 
