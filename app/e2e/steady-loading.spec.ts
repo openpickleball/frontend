@@ -127,6 +127,49 @@ for (const width of [390, 1280]) {
 	}
 }
 
+// The space Where you stand holds while its groups load has to fit every answer, not only the mock's:
+// one joined reason, two of them, and a backend without the groups (a 404), with the bar (Doubles)
+// and without it (Singles).
+const ANSWERS: [string, string, string | null][] = [
+	['a bar and one joined reason', 'doubles', 'provisional'],
+	['a bar and two reasons', 'doubles', 'not_enough_players'],
+	['no bar and two reasons', 'singles', 'under_18'],
+	['a bar and a 404', 'doubles', null],
+	['no bar and a 404', 'singles', null]
+];
+for (const width of [390, 1280]) {
+	for (const [name, format, reason] of ANSWERS) {
+		test(`Insights stays put with ${name} (${width}px)`, async ({ page }) => {
+			await page.addInitScript((reason) => {
+				const slowed = window.fetch;
+				window.fetch = async (input, init) => {
+					const answer = await slowed(input, init);
+					const { pathname } = new URL(input instanceof Request ? input.url : input, location.href);
+					if (pathname !== '/api/v1/me/insights/group-standing') return answer;
+					// Read in full, or the page's network never goes idle.
+					const sent = await answer.json();
+					if (reason === null) {
+						return Response.json({ code: 'not_found', message: 'Not found.' }, { status: 404 });
+					}
+					const none = { standing: null, group: null, released_on: null, reason };
+					return Response.json({ ...sent, age: none, division: none });
+				};
+			}, reason);
+			await page.setViewportSize({ width, height: 844 });
+			const answered = page.waitForResponse((response) =>
+				response.url().includes('/me/insights/group-standing')
+			);
+			await page.goto(`/players/${tamsin.code}/insights?format=${format}`);
+			await answered;
+			await expect(page.getByTestId('player-rating-history')).toBeVisible();
+			const shift = await score(page);
+			const groups = page.getByRole('group', { name: /^In your/ });
+			await expect(groups).toHaveCount(reason === null ? 0 : reason === 'provisional' ? 1 : 2);
+			expect(shift).toBeLessThanOrEqual(GOOD);
+		});
+	}
+}
+
 test('the footer waits below the screen, and comes back when the page fails', async ({ page }) => {
 	await page.addInitScript((path) => {
 		const slowed = window.fetch;
