@@ -1,6 +1,6 @@
 # Highest rating on Insights
 
-**Status:** in progress. Brad approved the plan on 2026-12-26 (frontend#365), then decided the same day that a highest rating needs a reliability of 60 or more (openpickleball/backend#866). This version has both.
+**Status:** done, with the PR waiting on Holds below. Brad approved the plan on 2026-12-26 (frontend#365), then decided the same day that a highest rating needs a reliability of 60 or more (openpickleball/backend#866). This version has both.
 
 Branch: stacked on `issue-982-estimated-rating` (PR #998), whose API types this needs. The PR's base is that branch until #998 merges, then `main`.
 
@@ -101,8 +101,8 @@ Not changed: the API snapshot and generated types, the rating history chart, the
 - [x] 3. The mock and its tests, checked against the backend's rules in `apps/ratings/peaks.py`.
 - [x] 4. The section, each state in component tests.
 - [x] 5. The Insights page, then the e2e spec and the lists above.
-- [ ] 6. `app/AGENTS.md`, then the full gate and `pnpm check:size`.
-- [ ] 7. Live drive at 320, 375 and 1280, both themes, both layouts, 200% text, keyboard only.
+- [x] 6. `app/AGENTS.md`, then the full gate and `pnpm check:size`.
+- [x] 7. Live drive at 320, 375 and 1280, both themes, both layouts, 200% text, keyboard only.
 
 ## Risks
 
