@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sign up · OPEN Pickleball</title>
+    <!-- Organizers show this page on a TV at their events. It is not for search, so it is in no index or sitemap, and nothing links to it. -->
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f7f3e8" media="(prefers-color-scheme: light)" />
+    <link rel="canonical" href="https://openpb.org/flyer/" />
+
+    <link rel="icon" href="/assets/img/favicon-48.png" sizes="48x48" type="image/png" />
+    <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" />
+
+    <link rel="preload" href="/assets/fonts/krona-one-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/instrument-sans-latin-var.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      // Apply a stored theme choice before first paint. Without one, the system setting decides.
+      (function () {
+        try {
+          var theme = localStorage.getItem("theme");
+          if (theme !== "light" && theme !== "dark") return;
+          document.documentElement.dataset.theme = theme;
+          document.querySelectorAll('meta[name="theme-color"]').forEach(function (meta) {
+            meta.content = theme === "light" ? "#f7f3e8" : "#000000";
+          });
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="/assets/css/main.css" />
+  </head>
+  <body class="bg-primary font-body text-secondary antialiased">
+    <!-- The container is a wrapper, so the layout inside can follow the text size. -->
+    <main class="@container">
+      <div class="flyer">
+        <div>
+          <p class="flyer-brand flex items-center gap-[0.32em] font-display leading-none tracking-widest">
+            <span class="mark size-[1.25em]" aria-hidden="true"></span>OPEN
+          </p>
+          <h1>Your rating belongs to you.</h1>
+          <p>
+            OPEN is a free, open-source pickleball rating system, built by volunteers. No ads, no subscriptions, and no company
+            or person will control&nbsp;it.
+          </p>
+          <h2>Your matches help launch it.</h2>
+          <p>Real match results help us test and improve the ratings before any can become official.</p>
+          <p class="flyer-fine">
+            Ratings are pilot ratings for now. They are for testing and can change. Matches are permanent, even if you delete
+            your account. Ages 13 and up.
+          </p>
+        </div>
+
+        <div class="flyer-scan">
+          <h2>Scan to sign up. It's free.</h2>
+          <img src="/assets/img/qr-signup.svg" width="37" height="37" alt="QR code that opens Create account in the OPEN app" />
+          <a
+            href="https://app.openpb.org/account/signup"
+            target="_blank"
+            rel="noopener"
+            class="font-semibold underline underline-offset-4 wrap-anywhere hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
+            >app.openpb.org<wbr />/account/signup<span class="sr-only"> (opens in a new tab)</span></a
+          >
+        </div>
+      </div>
+    </main>
+
+    <script src="/assets/js/keep-awake.js"></script>
+  </body>
+</html>
