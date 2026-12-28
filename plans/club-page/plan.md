@@ -8,7 +8,11 @@ Any signed-in player can open a club's page at `/clubs/{code}`, see who plays th
 
 Today a club has an OPEN Code, a name and a place, and only its admins can open `/clubs/{code}`. Everyone else gets a not found page.
 
-**How this relates to `plans/clubs/`.** That plan (frontend#518, done) is the admin's side: create a club, edit it, and manage its admins and organizers. This plan is the player's side. It takes over the address `/clubs/{code}` and moves the admin page to an address of its own. Everything else in `plans/clubs/` stays true, except its last decision, "A club's page is for its admins". PR 1 changes that line and criterion 7 there.
+**How this relates to `plans/clubs/`.** That plan (frontend#518, done) is the admin's side: create a club, edit it, and manage its admins and organizers. This plan is the player's side. It takes over the address `/clubs/{code}` and moves the admin page to an address of its own. These lines there stop being true, and the pull request that changes each one updates it:
+
+- Criteria 1 and 7, on the admin page's address and nav (PR 1).
+- Criterion 5, that a club's page is not found for anyone who isn't its admin, and the last decision, "A club's page is for its admins" (PR 3).
+- "What the backend does", that a home club can lock a club's name (backend#884, so PR 5).
 
 ## Already decided
 
@@ -21,7 +25,7 @@ By Brad on December 27, 2026, in frontend#993 and the backend issues. They are n
 - The rankings show only visible members who are already in OPEN's rankings.
 - Matches shows only those where every player shows their clubs. The section never says that some were left out, and its empty text doesn't claim that nobody has played there.
 - Leaving the home club clears it, and setting another one replaces it. The app says so first, both times.
-- A player who already has a home club becomes a member of it, with their current visibility.
+- A player who already has a home club becomes a member of it, with their current visibility. Answer 1a below would need one exception.
 - A signed-out visitor sees a welcome that is the same for every code. After sign in or sign up they land on the club.
 - Clubs aren't verified. The page says so, and players can report a club. There is no verified badge for now.
 - Neither a membership nor a home club blocks a club's rename. Only an Event or a match that names it does (backend#884).
@@ -34,7 +38,7 @@ In this order:
 
 1. **Header.** The picture, or the initials when there is none. The name as the `h1`, the city and region, and the number of members. Under it: "OPEN hasn't verified this club."
 2. **Actions.** Join, or Leave for a member. Set as home club, or the reverse. Share. For an admin of the club, a "Manage club" link.
-3. **Rankings.** A `Section` with the one "Pilot rating" label (`DemonstrationBadge`, only while a rating shows), the Doubles and Singles picker (`FormatPicker`, kept in `?format=`), and `PlayerRow`s in the order sent.
+3. **Rankings.** A `Section` with the one "Pilot rating" label (`DemonstrationBadge`, only while a rating shows), the Doubles and Singles picker (`FormatPicker`, kept in `?format=`), and `PlayerRow`s in the order sent, each rating with its `ReliabilityMeter`.
 4. **Members.** A `Section` with a search box and `PlayerRow`s.
 5. **Matches.** A `Section` with `PlayerMatchRow`s, most recent first, as sent.
 6. **Something wrong with this club?** "Report this club", and "Report picture" while there is a picture.
@@ -87,7 +91,7 @@ The app has no feature switches, and a `v*` tag releases all of `main`. So each 
 | 9 | The club's picture | backend#885 live | Once #885's schema is on `main` |
 | 10 | Your clubs on Home (question 5) | backend#884 live | With PR 4 |
 
-**Merge order:** 1, then 2 and 3 together, then 4, 5, 6. After 3, PR 9 can go in at any time. After 5, PRs 7, 8 and 10 can go in in any order. PRs 6, 7 and 8 are separate sections, so different people can build them at the same time.
+**Merge order:** 1, then 2 and 3 together, then 4, then 5 and 6 together. After 3, PR 9 can go in at any time. After 5 and 6, PRs 7, 8 and 10 can go in in any order. PRs 5 and 6 go together because the words at Join are about the member list. PRs 6, 7 and 8 are separate sections, so they can be built at the same time.
 
 - [ ] **PR 1: move the admin page.** `/clubs/{code}/manage` gets today's `ClubPage`, renamed `ManageClubPage`, with its load and `leaveOnClubLoss`. Until PR 3, `/clubs/{code}` sends an admin on to it with `sendOn`, and gives everyone else the not found page, as today. Links, trails and `isCurrent` as above.
 - [ ] **PR 2: the welcome.** See "Signed-out visitors". It stays stacked under PR 3, because until then a player who signs in would land on a not found page.
@@ -98,7 +102,7 @@ The app has no feature switches, and a `v*` tag releases all of `main`. So each 
 - [ ] **PR 7: Rankings.**
 - [ ] **PR 8: Matches.**
 - [ ] **PR 9: the picture.** Add, change and remove on `/manage`, the picture in the header, and Report picture. It reuses `PictureCropDialog`, `ProfilePictureSection`'s rules and `ReportPictureDialog`, taken apart where they are tied to a player.
-- [ ] **PR 10: your clubs.** A "Your clubs" section at the end of Home, only when you are in a club, with the home club marked. It never shows on another player's page or in the preview.
+- [ ] **PR 10: your clubs.** A "Your clubs" section at the end of Home, only when you are in a club, with the home club marked. It never shows on another player's page or in the preview. Simple Home is a page of its own, so it needs its own large "Your clubs" button or list (see Simple view).
 
 The last pull request to merge says `Closes #993`. The others say `Refs #993`.
 
@@ -106,7 +110,7 @@ The last pull request to merge says `Closes #993`. The others say `Refs #993`.
 
 - `/clubs/{code}` shows the same kind of welcome as a player's link. `welcomeVisitor` decides it in the load, and `data.welcome` already makes the layout bare.
 - `ProfileWelcome` gets one other line for a club: "Club pages are only for signed-in players." It takes which kind of link it is, never the code. Nothing asks the backend about the club, and the page is the same for a malformed code.
-- `guard.ts` guards all of `/clubs` today. `/clubs/{one part}` has to be let through to its load, except `/clubs/new`. The pages under a club stay guarded. `/clubs/invites/{key}` keeps every rule it has.
+- `guard.ts` guards all of `/clubs` today. `/clubs/{one part}` has to be let through to its load, except `/clubs/new`. `/clubs/invites` with no key then gets the welcome too, as any malformed code does. The pages under a club stay guarded. `/clubs/invites/{key}` keeps every rule it has.
 - `keepNext` carries only a well-formed club address, built again from its code, as `profileNext` does for a player. So `domain/codes.ts` gets the club's code type (prefix C, 8 characters). The mocks make club codes such as `C-MOCK-0001`, which fail the check character, so they have to use `buildCode`.
 - The same limits as for a profile: only Sign in and Create account carry it, a sign out never does, and Create account on Sign in drops it after an expired session or a sign out here.
 - Check your email says how to get back: "To see the club, come back to this page to sign in. You can also open its link again."
@@ -133,11 +137,11 @@ The last pull request to merge says `Closes #993`. The others say `Refs #993`.
 - After a change, the header, Members, Rankings and Your clubs are read again. Nothing is added or subtracted in the app.
 - **A hidden member.** Joining doesn't change the number or the list. So a member who isn't shown gets a line under the actions: "You're a member. Your clubs are hidden, so you're not in the list." Without it, Join looks like it failed. Only that player sees it.
 
-**Report this club (PR 3).** The same dialog and states as Report this organizer: one fixed reason, then sent, already open (409) or a limit (429). Say that a report changes nothing by itself and that the club's admins never learn who sent it. The button doesn't show for the club's own admins.
+**Report this club (PR 3).** The same dialog and states as Report this organizer: one fixed reason, then sent, already open (409), can't be reported now (404) or a limit (429). Only an account with a player can report, so an account with no player profile doesn't get the button. A 404 can also mean that the club is gone. Say that a report changes nothing by itself and that the club's admins never learn who sent it. The button doesn't show for the club's own admins. That is a choice of this plan, not of backend#888.
 
 ## Privacy rules
 
-- Rows in Members show the display name and OPEN Code link that the backend sends. No picture, city or rating, as in the other lists.
+- Rows in Members show the display name and OPEN Code link that the backend sends. No city and no rating, because backend#884 sends neither, and initials in place of a picture, as in the other lists.
 - The section never says or hints that someone is missing, and never explains an empty or short list by a setting. Matches is question 7.
 - An admin sees no more members than any other player.
 - The member search text stays out of the address, the browser's storage and logs.
@@ -148,7 +152,7 @@ The last pull request to merge says `Closes #993`. The others say `Refs #993`.
 ## Design notes
 
 - **Rankings picker.** `app/AGENTS.md` says that a pick for one list goes in a Filter popover. frontend#993 asks for the Doubles and Singles picker here, and there is only one thing to pick, so it sits under the section's title. Write that exception down there in PR 7.
-- **Match rows.** Nobody is "you" in this list. A row names no winner by weight, lists team A first and is not a link, as in an organizer's list, but it does show the Event's name. It has no rating line, because the list is about no one player.
+- **Match rows.** Nobody is "you" in this list. As in an organizer's list, a row names no winner and lists team A first. Unlike there, it is not a link, because only a match's players can open its page, and it shows the Event's name. It has no rating line, because the list is about no one player.
 - **Your own row** in Rankings and Members has the quiet "You".
 - **Share** is one button: the share menu, or a copy where there is none or it failed, as the invite for a friend does it.
 - **Layers.** The page is in `features/clubs`. Rankings and matches come from their own features, and the route puts them together, as `player-page.svelte` does. `features/organizer` still never imports `features/clubs`.
@@ -156,6 +160,8 @@ The last pull request to merge says `Closes #993`. The others say `Refs #993`.
 ## Simple view
 
 A club's page opens the standard page inside the Simple layout, as other pages without a Simple version do (question 9). So every PR checks its part there: the "Back to Home" button, 320px, and 200% text. The welcome has no Simple version either.
+
+Simple view has its own Home (`SimpleHome`), so the section from PR 10 doesn't reach it. PR 10 adds the player's clubs there too, as large links after Find a player, only when they have one. Without it, a player in Simple view could get back to a club only by its link. With answer 5c, neither Home has them.
 
 ## Accessibility
 
@@ -172,15 +178,15 @@ For every PR: unit tests for services and state, component tests for each state 
 | PR | Also |
 | --- | --- |
 | 1 | `e2e/clubs.spec.ts` and `breadcrumbs.spec.ts` at the new address. An admin can still do everything. `isCurrent` on each address |
-| 2 | Guard tests for `new`, `invites/{key}`, the pages under a club and malformed codes. An e2e like `profile-welcome.spec.ts`: the same page for a real, unknown and malformed code, with no API call that has the code in it. An e2e like `signup-profile-link.spec.ts` that ends on the club |
+| 2 | Guard tests for `new`, `invites` with and without a key, the pages under a club and malformed codes. An e2e like `profile-welcome.spec.ts`: the same page for a real, unknown and malformed code, with no API call that has the code in it. An e2e like `signup-profile-link.spec.ts` that ends on the club |
 | 3 | Unknown code. Each report answer. Share and copy. `large-text`, `steady-loading`, `read-once` and `focus-clear-of-bars` get the page |
 | 4 | The switch reads and saves the new field. The lock for players aged 13 to 17, if question 1 is "no" |
 | 5 | The 11th join. Replacing and leaving a home club. Another account in another tab. An answer that gets lost. A hidden member |
 | 6 | A list, a search and a count that agree. A search that finds nobody. A late answer to an older search |
-| 7 | The order as sent. The label only with ratings. `?format=` kept. Back and Forward |
+| 7 | The order as sent. The reliability level on each rating. The label only with ratings. `?format=` kept. Back and Forward |
 | 8 | Rows with no link, no winner and no rating line. No text that says matches were left out |
 | 9 | Add, replace, remove and report. No way to add one without two-factor sign-in |
-| 10 | Nothing shows with no clubs. No layout jump on Home |
+| 10 | Nothing shows with no clubs, on Home and on Simple Home. No layout jump on either |
 
 ## Privacy Policy
 
@@ -200,10 +206,10 @@ They are asked and answered there. "Approved" on backend#884 accepts the recomme
 
 | # | Question | Options | What changes here |
 | --- | --- | --- | --- |
-| 1 | May a player aged 13 to 17 show their clubs before 18? | **a. No (recommended).** b. Yes, they start hidden and can turn it on | **a:** the switch is locked off with "You can show your clubs from age 18." (PR 4), and Join tells them that they won't be in the list (PR 5). No match with a player aged 13 to 17 is ever in Matches. **b:** no lock and no extra words |
+| 1 | May a player aged 13 to 17 show their clubs before 18? | **a. No (recommended).** b. Yes, they start hidden and can turn it on | **a:** the switch is locked off with "You can show your clubs from age 18." (PR 4), and Join tells them that they won't be in the list (PR 5). No match with a player aged 13 to 17 is ever in Matches. **It also means accepting an exception:** a player of that age who shows their home club today is hidden by the migration, although the issue says that the migration changes nobody's visibility. **b:** no lock and no extra words |
 | 2 | Does the member list also leave out players who hide from player search? | **a. Yes (recommended).** b. No | **a:** the note under "Player search" says that it also covers club member lists (PR 4). Join and the hidden member's line need words for "you're not in player search" too (PR 5). **b:** only the clubs setting matters, with one text |
 | 3 | What happens when a player sets a home club they haven't joined? | **a. It joins (recommended).** b. It is refused | Little. The app offers "Set as home club" only to a member. **a:** the mocks join, and the limit of 10 can refuse a home club too. **b:** the mocks refuse, and the app words that for a player who left in another tab (PR 5) |
-| 4 | Reuse `home_club_visibility`, or replace it? | a. Reuse it. **b. Replace it (recommended).** c. Add a second setting that starts hidden | **a:** PR 4 changes only words. **b:** PR 4 also moves to the new field, and both sides have to agree on the release order (Risks). **c:** two switches, "Home club" and "Clubs". Join says that you are hidden until you turn it on, and Members and Matches start nearly empty |
+| 4 | Reuse `home_club_visibility`, or replace it? | a. Reuse it. **b. Replace it (recommended).** c. Add a second setting that starts hidden | **a:** PR 4 changes only words. **b:** PR 4 also moves to the new field, and both sides have to agree on the release order (Risks). **c goes against the decision that one setting covers all of a player's clubs,** and against "Done when" in frontend#993. It means two switches, "Home club" and "Clubs". Join says that you are hidden until you turn it on, and Members and Matches start nearly empty |
 
 Questions 1 and 2 change text and one lock. Only 4c changes the shape of PR 4. PRs 1, 2, 3 and 9 don't depend on any of the four.
 
@@ -219,8 +225,8 @@ Questions 1 and 2 change text and one lock. Only 4c changes the shape of PR 4. P
    - **a. Not in this work (recommended).** Members is enough to start with. It gets an issue of its own, with a backend part.
    - b. Yes, as an eleventh PR. backend#884 has to add the clubs to the profile read.
 7. **May Matches explain its rule?** Many matches will be missing. A player may look for their own, not find it, and think that the app lost it.
-   - **a. Yes, with one line that is always there, at every club (recommended):** "A match shows here when every player in it shows their clubs." It says the rule, never that something was left out.
-   - b. No. The section has only the list. This is the strictest reading of the decision.
+   - **a. Yes, with one line that is always there, at every club (recommended):** "Only confirmed matches where every player shows their clubs are listed here." It says the rule, and never that something was left out of this club's list. But a reader can tell from it that matches can be missing, so it relaxes the decision a little, and backend#887's "nothing says that matches were left out". It needs Brad's yes.
+   - b. No. The section has only the list. This follows the decision as written, and is what PR 8 does without an answer.
 8. **Ship in steps, or all at once?**
    - **a. In steps, in the merge order above (recommended).** The first step is a page with a name, a place, Share and Report. Each later part appears when it works.
    - b. All at once. PRs 2 to 10 wait for all five backend issues, and stay open as a stack until then.
@@ -243,7 +249,7 @@ Questions 1 and 2 change text and one lock. Only 4c changes the shape of PR 4. P
 
 ## Things a backend issue has to settle
 
-They are noted on the issues.
+They were noted on the issues on December 27, 2026.
 
 - backend#884: the order of the member list, the shortest search, what joining or leaving twice answers, and both fields for a while (4b).
 - backend#886: the same members as the list (2a).
