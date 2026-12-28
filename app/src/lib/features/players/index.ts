@@ -87,8 +87,8 @@
  *   reliability mark, and nothing else. Each format's match count and when it was
  *   last played are in the section's info popover (`ratingTerms`), and the record is on
  *   Insights (frontend#562). The profile shows only Singles and Doubles (maintainer rule,
- *   2026-11-29): the tiles, the stats and the chart show only those. It shows
- *   reliability once, on the tiles, not in the stats' mean ratings or the chart. Your
+ *   2026-11-29): the tiles, the stats and the chart show only those. The
+ *   profile shows reliability once, on the tiles, and the stats' mean ratings show none. Your
  *   own code has the same sections, as the preview.
  * - Rating history: `fetchRatingHistory(code, offset)` reads a page from
  *   `GET players/{code}/rating-history` (`list_player_rating_history`), newest first, and returns
@@ -106,7 +106,7 @@
  *   above the plot, the reliability strip, the See the numbers table, a disclosure built from the
  *   same changes, and a How this works link, frontend#787; its time range kept in `?range=` after
  *   `?format=`, on this page only), an
- *   "All changes" link in its header, the full Stats (with a "Partner stats" link in its header for Doubles). Partners and "Other changes" are not on it. The profile (Home and
+ *   "All changes" link in its header, the highest rating, the full Stats (with a "Partner stats" link in its header for Doubles). Partners and "Other changes" are not on it. The profile (Home and
  *   `/players/[code]`) links to it as "Insights" in the "Current ratings" header.
  *   `/players/[code]/insights/history` is "Rating history": the picker, then `EveryChange`, every
  *   change in the picked format, recounts and removals among the updates after a match, in the

@@ -86,7 +86,8 @@ Changed:
 - `pilot-rating.svelte.test.ts` (the label), `mocks/preview.test.ts` (the read joins `READS`, and its count in the comment), `mocks/handlers/index.test.ts` (left to the backend in `missing`). The mock's own tests go in `mocks/highest-rating.test.ts`, as for the match map.
 - `players.spec.ts` ("shows reliability only inside the rating tiles") lists where Insights may show reliability. The new section joins that list, and nothing else in the test changes.
 - Any other test that lists the reads or the sections of Insights and fails because of the new one. Change only the list.
-- `app/AGENTS.md`:
+- `player-detail.svelte`, `player-profile.svelte` and `index.ts`: comments only, where they described the old rule on reliability or what Insights shows.
+- `app/AGENTS.md` (also the lines on `OwnInsightView`, the meter's exceptions and where Your chance in a match comes, which this work made untrue):
   - The reliability bullet: "Highest rating on Insights (frontend#365) is the one place that shows the 0 to 100 number, because a highest rating has no level: the engine doesn't report whether a rating was established after one match (backend ADR 0079). Never show the number elsewhere, and never work out a level for a highest rating."
   - The Pilot rating label list: add "Highest rating".
   - The Insights bullet: a short part on the section, its states, `view_as`, the dates, the one-line rule, and never filling one high from the other, the history or the current rating.

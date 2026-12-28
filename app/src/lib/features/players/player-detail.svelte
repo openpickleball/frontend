@@ -56,8 +56,8 @@
 {/if}
 {@render history?.(profile)}
 {#if stats}
-	<!-- Singles and Doubles only, and reliability shows once, on the tile on the profile
-	     (maintainer rules, 2026-11-29). -->
+	<!-- Singles and Doubles only (maintainer rule, 2026-11-29), and no reliability of the player's
+	     own. -->
 	<FormatStats
 		view={stats}
 		{yours}
