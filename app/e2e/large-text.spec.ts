@@ -1093,6 +1093,25 @@ for (const [notice, text, standing] of [
 	});
 }
 
+test("a long organizer name wraps in an Event's row at 320px and 200% text", async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 800 });
+	await largeText(page);
+	await signInWithCode(page, MANAGER_EMAIL);
+	await page.evaluate(
+		(email) =>
+			window.__openMock!.edit((state) => {
+				const account = state.accounts.find((one) => one.email === email)!;
+				account.organizers![0].name = 'PickleballClubNorthumberlandEast';
+			}),
+		MANAGER_EMAIL
+	);
+	await page.goto('/organizer');
+	await expect(
+		page.getByText('PickleballClubNorthumberlandEast · 2 Nov 2026 to 14 Dec 2026')
+	).toBeVisible();
+	await expectPageFits(page, 'Organize', 'Larkspur Winter League');
+});
+
 /**
  * What is wrong with the scoreboard's points: two in a row that touch, one past the board's right
  * edge, or one that is not under its game's header. The boxes are the digits', not the cells'.
