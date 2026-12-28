@@ -140,7 +140,8 @@
  * - `ChangePasswordForm` (through `PasswordSection`): the change password form on Password and security
  *   (`/profile/security`). It runs `changePassword(current, next)` through `withReauth`. On
  *   success this session stays signed in, and the backend ends the account's other sessions.
- * - `LocationField`: sign-up's City field with suggestions. Profile details reuses it.
+ * - `LocationField`: sign-up's City field with suggestions. Profile details and the search by
+ *   place on Players reuse it.
  * - `SignedInSessions`: the signed-in devices page (`/account/sessions`, which the new sign-in
  *   email links to): the account's sessions, this one marked, and a sign out for the others.
  *

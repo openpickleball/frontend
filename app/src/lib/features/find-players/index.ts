@@ -19,6 +19,10 @@
  * - `SimpleFindPlayer` is the same page in Simple view (frontend#762): one field and a Search
  *   button, a search only on the press, the address's `?q=` as its text (`query`, with `onsearch`
  *   to change it), and one large link per player with the Doubles rating where it was sent.
+ * - `loadPlayersByPlace` loads the search by place of the same page (frontend#1000), for `Late`: a
+ *   city or a whole region, a name if the player likes, and a search only on a press. Bind `name`
+ *   to carry it to the other search. It is not in the first download, and it imports the sign-up
+ *   form's city field, so exporting it here would close an import cycle.
  * - `InviteFriend` and `SimpleInvite` are the invite for a friend who isn't on OPEN yet
  *   (frontend#899), for a page to show while `PlayerSearch.nameNotFound` is true, under its
  *   message and `INVITE_HELP`. A press shares a fixed message and the player's own profile link,
@@ -56,3 +60,5 @@ export { default as InviteFriend } from './invite-friend.svelte';
 export { default as SimpleInvite } from './simple-invite.svelte';
 export { default as PlayersSearch } from './players-search.svelte';
 export { default as SimpleFindPlayer } from './simple-find-player.svelte';
+/** The search by place, whose code loads when it is first opened. */
+export const loadPlayersByPlace = () => import('./players-by-place.svelte');
