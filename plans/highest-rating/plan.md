@@ -2,7 +2,7 @@
 
 **Status:** done, with the PR waiting on Holds below. Brad approved the plan on 2026-12-26 (frontend#365), then decided the same day that a highest rating needs a reliability of 60 or more (openpickleball/backend#866). This version has both.
 
-Branch: stacked on `issue-982-estimated-rating` (PR #998), whose API types this needs. The PR's base is that branch until #998 merges, then `main`.
+Branch: `issue-365-highest-rating`, with `main` as the PR's base. It was stacked on `issue-982-estimated-rating` (PR #998), whose API types this needs, until #998 merged on 2026-12-27.
 
 Issue: frontend#365. Risk tier: **High**. It only reads data, but an own view that leaks into the preview would show dates others may not see, layout at large text can't be checked by a unit test, and it touches more than a few files (two raises from Low).
 
@@ -117,7 +117,7 @@ Not changed: the API snapshot and generated types, the rating history chart, the
 ## Overlaps
 
 - #981 (match map) and #983 (try a score), named in the first version of this plan, are merged and in this branch.
-- **#998 (estimated rating, #982)** is this branch's base and is never pushed to from here. Its merge into `main` must come first.
+- **#998 (estimated rating, #982)** was this branch's base. It is merged and in this branch.
 
 ## Proof
 
@@ -140,10 +140,12 @@ Domain skills: test-driven-development and verification-before-completion for th
 
 The PR stays open when its checks pass, until both are true:
 
-1. #982 is merged into `main` (PR #998, which waits for Privacy Policy 32 and for the backend to ask players to accept it). Then this PR's base becomes `main`, and every required check runs again on it.
+1. Privacy Policy version 32 (PR #986) is live on openpb.org. It describes the highest ratings. Merging #986 publishes it, because the `open-sites` app deploys on every push to `main`.
 2. The backend release with backend#417 and backend#868 is live in production. On 2026-12-27 production's API document had the route and `minimum_reliability`, so this looks met. Whether the first full recalculation has run there was not checked.
 
-The #954 merge freeze, a hold in the first version, is over.
+Two holds are over: the #954 merge freeze, and the wait for #998 (#982), which merged on 2026-12-27, before version 32 was live.
+
+Merging this PR doesn't change the live app. A `v*` tag does.
 
 A human merges it.
 
