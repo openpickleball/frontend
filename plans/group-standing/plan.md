@@ -135,8 +135,8 @@ Existing tests that may change, only because the section now shows without a bar
 5. [x] The section in every state, in component tests.
 6. [x] The page, then the e2e tests for who sees it and who asks.
 7. [x] Layout shift, large text, axe.
-8. [ ] `app/AGENTS.md`, then the full gate and `pnpm check:size`.
-9. [ ] Try it in a browser: every state, both layouts, both themes, 320, 390 and 1280px, 200% text, keyboard only.
+8. [x] `app/AGENTS.md`, then the full gate and `pnpm check:size`.
+9. [x] Try it in a browser: every state, both layouts, both themes, 320, 390 and 1280px, 200% text, keyboard only.
 
 ## Risks
 
