@@ -363,3 +363,42 @@ describe('with clubs that could not be read', () => {
 		await vi.waitFor(() => expect(inApp()).toEqual([OTHER.name]));
 	});
 });
+
+describe('focus, when the last one goes and Organize stays for its clubs', () => {
+	beforeEach(() => {
+		session.clubs = backend.clubs = [CLUB];
+	});
+	const title = (screen: Screen) =>
+		screen.getByRole('heading', { level: 1, name: 'Organize', exact: true });
+
+	it('is on the title of the page the player came back to', async () => {
+		const answer = await leftMeanwhile();
+		const screen = await organize();
+		(row(screen).element() as HTMLElement).focus();
+		answer();
+		await said();
+		await expect.element(row(screen)).not.toBeInTheDocument();
+		await expect.element(title(screen)).toHaveFocus();
+	});
+
+	it('stays on what the player is using', async () => {
+		const answer = await leftMeanwhile();
+		const screen = await organize();
+		const club = screen.getByRole('link', { name: 'Create a club' });
+		(club.element() as HTMLElement).focus();
+		answer();
+		await said();
+		await settled();
+		await expect.element(club).toHaveFocus();
+	});
+
+	it('is not touched on another page', async () => {
+		const answer = await leftMeanwhile();
+		const screen = await organize();
+		on('/clubs/[code]', CLUB.club);
+		answer();
+		await said();
+		await settled();
+		await expect.element(title(screen)).not.toHaveFocus();
+	});
+});
