@@ -11,7 +11,6 @@ import {
 	WITHDRAW,
 	WITHDRAW_FAILED,
 	WITHDRAW_GONE,
-	WITHDRAW_MEANS,
 	WITHDRAW_QUESTION
 } from '../verification-copy.js';
 import VerificationRequestView from './verification-request.svelte';
@@ -161,7 +160,14 @@ describe('VerificationRequestView', () => {
 			await show();
 			await page.getByRole('button', { name: WITHDRAW }).click();
 			const dialog = page.getByRole('alertdialog');
-			await expect.element(dialog.getByText(WITHDRAW_MEANS)).toBeVisible();
+			await expect
+				.element(
+					dialog.getByText(
+						'Moderators will stop reviewing it. OPEN keeps the closed request. The organizer stays in Your organizers, and nothing else about it changes.',
+						{ exact: true }
+					)
+				)
+				.toBeVisible();
 			await expect.element(dialog.getByText(WITHDRAW_QUESTION)).not.toBeInTheDocument();
 			expect(mocked.withdrawVerification).not.toHaveBeenCalled();
 			await dialog.getByRole('button', { name: WITHDRAW }).click();

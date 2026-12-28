@@ -12,6 +12,9 @@ export const PAGE_TITLE = 'Organize';
 export const EVENTS_TITLE = 'Events';
 export const ORGANIZERS_ERROR = "We couldn't load your organizers.";
 export const NEW_EVENT = 'New Event';
+/** In the place of New Event, when no organizer of the player is verified or waits for it. */
+export const NO_EVENTS_YET_WHY =
+	"You can't create Events yet. OPEN has to verify one of your organizers first. They are listed under Your organizers on this page.";
 export const EDIT_EVENT = 'Edit Event';
 export const EVENT_CREATED = 'Event created';
 

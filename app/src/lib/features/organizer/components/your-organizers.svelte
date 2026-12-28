@@ -1,20 +1,24 @@
 <script lang="ts">
 	import { onDestroy, tick } from 'svelte';
 	import { resolve } from '$app/paths';
+	import ClockIcon from '@lucide/svelte/icons/clock';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { session, type OrganizerMembership } from '#lib/features/auth/index.js';
+	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { Item, ItemContent, ItemGroup, ItemTitle } from '#lib/ui/item/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import { LIST_ORGANIZER, TAKE_OFF_ORGANIZER } from '../listing-copy.js';
 	import { MEMBERS_TITLE, RENAME } from '../members-copy.js';
 	import { PLATFORMS_TITLE, YOUR_ORGANIZERS_TITLE, openCodeLine } from '../platforms-copy.js';
+	import { APPLY, applyLabel, notVerifiedYet } from '../verification-copy.js';
 	import ListingDialog from './listing-dialog.svelte';
 	import RenameOrganizerDialog from './rename-organizer-dialog.svelte';
 
 	/**
 	 * The account's memberships, each with its OPEN Code and the way to its own pages, and for an admin the members,
-	 * the name and the public list on openpb.org. Display only.
+	 * the name and the public list on openpb.org. An organizer that isn't verified, with no open request, has a notice in
+	 * its row, with Apply for an admin. Display only.
 	 */
 	const memberships = $derived(session.organizers ?? []);
 
@@ -117,6 +121,30 @@
 										{/if}
 									{/if}
 								</div>
+								{#if !membership.verified && !membership.verification_requested}
+									<!-- With large text on a phone the notice's words go under its icon (frontend#862). -->
+									<div class="@container mt-2">
+										<Alert>
+											<ClockIcon aria-hidden="true" />
+											<AlertTitle>{notVerifiedYet(membership.name)}</AlertTitle>
+											<!-- Display only: the backend decides who may apply, and refuses anyone but an admin. -->
+											{#if membership.role === 'admin'}
+												<AlertDescription>
+													<Button
+														variant="outline"
+														size="sm"
+														href={resolve('/organizer/verification/[code]', {
+															code: membership.organizer
+														})}
+														aria-label={applyLabel(membership.name)}
+													>
+														{APPLY}
+													</Button>
+												</AlertDescription>
+											{/if}
+										</Alert>
+									</div>
+								{/if}
 							</ItemContent>
 						</Item>
 					</li>

@@ -31,6 +31,7 @@
 		LIST_ERROR,
 		LIST_LABEL,
 		NEW_EVENT,
+		NO_EVENTS_YET_WHY,
 		PAST_THE_END_TITLE,
 		TRIAL_TEXT,
 		TWO_FACTOR_LINK,
@@ -43,13 +44,7 @@
 		uploadResultsFor,
 		waitingForVerification
 	} from '../copy.js';
-	import {
-		APPLY,
-		SEE_REQUEST,
-		applyLabel,
-		notVerifiedYet,
-		seeRequestLabel
-	} from '../verification-copy.js';
+	import { SEE_REQUEST, seeRequestLabel } from '../verification-copy.js';
 	import { EVENTS_PAGE_SIZE, listOrganizerEvents } from '../services.js';
 	import DeleteEventDialog from './delete-event-dialog.svelte';
 	import EventDialog from './event-dialog.svelte';
@@ -97,7 +92,8 @@
 	});
 
 	const memberships = $derived(session.organizers ?? []);
-	const waiting = $derived(memberships.filter((m) => !m.verified));
+	/** With an open request only. `YourOrganizers` has the notice of one with none, in its row. */
+	const waiting = $derived(memberships.filter((m) => !m.verified && m.verification_requested));
 	const inTrial = $derived(memberships.filter((m) => m.in_trial && m.trial !== null));
 	const canCreate = $derived(memberships.some((m) => m.verified));
 	const organizerName = (code: string) =>
@@ -167,23 +163,17 @@
 				{#each waiting as membership (membership.organizer)}
 					<Alert>
 						<ClockIcon aria-hidden="true" />
-						<AlertTitle>
-							{membership.verification_requested
-								? waitingForVerification(membership.name)
-								: notVerifiedYet(membership.name)}
-						</AlertTitle>
-						<!-- Display only: the backend decides who may apply, and refuses anyone but an admin. -->
+						<AlertTitle>{waitingForVerification(membership.name)}</AlertTitle>
+						<!-- Display only: the backend decides who may read a request, and refuses anyone but an admin. -->
 						{#if membership.role === 'admin'}
 							<AlertDescription>
 								<Button
 									variant="outline"
 									size="sm"
 									href={resolve('/organizer/verification/[code]', { code: membership.organizer })}
-									aria-label={membership.verification_requested
-										? seeRequestLabel(membership.name)
-										: applyLabel(membership.name)}
+									aria-label={seeRequestLabel(membership.name)}
 								>
-									{membership.verification_requested ? SEE_REQUEST : APPLY}
+									{SEE_REQUEST}
 								</Button>
 							</AlertDescription>
 						{/if}
@@ -229,6 +219,8 @@
 					{NEW_EVENT}
 				</Button>
 			</div>
+		{:else if memberships.length > 0 && waiting.length === 0}
+			<p class="max-w-md text-base text-muted">{NO_EVENTS_YET_WHY}</p>
 		{/if}
 
 		{#if status === 'error'}

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import {
+	CAPTAIN_EMAIL,
 	COUNTED_EVENT_MATCH,
 	EVENT_MATCH,
 	MANAGER_EMAIL,
@@ -1023,6 +1024,18 @@ for (const scheme of ['light', 'dark'] as const) {
 			await expectPageFits(page, 'Organize', 'Set up two-factor');
 			await page.goto('/organizer/events/E-SEED-0001');
 			await expectPageFits(page, 'An Event', 'Set up two-factor');
+		});
+
+		test(`Organize with an organizer to apply for fits at 200% text: ${scheme}, ${width}px`, async ({
+			page
+		}) => {
+			await open(page);
+			await signInWithCode(page, CAPTAIN_EMAIL);
+			await page.goto('/organizer');
+			await expect(
+				page.getByRole('link', { name: 'Apply for verification for Mallowfen Paddle Crew' })
+			).toBeVisible();
+			await expectPageFits(page, 'Organize', "isn't verified yet");
 		});
 
 		test(`Organize, an Event and Platforms fit at 200% text: ${scheme}, ${width}px`, async ({
