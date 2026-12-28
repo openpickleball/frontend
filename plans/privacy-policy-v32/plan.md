@@ -38,6 +38,7 @@ The text itself is in the diff of `site/public/privacy/index.html`.
 | Where a player stands in their age group and gender division | 2026-12-28, #1001, backend#893 | What you give us; What OPEN records; Who can see what; Community stats |
 | Closing an organizer | 2026-12-28, backend#889 | Invites; A request to verify; emails; Deleting |
 | Reporting a club, and a club whose page a moderator took down | 2026-12-28, backend#888 | Reporting a club; emails; Home club; A club's name; Deleting; Copy |
+| No reset before the pilot, so accounts stay and matches are permanent | 2026-12-28, Brad, backend#711 | The short version; Checking how well ratings predict matches; Matches are permanent; Deleting. Terms: OPEN's pilot; Your information; Ending your use |
 | Which clubs allow an organizer | 2026-12-24, #895 | An organizer's name |
 
 ### Where the text differs from what was collected
@@ -49,7 +50,7 @@ The text itself is in the diff of `site/public/privacy/index.html`.
 - **Deleting your account:** the estimated rating is emptied. The engine's values for each match stay.
 - **Predictions:** adds that matches of players aged 13 to 17 count, that nobody can opt out, and that the charts show results from 200 matches.
 
-The Terms need no change and stay at version 9. No cookie, storage name or third-party script changes.
+The Terms go to version 10, only for the reset (last row of the table). No cookie, storage name or third-party script changes.
 
 ## Merge order
 
@@ -58,7 +59,7 @@ A merge publishes the page at once, because `open-sites` deploys each push to `m
 Nothing holds this. On December 28, 2026 Brad lifted the hold, because OPEN has no users yet.
 
 1. This merges. Check that openpb.org shows 32.
-2. The next backend release asks for version 32. It has backend#893 (standing in a group), backend#896 (closing an organizer) and backend#897 (reporting a club), which make those texts true.
+2. The next backend release asks for Privacy Policy version 32 and Terms version 10 (backend#880). It has backend#893 (standing in a group), backend#896 (closing an organizer) and backend#897 (reporting a club), which make those texts true.
 3. "Agreement versions" is run by hand on backend `main`.
 
 If it is published after February 6, 2027, change the effective date first.
@@ -66,7 +67,6 @@ If it is published after February 6, 2027, change the effective date first.
 ## Not done
 
 - Facebook (#767), which is parked.
-- The reset wording (backend#711), until the reset is done.
 - "No file has been made yet", until the first evaluation export.
 - Match predictions, the rating change email and rating cards stay conditional, because they are off in production.
 
@@ -76,3 +76,4 @@ If it is published after February 6, 2027, change the effective date first.
 - 2026-12-28: added city suggestions from Photon when a player looks for others by place (#1000), where a player stands in their age group and gender division (#1001), and closing an organizer (backend#889).
 - 2026-12-28: the text on closing an organizer says "doesn't own a partner app", not "no partner app" as collected. An app that the organizer only allows to act for it doesn't stop a close (backend ADR 0054).
 - 2026-12-28: added reporting a club (backend#888). It goes further than what was collected: moderators see the reporter only by OPEN Code, a moderator who is an admin of the club doesn't see the report, and a club whose page is down is not shown to every signed-in player. Players can report a club in the app once #993 ships, so the text says "when you report a club".
+- 2026-12-28: Brad decided not to erase accounts and matches before the pilot, because nobody uses OPEN yet. The policy and the Terms now say that matches are permanent and that the reset won't happen. The other places that announce the reset change separately (#778).
