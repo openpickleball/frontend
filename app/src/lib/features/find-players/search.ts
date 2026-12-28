@@ -26,6 +26,8 @@ export const SEARCH_LIMIT = 10;
 
 /** The most players the backend gives in one page of a search by place. */
 export const PLACE_PAGE_SIZE = 20;
+/** The most players the backend lists for one search by place, however many pages are asked for. */
+export const PLACE_DEPTH = 200;
 
 /** One current rating on a result row, as the backend sent it. */
 export type HitRating = {

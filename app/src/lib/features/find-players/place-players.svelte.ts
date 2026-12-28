@@ -1,5 +1,6 @@
 import { failureText } from './place-text.js';
 import {
+	PLACE_DEPTH,
 	searchByPlace,
 	type PlaceQuery,
 	type PlaceResult,
@@ -52,7 +53,7 @@ export class PlacePlayers {
 
 	#search: PlaceSearchFn;
 	#more = $state(false);
-	#sent = 0;
+	#sent = $state(0);
 	#run = 0;
 	#controller: AbortController | null = null;
 	/** When the wait after a 429 ends, by the device's clock. */
@@ -65,6 +66,17 @@ export class PlacePlayers {
 	/** True while the backend says that more players follow. */
 	get hasMore(): boolean {
 		return this.status === 'ready' && this.#more;
+	}
+
+	/** The backend sent as many players as it lists for a place, so there can be others. */
+	get full(): boolean {
+		return this.#sent >= PLACE_DEPTH;
+	}
+
+	/** True while the first page of this very search is out. */
+	isOut({ region, city, q }: PlaceQuery): boolean {
+		const out = this.status === 'loading' ? this.query : null;
+		return out !== null && out.region === region && out.city === city && out.q === q;
 	}
 
 	/** Clear the list and read the first page. Never rejects. */

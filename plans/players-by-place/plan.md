@@ -110,3 +110,10 @@ The build added four texts that the criteria don't have:
 - "That search is not valid. Try another place or name." shows when the backend refuses the search itself.
 - "The search by place didn't load." shows when the form's code can't load, with Try again.
 - "Loading the search…" shows beside the spinner while that code loads.
+
+Implementation notes, from the review of the build. The criteria stay as approved:
+
+- **Criterion 8, the count.** The backend lists at most 200 players for a place, and says `has_more` false there. So once it has sent 200, the count keeps the form "First 200 players", because "200 players found" would read as a total. A place with exactly 200 players reads the same way.
+- **Criterion 7, the same search again.** While a search is out, a press for the very same place, Look in and name sends nothing, because each one counts toward the 100 a day. A different search still wins at once, and the same one can be sent again after its answer.
+- **Criteria 3 and 12, the own place.** The form knows whether City still waits for the player's own place. A form left before that read answered, or after it failed, reads it again on Back. A City that the player emptied stays empty. When the own place comes in, it takes away an error from a press before it.
+- **Criterion 12, the position.** The form shows a kept list in the same update in which the page scrolls, because it can already be on the page when the player goes back from one search by place to another.

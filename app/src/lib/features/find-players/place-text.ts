@@ -37,9 +37,12 @@ export const placeName = ({ city, region }: Pick<PlaceQuery, 'city' | 'region'>)
 export const resultsTitle = (query: PlaceQuery): string =>
 	`Players in ${placeName(query)}${query.q ? ` · ${query.q}` : ''}`;
 
-/** How many are listed. The backend gives no total, so it doesn't read as one while more follow. */
-export function countText(count: number, hasMore: boolean): string {
-	if (hasMore) return `First ${count} players`;
+/**
+ * How many are listed. The backend gives no total, so it doesn't read as one while there can be
+ * others: more follow, or the list is as long as the backend makes it.
+ */
+export function countText(count: number, canBeMore: boolean): string {
+	if (canBeMore) return `First ${count} players`;
 	return `${count} ${count === 1 ? 'player' : 'players'} found`;
 }
 

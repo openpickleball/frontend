@@ -4,7 +4,8 @@
 
 	/** The page as the player left it, for Back and Forward. In memory only (`keepList`). */
 	type KeptPlace = {
-		place: CityInput;
+		/** Null while City still waited for the player's own place: it is read again. */
+		place: CityInput | null;
 		lookIn: LookIn;
 		name: string;
 		players: KeptPlayers | null;
@@ -95,7 +96,6 @@
 	// Back and Forward show the page as the player left it. The history entry keeps only a key, as
 	// the rankings' does (`kept-lists.ts`), and with nothing under it the page opens as on a visit.
 	let key = newListKey();
-	let left: KeptPlace | null = null;
 	/** Whom the page is for: what it shows is kept for this account only. */
 	let readFor: string | null = null;
 	let opened = $state(false);
@@ -103,54 +103,68 @@
 		id: 'players-by-place',
 		capture: () => {
 			if (readFor === null || readFor !== listStamp()) return null;
-			keepList(key, readFor, { place, lookIn, name, players: players.kept } satisfies KeptPlace);
+			const waiting = homeRead !== null;
+			keepList(key, readFor, {
+				place: waiting ? null : place,
+				lookIn,
+				name,
+				players: players.kept
+			} satisfies KeptPlace);
 			return key;
 		},
+		// At once, not in an effect: the page scrolls to where the player was in the same update, and
+		// the rows have to be there by then. The form can already be on the page, when the player goes
+		// back from one search by place to another.
 		restore: (value) => {
 			key = value ?? newListKey();
-			left = recallList<KeptPlace>(key, listStamp());
-			opened = false;
+			show(recallList<KeptPlace>(key, listStamp()));
 		},
 		reset: () => {
 			key = newListKey();
-			left = null;
 		}
 	});
 	// SvelteKit restores at the end of a Back or Forward, so wait for it.
 	const returning = $derived(navigating.type === 'popstate');
 	$effect(() => {
-		if (opened || returning) return;
-		untrack(() => {
-			const back = left;
-			left = null;
-			edits++;
-			readFor = listStamp();
-			cityError = nameError = '';
-			place = back?.place ?? NO_PLACE;
-			lookIn = back?.lookIn ?? 'city';
-			if (back) name = back.name;
-			if (back?.players) players.restore(back.players);
-			else players.clear();
-			if (!back) void startAtHome();
-			opened = true;
-		});
+		if (!opened && !returning) untrack(() => show(null));
 	});
 	$effect(() => {
 		ready = opened;
 	});
 
-	/** Goes up with everything that sets the place, so a late read of the own place is dropped. */
-	let edits = 0;
+	function show(back: KeptPlace | null) {
+		readFor = listStamp();
+		cityError = nameError = '';
+		homeRead = null;
+		place = back?.place ?? NO_PLACE;
+		lookIn = back?.lookIn ?? 'city';
+		if (back) name = back.name;
+		if (back?.players) players.restore(back.players);
+		else players.clear();
+		if (!back?.place) void startAtHome();
+		opened = true;
+	}
+
+	/**
+	 * The read that City still waits for, after a failure too. Null once City has the player's own
+	 * place, or one the player put there. An empty City that they emptied is not waiting.
+	 */
+	let homeRead: Promise<OwnPlace> | null = null;
 
 	/** The player's own place in the City field, as OPEN holds it. A failed read leaves it empty. */
 	async function startAtHome() {
-		const before = edits;
-		const own = await readPlace().catch(() => null);
-		if (own?.region && edits === before) place = placeInput(own);
+		const read = readPlace();
+		homeRead = read;
+		const own = await read.catch(() => null);
+		if (homeRead !== read || !own?.region) return;
+		homeRead = null;
+		place = placeInput(own);
+		// Search was pressed before it came.
+		cityError = '';
 	}
 
 	function placeChanged() {
-		edits++;
+		homeRead = null;
 		lookIn = 'city';
 		cityError = '';
 	}
@@ -165,8 +179,11 @@
 			return;
 		}
 		const { region, city } = place.chosen;
+		const query = { region, city: lookIn === 'region' ? '' : city, q: name.trim() };
+		// Enter held or pressed again: each search counts toward the 100 a day.
+		if (players.isOut(query) && readFor === listStamp()) return;
 		readFor = listStamp();
-		await players.search({ region, city: lookIn === 'region' ? '' : city, q: name.trim() });
+		await players.search(query);
 	}
 
 	/** The live region: how many are listed, or why nobody is. */
@@ -174,7 +191,7 @@
 		const { status, query, items, hasMore, message } = players;
 		if (status === 'loading') return 'Searching…';
 		if (status !== 'ready' || !query) return message;
-		return items.length > 0 ? countText(items.length, hasMore) : noneFound(query);
+		return items.length > 0 ? countText(items.length, hasMore || players.full) : noneFound(query);
 	});
 	const title = $derived(players.query ? resultsTitle(players.query) : '');
 	const busy = $derived(players.moreStatus === 'loading');
