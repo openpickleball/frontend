@@ -10,7 +10,6 @@ import { agreements, session } from '#lib/features/auth/index.js';
 import { devicePush } from '#lib/features/notifications/index.js';
 import { offlineQueue } from '#lib/features/offline/index.js';
 import { myCode } from '#lib/features/players/index.js';
-// eslint-disable-next-line boundaries/dependencies -- the test looks inside the store the layout clears
 import {
 	keepList as keepRanking,
 	recallList as recallRanking

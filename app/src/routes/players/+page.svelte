@@ -7,7 +7,8 @@
 	import {
 		MIN_SEARCH_LENGTH,
 		PlayersSearch,
-		SimpleFindPlayer
+		SimpleFindPlayer,
+		loadPlayersByPlace
 	} from '#lib/features/find-players/index.js';
 	import {
 		RankingsPage,
@@ -17,6 +18,9 @@
 	} from '#lib/features/rankings/index.js';
 	import { keepScroll } from '#lib/features/matches/index.js';
 	import { simpleView } from '#lib/features/simple-view/index.js';
+	import { Late, LateProblem } from '#lib/ui/late/index.js';
+	import { LoadingState } from '#lib/ui/loading-state/index.js';
+	import { Segmented } from '#lib/ui/segmented/index.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -27,18 +31,55 @@
 	let query = $state(untrack(() => data.q));
 	const searching = $derived(query.trim().length >= MIN_SEARCH_LENGTH);
 
+	// "Search by" (frontend#1000): a name or an OPEN Code, as above, or a place, which has a form of
+	// its own and no rankings. While it shows, `query` stays empty, so nothing below writes the name
+	// to the address: the form holds it in `placeName`, and it goes along when the player switches.
+	type SearchBy = 'name' | 'place';
+	const SEARCH_BY = [
+		{ value: 'name', label: 'Name or OPEN Code' },
+		{ value: 'place', label: 'Place' }
+	];
+	let by = $state<SearchBy>(untrack(() => data.by ?? 'name'));
+	let placeName = $state('');
+	/** The ranking's picks from before the switch to Place, whose address doesn't hold them. */
+	let picksLeft: { format: RankingFormat; area: AreaChoice } | null = $state.raw(null);
+	const picks = $derived((data.by === 'place' && picksLeft) || data);
+
+	function searchBy(next: SearchBy) {
+		if (next === by) return;
+		if (next === 'place') {
+			picksLeft = { format: data.format, area: data.area };
+			placeName = query;
+			query = '';
+		} else {
+			query = placeName;
+			placeName = '';
+		}
+		by = next;
+	}
+
+	const placeForm = new Late(loadPlayersByPlace);
+	$effect(() => {
+		if (by === 'place' && !simpleView.active) untrack(() => void placeForm.load());
+	});
+
 	// Back or Forward to the page returns to where the player left it, once the rankings or the
 	// results are there (frontend#861). The rankings bring back every row Show more had loaded.
 	// Simple view keeps no position of its own.
 	let rankingsReady = $state(false);
 	let resultsReady = $state(false);
+	let placeReady = $state(false);
+	const listReady = $derived(
+		by === 'place' ? placeReady : searching ? resultsReady : rankingsReady
+	);
 	keepScroll(
 		'players',
-		() => !simpleView.active && (searching ? resultsReady : rankingsReady),
+		() => !simpleView.active && listReady,
 		() => !simpleView.active
 	);
 
-	// The address is the state: `?q=` is the text, `?format=singles` and `?area=region|city` are the
+	// The address is the state: `?by=place` is the search by place, and holds nothing else.
+	// Otherwise `?q=` is the text, `?format=singles` and `?area=region|city` are the
 	// ranking's picks, and an empty one is left out. Each change replaces the address with a real
 	// navigation, so Back leaves the page rather than stepping through every letter, and a reload,
 	// Back from a profile or a shared link open on the same page. While there is text the picks stay
@@ -46,9 +87,9 @@
 	let wanted: string | null = null;
 
 	async function keep(text: string, format: RankingFormat, area: AreaChoice) {
-		const picks = rankingAddress(format, area).slice(1);
+		const picked = rankingAddress(format, area).slice(1);
 		const typed = text.trim() === '' ? '' : `q=${encodeURIComponent(text)}`;
-		const joined = [picks, typed].filter(Boolean).join('&');
+		const joined = by === 'place' ? 'by=place' : [picked, typed].filter(Boolean).join('&');
 		const address = joined ? `?${joined}` : '';
 		// A change still on its way counts, so a quick second one is never skipped.
 		if (address === (wanted ?? page.url.search)) return;
@@ -64,8 +105,9 @@
 	// In Simple view the Simple page owns the address, so this effect writes nothing there.
 	$effect(() => {
 		const text = query;
+		void by;
 		if (simpleView.active) return;
-		untrack(() => void keep(text, data.format, data.area));
+		untrack(() => void keep(text, picks.format, picks.area));
 	});
 
 	// An address the page did not write itself (Back, Forward, or the Players link in the nav)
@@ -73,9 +115,16 @@
 	// It runs in Simple view too, so the text stays the address's and the standard page opens on it,
 	// with nothing to write, if Simple view turns off here.
 	$effect(() => {
-		const text = data.q;
+		const asked = data.by ?? 'name';
+		const text = asked === 'place' ? '' : data.q;
 		untrack(() => {
-			if (wanted === null && text !== query) query = text;
+			if (wanted !== null) return;
+			if (asked !== by) {
+				by = asked;
+				placeName = '';
+				picksLeft = null;
+			}
+			if (text !== query) query = text;
 		});
 	});
 
@@ -101,14 +150,31 @@
 	</div>
 
 	<div class="mt-4">
-		<PlayersSearch bind:query bind:ready={resultsReady} />
+		<Segmented
+			name="search-by"
+			label="Search by"
+			options={SEARCH_BY}
+			bind:value={() => by, (value) => searchBy(value as SearchBy)}
+		/>
 	</div>
 
-	{#if !searching}
+	<div class="mt-4">
+		{#if by === 'name'}
+			<PlayersSearch bind:query bind:ready={resultsReady} />
+		{:else if placeForm.current}
+			<placeForm.current bind:name={placeName} bind:ready={placeReady} />
+		{:else if placeForm.failed}
+			<LateProblem late={placeForm} title="The search by place didn't load." />
+		{:else}
+			<LoadingState label="Loading the search…" />
+		{/if}
+	</div>
+
+	{#if by === 'name' && !searching}
 		<div class="mt-8">
 			<RankingsPage
-				format={data.format}
-				area={data.area}
+				format={picks.format}
+				area={picks.area}
 				onpick={(format, area) => void keep(query, format, area)}
 				bind:ready={rankingsReady}
 			/>

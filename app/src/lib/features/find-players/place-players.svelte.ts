@@ -121,6 +121,12 @@ export class PlacePlayers {
 		return { query: this.query, items: this.items, sent: this.#sent, hasMore: this.#more };
 	}
 
+	/** Forget the list and cancel what is out, as before the first search. */
+	clear(): void {
+		this.cancel();
+		this.#show('idle', null);
+	}
+
 	/** Show a kept list again, with no read. */
 	restore(kept: KeptPlayers): void {
 		this.cancel();
@@ -131,7 +137,7 @@ export class PlacePlayers {
 	}
 
 	/** A list of its own for `query`, with nothing in it yet. */
-	#show(status: 'loading' | 'ready', query: PlaceQuery): void {
+	#show(status: 'idle' | 'loading' | 'ready', query: PlaceQuery | null): void {
 		this.query = query;
 		this.items = [];
 		this.#sent = 0;

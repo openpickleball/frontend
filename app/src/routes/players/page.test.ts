@@ -37,6 +37,16 @@ describe('/players load', () => {
 		});
 	});
 
+	it('reads the search by place, and nothing about the place itself', async () => {
+		expect(await run('?by=place&region=Texas&city=Austin&name=kit')).toEqual({
+			by: 'place',
+			q: '',
+			format: 'doubles',
+			area: 'everywhere'
+		});
+		expect(await run('?by=Texas')).toMatchObject({ by: undefined });
+	});
+
 	it('never reads a place from the address: a typed region reads as everywhere', async () => {
 		expect(await run('?format=singles&region=Quenmarch')).toEqual({
 			q: '',

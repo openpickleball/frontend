@@ -464,6 +464,7 @@ export type {
 export { default as PlayerRow, type PlayerRowRating } from './player-row.svelte';
 export { playerTrail } from './profile-trail.js';
 export { forgetKeptLists, keepList, listStamp, newListKey, recallList } from './kept-lists.js';
+export { placeInput } from './profile-copy.js';
 export { forgetPlayerName, hintPlayerName, playerNameHint } from './name-hint.js';
 export { forgetOwnPlayerRead } from './own-player-read.js';
 export { pageOwner, type PageOwner } from './page-owner.svelte.js';
