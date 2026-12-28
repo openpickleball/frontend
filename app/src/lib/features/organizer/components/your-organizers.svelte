@@ -126,7 +126,9 @@
 									<div class="@container mt-2">
 										<Alert>
 											<ClockIcon aria-hidden="true" />
-											<AlertTitle>{notVerifiedYet(membership.name)}</AlertTitle>
+											<AlertTitle class="wrap-anywhere">
+												{notVerifiedYet(membership.name)}
+											</AlertTitle>
 											<!-- Display only: the backend decides who may apply, and refuses anyone but an admin. -->
 											{#if membership.role === 'admin'}
 												<AlertDescription>

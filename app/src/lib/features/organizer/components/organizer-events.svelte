@@ -163,7 +163,7 @@
 				{#each waiting as membership (membership.organizer)}
 					<Alert>
 						<ClockIcon aria-hidden="true" />
-						<AlertTitle>{waitingForVerification(membership.name)}</AlertTitle>
+						<AlertTitle class="wrap-anywhere">{waitingForVerification(membership.name)}</AlertTitle>
 						<!-- Display only: the backend decides who may read a request, and refuses anyone but an admin. -->
 						{#if membership.role === 'admin'}
 							<AlertDescription>
@@ -183,7 +183,7 @@
 					{const trial = $derived(membership.trial!)}
 					<Alert>
 						<ClockIcon aria-hidden="true" />
-						<AlertTitle>
+						<AlertTitle class="wrap-anywhere">
 							{trialTitle(membership.name, trial.confirmed_matches, trial.matches_required)}
 						</AlertTitle>
 						<AlertDescription>
