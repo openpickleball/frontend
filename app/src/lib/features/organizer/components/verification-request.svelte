@@ -163,12 +163,12 @@
 
 {#if request.question}
 	{const question = $derived(request.question)}
-	<div class="mt-8">
+	<div class="@container mt-8">
 		<Alert class="border-warning">
 			<CircleQuestionMarkIcon aria-hidden="true" />
 			<AlertTitle>{QUESTION_TITLE}</AlertTitle>
 			<AlertDescription class="grid gap-4">
-				<blockquote class="border-l-2 border-line pl-4 text-secondary">
+				<blockquote class="border-l-2 border-line pl-4 wrap-anywhere text-secondary">
 					{question.note}
 				</blockquote>
 				<p>
@@ -192,7 +192,9 @@
 	<p class="max-w-md text-base text-muted">{CHECKS_TEXT}</p>
 	<ul class="mt-4 grid max-w-md border-y border-line" aria-label={CHECKS_TITLE}>
 		{#each checks as check (check.name)}
-			<li class="flex items-start justify-between gap-3 border-t border-line py-3 first:border-t-0">
+			<li
+				class="flex flex-wrap items-start justify-between gap-3 border-t border-line py-3 first:border-t-0"
+			>
 				<div class="grid">
 					<span class="text-base font-semibold text-secondary">{check.name}</span>
 					<span class="text-sm text-muted">
@@ -203,7 +205,7 @@
 			</li>
 		{/each}
 	</ul>
-	<div class="mt-8 grid max-w-md gap-4">
+	<div class="@container mt-8 grid max-w-md gap-4">
 		{#if running}
 			<Alert role="status">
 				<ClockIcon aria-hidden="true" />
@@ -232,8 +234,8 @@
 
 <Section title={PUBLISH_TITLE}>
 	<p class="max-w-md text-base text-muted">{PUBLISH_TEXT}</p>
-	<div class="mt-4 grid max-w-md gap-4">
-		<div class="grid gap-2">
+	<div class="mt-4 grid max-w-md grid-cols-1 gap-4 wrap-anywhere">
+		<div class="grid grid-cols-1 gap-2">
 			<span id="publish-value-label" class="text-base font-semibold text-secondary">
 				{PUBLISH_VALUE}
 			</span>
@@ -271,7 +273,7 @@
 </Section>
 
 <Section title={WITHDRAW_TITLE}>
-	<p class="max-w-md text-base text-muted">{withdrawText(name)}</p>
+	<p class="max-w-md text-base wrap-anywhere text-muted">{withdrawText(name)}</p>
 	<div class="mt-4">
 		<Button variant="destructive" bind:ref={withdrawButton} onclick={() => (withdrawOpen = true)}>
 			{WITHDRAW}

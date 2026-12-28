@@ -170,9 +170,12 @@
 <div class="pt-4">
 	<h1 class="page-title outline-none" tabindex="-1" bind:this={heading}>{title}</h1>
 	<div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2 text-base text-muted">
-		<span>{name}</span>
+		<span class="min-w-0 wrap-anywhere">{name}</span>
 		{#if view.kind === 'request' && !answering}
-			<Badge variant="pending">{WAITING_FOR_REVIEW}</Badge>
+			<!-- It wraps, because at 200% text it is wider than a 320px phone. -->
+			<Badge variant="pending" class="h-auto max-w-full shrink whitespace-normal">
+				{WAITING_FOR_REVIEW}
+			</Badge>
 		{/if}
 	</div>
 </div>
@@ -186,16 +189,18 @@
 {:else if view.kind === 'two-factor'}
 	<TwoFactorNeeded title={TWO_FACTOR_TITLE} text={TWO_FACTOR_TEXT} class="mt-8 max-w-md" />
 {:else if view.kind === 'error'}
-	<Alert variant="destructive" class="mt-8">
-		<CircleAlertIcon aria-hidden="true" />
-		<AlertTitle>{REQUEST_LOAD_ERROR}</AlertTitle>
-		{#if failedOnHold(null, view.code)}
-			<AlertDescription>{AGREEMENTS_REQUIRED_MESSAGE}</AlertDescription>
-		{/if}
-		<AlertAction>
-			<Button variant="outline" size="sm" onclick={load}>{TRY_AGAIN}</Button>
-		</AlertAction>
-	</Alert>
+	<div class="@container mt-8">
+		<Alert variant="destructive">
+			<CircleAlertIcon aria-hidden="true" />
+			<AlertTitle>{REQUEST_LOAD_ERROR}</AlertTitle>
+			{#if failedOnHold(null, view.code)}
+				<AlertDescription>{AGREEMENTS_REQUIRED_MESSAGE}</AlertDescription>
+			{/if}
+			<AlertAction>
+				<Button variant="outline" size="sm" onclick={load}>{TRY_AGAIN}</Button>
+			</AlertAction>
+		</Alert>
+	</div>
 {:else if view.kind === 'form'}
 	<!-- Display only: the backend also refuses one with an Event or a platform. -->
 	{#if offersClose && !membership.verified && !membership.verification_requested}
@@ -219,13 +224,13 @@
 	{/key}
 {:else if answering && view.request.question}
 	{const question = $derived(view.request.question)}
-	<div class="mt-8">
+	<div class="@container mt-8">
 		<Alert class="border-warning">
 			<CircleQuestionMarkIcon aria-hidden="true" />
 			<AlertTitle>{answerBy(formatDeadline(question.answerBy))}</AlertTitle>
 			<AlertDescription>
 				<span class="sr-only">{QUESTION_TITLE}: </span>
-				<blockquote class="border-l-2 border-line pl-4 text-secondary">
+				<blockquote class="border-l-2 border-line pl-4 wrap-anywhere text-secondary">
 					{question.note}
 				</blockquote>
 			</AlertDescription>
