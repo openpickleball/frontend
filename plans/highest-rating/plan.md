@@ -97,7 +97,7 @@ Not changed: the API snapshot and generated types, the rating history chart, the
 
 - [x] 1. `highest-rating.ts`, its types and the service, test first.
 - [x] 2. `OwnInsightView` passes the code to its fetch. The Milestones and Opponents tests pass unedited.
-- [ ] 3. The mock and its tests, checked against the backend's rules in `apps/ratings/peaks.py`.
+- [x] 3. The mock and its tests, checked against the backend's rules in `apps/ratings/peaks.py`.
 - [ ] 4. The section, each state in component tests.
 - [ ] 5. The Insights page, then the e2e spec and the lists above.
 - [ ] 6. `app/AGENTS.md`, then the full gate and `pnpm check:size`.
