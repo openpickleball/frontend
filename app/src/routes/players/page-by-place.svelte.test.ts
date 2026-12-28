@@ -3,13 +3,18 @@
  * says only which, the name goes along both ways, and the ranking's picks come back.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { tick } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
-import { goto } from '$app/navigation';
+import { goto, onNavigate } from '$app/navigation';
 import { loadPlayersByPlace } from '#lib/features/find-players/index.js';
 import type { RankingFormat } from '#lib/features/rankings/index.js';
 
-vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}), snapshot: vi.fn() }));
+vi.mock('$app/navigation', () => ({
+	goto: vi.fn(async () => {}),
+	onNavigate: vi.fn(),
+	snapshot: vi.fn()
+}));
 const where = vi.hoisted(() => ({ url: new URL('http://localhost/players') }));
 vi.mock('$app/state', () => ({ page: where, navigating: { type: null } }));
 vi.mock('#lib/features/rankings/index.js', async (actual) => {
@@ -116,5 +121,30 @@ describe('Search by on /players', () => {
 		await expect.element(byPlace()).toBeChecked();
 		await expect.element(placeName()).toHaveValue('');
 		expect(goto).not.toHaveBeenCalled();
+	});
+
+	it('gives each Back or Forward a new form, and keeps it on a change of its own', async () => {
+		vi.mocked(onNavigate).mockClear();
+		const screen = await render(Page, at('?format=singles&q=kit'));
+		await byPlace().click();
+		const city = page.getByRole('combobox', { name: 'City' });
+		await expect.element(city).toBeVisible();
+		const form = city.element();
+		await screen.rerender(at('?by=place'));
+		expect(city.element()).toBe(form);
+
+		const arrive = vi.mocked(onNavigate).mock.calls[0][0];
+		const go = (type: 'link' | 'popstate') =>
+			arrive({ type, to: { route: { id: '/players' } } } as never);
+		void go('link');
+		await tick();
+		expect(city.element()).toBe(form);
+		await expect.element(placeName()).toHaveValue('kit');
+
+		void go('popstate');
+		await tick();
+		expect(form.isConnected).toBe(false);
+		await expect.element(city).toBeVisible();
+		await expect.element(placeName()).toHaveValue('');
 	});
 });
