@@ -1,6 +1,6 @@
 # Plan: Let players find others by region and city (issue #1000)
 
-**Status:** in progress. The plan was approved on 2026-12-28.
+**Status:** done. The plan was approved on 2026-12-28.
 
 Risk tier: High. It starts at Low and goes up for stateful UI that unit tests can't fully cover (a form, paging, a 429 wait, focus, Back and Forward), for changing a page every player uses, and for well over a few files. No forced High item applies: the backend decides who is listed and enforces the limits.
 
