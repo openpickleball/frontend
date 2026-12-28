@@ -147,11 +147,21 @@ test('an admin withdraws the open request with a recent two-factor step', async 
 	await expect(
 		page.getByRole('heading', { level: 1, name: 'Apply for verification' })
 	).toBeVisible();
-	// Organize no longer links to a request.
+	// Organize no longer links to a request. The organizer's row has Apply, which opens the form.
 	await page.goto('/organizer');
+	const apply = page
+		.getByRole('region', { name: 'Your organizers' })
+		.getByRole('link', { name: 'Apply for verification for Thistle Bay Social' });
+	await expect(apply).toBeVisible();
 	await expect(page.getByRole('link', { name: 'See request for Thistle Bay Social' })).toHaveCount(
 		0
 	);
+	await apply.focus();
+	await page.keyboard.press('Enter');
+	await expect(page).toHaveURL(new RegExp(`${THISTLE}$`));
+	await expect(
+		page.getByRole('heading', { level: 1, name: 'Apply for verification' })
+	).toBeVisible();
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {

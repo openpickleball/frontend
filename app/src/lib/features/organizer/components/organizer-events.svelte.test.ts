@@ -6,8 +6,8 @@ import type { OrganizerEvent } from '#lib/domain/index.js';
 import { session, type OrganizerMembership } from '#lib/features/auth/index.js';
 import * as services from '../services.js';
 import { DELETE_PROTECTED, LIST_EMPTY_TITLE, LIST_ERROR, waitingForVerification } from '../copy.js';
-import { APPLY, notVerifiedYet } from '../verification-copy.js';
 import OrganizerEvents from './organizer-events.svelte';
+import YourOrganizers from './your-organizers.svelte';
 
 vi.mock('../services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../services.js')>()),
@@ -33,6 +33,10 @@ const THISTLE: OrganizerMembership = {
 	verified: false,
 	verification_requested: true
 };
+
+/** What Events says, in the place of New Event, when no organizer is verified or has a request. */
+const NO_EVENTS_YET =
+	"You can't create Events yet. OPEN has to verify one of your organizers first. They are listed under Your organizers on this page.";
 
 function event(overrides: Partial<OrganizerEvent> = {}): OrganizerEvent {
 	return {
@@ -225,29 +229,67 @@ describe('OrganizerEvents callouts', () => {
 		await expect.element(page.getByRole('button', { name: 'New Event' })).toBeVisible();
 	});
 
-	it('gives an admin of an unverified organizer Apply, or See request once one is open', async () => {
+	it.each(['admin', 'match_manager'] as const)(
+		'has no notice for an unverified organizer with no open request, only why there is no New Event (%s)',
+		async (role) => {
+			session.organizers = [{ ...THISTLE, role, verification_requested: false }];
+			mocked.listOrganizerEvents.mockResolvedValue({ items: [], count: 0 });
+			await render(OrganizerEvents, { page: 1 });
+			await expect.element(page.getByText(NO_EVENTS_YET, { exact: true })).toBeVisible();
+			await expect.element(page.getByRole('button', { name: 'New Event' })).not.toBeInTheDocument();
+			await expect.element(page.getByRole('link', { name: /^Apply/ })).not.toBeInTheDocument();
+			expect(document.body.textContent).not.toContain("isn't verified yet");
+		}
+	);
+
+	it('gives an admin See request in the notice of an open request, which already says why', async () => {
 		session.organizers = [
 			{ ...THISTLE, role: 'admin', verification_requested: false },
+			{ ...THISTLE, organizer: 'G-QH5D-9VLM', name: 'Saltmarsh Open Play', role: 'admin' }
+		];
+		mocked.listOrganizerEvents.mockResolvedValue({ items: [], count: 0 });
+		await render(OrganizerEvents, { page: 1 });
+		await expect
+			.element(page.getByText(waitingForVerification('Saltmarsh Open Play')))
+			.toBeVisible();
+		await expect
+			.element(page.getByRole('link', { name: 'See request for Saltmarsh Open Play' }))
+			.toHaveAttribute('href', '/organizer/verification/G-QH5D-9VLM');
+		expect(document.body.textContent).not.toContain('Thistle Bay Social');
+		expect(document.body.textContent).not.toContain("You can't create Events yet.");
+	});
+
+	it('has New Event and nothing about an unverified organizer beside a verified one', async () => {
+		session.organizers = [LARKSPUR, { ...THISTLE, role: 'admin', verification_requested: false }];
+		mocked.listOrganizerEvents.mockResolvedValue({ items: [], count: 0 });
+		await render(OrganizerEvents, { page: 1 });
+		await expect.element(page.getByRole('button', { name: 'New Event' })).toBeVisible();
+		expect(document.body.textContent).not.toContain('Thistle Bay Social');
+		expect(document.body.textContent).not.toContain("You can't create Events yet.");
+	});
+
+	it('leaves each unverified organizer one notice on the page, here or in its row', async () => {
+		session.organizers = [
+			LARKSPUR,
+			THISTLE,
+			{ ...THISTLE, organizer: 'G-QH5D-9VLM', name: 'Saltmarsh Open Play' },
 			{
 				...THISTLE,
-				organizer: 'G-QH5D-9VLM',
-				name: 'Saltmarsh Open Play',
-				role: 'admin',
-				verification_requested: true
+				organizer: 'G-TEST-0004',
+				name: 'Fenwick Ladder',
+				verification_requested: false
 			}
 		];
 		mocked.listOrganizerEvents.mockResolvedValue({ items: [], count: 0 });
 		await render(OrganizerEvents, { page: 1 });
-		await expect.element(page.getByText(notVerifiedYet('Thistle Bay Social'))).toBeVisible();
-		await expect
-			.element(page.getByRole('link', { name: 'Apply for verification for Thistle Bay Social' }))
-			.toHaveAttribute('href', '/organizer/verification/G-WN3P-8TQX');
-		await expect
-			.element(page.getByRole('link', { name: 'See request for Saltmarsh Open Play' }))
-			.toHaveAttribute('href', '/organizer/verification/G-QH5D-9VLM');
-		await expect
-			.element(page.getByRole('link', { name: APPLY, exact: true }))
-			.not.toBeInTheDocument();
+		await render(YourOrganizers);
+		const notices = (name: string) =>
+			page.getByText(new RegExp(`^${name} is.* You can create Events once OPEN verifies it\\.$`));
+		for (const name of ['Thistle Bay Social', 'Saltmarsh Open Play', 'Fenwick Ladder']) {
+			await expect.element(notices(name)).toBeVisible();
+			expect(notices(name).elements()).toHaveLength(1);
+		}
+		expect(notices('Larkspur Paddle League').elements()).toHaveLength(0);
 	});
 
 	it('shows a match manager no Apply or See request button', async () => {

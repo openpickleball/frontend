@@ -1,6 +1,7 @@
 /**
- * Every string the verification screens show (#424): `/organizer/verification/[code]`, the Apply
- * and See request buttons on Organize, the form, the request, its checks and a moderator's question.
+ * Every string the verification screens show (#424): `/organizer/verification/[code]`, the
+ * notice and Apply button in a row of Your organizers, See request in Events, the form, the request,
+ * its checks and a moderator's question.
  * No copy promises verification or a time frame: a moderator decides.
  */
 
@@ -169,7 +170,7 @@ export const withdrawText = (name: string) =>
 export const WITHDRAW = 'Withdraw request';
 export const WITHDRAW_DIALOG_TITLE = 'Withdraw this verification request?';
 export const WITHDRAW_MEANS =
-	'Moderators will stop reviewing it. OPEN keeps the closed request. It changes nothing else about the organizer.';
+	'Moderators will stop reviewing it. OPEN keeps the closed request. The organizer stays in Your organizers, and nothing else about it changes.';
 export const WITHDRAW_QUESTION = 'The question a moderator asked will need no answer.';
 export const WITHDRAW_NEW_REQUEST =
 	'You can send a new request, but only a few a day for each organizer, and all its admins share that limit. A new request has a new value to publish for the website check.';
