@@ -193,13 +193,15 @@
           <li>
             <strong>Birth month and year</strong>, never the day. We use them for the age on your profile, age divisions
             and the rule that players must be 13 or older. Once there are partner apps, an app you allow will also use your
-            age to check which events you can enter. We also use them for community stats (see
+            age to check which events you can enter. We also use them to tell you where you stand in your age group, and
+            for community stats (see
             <a href="#community-stats">Community stats</a> below).
           </li>
           <li>
             <strong>Gender division</strong>: men's or women's. It decides which doubles rating formats you can play in:
             men's or women's doubles, and mixed doubles. Once there are partner apps, an app you allow will also use it to
-            check which events you can enter. We also use it for community stats (see
+            check which events you can enter. We also use it to tell you where you stand in your gender division, and
+            for community stats (see
             <a href="#community-stats">Community stats</a> below).
           </li>
           <li>
@@ -231,12 +233,13 @@
 
         <h3>Location search</h3>
         <p>
-          When you type your location, at signup or in Profile details, the app sends what you type to Photon, as you
-          type, even if you don't pick a place. OPEN never receives what you type. Photon is a public place search
-          service built on OpenStreetMap and run by komoot. It suggests places to pick from. Like any web server, it may
-          also receive your IP address and browser or device details. Photon is not run for OPEN, and
+          When you type a location, at signup, in Profile details or when you look for players by place, the app sends
+          what you type there to Photon, as you type, even if you don't pick a place. OPEN never receives what you type
+          there. Photon is a public place search service built on OpenStreetMap and run by komoot. It suggests places to
+          pick from. Like any web server, it may also receive your IP address and browser or device details. Photon is not run for OPEN, and
           <a href="https://www.komoot.com/privacy" target="_blank" rel="noopener">komoot's privacy policy<span class="sr-only"> (opens in a new tab)</span></a>
-          covers it. We store only the city and region you pick.
+          covers it. At signup and in Profile details, we store only the city and region you pick. When you look for
+          players, OPEN receives the place you search for when you press Search.
         </p>
 
         <h3>The feedback form in the app</h3>
@@ -393,6 +396,16 @@
             rankings, OPEN stops showing the number right away and deletes it soon after.
           </li>
           <li>
+            <strong>Where you stand in your age group and gender division.</strong> For singles and for doubles, OPEN can
+            tell you whether your rating is in the top 25%, in the top half, or around or below the middle of your age
+            group, and of your gender division. To do that, it compares your current rating with the community charts by
+            age and by gender division, which are updated once a month. The age group and the gender division are always
+            two separate answers. You get an answer only if you are 18 or older, you appear in rankings, other signed-in
+            players can see that detail about you, and your rating has settled. The age group uses your age on January 1.
+            The group must have at least 50 players in the chart. Otherwise, OPEN tells you why there is no answer. OPEN
+            works it out each time you ask and doesn't store it.
+          </li>
+          <li>
             <strong>Match predictions.</strong> Once predictions are turned on, you can ask OPEN to estimate the chance
             of winning a match you would play in, from the players' current ratings. OPEN doesn't store the estimate, or
             who asked. You can ask only about a match you are in, with players whose ratings you can already see. Other
@@ -527,8 +540,8 @@
             address and sends it one email, with the organizer's or club's OPEN Code and a link to accept. After that, nobody
             can see the address through OPEN, not even the admin who sent it, and it never goes in a log or the audit record.
             An invite expires after 7 days and is deleted within a day after that. It can be deleted sooner, for example when
-            it is accepted, when the organizer or club is deleted, or when the person invited, or the admin who sent it,
-            deletes their account.
+            it is accepted, when the organizer is closed or deleted, when the club is deleted, or when the person invited,
+            or the admin who sent it, deletes their account.
           </li>
           <li>
             <strong>A request to verify an organizer.</strong> An organizer's admin can ask OPEN Moderators to verify
@@ -544,7 +557,8 @@
             The organizer's other people see only that a request is open. Its admins also see the results of OPEN's
             automatic checks and any open question from a moderator. A request is kept with the organizer. If an admin
             of the organizer withdraws an open request, moderators stop reviewing it. OPEN keeps the closed request, and
-            moderators see how many requests the organizer has withdrawn.
+            moderators see how many requests the organizer has withdrawn. If an admin closes the organizer, OPEN blanks
+            the text and links in its requests, and moderators' questions about them.
           </li>
           <li>
             <strong>A moderator's question.</strong> While a request is open, a moderator may ask the organizer one
@@ -710,9 +724,10 @@
           <li>
             If you are an admin of an organizer or a club, a notice when someone is added or removed or a role changes,
             when a club allows an organizer to name it or stops, when a partner app is allowed to act for an organizer
-            or stops, when its verification changes, when a moderator asks a question about its verification request,
-            when that request closes because nobody answered in time, or when someone who acts for it removes their last
-            two-factor method. If someone else removes you, or makes you no longer an admin, you get a notice too.
+            or stops, when its verification changes, when another admin closes the organizer, when a moderator asks a
+            question about its verification request, when that request closes because nobody answered in time, or when
+            someone who acts for it removes their last two-factor method. If someone else removes you, or makes you
+            no longer an admin, you get a notice too.
           </li>
           <li>The link to your copy of your data, when you ask for one.</li>
           <li>An invite, sent once to the address an admin entered.</li>
@@ -936,6 +951,10 @@
             players can also get it from OPEN, while you have one.
           </li>
           <li>
+            <strong>Where you stand in your age group and gender division:</strong> only you can get this from OPEN. Other
+            players and partner apps can't.
+          </li>
+          <li>
             <strong>Your record with each partner:</strong> you see it. Other signed-in players see it only while your
             stats setting allows it. Only you see how your team did with each partner compared with what was expected.
             Partners whose accounts are inactive or deleted show together as one, with their matches counted together.
@@ -952,7 +971,8 @@
         <p>
           OPEN shows community stats: charts about OPEN as a whole, added one by one as each is ready. Every signed-in
           player can see them, whether or not they are counted. Partner apps don't get them. A chart never names a
-          player or links to one. The app can mark where your own rating is on a chart. Only you see that.
+          player or links to one. The app can mark where your own rating is on a chart, and OPEN can tell you where you
+          stand in your age group and gender division. Only you see that.
         </p>
         <ul>
           <li>
@@ -1222,8 +1242,9 @@
         </ul>
         <p>These companies may handle your data in the United States, or in other countries where they run their services.</p>
         <p>
-          Photon, the place search at signup and in Profile details, is not on this list. It is a public service that
-          komoot runs under its own privacy policy, not a company that handles data for us. See "Location search" above.
+          Photon, the place search at signup, in Profile details and when you look for players by place, is not on this
+          list. It is a public service that komoot runs under its own privacy policy, not a company that handles data for
+          us. See "Location search" above.
         </p>
         <p>
           Push services are not on the list either. If you allow notifications on a device, OPEN sends them through the
@@ -1592,6 +1613,12 @@
             blanked. If it is listed on openpb.org, its entry comes off within 7 days. Its events stay as they are. An
             organizer that other people act for keeps its name, but its entry comes off openpb.org too if you were its
             last admin.
+          </li>
+          <li>
+            <strong>Closing an organizer:</strong> an admin of an organizer can also close it without deleting their
+            account, if it isn't verified and has no open request, has no events and doesn't own a partner app. It is
+            renamed "Removed organizer", and nobody acts for it any more. This can't be undone. OPEN keeps its OPEN Code,
+            its closed requests without their text and links, and the audit record of who acted for it and who closed it.
           </li>
           <li>
             <strong>Clubs:</strong> a club stays, with its name, city and region, even if you are its only admin.
