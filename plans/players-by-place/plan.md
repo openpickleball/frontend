@@ -59,9 +59,10 @@ In `app/src/`:
 - `lib/features/players/settings.ts`: the sentence in criterion 14.
 - `lib/ui/radio-group/radio-group-item.svelte`, found by the large text test: a choice in a segmented control that is wider than its track now wraps inside its pill. "Name or OPEN Code" is wider than a 320px or 390px phone at 200% text. This is the pill of every segmented control. A choice that fits looks as before.
 - `lib/mocks/handlers/search.ts` and `lib/mocks/fixtures.ts`: `region`, `city`, `offset`, `has_more`, the depth of 200, the 422s and the limit of 100 a day, as in the backend at v0.3.0. Enough made-up players in one made-up region for a second page, kept out of name searches in existing tests.
+- Small supporting changes: `isCode` in `find-players/player-search.svelte.ts` and `areaText` in `lib/mocks/rankings.ts` are exported, for the check of a code and for the mock. `placeInput` is exported from `players/index.ts`. The mock search answers 422 with the backend's codes. `lib/mocks/handlers/photon.ts` has two more made-up cities, in the made-up region with a second page.
 - Tests beside each, `e2e/players-by-place.spec.ts` (new), a test each in `e2e/large-text.spec.ts` and `e2e/a11y.test.ts`, and a line each in `e2e/focus-clear-of-bars.spec.ts` and `e2e/read-once.spec.ts` (which `app/AGENTS.md` asks for with a new page).
 
-Docs: the `/players` part of `app/AGENTS.md`, and this plan. The policy pages are not edited here.
+Docs: the `/players` part of `app/AGENTS.md`, its lists for large text and for the Demonstration label, the City field in `app/README.md`, the name of the kept lists' file in `plans/club-page/plan.md`, comments that name who uses the City field and the own place, and this plan. The policy pages are not edited here.
 
 ## Order of work
 
