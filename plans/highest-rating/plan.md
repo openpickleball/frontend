@@ -84,6 +84,7 @@ Changed:
   - No match in the window: made-up answers in the component tests and one e2e test, unless a fixture player fits.
 - e2e: new `highest-rating.spec.ts`. Lists that must change: `read-once.spec.ts` (one `peak-ratings` read), `profile-preview.spec.ts` (`/peak-ratings` in the Insights reads), `match-chance.spec.ts` (section order), `large-text.spec.ts` (wait for the section on Insights). `a11y.test.ts` has no Insights page, so the new spec runs axe on the section itself.
 - `pilot-rating.svelte.test.ts` (the label), `mocks/preview.test.ts` (the read joins `READS`, and its count in the comment), `mocks/handlers/index.test.ts` (left to the backend in `missing`). The mock's own tests go in `mocks/highest-rating.test.ts`, as for the match map.
+- `players.spec.ts` ("shows reliability only inside the rating tiles") lists where Insights may show reliability. The new section joins that list, and nothing else in the test changes.
 - Any other test that lists the reads or the sections of Insights and fails because of the new one. Change only the list.
 - `app/AGENTS.md`:
   - The reliability bullet: "Highest rating on Insights (frontend#365) is the one place that shows the 0 to 100 number, because a highest rating has no level: the engine doesn't report whether a rating was established after one match (backend ADR 0079). Never show the number elsewhere, and never work out a level for a highest rating."

@@ -211,13 +211,16 @@ test.describe('signed in', () => {
 				.first()
 		).toBeVisible();
 		// The Insights page has no tile: its only reliability is the chart's level, in the strip
-		// and the caption (frontend#791), with no number.
+		// and the caption (frontend#791), with no number, and the number in Highest rating
+		// (frontend#365), the one place that has it.
 		await page.goto(`/players/${oren.code}/insights`);
 		await expect(page.getByRole('region', { name: 'Stats' })).toBeVisible();
 		await expect(page.getByTestId('rating-chart')).toBeVisible();
-		expect(await outside('[data-testid="rating-chart"], [data-testid="chart-numbers"]')).toEqual(
-			[]
-		);
+		expect(
+			await outside(
+				'[data-testid="rating-chart"], [data-testid="chart-numbers"], [data-testid="highest-rating"]'
+			)
+		).toEqual([]);
 		await expect(page.getByTestId('chart-strip')).not.toContainText(/\d/);
 		// The table behind See the numbers (frontend#787) has a Reliability column of levels only.
 		const levels = await page
