@@ -1,6 +1,6 @@
 # Plan: Unlisted flyer page with a sign-up QR code for event TVs (issue #996)
 
-**Status:** active. Approved on December 28, 2026.
+**Status:** active. Approved on December 28, 2026. The page and the docs are built. The pull request stays a draft until the pilot opens (Decision 6).
 
 Risk tier: Medium. It is small and only adds a page, but staying awake depends on the browser and the device, and the site has no automated tests, so nothing in CI can show that the page works.
 
@@ -108,12 +108,16 @@ Gate, in `site/`: `pnpm install --frozen-lockfile`, then `pnpm build`. Then the 
 
 Not checked here, for Brad: a phone scanning a real TV across a room, and a real tablet staying awake while it casts, an iPad above all.
 
-Measured with a prototype outside the repository, with this copy:
+Measured on the built page on December 28, 2026, in Chromium and WebKit (Playwright), in both themes:
 
-- No scrolling at any size in criterion 3, in both themes and both browsers. The QR code is 475px wide at 1280 x 720 and 713px at 1920 x 1080.
-- OpenCV read exactly the sign-up address at full size at every size in criterion 3, in both themes. It also read the 1280 x 800 and 1920 x 1080 pictures reduced to a quarter.
-- At 320px and 200% text the page scrolled 13px sideways, because of the OPEN wordmark's size. The real page must fix that (criterion 4).
-- Full Chromium granted the wake lock on load. The headless shell refuses it, so the real request needs the full browser. Playwright's WebKit granted it on load too, so it can't show what Safari does.
+- No scrolling at any size in criterion 3, or at 3840 x 2160. The smallest margin is 5.0% of the window. The QR code is the largest thing at each of these sizes: 475px wide at 1280 x 720, 713px at 1920 x 1080 and 406px at 1024 x 768.
+- No sideways scrolling and no overlap at 320, 390 and 844px, or at eight window sizes in between, at 100% and 200% text. The prototype's 13px at 320px and 200% are gone, because the wordmark's size now has a limit from the page's width. There, the text takes more room than the QR code, which is as wide as the page allows.
+- With 200% text, the smaller windows in criterion 3 get one column and scroll down.
+- The committed SVG reads as exactly the sign-up address, with a quiet zone of 4 modules.
+- OpenCV read exactly the sign-up address in 81 of 84 pictures: seven sizes, both themes and both browsers, at full, half and quarter size. The three misses are the ivory 1024 x 768 page at a quarter (both browsers) and the ivory 3840 x 2160 page at full size (Chromium). It read the same screenshots at every other scale tried, just above and below. A second reader, ZXing, read every picture, so the misses are OpenCV's and not a fault in the code.
+- `keep-awake.js` asked as criterion 5 says in each case, with no console error and no unhandled rejection. Full Chromium granted the real request on load.
+- The lowest text contrast is 11.2 to 1 in the black theme and 8.1 to 1 in ivory.
+- The page made no request to another site and saved nothing.
 
 ## Decisions
 

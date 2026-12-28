@@ -106,7 +106,7 @@ components:
 
 # Design System: OPEN Pickleball (openpb.org)
 
-This file records the site in this folder as it is built today. File paths here are relative to this folder. The tokens come from `src/input.css`. The sizes and components come from the classes in `public/index.html`, `public/404.html`, `public/terms/index.html`, `public/privacy/index.html` and `public/organizers/index.html`, and the theme toggle from `public/assets/js/theme-toggle.js`. Values that are Tailwind defaults are marked as such. When the code and this file disagree, the code wins, and this file is updated in the same PR.
+This file records the site in this folder as it is built today. File paths here are relative to this folder. The tokens come from `src/input.css`. The sizes and components come from the classes in `public/index.html`, `public/404.html`, `public/terms/index.html`, `public/privacy/index.html`, `public/organizers/index.html` and `public/flyer/index.html`, and the theme toggle from `public/assets/js/theme-toggle.js`. Values that are Tailwind defaults are marked as such. When the code and this file disagree, the code wins, and this file is updated in the same PR.
 
 ## Overview
 
@@ -150,6 +150,8 @@ A near-monochrome palette: a page color, a text color, two greys for quieter tex
 
 **The Partner Logo Rule.** A partner's logo keeps its own colors in both themes. It is never recolored, filtered or put on a panel, and its colors are used nowhere else.
 
+**The QR Code Rule.** The flyer's QR code is black on white in both themes, never in the tokens, so a phone can read it.
+
 ## Typography
 
 **Display Font:** Krona One (with sans-serif)
@@ -159,7 +161,7 @@ A near-monochrome palette: a page color, a text color, two greys for quieter tex
 
 ### Hierarchy
 
-- **Display** (400, `clamp(42px, 5.6vw, 80px)`, line height 1): the OPEN wordmark on the teaser and the 404 page. The header and footer wordmarks use the same face at smaller sizes.
+- **Display** (400, `clamp(42px, 5.6vw, 80px)`, line height 1): the OPEN wordmark on the teaser and the 404 page. The header and footer wordmarks use the same face at smaller sizes, and the flyer's follows the flyer's own length.
 - **Headline** (500, `clamp(30px, 3.6vw, 48px)`, line height 1, tight tracking): each section title, and the title on the legal pages and the Organizers page. Kept to 20 characters wide. The large number over each How it works step uses the same size and weight, in Muted with tabular figures. It is Instrument Sans, never Krona One.
 - **Hero** (400, `clamp(20px, 1.7vw, 24px)`, line height 1.375): the teaser's `h1` under the wordmark, and the 404 message.
 - **Title** (600, 1.25rem, Tailwind's `text-xl`): the title of each list item that has its title on its own line, including each How it works step and each item in Nothing to give up and Your data is yours, and the number before each promise. The two part titles in Who runs OPEN, "Who can be listed" in Partner platforms and the list headings "Done" and "Next" in Where we are (`h3`) use it too, and so does a partner's name.
@@ -168,7 +170,7 @@ A near-monochrome palette: a page color, a text color, two greys for quieter tex
 - **Body** (400, 1rem, line height 1.5): list item text and everything else. The group labels "What you get:" and "The same for everyone:" in For organizers and apps are `h3`s at this size, semibold, in Ink.
 - **Label** (400, 11px, 0.14em tracking, uppercase): the small uppercase headings over the footer columns. It is uppercase text, not small caps. It is in the body face, never the display face.
 
-The legal pages and the Organizers page style their text with the `legal` utility: a 42rem measure, line height 1.65, `h2` at 1.375rem and `h3` at 1.0625rem.
+The legal pages and the Organizers page style their text with the `legal` utility: a 42rem measure, line height 1.65, `h2` at 1.375rem and `h3` at 1.0625rem. The flyer has sizes of its own (see Flyer).
 
 ### Named Rules
 
@@ -258,6 +260,16 @@ A boxed callout on the Terms and Privacy pages: Surface background, Line border,
 
 On the home page: the mark and wordmark with a one-line description, then columns under small uppercase labels (Follow us, Build with OPEN and Contact), then a legal bar in Faint text with a rule above it. On the Terms, Privacy and Organizers pages, the footer is only the legal bar. It adds a Home link and has no Charter link.
 
+### Flyer
+
+`/flyer/` is one screen for a TV, read from across a room. It has the mark and the OPEN wordmark, the copy on the left and the QR code on the right, under "Scan to sign up. It's free." and over the address as a text link. There is no nav, toggle, footer, button, rule or motion.
+
+Every size follows one length, `--u` in the `flyer` utility: 1% of the window's height, or 0.6% of its width if that is smaller. So the same layout fits 720p and 4K. The text is 3.5 of it, and at least 1rem. In the text's own size, the `h1` is 2.1 (500, tight tracking), each `h2` 1.4 (600), the wordmark 1.6 and the last paragraph 0.8. Headings are Ink and paragraphs Muted. The margin is 5% of the window on each side, and at least 20px. Lines are balanced, so none ends in a single word on a TV.
+
+The QR code is the largest thing: 66 of that length, at least 16rem, and never wider than the page. It is black on a white panel in both themes, because a phone reads that best. The panel is the code's own quiet zone, with square corners and no border.
+
+The two columns need a window at least as wide as it is tall and 48rem of room (a container query, so it follows the text size). Otherwise the page is one column, with the QR code last.
+
 ### Horizon (signature)
 
 The teaser image. One render per aspect ratio (tall, land and wide), in AVIF and JPEG at several widths. The image's crop holds the ball's crest at the same height across sizes. In the ivory theme, the `#ball-green` filter is a gradient map from black to pickleball green. It removes the color, then maps dark to light onto near-black through to a yellow-green. Black stays near-black, so a circle mask per render hides the black around the ball and the ivory page shows through.
@@ -292,5 +304,5 @@ Browsers without CSS scroll-driven animations, and anyone who prefers reduced mo
 - **Don't** use Krona One for headlines, labels or buttons.
 - **Don't** add shadows, cards or boxed sections to the home page. The one exception is the pilot announcement, which needs a background because the ball is behind it.
 - **Don't** add a second filled button to a screen.
-- **Don't** add a color outside the six tokens. Pickleball green belongs to the ivory horizon only, the app's own colors stay inside its screenshots, and a partner's logo keeps its own colors.
+- **Don't** add a color outside the six tokens. Pickleball green belongs to the ivory horizon only, the app's own colors stay inside its screenshots, a partner's logo keeps its own colors, and the flyer's QR code is black on white.
 - **Don't** add graphics for ratings, data or a roadmap until they are published. Where we are is a plain list of what is done and what is next, with no dates except the pilot's month, no method and no chart. The one exception is the app screenshots in In the app today, which show the app as it is, labeled Pilot rating, with made-up players.
