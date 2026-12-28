@@ -75,6 +75,13 @@ export const RANKING_ROWS: readonly {
  */
 export const CITY_REGION_FROM_18 = 'You can show your city and region from age 18.';
 
+/**
+ * What showing the city and region does, for an adult: the search by place on Players finds them
+ * (frontend#1000), unless they left player search.
+ */
+export const CITY_REGION_SEARCH =
+	"While you're in player search, other players can also find you by them.";
+
 /** The line for Profile picture while it is locked off, as for City and region. */
 export const PICTURE_FROM_18 = 'You can show your profile picture from age 18.';
 
@@ -122,7 +129,10 @@ export function privacyNote(
 	switch (key) {
 		case 'city_region':
 			if (locked) return CITY_REGION_FROM_18;
-			return nameLocked ? null : COMMUNITY_NOTES.city_region;
+			if (nameLocked) return null;
+			return shown
+				? `${CITY_REGION_SEARCH} ${COMMUNITY_NOTES.city_region}`
+				: COMMUNITY_NOTES.city_region;
 		case 'picture':
 			return locked ? PICTURE_FROM_18 : null;
 		case 'gender_division':
