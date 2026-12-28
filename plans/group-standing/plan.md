@@ -80,7 +80,7 @@ The section keeps its title and its one "Pilot rating" label. It has up to three
 
 | When | What shows |
 | --- | --- |
-| Loading | The bar, if there is one, then "Loading your age group and division…" in a space about as high as the answer |
+| Loading | The bar, if there is one, then "Loading your age group and division…" in a space about as high as an answer with reasons: two under the bar, one without it. Room for two standings made the page jump after a 404 (0.21 at 390px, found in review) |
 | It fails to load | The bar, then "Your age group and division didn't load." with Try again. With no connection, the shared words for a section: "You're offline. Your age group and division need a connection. Check it, then try again." |
 | 404 (a backend without it) | The section as it is today: the bar with no group label, or nothing |
 | No bar, and an answer | The section with the groups only. No Rankings link, because that belongs to the bar |
@@ -120,6 +120,7 @@ All under `app/` unless noted.
 - `src/lib/features/players/player-detail.svelte` and `player-profile.svelte`: `standing` becomes `GroupStandingView | false` in place of a boolean. `player-profile.svelte` already passes it on and only checks whether it was given, so only its type and comment change, and Home downloads nothing more.
 - `src/routes/players/[code]/insights/+page.svelte`: the view, loaded like `performance` with `[you, pick.group]`, and `standing={owner.yours && standing}`. The page also waits until it knows whose it is, or can't tell, before it shows. Without that, the profile could come first and the section then pushed the whole page down (a shift of 0.50 at 390px, found while building, and there before with the bar alone). It is one more part of `section`, waited for once, so a later change of account clears nothing else.
 - `src/lib/mocks/handlers/group-standing.ts` and `handlers/index.ts`: after the backend's `group_standing.py`: the reasons in its order, the group from `COMMUNITY_INSIGHTS`, at least 50 players by the size range, and the 0.05 margin compared as decimals. It leaves out the engine version, which the mocks don't have, so `unavailable` comes from a test's own answer. Tamsin's Doubles then gives "Top half" in the women's division (3.41 against a median of 3.3) and "around or below the middle" in 30 to 39 (a median of 3.6), and her Singles `not_established`.
+- `src/lib/mocks/handlers/insights-summary.ts`: `formatParam` takes the parameter's name, because this read calls it `rating_format`. `src/lib/mocks/player-rules.ts`: `ageOn` is exported, for the age on January 1.
 - `e2e/`: a new `group-standing.spec.ts`. `insights.spec.ts`, `large-text.spec.ts`, `read-once.spec.ts` and `steady-loading.spec.ts` get Insights with the groups.
 - `AGENTS.md`: the Insights bullet (Where you stand and when it shows), the label list, and Charts ("Where you stand, which has none" is no longer true of the whole section).
 - This plan, and `plans/player-standing/plan.md`, whose "Nothing when null" decision this replaces.
@@ -156,7 +157,7 @@ Not done: a standing by state, a share button, a chart for the groups, a link to
 | 3, 6 | view tests with late answers, and a route test for the account change |
 | 4, 7, 8 | component tests for every state, with the label counted in each |
 | 5 | e2e: record the requests on your own page (one per format), on another player's and in the preview (none) |
-| 9 | `steady-loading.spec.ts` on Insights at both widths |
+| 9 | `steady-loading.spec.ts` on Insights at both widths: two standings, one joined reason, two reasons and a 404, with and without the bar where each can be |
 | 10 | `large-text.spec.ts`, axe on the section, the browser check |
 | 11 | `pnpm api:gen`, then no diff, and a scripted comparison of the two snapshots |
 | 12 | `PUBLIC_API_MOCK=off pnpm build && pnpm check:build && pnpm check:size` |

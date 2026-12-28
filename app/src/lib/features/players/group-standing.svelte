@@ -43,8 +43,10 @@
 		<p class="max-w-md text-sm text-muted">{GROUPS_NOTE}</p>
 	{/if}
 {:else}
+	<!-- Room for an answer with reasons: two groups under the bar, one joined without it. More room, as
+	     for two standings, would make the page jump up after a 404. -->
 	<LoadingState
 		label="Loading your age group and division…"
-		class="content-start {hasBar ? 'min-h-96' : 'min-h-24'}"
+		class="content-start {hasBar ? 'min-h-32' : 'min-h-12'}"
 	/>
 {/if}
