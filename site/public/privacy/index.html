@@ -192,9 +192,9 @@
           </li>
           <li>
             <strong>Birth month and year</strong>, never the day. We use them for the age on your profile, age divisions
-            and the rule that players must be 13 or older. Once there are partner apps, an app you allow will also use your
-            age to check which events you can enter. We also use them to tell you where you stand in your age group, and
-            for community stats (see
+            and the rule that players must be 13 or older. Once there are partner apps, an app you allow will also use
+            your age to check which events you can enter. We also use them to tell you where you stand in your age
+            group, to leave matches with a player under 18 out of clubs' lists of matches, and for community stats (see
             <a href="#community-stats">Community stats</a> below).
           </li>
           <li>
@@ -633,7 +633,8 @@
           </li>
           <li>
             A moderator can rename the club or take its page down. While a page is down, other players can't open it, or
-            see the club's picture or members. Matches already recorded there still show the club's name.
+            see the club's picture, members, ranking or list of matches. Matches already recorded there still show the
+            club's name.
           </li>
           <li>
             You get your own reports, without the reason they were closed, in your copy of your data. A report is kept while
@@ -865,9 +866,10 @@
         <ul>
           <li>
             <strong>Display name and OPEN Code:</strong> every signed-in player, including in player search and in
-            clubs' member lists, if you are in them (see "Your clubs" below). While an account is inactive, its matches
-            show "Inactive player" instead. Once an account is deleted, they show "Deleted player". Player search and
-            member lists leave both out.
+            clubs' member lists, rankings and lists of matches, if you are in them (see "Your clubs" below). While an
+            account is inactive, its matches show "Inactive player" instead. Once an account is deleted, they show
+            "Deleted player". Player search and member lists leave both out, and a club's list of matches leaves out
+            every match with one of them.
           </li>
           <li>
             <strong>Your matches:</strong> you see all of yours. A match names every player in it by display name and
@@ -876,11 +878,13 @@
             is active. This includes players aged 13 to 17. No setting hides them, because a rating can only be trusted
             if others can see the matches behind it. With most of these matches, they also see how the match changed
             your singles or doubles rating. No setting hides that either. They don't see the change when another player
-            in the match has an inactive or deleted account. Players who weren't in a match don't see it while it is
-            waiting for confirmation, disputed or voided, unless they act for its event's organizer (see "Matches from
-            an event" below). Staff and moderators whose role needs it can see every match. Everyone who can see a match
-            also sees its event's name and code, its organizer's OPEN Code, and its club's name and code. A match never
-            shows the organizer's name. If an organizer is one person, its code points to that person.
+            in the match has an inactive or deleted account. A club's list of matches can also show your confirmed
+            matches, but only if every player in the match shows their clubs and is 18 or older (see "Your clubs"
+            below). Players who weren't in a match don't see it while it is waiting for confirmation, disputed or
+            voided, unless they act for its event's organizer (see "Matches from an event" below). Staff and moderators
+            whose role needs it can see every match. Everyone who can see a match also sees its event's name and code,
+            its organizer's OPEN Code, and its club's name and code. A match never shows the organizer's name. If an
+            organizer is one person, its code points to that person.
           </li>
           <li>
             <strong>Matches from an event:</strong> the people who act for the event's verified organizer, with two-factor
@@ -914,8 +918,9 @@
           <li>
             <strong>Your clubs:</strong> whoever your privacy setting allows, either other signed-in players or only
             you. One setting covers your home club, which shows on your profile, and the member lists of all your clubs.
-            Your profile doesn't show your other clubs. OPEN won't tell partner apps which clubs you are in. The audit
-            record says that your clubs changed, never which club.
+            It also decides whether you can be in a club's ranking or list of matches. Your profile doesn't show your
+            other clubs. OPEN won't tell partner apps which clubs you are in. The audit record says that your clubs
+            changed, never which club.
             <p>
               A club's member list shows signed-in players the display name and OPEN Code of its members, and how many
               there are. They can also search the list by name. You are in the list and the count only while your clubs
@@ -924,15 +929,38 @@
               out.
             </p>
             <p>
-              If you leave player search but still show your clubs, your home club stays on your profile. Someone who
-              compares it with that club's member list can then tell that you left player search. Someone who checks a
-              list often can also see who was added to it or is no longer in it. If you set your clubs to "only you",
-              neither your profile nor any member list shows them.
+              A club also has a ranking of its members, by singles and by doubles rating. It shows signed-in players each
+              member's display name, OPEN Code, rating and reliability, at most the top 100. You are in it only if you are
+              in the club's member list, you appear in rankings and your rating is reliable enough. Nothing says that a
+              member was left out, but someone who compares the ranking with the member list and your rating can often
+              tell that you left rankings.
             </p>
             <p>
-              A match still shows the club it was played at, whatever your setting. If a moderator takes a club's page
-              down, nobody sees it as one of your clubs, you included, until the page is back. We keep that you are in
-              it, and that it is your home club, unless you change that, and both stay in your copy of your data.
+              A club also has a list of matches: the confirmed matches that were sent to OPEN with the club's name on
+              them. Only partner apps can put a club's name on a match, so these lists stay empty until there are partner
+              apps. The list shows signed-in players the date, the format and scoring, the scores, the event's name, if
+              there is one, and each player's display name and OPEN Code. A match is in it only while every player in it
+              shows their clubs, is 18 or older and has an active account, and while it isn't held as a possible repeat.
+              You can be in a club's list without being in the club, and also if you left player search.
+            </p>
+            <p>
+              Nothing says that a match was left out, but someone who compares the list with a player's own matches can
+              tell that one is missing. They may work out that somebody in it hides their clubs. It can also be missing
+              for another reason, such as a player under 18. Partner apps won't get a club's ranking or list of matches.
+            </p>
+            <p>
+              If you leave player search but still show your clubs, your home club stays on your profile. Someone who
+              compares it with that club's member list can then tell that you left player search. Someone who checks a
+              club's member list, ranking or list of matches often can also see who or what was added to it or is no
+              longer in it. If you set your clubs to "only you", neither your profile nor any member list shows them,
+              and you are in no club's ranking. Every match you played in also comes off the clubs' lists of matches,
+              for the other players in it too.
+            </p>
+            <p>
+              In a player's match history, a match still shows the club it was played at, whatever your setting. If a
+              moderator takes a club's page down, nobody sees it as one of your clubs, you included, until the page is
+              back. We keep that you are in it, and that it is your home club, unless you change that, and both stay in
+              your copy of your data.
             </p>
           </li>
           <li>
@@ -1000,7 +1028,7 @@
             see the club's name and OPEN Code. A club's admins see the other admins by display name and OPEN Code, never
             by email address. Every signed-in player can also see a list of a club's events, with each one's name, code, kind and dates, even before it has a match. The list doesn't show
             the organizer. Any signed-in player who can open the club's page can also see its picture (see "Club
-            pictures" above) and its member list (see "Your clubs" above).
+            pictures" above), and its member list, ranking and list of matches (see "Your clubs" above).
           </li>
           <li>
             <strong>Which agreements you accepted:</strong> you, in your copy of your data, and staff whose role needs it.
@@ -1033,8 +1061,10 @@
             the top 100. You appear in a ranking only while your ranking settings allow it and your account is active. A
             ranking for a region or city lists the players who live there, without showing a city or region next to a
             name, and only while your city and region setting also allows it. An area with fewer than five players lists
-            nobody. Leaving a ranking doesn't change your rating or hide your matches. Leaving rankings also leaves you
-            out of community charts about players (see <a href="#community-stats">Community stats</a> below).
+            nobody. A club's ranking lists the club's members, however few there are, and only while your settings for
+            your clubs and for player search also allow it (see "Your clubs" above). Leaving a ranking doesn't change
+            your rating or hide your matches. Leaving rankings also leaves you out of community charts about players
+            (see <a href="#community-stats">Community stats</a> below).
           </li>
           <li>
             <strong>Stats:</strong> you see all of yours, in every format. Other signed-in players see them while your
@@ -1552,9 +1582,11 @@
           <li>
             For players aged 13 to 17, the privacy settings start at "only you". They can show their stats and join
             clubs, but before they turn 18 they can't show their clubs, add a profile picture or show one to others,
-            show their gender division or city and region, appear in player search, in a club's member list or in
-            rankings, or show their last name in full. If they showed their home club before, it is now hidden. Partner
-            apps, once OPEN has any, will see the same things about them as about adults (see "Partner apps" above).
+            show their gender division or city and region, appear in player search, in a club's member list, in any
+            ranking, a club's included, or in a club's list of matches, or show their last name in full. If they showed
+            their home club before, it is now hidden. Once they turn 18 and show their clubs, a club's list can include
+            matches they played before that. Partner apps, once OPEN has any, will see the same things about them as
+            about adults (see "Partner apps" above).
           </li>
           <li>
             Players under 18 are never counted in a community chart about players. Totals include them and their matches
@@ -1820,7 +1852,9 @@
           </li>
           <li>
             The setting for your clubs covers your home club and the member lists of all your clubs. It replaces the
-            home club setting. If you are 18 or older, it starts from what you had chosen there.
+            home club setting. If you are 18 or older, it starts from what you had chosen there. Hiding your clubs also
+            takes you out of their rankings, and takes every match you played in off clubs' lists of matches, at clubs
+            you never joined too. Your matches still show in your match history.
           </li>
           <li>
             These settings choose what other players see in OPEN, not what partner apps will see. Once there are partner
@@ -1832,16 +1866,18 @@
           </li>
           <li>
             One setting covers player search: whether other players find you by name, or by your region and city if you
-            also show those to signed-in players. Turning it off also takes you off the member lists of your clubs.
-            Adults start in. Players aged 13 to 17 start out, and can't turn it on before they turn 18. Other players
-            can still add you to a match by your OPEN Code.
+            also show those to signed-in players. Turning it off also takes you off the member lists of your clubs and
+            out of their rankings. It doesn't take your matches off clubs' lists of matches. Adults start in. Players
+            aged 13 to 17 start out, and can't turn it on before they turn 18. Other players can still add you to a
+            match by your OPEN Code.
           </li>
           <li>
             Two settings cover rankings: whether you appear in any ranking, and in rankings for a region or city.
-            Turning off the first leaves you out of both. Adults start in. Players aged 13 to 17 start out, and can't
-            turn on the first before they turn 18. Players whose accounts existed before these settings did started out,
-            and choose whether to join. Leaving a ranking doesn't change your rating or hide your matches. Turning off
-            the first also leaves you out of community charts about players (see
+            Turning off the first leaves you out of both, and out of your clubs' rankings. The second doesn't change
+            your clubs' rankings. Adults start in. Players aged 13 to 17 start out, and can't turn on the first before
+            they turn 18. Players whose accounts existed before these settings did started out, and choose whether to
+            join. Leaving a ranking doesn't change your rating or hide your matches. Turning off the first also leaves
+            you out of community charts about players (see
             <a href="#community-stats">Community stats</a> above).
           </li>
           <li>

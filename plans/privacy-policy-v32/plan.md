@@ -10,7 +10,7 @@ Bring the policy up to date with backend v0.3.0 and the app that shipped with it
 
 ## Sign-off
 
-**Brad has not signed off on this wording as a whole.** It is a draft for them to read. On December 28, 2026 they chose to add the texts of that date below, the two about clubs last.
+**Brad has not signed off on this wording as a whole.** It is a draft for them to read. On December 28, 2026 they chose to add the texts of that date below, and on December 29, 2026 the two about a club's ranking and a club's matches.
 
 ## This version is the only one that week
 
@@ -40,6 +40,8 @@ The text itself is in the diff of `site/public/privacy/index.html`.
 | Reporting a club, and a club whose page a moderator took down | 2026-12-28, backend#888 | Reporting a club; emails; Home club; A club's name; Deleting; Copy |
 | Club members: joining clubs, the member list, and one setting for all of a player's clubs | 2026-12-29, backend#884 | What you give us; What OPEN records; Reporting a club; Who can see what; Ages; How long; Deleting; Copy; Your choices |
 | Club pictures | 2026-12-28, backend#885 | If you run events or act for a club; Reporting a club; Club pictures (new); emails; Who can see what; Services; Cookies; How long; Deleting; Copy |
+| A club's ranking of its members | 2026-12-29, backend#886 | Who can see what (Display name, Your clubs, A club's name, Rankings); Reporting a club; Ages; Your choices |
+| A club's list of matches | 2026-12-29, backend#887 | What you give us (birth month and year); Who can see what (Display name, Your matches, Your clubs, A club's name); Reporting a club; Ages; Your choices |
 | No reset before the pilot, so accounts stay and matches are permanent | 2026-12-28, Brad, backend#711 | The short version; Checking how well ratings predict matches; Matches are permanent; Deleting. Terms: OPEN's pilot; Your information; Ending your use |
 | Which clubs allow an organizer | 2026-12-24, #895 | An organizer's name |
 
@@ -50,6 +52,9 @@ The text itself is in the diff of `site/public/privacy/index.html`.
 - **Peak ratings:** adds who sees the date of the match behind a peak, and that a match counts only if the rating was reliable enough.
 - **Club members:** adds that a player's other clubs don't show on their profile, that everyone gets the same list and nothing says that a member was left out, that someone who checks a list often can see who was added or is gone, that OPEN won't tell partner apps which clubs a player is in, and that nobody, the player included, sees a club whose page is down among their clubs. The time a player joined is when OPEN added them, if they already had a home club.
 - **Club pictures:** adds the five fixed reasons, the version of the picture kept with a report, that moderators see the current picture while a report is open and can stop new ones, that a moderator who is an admin of the club doesn't see the report, that no email is sent if no picture is removed, and that the picture stays while the club's page is down.
+- **A club's ranking:** adds that your rating has to be reliable enough, and that there is no smallest size. The collected text said that someone "can tell" that you left rankings. The policy says "can often tell", because past the top 100 a player may just be rated lower (backend ADR 0175).
+- **A club's matches:** the collected text said "recorded with the club's name". The policy says that only partner apps can put a club's name on a match, so the lists stay empty until there are partner apps (backend ADR 0176). It also adds the format and scoring, that each player needs an active account, that a match held as a possible repeat is left out, that a match can be missing for another reason than a hidden club, and that a list can include matches from before a player turned 18.
+- **Both:** the text says "a club has", not "a club's page", because the app doesn't show either yet (#993). It adds that partner apps don't get them, and that someone who checks often can see what changed.
 - **Copy of your data:** says that it leaves out the engine's values for each match and the peaks. The backend's export has neither.
 - **Deleting your account:** the estimated rating is emptied. The engine's values for each match stay.
 - **Predictions:** adds that matches of players aged 13 to 17 count, that nobody can opt out, and that the charts show results from 200 matches.
@@ -63,24 +68,32 @@ A merge publishes the page at once, because `open-sites` deploys each push to `m
 Brad merges this with the release on Saturday, January 2, 2027, and not before (decided on December 28, 2026).
 
 1. backend#880 sets Privacy Policy version 32 and Terms version 10, and merges before the backend release is tagged.
-2. The backend release goes live, and this merges with it. Check that openpb.org shows Privacy Policy version 32 and Terms version 10. It has backend#893 (standing in a group), backend#896 (closing an organizer) and backend#897 (reporting a club), which make those texts true. It also needs backend#898 (club pictures), backend#899 (club members) and the change for backend#900, see below.
+2. The backend release goes live, and this merges with it. Check that openpb.org shows Privacy Policy version 32 and Terms version 10. It needs backend#893 (standing in a group), backend#896 (closing an organizer), backend#897 (reporting a club), backend#898 (club pictures), backend#899 (club members), backend#902 (no switches, for backend#900), backend#903 (a club's ranking) and backend#904 (a club's matches), which make those texts true. All of them are on backend `main` since December 29, 2026, so a release tagged from there has them. The text is true only once that release is live.
 3. "Agreement versions" is run by hand on backend `main`.
 
 If it is published after February 6, 2027, change the effective date first.
 
-### If backend#900 is not in the release
+### If one of the club features is not in the release
 
-The text on club members and club pictures is true only if backend#900 is in the same release, because it removes the settings that keep both off. If it isn't, revert the commit "Add club members and pictures to version 32" before the merge. If the release still has backend#899, then change three things after the revert:
+This happens only if the release is not tagged from backend `main` as it was on December 29, 2026, or if one of them is taken out first. Undo the newest first.
 
-- Ages and Your choices: players aged 13 to 17 can't show their home club before they turn 18, and one they showed is now hidden.
-- What you give us: OPEN also keeps a home club as a membership, with the time it was added.
-- Deleting your account and Getting a copy of your data: both cover that membership.
+- **Neither backend#903 nor backend#904:** revert the commit "Add a club's ranking and matches to version 32".
+- **Only backend#903 (ranking) is missing:** take the ranking out of Reporting a club, Display name, Your clubs (its paragraph, and the word in the sentences around it), A club's name, Rankings, Ages, and the items on clubs, player search and rankings in Your choices.
+- **Only backend#904 (matches) is missing:** take the list of matches out of Birth month and year, Reporting a club, Display name, Your matches, Your clubs (its two paragraphs, and the words in the sentences around them; "Partner apps won't get a club's ranking" stays), A club's name, Ages, and the items on clubs and player search in Your choices.
+- **backend#902 is missing:** club members and club pictures are then off. Revert that commit, then "Add club members and pictures to version 32". If the release still has backend#899, change three things after the reverts:
+  - Ages and Your choices: players aged 13 to 17 can't show their home club before they turn 18, and one they showed is now hidden.
+  - What you give us: OPEN also keeps a home club as a membership, with the time it was added.
+  - Deleting your account and Getting a copy of your data: both cover that membership.
+
+### If backend#905 is in the release
+
+backend#905 will make a club's list also include matches whose event is at the club. It is not built, so the policy describes only what backend `main` does on December 29, 2026. If it is in the same release, the start of the paragraph on a club's list of matches ("the confirmed matches that were sent to OPEN with the club's name on them. Only partner apps can put a club's name on a match, so these lists stay empty until there are partner apps.") is no longer true and has to change before this merges. If it comes later, the new wording goes on #778 and has to be published with that release.
 
 ## Not done
 
 - Facebook (#767), which is parked.
 - "No file has been made yet", until the first evaluation export.
-- Match predictions, the rating change email and rating cards stay conditional, because they are off in production.
+- Match predictions, score estimates and the rating change email are still worded as "once this is turned on", and rating cards as "once there are partner apps". They are off in production today, but backend#902 removes their switches too, so the first three are on as soon as the release is live. The words then describe something that has already happened. Brad decides whether to put them in the present tense here or in the next version.
 
 ## Changes since the first draft
 
@@ -90,3 +103,5 @@ The text on club members and club pictures is true only if backend#900 is in the
 - 2026-12-28: added reporting a club (backend#888). It goes further than what was collected: moderators see the reporter only by OPEN Code, a moderator who is an admin of the club doesn't see the report, and a club whose page is down is not shown to every signed-in player. Players can report a club in the app once #993 ships, so the text says "when you report a club".
 - 2026-12-28: Brad decided not to erase accounts and matches before the pilot, because nobody uses OPEN yet. The policy and the Terms now say that matches are permanent and that the reset won't happen. The other places that announce the reset change separately (#778).
 - 2026-12-28: added club members (backend#884) and club pictures (backend#885), as Brad asked. Both are in the present tense, not "once this is turned on", because backend#900 removes `CLUB_MEMBERS_ENABLED` and `CLUB_PICTURES_ENABLED`. One setting now covers the home club and the member lists, so the policy still counts nine settings that choose who sees what. The Terms don't change: their rule on pictures is about profile pictures, and stays true.
+- 2026-12-29: added a club's ranking of its members (backend#886, ADR 0175) and a club's list of matches (backend#887, ADR 0176), as Brad asked. Sources: the two comments of 2026-12-29 on #778, checked against backend `main` at 729a234a (`apps/players/memberships.py`, `apps/ratings/rankings.py`, `apps/ratings/club_api.py`, `apps/matches/club_matches.py`, `apps/matches/club_api.py`). Sentences that these made incomplete changed too: what the clubs, player search and rankings settings cover, who sees your matches and your display name, what birth month and year are used for, what is hidden while a club's page is down, and what players aged 13 to 17 are never in. OPEN stores nothing new for either, so Deleting, Copy and How long don't change, and neither do the Terms. See "If one of the club features is not in the release" for what to revert.
+- 2026-12-29: backend#900 has merged as backend#902, so the text on club members and club pictures no longer waits for a change without a pull request.
