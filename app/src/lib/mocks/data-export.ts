@@ -100,7 +100,14 @@ export function takeDataExport(store: MockStore, email: string, key: string): Da
 		agreements: [],
 		audit_events: [],
 		club_memberships: player ? exportedMemberships(store, player) : [],
-		club_picture_reports: [],
+		club_picture_reports: (store.state.clubPictureReports ?? [])
+			.filter((r) => r.email === email)
+			.map((r) => ({
+				club: r.club,
+				reason: r.reason,
+				created_at: r.createdAt,
+				closed_at: null
+			})),
 		club_reports: (store.state.clubReports ?? [])
 			.filter((r) => r.email === email)
 			.map((r) => ({

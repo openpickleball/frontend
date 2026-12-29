@@ -153,6 +153,10 @@ export type FixtureClub = {
 	region: string;
 	/** OPEN moderators took its page down: only its admins can read it. */
 	takenDown?: boolean;
+	/** Its picture's version, which is part of its addresses. None for a fixture club at first. */
+	picture?: { version: string } | null;
+	/** OPEN moderators stopped its picture uploads. */
+	pictureBlocked?: boolean;
 };
 
 /** Made-up club codes: `C-JNPR-4CRG`, `C-MRSH-7W13` and `C-TRNW-5KPP`. */

@@ -102,13 +102,20 @@ export const clubAllows = (store: MockStore, club: string, organizer: string): b
 export const findClub = (store: MockStore, code: string): FixtureClub | undefined =>
 	clubsOf(store).find((club) => looseCode(club.code) === looseCode(code));
 
-const clubOut = ({ code, name, city, region, takenDown }: FixtureClub): ClubOut => ({
-	club: code,
-	name,
-	city,
-	region,
-	picture: null,
-	taken_down: takenDown ?? false
+/** The addresses of the club's picture, or null when it has none. */
+function clubPictureOut({ code, picture }: FixtureClub): Schemas['ClubPictureOut'] | null {
+	if (!picture) return null;
+	const base = `/api/v1/clubs/${code}/picture/${picture.version}`;
+	return { small: `${base}/128`, large: `${base}/512` };
+}
+
+export const clubOut = (club: FixtureClub): ClubOut => ({
+	club: club.code,
+	name: club.name,
+	city: club.city,
+	region: club.region,
+	picture: clubPictureOut(club),
+	taken_down: club.takenDown ?? false
 });
 
 /**
@@ -128,7 +135,11 @@ export function club(store: MockStore, email: string, code: string): ClubPageOut
 }
 
 /** `clubs_readable_by`: a club that is up, or one of the account's own that OPEN took down. */
-function readableClub(store: MockStore, email: string, code: string): FixtureClub | undefined {
+export function readableClub(
+	store: MockStore,
+	email: string,
+	code: string
+): FixtureClub | undefined {
 	const found = findClub(store, code);
 	return found?.takenDown && !isAdmin(store.accountByEmail(email), found.code) ? undefined : found;
 }
@@ -141,13 +152,17 @@ const actsAsAdmin = (account: MockAccount | undefined, club: string): boolean =>
 	account?.active === true && hasMfa(account) && isAdmin(account, club);
 
 /** The club, when the account acts as its admin. Anyone else gets the same 404. */
-function managedClub(store: MockStore, email: string, code: string): FixtureClub | undefined {
+export function managedClub(
+	store: MockStore,
+	email: string,
+	code: string
+): FixtureClub | undefined {
 	const found = findClub(store, code);
 	return found && actsAsAdmin(store.accountByEmail(email), found.code) ? found : undefined;
 }
 
 /** As `managedClub`, for a change that a club refuses while its page is taken down. */
-function changeableClub(
+export function changeableClub(
 	store: MockStore,
 	email: string,
 	code: string
