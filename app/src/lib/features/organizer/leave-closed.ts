@@ -91,13 +91,19 @@ export async function dropClosed(organizer: string, current: () => boolean): Pro
 	return true;
 }
 
+/** The id of Your organizers on Organize, which takes focus when one of its rows goes. */
+export const YOUR_ORGANIZERS_ID = 'your-organizers';
+
 /**
- * After the drop: when the last membership went and Organize stays for its clubs, the section that had
- * focus is gone. Puts focus on the page's title then, unless the player is using something else.
+ * After the drop, on Organize: the row that went can have had focus, also in a page the player came
+ * back to, where the dialog that sent the close is gone. Puts focus where an ordinary close does, on
+ * Your organizers, or on the page's title when the last one went. Not while something else has focus.
  */
 export async function focusOrganize(): Promise<void> {
 	await tick();
-	if (page.route.id !== ROUTES.organizer || session.isOrganizer) return;
+	if (page.route.id !== ROUTES.organizer) return;
 	const held = document.activeElement;
-	if (!held || held === document.body) document.querySelector('h1')?.focus();
+	if (held && held !== document.body) return;
+	const list = session.isOrganizer ? document.getElementById(YOUR_ORGANIZERS_ID) : null;
+	(list ?? document.querySelector('h1'))?.focus();
 }

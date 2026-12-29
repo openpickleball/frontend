@@ -102,7 +102,7 @@ In `app/src/lib/features/organizer/` unless said otherwise:
   - It leaves the organizer's own pages (its request, Members and Platforms) for Organize, or for Home when nothing opens Organize. It leaves Organize for Home when no membership is left, no club, and the clubs could be read. A player on any other page isn't moved.
   - Leaving is `goto(..., { replaceState: true })`. After it, it looks again, at most 5 times: another navigation can overtake it, and arriving on Organize reads the clubs again.
   - Then it drops the membership (`dropMembershipsRead()` and a filtered `session.organizers`) and calls `loadAccountState()`. When Organize stays only because the clubs could not be read, it reads just the memberships, because a read that finds no clubs would take the page away.
-  - `focusOrganize` then puts focus on the page's h1 when Organize stays with no membership and nothing holds focus, also for a player who went Back and Forward.
+  - When Organize stays and nothing holds focus, `focusOrganize` then puts it on Your organizers, as closing the dialog does, or on the page's h1 when no membership is left. So a player who went Back and Forward ends in the same place, also with focus in the row that went.
   - It never throws, because the close is done by then. The toast comes after it.
 - `closes-out.svelte.ts` (new): which organizers have a close out, by account, in memory. While one is out, the button in that organizer's row and in the offer is held, so a player who went Back and Forward can't send a second one.
 - `components/your-organizers.svelte`: the button and the dialog, inside the `{#key session.email}` there.

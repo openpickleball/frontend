@@ -10,6 +10,7 @@
 	import { Section } from '#lib/ui/section/index.js';
 	import { CLOSE_ORGANIZER, closeLabel } from '../close-copy.js';
 	import { isClosing } from '../closes-out.svelte.js';
+	import { YOUR_ORGANIZERS_ID } from '../leave-closed.js';
 	import { LIST_ORGANIZER, TAKE_OFF_ORGANIZER } from '../listing-copy.js';
 	import { MEMBERS_TITLE, RENAME } from '../members-copy.js';
 	import { PLATFORMS_TITLE, YOUR_ORGANIZERS_TITLE, openCodeLine } from '../platforms-copy.js';
@@ -77,7 +78,7 @@
 	const closed = () => (opener?.isConnected ? opener : section)?.focus();
 </script>
 
-<div bind:this={section} tabindex="-1" class="outline-none">
+<div bind:this={section} id={YOUR_ORGANIZERS_ID} tabindex="-1" class="outline-none">
 	{#if memberships.length > 0}
 		<Section title={YOUR_ORGANIZERS_TITLE}>
 			<ItemGroup>
