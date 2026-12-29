@@ -16,6 +16,7 @@ vi.mock('../services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../services.js')>()),
 	reportClub: vi.fn()
 }));
+vi.mock('$app/navigation', () => ({ goto: vi.fn(), afterNavigate: vi.fn(), snapshot: vi.fn() }));
 vi.mock('svelte-sonner', () => ({ toast: vi.fn() }));
 const report = vi.mocked(services.reportClub);
 
@@ -30,6 +31,10 @@ const CLUB: services.ClubPageData = {
 	is_member: false
 };
 const ADMIN_CLUB = { club: CLUB.club, name: CLUB.name, city: CLUB.city, region: CLUB.region };
+const MEMBERS: services.ClubMembersPage = {
+	items: [{ code: 'P-TEST-0001', display_name: 'Bea Sorrel' }],
+	count: 1
+};
 const LINK = 'https://app.openpb.org/clubs/C-TEST-0001';
 const UNVERIFIED = "OPEN hasn't verified this club.";
 
@@ -58,13 +63,15 @@ afterEach(async () => {
 });
 
 async function open(deps: Partial<ClubViewDeps> = {}, club: Partial<services.ClubPageData> = {}) {
-	const all: ClubViewDeps = {
+	const all: Partial<ClubViewDeps> = {
 		fetchClub: async () => ({ ...CLUB, ...club }),
 		settledClubs: async () => {},
 		ownCode: async () => 'P-MADE-UP',
+		fetchSettings: async () => null,
+		myClubs: async () => [],
 		...deps
 	};
-	return render(ClubPage, { code: CLUB.club, deps: all });
+	return render(ClubPage, { code: CLUB.club, deps: all, members: async () => MEMBERS });
 }
 type Screen = Awaited<ReturnType<typeof open>>;
 const button = (screen: Screen, name: string) => screen.getByRole('button', { name, exact: true });
@@ -85,13 +92,29 @@ describe('the header', () => {
 		await expect.element(trail.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
 	});
 
+	it('says how many members it has', async () => {
+		const screen = await open();
+		await expect.element(screen.getByText('12 members', { exact: true })).toBeVisible();
+		await screen.unmount();
+		const one = await open({}, { member_count: 1 });
+		await expect.element(one.getByText('1 member', { exact: true })).toBeVisible();
+		await one.unmount();
+		const none = await open({}, { member_count: 0 });
+		await expect.element(h1(none, CLUB.name)).toBeVisible();
+		expect(none.container.innerText).not.toMatch(/\b0\b/);
+	});
+
 	it('leaves out a place it does not have, and every part that comes later', async () => {
 		const screen = await open({}, { city: '', region: '' });
 		await expect.element(h1(screen, CLUB.name)).toBeVisible();
 		expect(screen.container.querySelector('[data-testid="player-place"]')).toBeNull();
 		const text = screen.container.innerText;
-		expect(text).not.toMatch(/member|ranking|match|join|picture|soon|\b12\b/i);
-		expect(screen.getByRole('heading', { level: 2 }).elements()).toHaveLength(1);
+		expect(text).not.toMatch(/ranking|match|picture|soon/i);
+		const titles = screen.getByRole('heading', { level: 2 }).elements();
+		expect(titles.map((title) => title.textContent)).toEqual([
+			'Members',
+			'Something wrong with this club?'
+		]);
 	});
 });
 
@@ -100,7 +123,7 @@ describe('while there is no club to show', () => {
 		const club = deferred<services.ClubPageData | null>();
 		const screen = await open({ fetchClub: () => club.promise });
 		await expect.element(h1(screen, 'Club')).toBeVisible();
-		await expect.element(screen.getByRole('status')).toHaveTextContent('Loading the club…');
+		await expect.element(screen.getByRole('status').first()).toHaveTextContent('Loading the club…');
 		expect(document.title).toBe('Club · OPEN Pickleball');
 		club.resolve(CLUB);
 		await expect.element(h1(screen, CLUB.name)).toBeVisible();

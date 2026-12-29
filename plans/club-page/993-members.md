@@ -51,7 +51,7 @@ Under `app/` unless said.
 - **`club-view.svelte.ts`.** `ClubView` also reads the player's settings, through the shared read of `GET me/player`, and, for a member, `GET me/clubs` to know the home club. Neither failure hides the page: without the memberships there is no home club button. A `refresh()` reads the club again without going back to `loading`, so the page doesn't jump, and an answer for an older run is dropped as `load` does.
 - **`membership.svelte.ts`, new.** The state of the actions: which dialog is open, busy, the problem, and what to say after. It holds the rules of criteria 9 and 10.
 - **`club-members.svelte.ts`, new.** The list: `load`, `query(text)`, `more()`, `cancel()`, `kept` and `restore`. It follows `PlacePlayers` for pages and the wait after a 429, and `PlayerSearch` for the pause after typing (`SEARCH_DELAY`). Neither is extended: one has no search as the player types, the other no pages. A member who comes twice, because the list moved between two pages, is kept once.
-- **Components**, in `features/clubs/components/`: `club-membership.svelte` (the buttons, the line for a member who isn't listed, the status), `join-club-dialog.svelte`, `leave-club-dialog.svelte`, `home-club-dialog.svelte`, all on `ConfirmDialog`, and `club-members.svelte` (a `Section` with `PlayerRow`s). `club-page.svelte` puts them in the order of `plan.md`. `ProfileHeader` gets an optional line for the number of members.
+- **Components**, in `features/clubs/components/`: `club-membership.svelte` (the buttons, the line for a member who isn't listed, the status), `membership-dialog.svelte` on `ConfirmDialog` (one dialog for join, leave and replacing a home club, because only the words differ), and `club-members.svelte` (a `Section` with `PlayerRow`s). `club-page.svelte` puts them in the order of `plan.md`. `ProfileHeader` gets an optional line for the number of members.
 - **`copy.ts`**: every new text.
 - **Mocks.** `clubs.ts`, `handlers/clubs.ts`, `handlers/players` and `player-rules.ts`: memberships and the home club in the store, the limit of 10, who is listed (both settings `signed_in`, an active account), `count` equal to `member_count`, the shared limit of 30 a minute and 300 a day, `q` from 3 characters by the start of a word, both names of the setting with the 422 when they differ, and the lock for ages 13 to 17. Refusals come in the backend's order. A saved mock state from before has none of this and must still load.
 - **Docs.** `app/AGENTS.md`: the item on a club's page, and the ones on Profile visibility and `kept-lists`. `plans/club-page/plan.md`: PRs 4 to 6 ticked, and the decisions below.
@@ -73,6 +73,9 @@ Under `app/` unless said.
 - Home club, replacing: "Make {club} your home club?" with "It replaces {other club}. You stay a member of both."
 - A member who isn't listed: "You're a member. Your clubs are hidden, so you're not in the list." or "You're a member. You're not in player search, so you're not in the list."
 - After: "You joined {club}.", "You left {club}.", "{club} is your home club.", "You have no home club now."
+- The buttons: "Join", "Leave", "Set as home club" and "Remove as home club", each with the club's name for a screen reader. In place of Join with no player: "Finish your player profile to join".
+- The number of members is left out at 0, because a member who isn't listed would read "0 members" beside "You're a member."
+- A change that the club, read again, doesn't show: "That didn't go through. Try again."
 - No clear answer: "We can't tell if that worked. Reload the page to check."
 
 ## Order of work

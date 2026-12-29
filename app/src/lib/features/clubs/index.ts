@@ -6,8 +6,8 @@
  *   create one.
  * - `CreateClub`: the `/clubs/new` page body, for any signed-in player. `CREATE_CLUB` and its hint
  *   name the Settings row that links to it.
- * - `ClubPage`: the `/clubs/{code}` page body: the club, its link to share, the way to its admin page
- *   for an admin, and the report for everyone else.
+ * - `ClubPage`: the `/clubs/{code}` page body: the club, join and leave, the home club, its link to
+ *   share, the way to its admin page for an admin, its members, and the report for everyone else.
  * - `ManageClubPage`: the `/clubs/{code}/manage` page body, for the club's admins: the profile with
  *   its edit, and the way to its organizers and admins.
  * - `ClubOrganizersPage` and `ClubAdminsPage`: `/clubs/{code}/organizers` and `/clubs/{code}/admins`.

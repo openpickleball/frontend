@@ -5,18 +5,21 @@
  * short labels, such as Cancel and Save, are in the components.
  *
  * What the copy must not do. It never says or hints whether an invited address has an account, is an
- * admin or was invited before. It never says why a name is locked: the reason could be a player's
- * choice of home club. It never says that a club or an organizer is verified by a grant, or that a
- * club admin can record or confirm a match.
+ * admin or was invited before. It never says why a name is locked, because the backend doesn't. It never says that a club or an organizer is verified by a grant, or that a
+ * club admin can record or confirm a match. On a club's page it never says or hints that a member is
+ * missing from the list, that the club checked its members, or that a member may record or confirm a
+ * match.
  */
 import {
 	AGREEMENTS_REQUIRED,
+	AGREEMENTS_REQUIRED_MESSAGE,
 	loadFailedText,
 	waitText,
 	type AppError,
 	type AppErrorKind
 } from '#lib/api/index.js';
 import type { ReportTexts } from '#lib/features/organizer-reports/index.js';
+import type { MySettings } from '#lib/features/players/index.js';
 import {
 	UnclearCreate,
 	type ClubProfile,
@@ -30,7 +33,16 @@ export const TRY_AGAIN = 'Try again';
 export const placeOf = ({ city, region }: Pick<ClubProfile, 'city' | 'region'>): string =>
 	[city, region].filter(Boolean).join(', ');
 
-const tooManyRequests = (error: AppError) =>
+/** What the text about a failed read needs to know. */
+type Refused = Pick<AppError, 'kind'> & Partial<Pick<AppError, 'code' | 'retryAfter'>>;
+
+/** Why a read failed: the wait after a 429, a hold's own text, or `otherwise`. */
+const readProblem = (error: Refused, otherwise: string): string => {
+	if (error.kind === 'throttled') return tooManyRequests(error);
+	return error.code === AGREEMENTS_REQUIRED ? AGREEMENTS_REQUIRED_MESSAGE : otherwise;
+};
+
+const tooManyRequests = (error: Partial<Pick<AppError, 'retryAfter'>>) =>
 	`Too many requests. Try again ${waitText(error.retryAfter ?? null)}.`;
 
 /** Why a read or a change did not go through. `notAllowed` is for a plain 403 or a 404. */
@@ -136,6 +148,102 @@ export const REPORT_CLUB: ReportTexts<ClubReportReason> = {
 	}
 };
 
+// Joining a club, leaving it, and the home club.
+
+/** What a confirm asks, and what will change. */
+export type ConfirmText = { title: string; means: string[] };
+
+export const JOIN = 'Join';
+export const LEAVE = 'Leave';
+export const SET_HOME_CLUB = 'Set as home club';
+export const REMOVE_HOME_CLUB = 'Remove as home club';
+/** In place of Join, for an account with no player. */
+export const JOIN_NEEDS_PROFILE = 'Finish your player profile to join';
+export const CHANGE_WHO_SEES = 'Change who sees your clubs';
+
+const IN_THE_LIST = "in the club's list of members";
+/** Who will see the player: from their own settings, or what it depends on when those are unknown. */
+function whoSees(settings: MySettings | null): string {
+	if (settings === null) {
+		return `Your settings for clubs and player search decide whether other players see you ${IN_THE_LIST}.`;
+	}
+	const { club, search } = settings.privacy;
+	if (club === 'signed_in' && search === 'signed_in') {
+		return "Every signed-in player can see your name in the club's list of members.";
+	}
+	if (settings.nameLocked) {
+		return `You won't be ${IN_THE_LIST}. You can show your clubs from age 18.`;
+	}
+	return club === 'private'
+		? `Your clubs are hidden, so you won't be ${IN_THE_LIST}.`
+		: `You're not in player search, so you won't be ${IN_THE_LIST}.`;
+}
+export const joinText = (club: string, settings: MySettings | null): ConfirmText => ({
+	title: `Join ${club}?`,
+	means: [whoSees(settings), 'Nobody at the club approves new members.']
+});
+
+const HOME_CLUB_ENDS = "It's your home club, so you'll have no home club.";
+/** `isHome` is null when the app doesn't know the home club. */
+export const leaveClubText = (club: string, isHome: boolean | null): ConfirmText => ({
+	title: `Leave ${club}?`,
+	means: [
+		...(isHome === null ? ["If it's your home club, you'll have no home club."] : []),
+		...(isHome ? [HOME_CLUB_ENDS] : []),
+		'You can join again at any time.'
+	]
+});
+export const replaceHomeText = (club: string, other: string): ConfirmText => ({
+	title: `Make ${club} your home club?`,
+	means: [`It replaces ${other}. You stay a member of both.`]
+});
+
+/** For a member's own eyes: why they aren't in the list. Null when they are, or it isn't known. */
+export function unlistedNote(settings: MySettings | null): string | null {
+	if (settings?.privacy.club === 'private') {
+		return "You're a member. Your clubs are hidden, so you're not in the list.";
+	}
+	if (settings?.privacy.search === 'private') {
+		return "You're a member. You're not in player search, so you're not in the list.";
+	}
+	return null;
+}
+
+export const youJoined = (club: string) => `You joined ${club}.`;
+export const homeClubSet = (club: string) => `${club} is your home club.`;
+export const HOME_CLUB_REMOVED = 'You have no home club now.';
+/** The backend's limit (`CLUBS_PER_PLAYER`), which it enforces. */
+export const CLUB_LIMIT_TEXT =
+	"You're in 10 clubs, the most a player can be in. Leave one to join this one.";
+export const NOT_THROUGH = "That didn't go through. Try again.";
+export const UNSURE = "We can't tell if that worked. Reload the page to check.";
+export const joinNotAllowed = (club: string) => `You can't join ${club} right now.`;
+export const leaveClubNotAllowed = (club: string) => `You can't leave ${club} right now.`;
+export const homeClubNotAllowed = "You can't change your home club right now.";
+
+// A club's members.
+
+export const MEMBERS_TITLE = 'Members';
+/**
+ * "12 members", in the header. Nothing for none: a member who isn't in the list would read that there
+ * are 0 beside "You're a member."
+ */
+export const memberCountText = (count: number) =>
+	count === 0 ? '' : `${count} ${count === 1 ? 'member' : 'members'}`;
+export const MEMBERS_LOADING = 'Loading the members…';
+export const membersLoadFailed = (error: Refused) =>
+	readProblem(error, loadFailedText(error.kind, 'the members'));
+export const MEMBERS_EMPTY = 'No members to show.';
+export const MEMBERS_SEARCH_LABEL = 'Search members by name';
+export const SEARCHING = 'Searching…';
+export const SHOW_MORE = 'Show more';
+export const MORE_FAILED = "More members didn't load.";
+/** The answer to a search, once per answer. */
+export function matchCountText(count: number): string {
+	if (count === 0) return 'No name in this list matches.';
+	return count === 1 ? '1 name matches.' : `${count} names match.`;
+}
+
 // A club's admin page.
 
 export const DETAILS_TITLE = 'Details';
@@ -191,9 +299,6 @@ export const organizerAllowed = (code: string, club: string) =>
 	`${code} can now use ${club}'s name.`;
 export const allowNotAllowed = (club: string) =>
 	`You can't allow an organizer for ${club} right now. You may not be an admin any more.`;
-
-/** What a confirm asks, and what will change. */
-export type ConfirmText = { title: string; means: string[] };
 
 export const STOP = 'Stop';
 export const stopText = (code: string, club: string): ConfirmText => ({
