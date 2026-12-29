@@ -75,7 +75,9 @@ Under `app/` unless said.
 - After: "You joined {club}.", "You left {club}.", "{club} is your home club.", "You have no home club now."
 - The buttons: "Join", "Leave", "Set as home club" and "Remove as home club", each with the club's name for a screen reader. In place of Join with no player: "Finish your player profile to join".
 - The number of members is left out at 0, because a member who isn't listed would read "0 members" beside "You're a member."
-- A change that the club, read again, doesn't show: "That didn't go through. Try again."
+- After no clear answer, when the club, read again, doesn't show the change: "That didn't go through. Try again." After a clear answer that the club, read again, contradicts, the page says that it can't tell, in the words below.
+- Leaving a club that OPEN took down leaves out "You can join again at any time.", because nobody can join it.
+- An admin who gives up that role reads words about the role, never "Leave {club}?" or "You left {club}.", because they can still be a member. In the same way, a member who leaves may still be an admin.
 - No clear answer: "We can't tell if that worked. Reload the page to check."
 
 ## Order of work
@@ -86,6 +88,19 @@ Under `app/` unless said.
 4. Membership: state, dialogs, buttons and the number of members.
 5. Members: list, Show more, search, then Back.
 6. e2e, then the docs.
+
+## After the first review
+
+The first review found that a press acted on what the page had read earlier, which another tab or device can have changed: "Remove as home club" could erase another home club, "Set as home club" could replace one with no question or join a club again that the player had left, and Join could promise that the player won't be in the list when they will. One rule removes the cause.
+
+- **Read before each change.** At the press that sends, the app reads only what the question depends on: the settings for Join, `GET me/clubs` for the others. Never the club, because a member must still be able to leave a club that is gone for them. The order is read, `stillSameAccount()`, decide, send, and nothing of the read shows before the account check.
+- **Ask again only when the change would do more than the player agreed to.** Join: they would now be listed, and the text didn't say so. Leave: the club is now their home club, and the text didn't say so. Set or replace: the home club is another club than the one named, or there was no question. Then nothing is sent, the dialog has the new text and a screen reader hears it, and a second press of a double press can't accept it unread.
+- **Nothing left to do.** Set or replace when the club is no longer in the player's clubs or is already the home club, and Remove when it isn't the home club: nothing is sent, the club and the list are read again, and the page says what is so now. Leave is always sent, because the list of the player's clubs leaves out one that OPEN took down.
+- **A read that fails.** Set, replace and Remove send nothing and say why, and their button stays. Join and Leave ask with the words for "not known", once, and are then sent.
+- **The read after a change** shows only once `stillSameAccount()` has passed too.
+- A short gap between the read and the change stays, because the API has no conditional update. A home club that OPEN took down is not in any answer, so the app can't ask before it replaces one.
+
+Also from that review: the search box stays on the page once it has shown, so clearing it never takes focus away. `load()` and `refresh()` share the step that shows a club. The dialog that deletes an account names the clubs. After every change focus falls back to the title when no button is left.
 
 ## Risks
 
