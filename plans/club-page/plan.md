@@ -1,6 +1,6 @@
 # Club page
 
-**Status:** approved on 2026-12-28 and under way. PR 1 is built.
+**Status:** active. Approved on 2026-12-28. PR 1 is built.
 
 ## Goal
 
@@ -54,7 +54,7 @@ Rankings, Members and Matches each load, fail and show an empty state on their o
 | `/clubs/{code}/admins` and `/organizers` | The club's admins, as today | Organize | Organize › Club › Admins or Organizers. "Club" links to `/manage` |
 | `/clubs/new`, `/clubs/invites/{key}` | As today | As today | As today |
 
-- `isCurrent` in `nav.ts` marks Organize only on the three admin pages (PR 1). Before, it marked it on all of `/clubs`.
+- `isCurrent` in `nav.ts` marks Organize only on the three admin pages (PR 1). Before, it marked it on every page under `/clubs` but `/clubs/new`.
 - The Clubs section on Organize, the end of Create a club and the end of a club's invite link to `/manage`, so an admin's way of working stays the same.
 - `leaveOnClubLoss` and `club-load.ts` stay with the admin pages. A player who stops being an admin keeps the club's page and loses only the "Manage club" link.
 
@@ -263,15 +263,15 @@ They were noted on the issues on December 27, 2026.
 ## Decisions
 
 - 2026-12-27 (confirmed 2026-12-28): the admin page moves to `/clubs/{code}/manage`, and its two sub-pages keep their addresses. The emails link only to `/clubs/invites/{key}`, so no emailed link breaks.
-- 2026-12-27 (confirmed 2026-12-28): the page is its own route for everybody, admins included. It has no admin mode, so an admin sees what the players see.
+- 2026-12-27 (recommended, to confirm): the page is its own route for everybody, admins included. It has no admin mode, so an admin sees what the players see.
 - 2026-12-27: this plan has a directory of its own, because `plans/clubs/` is done and covers another audience.
 - 2026-12-28 (1a, on backend#884): a player aged 13 to 17 can't show their clubs before 18. This accepts the exception that the migration hides one who shows their home club today.
-- 2026-12-28 (2a, on backend#884): the member list also leaves out players who hide from player search.
-- 2026-12-28 (3a, on backend#884): setting a home club the player hasn't joined joins it.
-- 2026-12-28 (4b, on backend#884): a new setting for a player's clubs replaces `home_club_visibility`.
+- 2026-12-28 (2a, on backend#884): the member list, its search and the count also leave out players who hide from player search.
+- 2026-12-28 (3a, on backend#884): setting a home club the player hasn't joined joins it, within the limit of 10.
+- 2026-12-28 (4b, on backend#884): a new setting for a player's clubs replaces `home_club_visibility`. It starts from each player's current value.
 - 2026-12-28 (5a): a player finds their own clubs in a "Your clubs" section at the end of Home, and a club's trail starts at Home.
 - 2026-12-28 (6a): another player's profile doesn't show their clubs in this work. That gets an issue of its own, with a backend part.
-- 2026-12-28 (7a): Matches explains its rule with one line that is always there, at every club: "Only confirmed matches where every player shows their clubs are listed here." This relaxes the decision that the section never says that some were left out.
+- 2026-12-28 (7a): Matches explains its rule with one line that is always there, at every club: "Only confirmed matches where every player shows their clubs are listed here." It never says that something was left out of this club's list. A reader can tell from it that matches can be missing, and that is accepted.
 - 2026-12-28 (8a): the page ships in steps, in the merge order above.
 - 2026-12-28 (9a): Simple view gets no club page of its own. The standard page opens in the Simple layout.
-- 2026-12-28 (10a): players are told that their setting covers more by the new policy version, which a backend release before the one with backend#884 asks them to accept.
+- 2026-12-28 (10a): players are told that their setting covers more by the new policy version, which a backend release before the one with backend#884 asks them to accept. This accepts that a player who doesn't open the app between the two isn't told first.

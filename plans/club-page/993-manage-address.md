@@ -42,7 +42,7 @@ Brad approved this plan on 2026-12-28, with the recommended answers to questions
 
 ## Risks
 
-- **Back while the page starts (riskiest).** The other pages that send on read whose page it is after they mount. This one's load waits for the clubs. SvelteKit doesn't listen for Back until its first navigation ends, so a press then is replayed by `src/lib/early-back.ts` while `sendOn` also moves. A `redirect` in the load would be shorter, but `replayEarlyBack` drops the press when the first navigation is not of the type `enter`. So it stays `sendOn`, and an e2e test holds `GET /api/v1/clubs` and proves the order. `code.asked` in the shared test can't be used for it, because no code file is asked for until the replay.
+- **Back while the page starts (riskiest).** The other pages that send on read whose page it is after they mount. This one's load waits for the clubs. SvelteKit doesn't listen for Back until its first navigation ends, so a press then is replayed by `src/lib/early-back.ts` while `sendOn` also moves. A `redirect` in the load would be shorter. But on a Back or Forward, SvelteKit follows a redirect and writes no history entry, so the admin page would show at `/clubs/{code}`. (Corrected in review: this said that a redirect drops the press. It doesn't, because the navigation keeps its type `enter`.) So it stays `sendOn`, and an e2e test holds `GET /api/v1/clubs` and proves the order. `code.asked` in the shared test can't be used for it, because no code file is asked for until the replay.
 - **A missed link** still works through the send-on, so no failing page would show it. The tests check each link's address.
 - **The nav on `/clubs/{code}`** marks nothing for the moment before the page goes on. PR 3 gives the page its place in the nav.
 
