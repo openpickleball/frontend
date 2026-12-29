@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { MOCK_PASSWORD, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
+import { GRANTED_CLUB, MOCK_PASSWORD, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import { signIn } from './helpers';
 
 // Keyboard focus on a phone (frontend#859): Tab and Shift+Tab never leave the focused control
@@ -11,6 +11,7 @@ const PAGES = [
 	{ name: 'Record', path: '/record', ready: 'Game 1' },
 	{ name: 'Players', path: '/players', ready: 'Doubles rankings' },
 	{ name: 'Players by place', path: '/players?by=place', ready: 'Look in' },
+	{ name: 'a club', path: `/clubs/${GRANTED_CLUB}`, ready: 'Report this club' },
 	{ name: 'Settings', path: '/settings', ready: 'Sign out' }
 ];
 

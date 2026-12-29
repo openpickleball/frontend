@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
+import { GRANTED_CLUB, MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import { signIn } from './helpers';
 
 // Each read of a page goes out once per load (frontend#655, frontend#864). Runs against
@@ -103,6 +103,11 @@ const opened: [string, string, (page: Page) => Locator][] = [
 	['the preview of your profile', own, (page) => page.getByTestId('own-profile-note')],
 	['another player', `/players/${oren.code}`, (page) => page.getByTestId('ratings')],
 	['Compare', `/players/${oren.code}/compare`, (page) => page.getByTestId('your-record')],
+	[
+		'A club',
+		`/clubs/${GRANTED_CLUB}`,
+		(page) => page.getByRole('button', { name: 'Report this club' })
+	],
 	['Settings', '/settings', (page) => page.getByRole('switch', { name: /recorded/i })],
 	['Profile visibility', '/profile/privacy', (page) => page.getByTestId('settings')],
 	['Profile details', '/profile/details', (page) => page.locator('#profile-city')],
