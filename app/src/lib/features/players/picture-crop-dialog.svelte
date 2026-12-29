@@ -34,19 +34,24 @@
 	let {
 		open = $bindable(false),
 		bitmap,
+		title = 'Crop your picture',
 		onSave,
 		busy = false,
-		error = null
+		error = null,
+		onclosed
 	}: {
 		open?: boolean;
 		/** The chosen file, decoded. Closed when the dialog closes. */
 		bitmap: ImageBitmap | null;
-		/** Send the square. True when it was saved, which closes the dialog. */
+		title?: string;
+		/** Send the square. True closes the dialog. */
 		onSave: (blob: Blob) => Promise<boolean>;
 		/** A picture change is already in flight. */
 		busy?: boolean;
 		/** Why the last save failed, in words for the player. */
 		error?: string | null;
+		/** The dialog closed. Without `preventDefault`, the browser puts focus back. */
+		onclosed?: (event: Event) => void;
 	} = $props();
 
 	const FRAME_LABEL = 'Picture position. Use the arrow keys to move it.';
@@ -184,9 +189,10 @@
 		class="max-h-svh overflow-y-auto"
 		onEscapeKeydown={holdWhileBusy}
 		onInteractOutside={holdWhileBusy}
+		onCloseAutoFocus={onclosed}
 	>
 		<DialogHeader>
-			<DialogTitle>Crop your picture</DialogTitle>
+			<DialogTitle>{title}</DialogTitle>
 			<DialogDescription>
 				Drag the picture or use Zoom to choose what shows in the square.
 			</DialogDescription>

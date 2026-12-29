@@ -340,7 +340,9 @@
  * `MySettings.pictureRelevant` says whether the picture setting matters (a picture, or an upload
  * allowed). `ProfileDetails` starts with `ProfilePictureSection` in the same case: it crops the
  * file in `PictureCropDialog` and saves or removes it through `ProfileStore`, which hands the
- * answer to `myCode.showPicture` for the account tab and menu.
+ * answer to `myCode.showPicture` for the account tab and menu. `PictureSection` and
+ * `ReportPictureFormDialog` are the parts of the two that a club's picture shares, and
+ * `pictureUpload` is the multipart body of both uploads.
  */
 export { myCode } from './my-code.svelte.js';
 export { default as CompareAction } from './compare-action.svelte';
@@ -425,6 +427,7 @@ export {
 	fetchRatingHistory,
 	fetchRatings,
 	noteOwnChange,
+	pictureUpload,
 	removeMyPicture,
 	reportPicture,
 	uploadMyPicture,
@@ -463,6 +466,7 @@ export type {
 	MySettings,
 	PartnerStats,
 	Picture,
+	PictureOutcome,
 	PictureReportReason,
 	PlayerStats,
 	ProfileSection,
@@ -473,7 +477,9 @@ export type {
 export { default as PlayerRow, type PlayerRowRating } from './player-row.svelte';
 export { playerTrail } from './profile-trail.js';
 export { forgetKeptLists, keepList, listStamp, newListKey, recallList } from './kept-lists.js';
-export { placeInput } from './profile-copy.js';
+export { PICTURE_UNUSABLE, pictureThrottled, placeInput } from './profile-copy.js';
+export { default as PictureSection } from './picture-section.svelte';
+export { default as ReportPictureFormDialog } from './report-picture-form-dialog.svelte';
 export { forgetPlayerName, hintPlayerName, playerNameHint } from './name-hint.js';
 export { changeOwnPlayer, forgetOwnPlayerRead } from './own-player-read.js';
 export { pageOwner, type PageOwner } from './page-owner.svelte.js';

@@ -384,6 +384,17 @@ export async function removeMyEstimate({ api = appApi }: ApiOption = {}): Promis
 /** The name the picture goes under. The backend reads the bytes, not the name. */
 const PICTURE_FILENAME = 'picture.jpg';
 
+/** The multipart body of a picture upload, for the upload client: the file as `file`. */
+export const pictureUpload = (file: Blob) => ({
+	// Replaced by the file itself in `bodySerializer`: the generated type writes binary as a string.
+	body: { file: PICTURE_FILENAME },
+	bodySerializer: () => {
+		const form = new FormData();
+		form.set('file', file, PICTURE_FILENAME);
+		return form;
+	}
+});
+
 /**
  * Set the player's own picture with a multipart `POST me/player/picture`, the file as `file`
  * named `picture.jpg`, and return the profile the backend now holds (the answer is
@@ -398,18 +409,7 @@ export async function uploadMyPicture(
 	{ api = appApi }: ApiOption = {}
 ): Promise<MyProfile> {
 	const dto = await changeOwnPlayer(() =>
-		unwrap(
-			api.upload.POST('/api/v1/me/player/picture', {
-				// Replaced by the file itself in `bodySerializer`: the generated type writes binary as a
-				// string.
-				body: { file: PICTURE_FILENAME },
-				bodySerializer: () => {
-					const form = new FormData();
-					form.set('file', file, PICTURE_FILENAME);
-					return form;
-				}
-			})
-		)
+		unwrap(api.upload.POST('/api/v1/me/player/picture', pictureUpload(file)))
 	);
 	return toMyProfile(dto);
 }
