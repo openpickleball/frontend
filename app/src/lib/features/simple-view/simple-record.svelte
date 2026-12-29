@@ -23,6 +23,7 @@
 	let {
 		own,
 		fixing = null,
+		contribution = null,
 		onrecorded,
 		onqueued,
 		onsame,
@@ -35,6 +36,11 @@
 		own: PlayerCode;
 		/** A refused queued match the player chose to fix (`?fix=`), with the backend's errors. */
 		fixing?: { id: string; form: unknown; fields: Record<string, string[]> } | null;
+		/**
+		 * How many of OPEN's matches the player has played in, said after the thanks (frontend#913).
+		 * Null while it is not known, and when there is nothing to say.
+		 */
+		contribution?: string | null;
 		/**
 		 * The match was recorded. The page forgets the fixed copy the send was for (`fixId`, none when
 		 * it was for none) and hands the match to its page.
@@ -58,7 +64,7 @@
 	type Ending = Extract<SimpleRecordStep, { step: 'sent' | 'queued' }>;
 
 	// The ending this page made, kept here because the form under it starts again blank.
-	let ended = $state<{ to: Ending; doubles: boolean } | null>(null);
+	let ended = $state<{ to: Ending; doubles: boolean; contribution: string | null } | null>(null);
 	// Bumped after each send, so the next match starts from a new, blank form.
 	let round = $state(0);
 	// The refused match whose fix just ended. Only that copy is done: another one to fix (the queue
@@ -73,7 +79,7 @@
 	// The ending shows only while the history is on its entry.
 	const ending = $derived(
 		ended && JSON.stringify(step) === JSON.stringify(ended.to)
-			? { ...ended.to, doubles: ended.doubles }
+			? { ...ended.to, doubles: ended.doubles, contribution: ended.contribution }
 			: null
 	);
 
@@ -81,7 +87,8 @@
 	async function end(to: Ending, doubles: boolean, fixId?: string) {
 		// The player is on the way elsewhere: a goto here would undo it.
 		if (leavingRecord()) return;
-		ended = { to, doubles };
+		// The line as it is now: focus goes to the title, which reads it, so it never changes there.
+		ended = { to, doubles, contribution };
 		held = formKey;
 		// The ending's address has no `?fix=`: the fixed copy is gone.
 		await goto(resolve(ROUTES.record), {
@@ -103,7 +110,10 @@
 	shows or sends that match again.
 -->
 {#if ending?.step === 'sent'}
-	<SimpleDone title="Match sent" thanks={MATCH_THANKS}>
+	<SimpleDone
+		title="Match sent"
+		thanks={ending.contribution ? `${MATCH_THANKS} ${ending.contribution}` : MATCH_THANKS}
+	>
 		<p>
 			{ending.doubles ? 'The other team' : 'The other player'} will be asked to check the score.
 		</p>

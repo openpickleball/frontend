@@ -628,6 +628,8 @@ export type MockState = {
 	simulationsOff?: boolean;
 	/** What `me/rating-simulation` answers in place of its fixed changes. Made up. */
 	simulation?: MockSimulation;
+	/** The total `status/network` sends, a multiple of 10. Left out: none, as in production. */
+	networkMatches?: number;
 };
 
 /** A made-up answer: an outcome, with its change for `estimated`, or a refusal by its status. */

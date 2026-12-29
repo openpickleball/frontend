@@ -3,21 +3,37 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { ROUTES, type MatchCode } from '#lib/domain/index.js';
+	import { ROUTES, type MatchCode, type PlayerCode } from '#lib/domain/index.js';
 	import {
 		RecordMatchForm,
+		contributionToast,
+		readContribution,
 		withThanks,
 		type SubmitResult
 	} from '#lib/features/record-match/index.js';
 	import { rememberMatch } from '#lib/features/matches/index.js';
 	import { offlineQueue, oldCopyNotDeletedText } from '#lib/features/offline/index.js';
-	import { OwnCodeGate } from '#lib/features/players/index.js';
+	import { OwnCodeGate, myCode } from '#lib/features/players/index.js';
 	import { SimpleRecord, simpleView } from '#lib/features/simple-view/index.js';
 
 	// A refused queued match the player chose to fix, from "Fix and record again".
 	const fixing = $derived.by(() => {
 		const id = page.url.searchParams.get('fix');
 		return id ? (offlineQueue.refused.find((item) => item.id === id) ?? null) : null;
+	});
+
+	// How many of OPEN's matches the player has played in (frontend#913), read while they fill in the
+	// form, so the thanks never waits for it. It is kept with the code it is about, and goes with it.
+	let read = $state.raw<{ code: PlayerCode; line: string | null } | null>(null);
+	const contribution = $derived(read && read.code === myCode.code ? read.line : null);
+	$effect(() => {
+		const { code } = myCode;
+		if (!code) return;
+		let current = true;
+		void readContribution(code).then((line) => {
+			if (current) read = { code, line };
+		});
+		return () => (current = false);
 	});
 
 	/** The fixed match is recorded or queued again, so its old copy goes. */
@@ -28,7 +44,7 @@
 
 	async function recorded(result: SubmitResult) {
 		doneFixing();
-		toast(withThanks('Match submitted'));
+		toast(withThanks('Match submitted'), contributionToast(contribution));
 		// Hand the match to its page so it opens from the cache. The backend recorded the player's
 		// team confirmation with the match, so it waits on the other team only.
 		rememberMatch(result.match);
@@ -84,6 +100,7 @@
 			{#key own}
 				<SimpleRecord
 					{own}
+					{contribution}
 					fixing={fixing?.problem
 						? { id: fixing.id, form: fixing.form, fields: fixing.problem.fields }
 						: null}
