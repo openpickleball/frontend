@@ -8,9 +8,9 @@ import VisibilitySettings from './visibility-settings.svelte';
 import type { MySettings, MySettingsChange, Visibility } from './types.js';
 
 // The before-18 locks on Profile > Privacy (backend ADR 0097, `_WIDEN_FROM_18_MESSAGES`): Player
-// search, City and region, Gender and Appear in rankings. Made-up players only.
+// search, City and region, Gender, Clubs and Appear in rankings. Made-up players only.
 
-const LOCKED = ['Player search', 'City and region', 'Gender', 'Appear in rankings'];
+const LOCKED = ['Player search', 'City and region', 'Gender', 'Clubs', 'Appear in rankings'];
 
 function settings(nameLocked: boolean, value: Visibility = nameLocked ? 'private' : 'signed_in') {
 	return {
@@ -19,7 +19,7 @@ function settings(nameLocked: boolean, value: Visibility = nameLocked ? 'private
 		pictureRelevant: false,
 		privacy: {
 			stats: value,
-			home_club: value,
+			club: value,
 			city_region: value,
 			gender_division: value,
 			age_group: value,
@@ -58,7 +58,7 @@ afterEach(async () => {
 });
 
 describe('a player aged 13 to 17', () => {
-	it('gets the four locked settings off and disabled, each saying from when', async () => {
+	it('gets the locked settings off and disabled, each saying from when', async () => {
 		const { screen } = await renderWith(settings(true));
 		for (const name of LOCKED) {
 			const row = screen.getByRole('switch', { name });
@@ -73,7 +73,7 @@ describe('a player aged 13 to 17', () => {
 
 	it('can still change every other setting', async () => {
 		const { screen } = await renderWith(settings(true));
-		for (const name of ['Stats', 'Home club', 'Age']) {
+		for (const name of ['Stats', 'Age']) {
 			await expect.element(screen.getByRole('switch', { name, exact: true })).toBeEnabled();
 		}
 	});
@@ -98,9 +98,7 @@ describe('a player aged 13 to 17', () => {
 		await expect.element(stats).toBeVisible();
 		(stats.element() as HTMLElement).focus();
 		await userEvent.tab();
-		await expect.element(screen.getByRole('switch', { name: 'Home club' })).toHaveFocus();
-		await userEvent.tab();
-		// City and region and Gender are locked, so Age is next.
+		// Clubs, City and region and Gender are locked, so Age is next.
 		await expect.element(screen.getByRole('switch', { name: 'Age', exact: true })).toHaveFocus();
 		await userEvent.keyboard(' ');
 		expect(updateMySettings).toHaveBeenLastCalledWith({ privacy: { age_group: 'signed_in' } });
@@ -131,6 +129,7 @@ describe("the backend's refusal of a widening before 18", () => {
 			'gender_division_visibility',
 			'Your gender can be shown to other players only from age 18.'
 		],
+		['Clubs', 'club_visibility', 'Your clubs can be shown to other players only from age 18.'],
 		['Appear in rankings', 'ranking_visibility', 'You can appear in rankings only from age 18.']
 	])('shows for %s, and the switch goes back', async (name, field, message) => {
 		// The settings were read before a lock the backend now applies, so the switch is usable.

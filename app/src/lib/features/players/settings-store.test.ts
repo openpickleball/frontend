@@ -5,7 +5,7 @@ import type { MySettings, MySettingsChange, Privacy } from './types.js';
 
 const OPEN: Privacy = {
 	stats: 'signed_in',
-	home_club: 'signed_in',
+	club: 'signed_in',
 	city_region: 'signed_in',
 	gender_division: 'signed_in',
 	age_group: 'signed_in',
@@ -161,8 +161,8 @@ describe('SettingsStore.setPrivacy', () => {
 		const store = await ready(async () => {
 			throw appError('network', null, "We can't reach the server.");
 		});
-		expect(await store.setPrivacy('home_club', 'private')).toBe(false);
-		expect(store.privacy?.home_club).toBe('signed_in');
+		expect(await store.setPrivacy('club', 'private')).toBe(false);
+		expect(store.privacy?.club).toBe('signed_in');
 		expect(store.privacyError).toBe("We can't reach the server.");
 	});
 
@@ -171,14 +171,14 @@ describe('SettingsStore.setPrivacy', () => {
 		let call = 0;
 		const store = await ready(() => answers[call++].promise);
 		const first = store.setPrivacy('stats', 'private');
-		const second = store.setPrivacy('home_club', 'private');
-		// The first answer does not know about home_club yet.
+		const second = store.setPrivacy('club', 'private');
+		// The first answer does not know about club yet.
 		answers[0].resolve({ ...SAVED, privacy: { ...OPEN, stats: 'private' } });
 		await first;
-		expect(store.privacy).toMatchObject({ stats: 'private', home_club: 'private' });
-		answers[1].resolve({ ...SAVED, privacy: { ...OPEN, stats: 'private', home_club: 'private' } });
+		expect(store.privacy).toMatchObject({ stats: 'private', club: 'private' });
+		answers[1].resolve({ ...SAVED, privacy: { ...OPEN, stats: 'private', club: 'private' } });
 		await second;
-		expect(store.privacy).toMatchObject({ stats: 'private', home_club: 'private' });
+		expect(store.privacy).toMatchObject({ stats: 'private', club: 'private' });
 	});
 
 	it('shows what the backend holds once nothing is in flight', async () => {
@@ -264,13 +264,13 @@ describe('SettingsStore.setPrivacy', () => {
 		let call = 0;
 		const store = await ready(() => answers[call++].promise);
 		const first = store.setPrivacy('stats', 'private');
-		const second = store.setPrivacy('home_club', 'private');
-		answers[1].resolve({ ...SAVED, privacy: { ...OPEN, stats: 'private', home_club: 'private' } });
+		const second = store.setPrivacy('club', 'private');
+		answers[1].resolve({ ...SAVED, privacy: { ...OPEN, stats: 'private', club: 'private' } });
 		expect(await second).toBe(true);
-		// The older answer does not know about home_club yet.
+		// The older answer does not know about club yet.
 		answers[0].resolve({ ...SAVED, privacy: { ...OPEN, stats: 'private' } });
 		expect(await first).toBe(true);
-		expect(store.privacy).toMatchObject({ stats: 'private', home_club: 'private' });
+		expect(store.privacy).toMatchObject({ stats: 'private', club: 'private' });
 	});
 
 	it('does nothing before the settings have loaded', async () => {

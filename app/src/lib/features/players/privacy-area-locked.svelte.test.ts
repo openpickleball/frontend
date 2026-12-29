@@ -16,7 +16,7 @@ const START: MySettings = {
 	pictureRelevant: false,
 	privacy: {
 		stats: 'private',
-		home_club: 'private',
+		club: 'private',
 		city_region: 'private',
 		gender_division: 'private',
 		age_group: 'private',

@@ -18,7 +18,7 @@ function settings(nameLocked: boolean, change: Partial<MySettings['privacy']> = 
 		pictureRelevant: false,
 		privacy: {
 			stats: value,
-			home_club: value,
+			club: value,
 			city_region: value,
 			gender_division: value,
 			age_group: value,

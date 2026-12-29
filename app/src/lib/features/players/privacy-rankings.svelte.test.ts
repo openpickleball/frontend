@@ -21,7 +21,7 @@ function settings(
 		pictureRelevant: false,
 		privacy: {
 			stats: fallback,
-			home_club: fallback,
+			club: fallback,
 			city_region: cityRegion,
 			gender_division: fallback,
 			age_group: fallback,
