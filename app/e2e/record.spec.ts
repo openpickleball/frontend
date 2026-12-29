@@ -65,6 +65,26 @@ test('records a doubles match and lands on its page', async ({ page }) => {
 	await expect(page.getByText('Match submitted. Thanks for helping build OPEN.')).toBeVisible();
 });
 
+test('says how many matches the player has played in once OPEN has 1,000', async ({ page }) => {
+	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+	await page.waitForFunction(() => '__openMock' in window);
+	await page.evaluate(() => window.__openMock!.edit((state) => (state.networkMatches = 3430)));
+	// The line shows only when it was here before the match was sent.
+	const stats = page.waitForResponse(/\/api\/v1\/players\/[^/]+\/stats$/);
+	await page.goto('/record');
+	await stats;
+	await fillDoublesMatch(page);
+	await page.getByRole('button', { name: 'Record and confirm score' }).click();
+
+	await expect(page).toHaveURL(MATCH_URL);
+	await expect(page.getByText('Match submitted. Thanks for helping build OPEN.')).toBeVisible();
+	await expect(
+		page.getByText(
+			/^Not counting this one, you've played in \d+ of the 3,430\+ matches improving OPEN\.$/
+		)
+	).toBeVisible();
+});
+
 test('opens the new match from the cache, waiting for the other team', async ({ page }) => {
 	await openRecord(page);
 	await fillDoublesMatch(page);

@@ -42,3 +42,15 @@ export async function readContribution(
 		return null;
 	}
 }
+
+/** The options of the toast after a sent match: the line under the thanks, or none. */
+export function contributionToast(line: string | null) {
+	if (line === null) return undefined;
+	return {
+		description: line,
+		// Long enough to read both sentences.
+		duration: 10_000,
+		// At the title's size it runs off the top of a 320 x 568 phone at 200% text.
+		classes: { description: 'text-sm! leading-tight!' }
+	};
+}

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { createApi } from '#lib/api/index.js';
 import { buildCode, type PlayerCode } from '#lib/domain/index.js';
-import { contributionLine, readContribution } from './contribution.js';
+import { contributionLine, contributionToast, readContribution } from './contribution.js';
 
 const own = buildCode('player', '4RWN8TQ') as PlayerCode;
 const LINE = "Not counting this one, you've played in 12 of the 3,430+ matches improving OPEN.";
@@ -54,6 +54,13 @@ describe('contributionLine', () => {
 		]
 	])('%s of %s is %s', (played, count, line) => {
 		expect(contributionLine(played, count)).toBe(line);
+	});
+});
+
+describe('contributionToast', () => {
+	it('says the line under the thanks for 10 seconds, and changes nothing without one', () => {
+		expect(contributionToast(LINE)).toMatchObject({ description: LINE, duration: 10_000 });
+		expect(contributionToast(null)).toBeUndefined();
 	});
 });
 

@@ -139,6 +139,8 @@ export type Options = {
 	outbox?: OfflineQueue;
 	fixing?: { id: string; form: unknown; fields: Record<string, string[]> } | null;
 	path?: string;
+	/** The line after the thanks, as the page gives it. None by default. */
+	contribution?: string | null;
 };
 
 /** Signed in as Tamsin at `/record`, with the services standing in. */
@@ -160,6 +162,7 @@ export async function openRecord(options: Options = {}) {
 	const screen = await render(SimpleRecord, {
 		own: ME,
 		fixing: options.fixing ?? null,
+		contribution: options.contribution ?? null,
 		submit,
 		...(options.queue ? { queue: options.queue } : {}),
 		outbox: options.outbox ?? (await testQueue()).queue,

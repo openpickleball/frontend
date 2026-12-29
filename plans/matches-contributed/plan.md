@@ -30,13 +30,14 @@ A player who has just sent a match sees that their matches are part of something
 - `app/src/lib/features/record-match/contribution.ts` (new), exported from `index.ts`:
   - `CONTRIBUTION_MINIMUM = 1000`.
   - `contributionLine(own: number, total: number | null): string | null`, the rule and the words in one place.
+  - `contributionToast(line)`: the toast's options, with the line as the description for 10 seconds, in `text-sm! leading-tight!`. The record page and the narrow test share it, so the test can't drift from the page.
   - `readContribution(code, { api })`: reads the total first, then, only at the minimum or above, the stats. It resolves to the line or null, and never rejects.
-- `app/src/routes/record/+page.svelte`: starts the read once when the page has the player's code (`myCode.code`), keeps the line with the code it was read for, drops it when the code changes, and uses it in `recorded` as the toast's description. It hands Simple view the same line, so there is one read for both views.
+- `app/src/routes/record/+page.svelte`: starts the read once when the page has the player's code (`myCode.code`), keeps the line with the code it was read for, drops it when the code changes, and uses it in `recorded` as the toast's description, whose size this toast sets for itself (`contributionToast`). It hands Simple view the same line, so there is one read for both views.
 - `app/src/lib/features/simple-view/simple-record.svelte`: takes the line as an optional prop and fixes its value when the match ends as `sent`, so it never changes on the page.
 - `app/src/lib/mocks/`: a handler for `GET status/network`. Its total comes from the mock state, null at first as in production, so `window.__openMock.edit` can set it.
 - Tests, below. Docs: the paragraph about the thanks in `app/AGENTS.md`.
 
-Not changed: `SimpleDone`, `withThanks`, the root layout, the offline queue, the backend, openpb.org and the Privacy Policy (no new storage name, third party or personal data).
+Not changed: `SimpleDone`, `ui/sonner/sonner.svelte`, `withThanks`, the root layout, the offline queue, the backend, openpb.org and the Privacy Policy (no new storage name, third party or personal data).
 
 ## Order of work
 
@@ -62,6 +63,7 @@ Not changed: `SimpleDone`, `withThanks`, the root layout, the offline queue, the
 - **The stats, not `GET me/insights/summary`.** Both use the backend's `Match.objects.counted()`, the same rule as the total, but the stats have both formats in one answer. Singles and doubles can't overlap, so adding them is a plain count and no rating.
 - **The numbers are read while the player fills in the form.** So the thanks never waits, and the toast never changes after a screen reader has started on it.
 - **Matches that waited offline get the thanks without the line.** That toast comes from the root layout, on any page, for one or more matches, and would need reads of its own at a moment when the connection has just come back. The Simple page for a match kept on the device leaves it out too.
+- **The line in the toast is smaller than the thanks.** Measured at 320 x 568 with 200% text: at the title's size (16px at normal text) the toast is 590px tall and its top 102px run off the screen. At 14px with tight lines (`text-sm leading-tight`) it is 451px and fits. The user chose the smaller line on 2026-12-28, over other words or no line. It is set on this toast only, so no other toast changes, and Simple view keeps its large text.
 - **The total is as sent, to the nearest 10 below.** Rounding it again to 3,400 would be a number of ours.
 
 ## Proof

@@ -35,4 +35,22 @@ describe('the end of a sent match at 320px with 200% text', () => {
 		expect(line.left).toBeGreaterThanOrEqual(0);
 		expect(line.right).toBeLessThanOrEqual(320);
 	});
+
+	it('fits with the longest line about matches contributed after the thanks', async () => {
+		await page.viewport(320, 568);
+		document.documentElement.style.fontSize = '200%';
+		const contribution =
+			"Not counting this one, you've played in 1,234 of the 1,234,560+ matches improving OPEN.";
+		await openRecord({ draft: fullDraft(), answers: [recorded()], contribution });
+		await button('Check the match').click();
+		await button('Yes, send the match').click();
+		await expect.element(h1('Match sent')).toBeVisible();
+		const text = page.getByText(`Thanks for helping build OPEN. ${contribution}`, { exact: true });
+		await expect.element(text).toBeVisible();
+		const root = document.documentElement;
+		expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth);
+		const box = text.element().getBoundingClientRect();
+		expect(box.left).toBeGreaterThanOrEqual(0);
+		expect(box.right).toBeLessThanOrEqual(320);
+	});
 });
