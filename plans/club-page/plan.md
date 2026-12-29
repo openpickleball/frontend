@@ -56,7 +56,7 @@ Rankings, Members and Matches each load, fail and show an empty state on their o
 
 - `isCurrent` in `nav.ts` marks Organize only on the three admin pages (PR 1). Before, it marked it on every page under `/clubs` but `/clubs/new`.
 - The Clubs section on Organize, the end of Create a club and the end of a club's invite link to `/manage`, so an admin's way of working stays the same.
-- `leaveOnClubLoss` and `club-load.ts` stay with the admin pages. A player who stops being an admin keeps the club's page and loses only the "Manage club" link.
+- `leaveOnClubLoss` and `club-load.ts` stay with the admin pages. A player who stops being an admin keeps the club's page and loses only the "Manage club" link. A page that is already open keeps the link until its next load.
 
 ## What the backend gives
 

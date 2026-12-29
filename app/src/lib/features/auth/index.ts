@@ -131,8 +131,8 @@
  * - `takeMembership(membership)`: put a membership that a change answered with into the list.
  * - `dropMembershipsRead()`: a memberships read that is out no longer changes the list, for a
  *   removal that may be your own.
- * - `takeClub(club)` and `dropClubsRead()`: the same two for the clubs. `refreshClub(club)`: a club as
- *   its own page read it, in the place of the one the app has.
+ * - `takeClub(club)` and `dropClubsRead()`: the same two for the clubs. `noteTakenDown(club,
+ *   takenDown)`: whether OPEN took it down, as the club's own page read it. Nothing else of the club.
  * - `refreshSession()`: ask the backend who is signed in now, and update `session`. Another tab
  *   can sign out or change the account. It says `signed_out` for an answer that a sign out here made
  *   worthless too, so before a change that must not reach another account use `stillSameAccount()`.
@@ -176,7 +176,7 @@ export {
 	takeMembership,
 	watchMfaRequired,
 	watchSessionExpiry,
-	refreshClub,
+	noteTakenDown,
 	onSignOut,
 	setSignOutWarning,
 	cancelEmailChange,

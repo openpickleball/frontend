@@ -220,14 +220,14 @@ export function takeClub(club: ClubProfile): void {
 }
 
 /**
- * A club as its own page just read it, for the account signed in now. It takes the place of the one
- * the app has, and is never added: anyone may read a club. A read of the clubs that is out is as good,
- * so it still counts, and a failed one stays failed.
+ * Whether OPEN took a club down, as the club's own page just read it, for the account signed in now.
+ * Only that: the app never changes it itself, while the name and place it read can be from before
+ * an edit that landed meanwhile. A club the app doesn't have is never added, because anyone may read one.
+ * A read of the clubs that is out still counts, and a failed one stays failed.
  */
-export function refreshClub({ club, name, city, region, picture, taken_down }: ClubProfile): void {
+export function noteTakenDown(club: string, takenDown: boolean): void {
 	if (!session.clubs?.some((c) => c.club === club)) return;
-	const fresh: ClubProfile = { club, name, city, region, picture, taken_down };
-	session.clubs = session.clubs.map((c) => (c.club === club ? fresh : c));
+	session.clubs = session.clubs.map((c) => (c.club === club ? { ...c, taken_down: takenDown } : c));
 }
 
 /** As `dropMembershipsRead`, for the clubs: before a removal that may be your own. */

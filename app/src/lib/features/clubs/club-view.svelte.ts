@@ -1,5 +1,5 @@
 import { toAppError, type AppError } from '#lib/api/index.js';
-import { refreshClub, session, settledClubs } from '#lib/features/auth/index.js';
+import { noteTakenDown, session, settledClubs } from '#lib/features/auth/index.js';
 import { ownPlayerCode } from '#lib/features/players/index.js';
 import { fetchClub, type ClubPageData } from './services.js';
 
@@ -83,7 +83,8 @@ export class ClubView {
 		const unknown = session.clubs === null || session.clubsFailed;
 		this.admin = unknown ? null : session.isAdminOfClub(club.club);
 		// The admin page shows the club from `session.clubs`, which may be from before OPEN took it down.
-		refreshClub(club);
+		// Nothing else is passed on: an edit can have landed there since this read was answered.
+		noteTakenDown(club.club, club.taken_down);
 		this.status = 'ready';
 		return true;
 	}
