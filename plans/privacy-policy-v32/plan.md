@@ -10,7 +10,7 @@ Bring the policy up to date with backend v0.3.0 and the app that shipped with it
 
 ## Sign-off
 
-**Brad has not signed off on this wording as a whole.** It is a draft for them to read. On December 28, 2026 they chose to add the texts of that date below, and on December 29, 2026 the two about a club's ranking and a club's matches.
+**Brad has not signed off on this wording as a whole.** It is a draft for them to read. On December 28, 2026 they chose to add the texts of that date below, and on December 29, 2026 the two about a club's ranking and a club's matches, and the present tense for match predictions, score estimates and the rating change email.
 
 ## This version is the only one that week
 
@@ -28,7 +28,8 @@ The text itself is in the diff of `site/public/privacy/index.html`.
 | Peak ratings | 2026-12-26, backend#174 | What OPEN records; Ratings; Partner apps |
 | What would make a rating more reliable | 2026-12-25, backend#567 | Pilot ratings; Ratings; Partner apps |
 | How predictions turn out | 2026-12-26, backend#735 | Community stats |
-| Score estimates (still off) | 2026-12-26, backend#736 | Match predictions |
+| Score estimates | 2026-12-26, backend#736 | Match predictions |
+| Match predictions, score estimates and the rating change email: present tense | 2026-12-29, Brad, backend#902 | Match predictions; Your email settings; Emails OPEN sends |
 | A signup refused because of age, started with Google | 2026-12-26, backend#844 | Signing in with Google; Ages |
 | Google is on: present tense | 2026-12-25 | Everywhere that said "once that is turned on" about Google |
 | "Pilot rating", not "demonstration rating" | 2026-12-24 and 25, #911 | Everywhere the word was used |
@@ -55,6 +56,7 @@ The text itself is in the diff of `site/public/privacy/index.html`.
 - **A club's ranking:** adds that your rating has to be reliable enough, and that there is no smallest size. The collected text said that someone "can tell" that you left rankings. The policy says "can often tell", because past the top 100 a player may just be rated lower (backend ADR 0175).
 - **A club's matches:** the collected text said "recorded with the club's name". The policy says that only partner apps can put a club's name on a match, so the lists stay empty until there are partner apps (backend ADR 0176). It also adds the format and scoring, that each player needs an active account, that a match held as a possible repeat is left out, that a match can be missing for another reason than a hidden club, and that a list can include matches from before a player turned 18.
 - **Both:** the text says "a club has", not "a club's page", because the app doesn't show either yet (#993). It adds that partner apps don't get them, and that someone who checks often can see what changed.
+- **Score estimates and the rating change email:** adds that a score estimate follows the same rules as a prediction and shows only your own change (backend ADR 0160), and that every player gets the email, whatever their age, until they turn it off (backend ADR 0145).
 - **Copy of your data:** says that it leaves out the engine's values for each match and the peaks. The backend's export has neither.
 - **Deleting your account:** the estimated rating is emptied. The engine's values for each match stay.
 - **Predictions:** adds that matches of players aged 13 to 17 count, that nobody can opt out, and that the charts show results from 200 matches.
@@ -80,7 +82,7 @@ This happens only if the release is not tagged from backend `main` as it was on 
 - **Neither backend#903 nor backend#904:** revert the commit "Add a club's ranking and matches to version 32".
 - **Only backend#903 (ranking) is missing:** take the ranking out of Reporting a club, Display name, Your clubs (its paragraph, and the word in the sentences around it), A club's name, Rankings, Ages, and the items on clubs, player search and rankings in Your choices.
 - **Only backend#904 (matches) is missing:** take the list of matches out of Birth month and year, Reporting a club, Display name, Your matches, Your clubs (its two paragraphs, and the words in the sentences around them; "Partner apps won't get a club's ranking" stays), A club's name, Ages, and the items on clubs and player search in Your choices.
-- **backend#902 is missing:** club members and club pictures are then off. Revert that commit, then "Add club members and pictures to version 32". If the release still has backend#899, change three things after the reverts:
+- **backend#902 is missing:** match predictions, score estimates, the rating change email, club members and club pictures are then off. Revert "Say that predictions and rating emails are on", then "Add a club's ranking and matches to version 32", then "Add club members and pictures to version 32". If the release still has backend#899, change three things after the reverts:
   - Ages and Your choices: players aged 13 to 17 can't show their home club before they turn 18, and one they showed is now hidden.
   - What you give us: OPEN also keeps a home club as a membership, with the time it was added.
   - Deleting your account and Getting a copy of your data: both cover that membership.
@@ -93,7 +95,7 @@ backend#905 will make a club's list also include matches whose event is at the c
 
 - Facebook (#767), which is parked.
 - "No file has been made yet", until the first evaluation export.
-- Match predictions, score estimates and the rating change email are still worded as "once this is turned on", and rating cards as "once there are partner apps". They are off in production today, but backend#902 removes their switches too, so the first three are on as soon as the release is live. The words then describe something that has already happened. Brad decides whether to put them in the present tense here or in the next version.
+- Rating cards stay worded as "once there are partner apps". backend#902 removed their switch too, but a card shows only on the website of a partner app that the player linked, and OPEN has no partner apps.
 
 ## Changes since the first draft
 
@@ -105,3 +107,4 @@ backend#905 will make a club's list also include matches whose event is at the c
 - 2026-12-28: added club members (backend#884) and club pictures (backend#885), as Brad asked. Both are in the present tense, not "once this is turned on", because backend#900 removes `CLUB_MEMBERS_ENABLED` and `CLUB_PICTURES_ENABLED`. One setting now covers the home club and the member lists, so the policy still counts nine settings that choose who sees what. The Terms don't change: their rule on pictures is about profile pictures, and stays true.
 - 2026-12-29: added a club's ranking of its members (backend#886, ADR 0175) and a club's list of matches (backend#887, ADR 0176), as Brad asked. Sources: the two comments of 2026-12-29 on #778, checked against backend `main` at 729a234a (`apps/players/memberships.py`, `apps/ratings/rankings.py`, `apps/ratings/club_api.py`, `apps/matches/club_matches.py`, `apps/matches/club_api.py`). Sentences that these made incomplete changed too: what the clubs, player search and rankings settings cover, who sees your matches and your display name, what birth month and year are used for, what is hidden while a club's page is down, and what players aged 13 to 17 are never in. OPEN stores nothing new for either, so Deleting, Copy and How long don't change, and neither do the Terms. See "If one of the club features is not in the release" for what to revert.
 - 2026-12-29: backend#900 has merged as backend#902, so the text on club members and club pictures no longer waits for a change without a pull request.
+- 2026-12-29: match predictions, score estimates and the rating change email are now in the present tense, as Brad decided. backend#902 removed `MATCH_PREDICTIONS_ENABLED`, `RATING_SIMULATIONS_ENABLED` and `RATING_CHANGE_EMAILS_ENABLED`, and nothing else holds them back on backend `main` at 729a234a: both questions answer any signed-in player (`apps/ratings/api.py`), the email runs daily at 23:20 UTC (`CELERY_BEAT_SCHEDULE`), and `Player.rating_change_emails` starts on for every player. The app has both questions and the switch for the email under Settings. True once the release is live.
