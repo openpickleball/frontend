@@ -1,15 +1,28 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
+	import { ROUTES } from '#lib/domain/index.js';
 	import { session } from '#lib/features/auth/index.js';
-	import { ClubPage } from '#lib/features/clubs/index.js';
+	import { CLUB_LOADING } from '#lib/features/clubs/index.js';
+	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { leaveOnClubLoss } from '../../leave-on-loss.svelte.js';
+	import { sendOn } from '../../send-on.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
 
 	leaveOnClubLoss(() => params.code);
+
+	// The admin page is at `/clubs/{code}/manage` (frontend#993). Until players have a page here, an
+	// admin goes on to it, and the load gives anyone else not found. Not a redirect in the load: that
+	// would drop a Back pressed while the page starts (`src/lib/early-back.ts`).
+	const club = $derived(session.clubFor(params.code)?.club ?? null);
+	const manage = $derived(club === null ? null : resolve(ROUTES.clubManage, { code: club }));
+	sendOn(() => manage);
 </script>
 
-<!-- The page belongs to one club and one account, so another one gets a new page. -->
-{#key `${session.email} ${params.code}`}
-	<ClubPage code={params.code} />
-{/key}
+<svelte:head>
+	<title>Club · OPEN Pickleball</title>
+</svelte:head>
+
+<h1 class="page-title">Club</h1>
+<LoadingState label={CLUB_LOADING} variant="page" />

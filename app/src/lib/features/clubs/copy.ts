@@ -93,7 +93,7 @@ export function createProblem(error: AppError): string {
 	return clubProblem(error, error.kind === 'not_found' ? NOT_SAVED : CREATE_EMAIL_UNVERIFIED);
 }
 
-// A club's page.
+// A club's admin page. `/clubs/[code]` shows `CLUB_LOADING` while it sends an admin there.
 
 export const CLUB = 'Club';
 export const CLUB_LOADING = 'Loading the club…';

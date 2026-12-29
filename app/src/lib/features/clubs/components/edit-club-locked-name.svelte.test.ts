@@ -8,7 +8,7 @@ import { session } from '#lib/features/auth/index.js';
 import { NAME_LOCKED } from '../copy.js';
 import * as services from '../services.js';
 import { OSIER, conflict, refusal } from './clubs-testing.js';
-import ClubPage from './club-page.svelte';
+import ManageClubPage from './manage-club-page.svelte';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}), afterNavigate: vi.fn() }));
 vi.mock('svelte-sonner', () => ({ toast: vi.fn() }));
@@ -27,7 +27,7 @@ beforeEach(() => {
 afterEach(() => session.reset());
 
 async function editing() {
-	const screen = await render(ClubPage, { code: OSIER.club });
+	const screen = await render(ManageClubPage, { code: OSIER.club });
 	const dialog = screen.getByRole('dialog');
 	const open = () => screen.getByRole('button', { name: 'Edit' }).click();
 	await open();

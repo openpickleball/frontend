@@ -30,6 +30,7 @@ server.events.on('request:start', ({ request }) => {
 
 const PAGES = {
 	'the club': () => import('./[code]/+page.js'),
+	'its admin page': () => import('./[code]/manage/+page.js'),
 	'its admins': () => import('./[code]/admins/+page.js'),
 	'its organizers': () => import('./[code]/organizers/+page.js')
 };

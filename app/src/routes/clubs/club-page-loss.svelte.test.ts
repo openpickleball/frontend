@@ -1,9 +1,9 @@
-/** A club's page goes once the account is no admin of it any more (frontend#518). Made-up names. */
+/** A club's admin page goes once the account is no admin of it any more (frontend#518). Made-up names. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { invalidateAll } from '$app/navigation';
 import { session } from '#lib/features/auth/index.js';
-import Page from './[code]/+page.svelte';
+import Page from './[code]/manage/+page.svelte';
 
 vi.mock('$app/navigation', () => ({
 	invalidateAll: vi.fn(async () => {}),

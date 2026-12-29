@@ -44,6 +44,7 @@ export const ROUTES = {
 	organizerInvite: '/organizer/invites/[key]',
 	clubNew: '/clubs/new',
 	club: '/clubs/[code]',
+	clubManage: '/clubs/[code]/manage',
 	clubAdmins: '/clubs/[code]/admins',
 	clubOrganizers: '/clubs/[code]/organizers',
 	clubInvite: '/clubs/invites/[key]',
