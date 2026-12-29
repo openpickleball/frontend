@@ -15,7 +15,7 @@
 	} from '#lib/ui/card/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
-	import { inviteNext, loginUrl, profileNext } from '../guard.js';
+	import { inviteNext, loginUrl, sharedPage } from '../guard.js';
 	import { goAfterSignIn } from '../navigation.js';
 	import { callbackProblem, signedInProblem } from '../provider-errors.js';
 	import { SIGNUP_GONE, callbackUrl } from '../provider-sign-in.js';
@@ -135,7 +135,7 @@
 		<CheckEmail
 			loginHref={login}
 			invited={inviteNext(search.get('next')) !== null}
-			toProfile={profileNext(search.get('next')) !== null}
+			toPage={sharedPage(search.get('next'))}
 			provider
 		/>
 	{:else}

@@ -21,7 +21,7 @@
 {#if data?.welcome}
 	<!-- As wide as the account pages. -->
 	<div class="mx-auto w-full max-w-md pt-4 lg:pt-12">
-		<ProfileWelcome {loginHref} {signupHref} />
+		<ProfileWelcome page="player" {loginHref} {signupHref} />
 	</div>
 {:else}
 	<PlayerPage {params} />

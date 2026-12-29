@@ -13,7 +13,7 @@
  *   to the account's email, or redirects to sign in and back to `url` afterwards.
  *   Layout and page loads run in parallel, so call it first in a page load that calls
  *   the API: the layout's own guard may not have redirected yet.
- * - `welcomeVisitor(url)`: the same for a player's profile, but a visitor who is plainly signed out
+ * - `welcomeVisitor(url)`: the same for a player's profile and a club's page, but a visitor who is plainly signed out
  *   stays: true means to show `ProfileWelcome`, false that a player is signed in.
  * - `SignOutButton`: a sign out button. Settings, the agreements notice and the link pages (Log in
  *   with OPEN) show it, and the account menu opens its warning. One sign out
@@ -83,7 +83,7 @@
  * - `authorizeNext(next)`: `next` when it is the authorize address, otherwise null.
  *   `inviteNext(next)`: the same for an organizer's or a club's invite.
  *   `keepAuthorizeNext(path, search)` carries either to an account page, the sign-out page too.
- *   `keepNext(path, search)` carries a player's profile too, built again from its code. Only for the
+ *   `keepNext(path, search)` carries a player's profile or a club's page too, built again from its code. Only for the
  *   links between Sign in and Create account.
  *   `holdsLinkAddress(url)`: the address holds a link request, the authorize address or an
  *   invite of either kind, so leaving the page must replace its history entry.
@@ -282,7 +282,7 @@ export async function requireSession(
 }
 
 /**
- * For a player's profile, which visitors open from a link (frontend#897). True when the visitor is
+ * For a player's profile (frontend#897) and a club's page (frontend#993), which visitors open from a link. True when the visitor is
  * plainly signed out: the page shows its welcome. False when a player is signed in. Anyone else goes to
  * Sign in as with `requireSession`, because it has something to tell them: the session couldn't be read
  * or has just ended, a sign in or sign up waits for its next step, or the account was deleted. So does
