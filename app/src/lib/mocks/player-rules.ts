@@ -214,7 +214,7 @@ export function ageGroup(year: number, month: number, now = new Date()): string 
 }
 
 /** Whole years old, from the last day of the birth month, on today's date at UTC-12. */
-function ageOn(year: number, month: number, now: Date): number {
+export function ageOn(year: number, month: number, now: Date): number {
 	const today = new Date(now.getTime() - 12 * 60 * 60 * 1000);
 	const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
 	const [todayMonth, todayDay] = [today.getUTCMonth() + 1, today.getUTCDate()];

@@ -9,7 +9,8 @@
 		how,
 		note,
 		figures = false,
-		action = false
+		action = false,
+		titled = true
 	}: {
 		state: ChartState;
 		unlock?: ComponentProps<typeof ChartGroup>['unlock'];
@@ -19,13 +20,15 @@
 		figures?: boolean;
 		/** A button at the end of the title row. */
 		action?: boolean;
+		/** False when the section's own title is enough. */
+		titled?: boolean;
 	} = $props();
 </script>
 
 {#snippet share()}<button type="button">Share</button>{/snippet}
 
 <ChartGroup
-	title="Matches by month"
+	title={titled ? 'Matches by month' : undefined}
 	{state}
 	{...figures
 		? {}

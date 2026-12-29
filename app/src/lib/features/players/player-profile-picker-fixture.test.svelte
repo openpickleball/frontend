@@ -2,6 +2,7 @@
 	// A player's Insights page as the route puts it together, with the picker driving the rating
 	// history chart in `history`, for the browser tests.
 	import type { FormatPick } from './format-pick.svelte.js';
+	import type { GroupStandingView } from './group-standing-view.svelte.js';
 	import PlayerDetail from './player-detail.svelte';
 	import PlayerProfile from './player-profile.svelte';
 	import type { PlayerProfileDeps } from './player-profile.svelte.js';
@@ -23,7 +24,7 @@
 		series: RatingHistorySeries;
 		pick: FormatPick;
 		/** Where you stand, as on your own Insights page. */
-		standing?: boolean;
+		standing?: GroupStandingView | false;
 	} = $props();
 </script>
 

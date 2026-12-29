@@ -3,6 +3,7 @@
 	import type { FormatPick } from './format-pick.svelte.js';
 	import FormatPicker from './format-picker.svelte';
 	import FormatStats from './format-stats.svelte';
+	import type { GroupStandingView } from './group-standing-view.svelte.js';
 	import HeadToHead from './head-to-head.svelte';
 	import type { HeadToHeadView, PartnerStatsView } from './partner-stats.svelte.js';
 	import type { PlayerProfileView } from './player-profile.svelte.js';
@@ -36,7 +37,8 @@
 		pick?: FormatPick;
 		fixedPick: boolean;
 		fixedHint?: string;
-		standing: boolean;
+		/** Your age group and division for "Where you stand", or false for no such section. */
+		standing: GroupStandingView | false;
 		history?: Snippet<[PlayerProfile]>;
 		stats?: PlayerStatsView;
 		statsAside?: Snippet;
@@ -52,6 +54,7 @@
 	<PlayerStanding
 		rating={ratings?.ratings.find((one) => one.format === pick.format)}
 		format={pick.format}
+		groups={standing}
 	/>
 {/if}
 {@render history?.(profile)}
