@@ -16,7 +16,7 @@ Left:
 
 - openpb.org: done on 2026-12-27 for the copy, `funding.json`, the player screenshots with their alt texts, and the site's docs (see "openpb.org (2026-12-27)"). The organizer screenshots are left to frontend#822. `open-sites` must be deployed for any of it to go live.
 - `openpickleball/.github`, the backend, the partner docs and the developer site, and the policy pages through #778.
-- When the reset is done: the lines that say everything will be erased. The sentence that confirmed matches will count can come back then.
+- Done on 2026-12-28 (frontend#778): the lines that said everything will be erased. There is no reset (backend#711), and the app and the site say that matches are permanent. The maintainer left the sentence that confirmed matches will count out of the explanation for now. `PILOT_NOTICE` is now `MATCHES_ARE_PERMANENT`. See `plans/expanded-home-page/issue-778-drop-reset.md`.
 
 ## openpb.org (2026-12-27)
 

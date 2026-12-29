@@ -10,6 +10,10 @@ Domain skills: `superpowers:test-driven-development`, invoke. `chrome-devtools-m
 
 A player who searches for a friend and finds nobody can invite them in two taps, from the record form, Players, and both pages in Simple view. OPEN sends nothing and stores nothing about the friend.
 
+## Changed on 2026-12-28
+
+There is no reset before the pilot (backend#711, frontend#778). The message now ends with "Today every rating is a pilot rating, and it can change." and says nothing about erasing or signing up again. The page a new player gets from the link says that matches are permanent. The rest of this plan is the record of the first version.
+
 ## Acceptance criteria
 
 1. When a name search answers with nobody, "Invite them to OPEN" shows under the message, in four places: the record form (a player's own new match), Players search, Simple view's Record a match ("Someone else") and Simple view's Find a player.
