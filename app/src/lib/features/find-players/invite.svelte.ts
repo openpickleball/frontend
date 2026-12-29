@@ -4,7 +4,7 @@
  * a constant, so the name that was searched can't get in.
  */
 import { profileLink } from '#lib/features/players/index.js';
-import { canShareData, openShareMenu } from '#lib/ui/share.js';
+import { ShareOrCopy } from '#lib/ui/share-or-copy.svelte.js';
 
 /** What is true of ratings today. The page a new player gets from the link says that matches are permanent. */
 const TODAY = 'Today every rating is a pilot rating, and it can change.';
@@ -25,53 +25,18 @@ export const INVITE_HELP = {
 export const inviteLink = (code: string | null): string =>
 	code ? profileLink(code) : 'https://app.openpb.org/account/signup';
 
-export class Invite {
-	/** The share menu is open. */
-	sharing = $state(false);
-	copied = $state(false);
-	/** What went wrong, and what to do. */
-	problem = $state<string | null>(null);
-	/** The message and link to copy by hand, once copying has failed. */
-	byHand = $state<string | null>(null);
-	#shareFailed = $state(false);
-	#code: () => string | null;
-
-	/** `code` is read on each press, because it may still be loading when the button shows. */
+/** The button's state: shares the invite, or copies it where the device can't share. */
+export class Invite extends ShareOrCopy {
 	constructor(code: () => string | null) {
-		this.#code = code;
+		super({
+			data: () => ({ text: INVITE_TEXT, url: inviteLink(code()) }),
+			copied: ({ text, url }) => `${text}\n${url}`,
+			menuFailed: "We couldn't open the share menu. Copy the invite instead.",
+			copyFailed: "Couldn't copy. Select the invite and copy it by hand."
+		});
 	}
 
 	get label(): string {
-		return this.#shareFailed ? 'Copy the invite' : 'Invite them to OPEN';
-	}
-
-	/** Share the invite, or copy it where the device can't share or its share menu failed. */
-	async press(): Promise<void> {
-		if (this.sharing) return;
-		const url = inviteLink(this.#code());
-		const data = { text: INVITE_TEXT, url };
-		if (this.#shareFailed || !canShareData(data)) {
-			await this.#copy(`${INVITE_TEXT}\n${url}`);
-			return;
-		}
-		this.sharing = true;
-		if (!(await openShareMenu(data))) {
-			this.#shareFailed = true;
-			this.problem = "We couldn't open the share menu. Copy the invite instead.";
-		}
-		this.sharing = false;
-	}
-
-	async #copy(text: string): Promise<void> {
-		this.copied = false;
-		this.problem = null;
-		this.byHand = null;
-		try {
-			await navigator.clipboard.writeText(text);
-			this.copied = true;
-		} catch {
-			this.problem = "Couldn't copy. Select the invite and copy it by hand.";
-			this.byHand = text;
-		}
+		return this.menuFailed ? 'Copy the invite' : 'Invite them to OPEN';
 	}
 }
