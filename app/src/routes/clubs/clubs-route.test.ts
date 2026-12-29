@@ -1,5 +1,5 @@
 /**
- * The club pages (frontend#518) are for the club's admins. Their load waits for the clubs, so an
+ * A club's admin pages (frontend#518). Their load waits for the clubs, so an
  * admin who just signed in gets the page, and anyone else the app's not found page with no request
  * about the club.
  */
@@ -29,7 +29,6 @@ server.events.on('request:start', ({ request }) => {
 });
 
 const PAGES = {
-	'the club': () => import('./[code]/+page.js'),
 	'its admin page': () => import('./[code]/manage/+page.js'),
 	'its admins': () => import('./[code]/admins/+page.js'),
 	'its organizers': () => import('./[code]/organizers/+page.js')

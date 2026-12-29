@@ -104,10 +104,10 @@ function ownInsightsPage(pathname: string, ownCode: string | null): boolean {
 /** Pages that belong to Home: the old profile address, and Community, which your own Insights links to. */
 const HOME_PAGES: readonly string[] = ['/profile/ratings', '/insights/community'];
 
-/**
- * The pages of a club that only its admins open, which belong to Organize. The club's own address
- * (`/clubs/{code}`) is not one of them.
- */
+/** A club's own page, for every player, which belongs to Home. "Create a club" is a Settings page. */
+const CLUB_PAGE = /^\/clubs\/(?!new\/?$)[^/]+\/?$/;
+
+/** The pages of a club that only its admins open, which belong to Organize. */
 const CLUB_ADMIN_PAGE = /^\/clubs\/[^/]+\/(?:manage|admins|organizers)\/?$/;
 
 /**
@@ -116,8 +116,7 @@ const CLUB_ADMIN_PAGE = /^\/clubs\/[^/]+\/(?:manage|admins|organizers)\/?$/;
  * Home also marks the player's own Insights page (pass `ownCode`), and Players the Insights page of
  * any other player, and the preview of your own, where the caller passes no `ownCode`.
  * Settings also matches its pages that live elsewhere, and Organize the admin pages of a club.
- * Matches, Ratings and Rating history have no item, so they mark none, and neither does a club's own
- * address.
+ * Matches, Ratings and Rating history have no item, so they mark none. A club's own page marks Home.
  */
 export function isCurrent(
 	item: { href: string },
@@ -131,6 +130,7 @@ export function isCurrent(
 			pathname === '/' ||
 			pathname === '/profile' ||
 			ownRatings ||
+			CLUB_PAGE.test(pathname) ||
 			HOME_PAGES.some((page) => under(pathname, page))
 		);
 	}

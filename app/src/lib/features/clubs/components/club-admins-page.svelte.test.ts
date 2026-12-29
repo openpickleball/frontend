@@ -28,6 +28,7 @@ import {
 	notFound,
 	offline,
 	refusal,
+	takenDown,
 	throttled
 } from './clubs-testing.js';
 
@@ -177,6 +178,7 @@ describe('an invite', () => {
 	it.each([
 		['the limit of open invites', conflict('open_invites_limit'), tooManyInvites(NAME)],
 		['the limit of a day', throttled(), 'Too many requests. Try again in a minute.'],
+		['a club taken down', takenDown(), takenDown().message],
 		['a 404', notFound(), inviteNotAllowed(NAME)],
 		['a lost answer', offline(), "Can't reach OPEN."]
 	])('says what stopped it: %s', async (_, error, text) => {

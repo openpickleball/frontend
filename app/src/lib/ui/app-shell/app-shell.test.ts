@@ -181,13 +181,25 @@ describe('isCurrent', () => {
 		expect(isCurrent(settings, '/organizer')).toBe(false);
 	});
 
-	it("marks nothing on a club's own address, which is not an admin page", () => {
+	it("marks Home on a club's own page, and nothing else", () => {
+		for (const path of ['/clubs/C-TEST-0001', '/clubs/C-TEST-0001/', '/clubs/news']) {
+			expect(isCurrent(home, path), path).toBe(true);
+			for (const item of [record, players, ORGANIZE_ITEM, settings]) {
+				expect(isCurrent(item, path), `${item.href} on ${path}`).toBe(false);
+			}
+		}
+		for (const path of ['/clubs/new', '/clubs/new/', '/clubs/C-TEST-0001/manage']) {
+			expect(isCurrent(home, path), path).toBe(false);
+		}
+	});
+
+	it('marks nothing on an address near those of a club', () => {
 		for (const path of [
-			'/clubs/C-TEST-0001',
-			'/clubs/C-TEST-0001/',
-			'/clubs/news',
+			'/clubs',
+			'/clubs/',
 			'/clubs/C-TEST-0001/managers',
-			'/clubs/manage',
+			'/clubs/invites/a-made-up-key',
+			'/clubsx/C-TEST-0001',
 			'/clubsx/C-TEST-0001/manage'
 		]) {
 			for (const item of [home, record, players, ORGANIZE_ITEM, settings]) {

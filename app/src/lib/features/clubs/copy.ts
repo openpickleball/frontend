@@ -1,6 +1,6 @@
 /**
- * Every string the club pages show (frontend#518): `/clubs/new`, `/clubs/[code]` and the pages under
- * it, the Clubs section of Organize, and a club's invite. `club` is the club's name, `code` an
+ * Every string the club pages show (frontend#518): `/clubs/new`, a club's page at `/clubs/[code]`
+ * and the admin pages under it, the Clubs section of Organize, and a club's invite. `club` is the club's name, `code` an
  * organizer's OPEN Code and `admin` what an admin is called: their name, or their OPEN Code. A few
  * short labels, such as Cancel and Save, are in the components.
  *
@@ -16,7 +16,13 @@ import {
 	type AppError,
 	type AppErrorKind
 } from '#lib/api/index.js';
-import { UnclearCreate, type ClubProfile, type CreateFound } from './services.js';
+import type { ReportTexts } from '#lib/features/organizer-reports/index.js';
+import {
+	UnclearCreate,
+	type ClubProfile,
+	type ClubReportReason,
+	type CreateFound
+} from './services.js';
 
 export const TRY_AGAIN = 'Try again';
 
@@ -93,10 +99,45 @@ export function createProblem(error: AppError): string {
 	return clubProblem(error, error.kind === 'not_found' ? NOT_SAVED : CREATE_EMAIL_UNVERIFIED);
 }
 
-// A club's admin page. `/clubs/[code]` shows `CLUB_LOADING` while it sends an admin there.
+// A club's page for every signed-in player. It never says why a club was taken down, or that anybody
+// reported it.
 
 export const CLUB = 'Club';
 export const CLUB_LOADING = 'Loading the club…';
+export const clubLoadFailed = (kind: AppErrorKind | null) => loadFailedText(kind, 'this club');
+export const CLUB_UNVERIFIED = "OPEN hasn't verified this club.";
+export const MANAGE_CLUB = 'Manage club';
+/** For its admins, here and on the admin page. Nobody else gets a taken down club. */
+export const CLUB_TAKEN_DOWN = "OPEN took this club's page down. Only its admins can see it.";
+/** Goes with the link. The club's name stays out: anyone can type any name. */
+export const SHARE_CLUB_TEXT = 'A pickleball club on OPEN';
+/** Always the live app, never the page's own origin. */
+export const clubLink = (code: string) => `https://app.openpb.org/clubs/${code}`;
+
+/** In the order the dialog lists them. */
+export const REPORT_REASONS: readonly { value: ClubReportReason; label: string }[] = [
+	{ value: 'pretends_to_be_another_club', label: 'It pretends to be another club' },
+	{ value: 'duplicate', label: "It's a duplicate of another club" },
+	{ value: 'offensive_name', label: 'Its name is offensive' },
+	{ value: 'not_a_real_club', label: "It isn't a real club" },
+	{ value: 'other', label: 'Something else' }
+];
+export const REPORT_CLUB: ReportTexts<ClubReportReason> = {
+	title: 'Something wrong with this club?',
+	text: "You can report it to OPEN Moderators, for example if its name is offensive or it isn't a real club.",
+	button: 'Report this club',
+	dialogTitle: 'Report this club',
+	reasons: REPORT_REASONS,
+	note: "The club's admins never learn that it was reported. A report doesn't change anything by itself. OPEN Moderators review it and decide what to do.",
+	states: {
+		sent: 'You reported this club. OPEN Moderators will review it.',
+		exists: 'You already have an open report on this club. OPEN Moderators will review it.',
+		unavailable: "This club can't be reported now."
+	}
+};
+
+// A club's admin page.
+
 export const DETAILS_TITLE = 'Details';
 export const NO_PLACE = 'No city or region yet';
 /** An organizer's members pick the club from a list. The code is for when the app can't get it. */

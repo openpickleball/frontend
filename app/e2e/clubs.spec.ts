@@ -223,9 +223,10 @@ test('an admin without two-factor gets the link to set it up and no list, and no
 	await setUpInPlaceOfTheList('Organizers');
 });
 
-test('someone who is no admin of the club gets not found', async ({ page }) => {
+test('someone who is no admin of the club gets not found at its admin pages', async ({ page }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-	for (const path of [`/clubs/${GRANTED_CLUB}`, `/clubs/${GRANTED_CLUB}/manage`]) {
+	for (const under of ['manage', 'admins', 'organizers']) {
+		const path = `/clubs/${GRANTED_CLUB}/${under}`;
 		await page.goto(path);
 		await expect(heading(page, "We couldn't find this page")).toBeVisible();
 		await expect(page).toHaveURL(path);

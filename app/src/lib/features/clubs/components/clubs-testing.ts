@@ -36,6 +36,14 @@ export const offline = () =>
 	refusal({ kind: 'network', status: null, code: 'network_error', message: "Can't reach OPEN." });
 export const mfaRequired = () => refusal({ kind: 'forbidden', status: 403, code: 'mfa_required' });
 export const conflict = (code: string) => refusal({ kind: 'conflict', status: 409, code });
+/** The backend's refusal of a change to a club that OPEN took down. */
+export const takenDown = () =>
+	refusal({
+		kind: 'conflict',
+		status: 409,
+		code: 'club_taken_down',
+		message: 'OPEN moderators took this club down, so it cannot be changed.'
+	});
 export const throttled = () =>
 	refusal({ kind: 'throttled', status: 429, code: 'throttled', message: 'x', retryAfter: 60 });
 

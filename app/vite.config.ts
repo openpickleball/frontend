@@ -105,7 +105,7 @@ const NPM = String.raw`node_modules/(\.pnpm/[^/]+/node_modules/)?`;
  * Code that every page needs, in a few files instead of dozens (frontend#863). Without this, the
  * bundler makes a file for each set of pages that share a module, and many tiny files compress
  * badly: about 20 KB more for a first visit. A group also takes what its modules import, so add only
- * code that the root layout already needs. `pnpm check:size` fails when a group pulls in too much.
+ * code that the root layout already needs, or that nearly every page does, as `loading-state`. `pnpm check:size` fails when a group pulls in too much.
  */
 const sharedCode = [
 	{
@@ -136,7 +136,7 @@ const sharedCode = [
 	{
 		name: 'ui',
 		test: new RegExp(
-			'src/lib/ui/(alert|alert-dialog|avatar|button|card|dialog|dropdown-menu|empty|field|label|late|not-found|sheet|sidebar|sonner|spinner|theme-toggle|app-shell)/' +
+			'src/lib/ui/(alert|alert-dialog|avatar|button|card|dialog|dropdown-menu|empty|field|label|late|loading-state|not-found|sheet|sidebar|skeleton|sonner|spinner|theme-toggle|app-shell)/' +
 				'|@lucide/svelte/dist/(Icon|default|context)'
 		)
 	}

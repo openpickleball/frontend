@@ -155,7 +155,7 @@ export type FixtureClub = {
 	takenDown?: boolean;
 };
 
-/** Made-up club codes: `C-JNPR-4CRG`, `C-MRSH-7WL8` and `C-TRNW-5KPP`. */
+/** Made-up club codes: `C-JNPR-4CRG`, `C-MRSH-7W13` and `C-TRNW-5KPP`. */
 export const GRANTED_CLUB = buildCode('club', 'JNPR4CR');
 export const UNGRANTED_CLUB = buildCode('club', 'MRSH7W1');
 /** No Event and no match names it, so its admins can still rename it. */

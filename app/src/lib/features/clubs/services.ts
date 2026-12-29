@@ -1,9 +1,9 @@
 /**
- * A club's own operations (`/api/v1/clubs`, backend ADR 0021): a new club, its profile, its
- * admins and invites, and the organizers it allows. Each throws an `AppError` when it fails, and
- * `AccountChanged` when another account signed in before the answer came back.
+ * A club's own operations (`/api/v1/clubs`, backend ADR 0021): its page and a report of it, a new
+ * club, its profile, its admins and invites, and the organizers it allows. Each throws an `AppError` when it fails, and
+ * an admin's call `AccountChanged` when another account signed in before the answer came back.
  *
- * Display only: the backend decides who may manage a club. A 404 may mean that the account is no
+ * Display only: the backend decides who may manage a club. For an admin's call, a 404 may mean that the account is no
  * admin any more, so it reads the account's clubs again (`loadClubs`) before it throws.
  */
 import {
@@ -36,6 +36,39 @@ export type ClubChanges = Partial<Pick<ClubProfile, 'name' | 'city' | 'region'>>
 export type ClubAdmin = OpenComponents['schemas']['ClubAdminOut'];
 /** An organizer the club allows: its OPEN Code and since when. The backend gives no name. */
 export type ClubOrganizer = OpenComponents['schemas']['ClubOrganizerGrantOut'];
+/** A club as any signed-in player may read it. */
+export type ClubPageData = OpenComponents['schemas']['ClubPageOut'];
+export type ClubReportReason = OpenComponents['schemas']['ClubReportReason'];
+export type ClubReport = OpenComponents['schemas']['ClubReportOut'];
+
+/**
+ * `get_club`: the club for its page, whoever asks. Null for a 404, which is an unknown code or a club
+ * that OPEN took down (only its admins still get that one). The backend doesn't say which.
+ */
+export async function fetchClub(
+	club: string,
+	{ api = appApi }: ApiOption = {}
+): Promise<ClubPageData | null> {
+	try {
+		return await unwrap(api.open.GET('/api/v1/clubs/{code}', { params: { path: { code: club } } }));
+	} catch (error) {
+		if (isAppError(error) && error.status === 404) return null;
+		throw error;
+	}
+}
+
+/**
+ * `report_club`: one fixed reason, for OPEN Moderators. Throws an `AppError`: 409 while the account's
+ * earlier report on the club is open, 404 when the club can't be reported, 429 past a few a day.
+ */
+export async function reportClub(
+	club: string,
+	reason: ClubReportReason,
+	{ api = appApi }: ApiOption = {}
+): Promise<ClubReport> {
+	const params = { path: { code: club } };
+	return unwrap(api.open.POST('/api/v1/clubs/{code}/reports', { params, body: { reason } }));
+}
 
 /**
  * A new club of the account: the app has it from now on, with the others. When the read of the others

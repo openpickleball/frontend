@@ -44,6 +44,7 @@ Under `app/` unless said.
 - **Taken down.** A callout on the page and on `manage-club-page.svelte`. The refusal `club_taken_down` of an edit, an invite and a grant shows the backend's message, as other refusals do.
 - `src/lib/ui/app-shell/nav.ts`: Home is current on `/clubs/{code}`, never on `/clubs/new`.
 - **Mocks.** `clubs.ts`, `handlers/clubs.ts`, `handlers/events.ts`, `store.ts`, `validation.ts`: `report_club` in the backend's order (the limit of 5 a day, 422, 404, 409 `report_open`), and `takenDown` on a mock club, which only its admins can then read.
+- **First download.** `vite.config.ts`: `loading-state` and `skeleton` join the `ui` file that every page gets. With the new code, Home came to 228.2 KB. Both were small files of their own on nearly every page, and compress better together with the others. Home is then 227.3 KB and Sign in 201.9 KB. The few pages without them, which only send the player on, get about 1 KB more.
 - **Docs.** `app/AGENTS.md`: the paragraphs on a player's link, the links between Sign in and Create account, Clubs, `sendOn`, the nav, breadcrumbs, and the list of pages in the large text check. `app/README.md`: the club codes. `plans/clubs/plan.md`: criterion 5 and the last decision. `plans/club-page/plan.md`: PRs 2 and 3 ticked, and "What the backend gives", which still lists merged parts as missing.
 
 ## Texts
