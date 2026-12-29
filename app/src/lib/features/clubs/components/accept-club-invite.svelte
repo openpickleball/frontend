@@ -29,7 +29,7 @@
 	doneTitle={(club: ClubProfile) => nowClubAdmin(club.name)}
 	needsTwoFactor={(club: ClubProfile) => clubNeedsTwoFactor(club.name)}
 	next={(club: ClubProfile) => ({
-		href: resolve(ROUTES.club, { code: club.club }),
+		href: resolve(ROUTES.clubManage, { code: club.club }),
 		label: GO_TO_CLUB
 	})}
 />

@@ -168,17 +168,32 @@ describe('isCurrent', () => {
 		}
 	});
 
-	it('marks Organize on its own pages and on a club and its pages', () => {
-		for (const path of ['/clubs/C-TEST-0001', '/clubs/C-TEST-0001/admins', '/clubs/news']) {
+	it("marks Organize on its own pages and on a club's admin pages", () => {
+		for (const page of ['manage', 'admins', 'organizers', 'manage/']) {
+			const path = `/clubs/C-TEST-0001/${page}`;
 			expect(isCurrent(ORGANIZE_ITEM, path), path).toBe(true);
 			expect(isCurrent(settings, path), path).toBe(false);
 		}
-		expect(isCurrent(ORGANIZE_ITEM, '/clubsx')).toBe(false);
 		expect(isCurrent(ORGANIZE_ITEM, '/organizer')).toBe(true);
 		expect(isCurrent(ORGANIZE_ITEM, '/organizer/events/E-SEED-0001')).toBe(true);
 		expect(isCurrent(ORGANIZE_ITEM, '/organizer/platforms/G-K7MQ-2RD4')).toBe(true);
 		expect(isCurrent(ORGANIZE_ITEM, '/organizer/members/G-K7MQ-2RD4')).toBe(true);
 		expect(isCurrent(settings, '/organizer')).toBe(false);
+	});
+
+	it("marks nothing on a club's own address, which is not an admin page", () => {
+		for (const path of [
+			'/clubs/C-TEST-0001',
+			'/clubs/C-TEST-0001/',
+			'/clubs/news',
+			'/clubs/C-TEST-0001/managers',
+			'/clubs/manage',
+			'/clubsx/C-TEST-0001/manage'
+		]) {
+			for (const item of [home, record, players, ORGANIZE_ITEM, settings]) {
+				expect(isCurrent(item, path), `${item.href} on ${path}`).toBe(false);
+			}
+		}
 	});
 
 	it('marks the bell on Notifications only', () => {
@@ -537,8 +552,12 @@ describe('the Organize entry, for organizer members and club admins only', () =>
 		expect(tabs).not.toContain('grid-cols-4');
 	});
 
-	it('is current on its page and on a club in both navs', () => {
-		for (const path of ['/organizer', '/clubs/C-TEST-0001/organizers']) {
+	it("is current on its page and on a club's admin pages in both navs", () => {
+		for (const path of [
+			'/organizer',
+			'/clubs/C-TEST-0001/manage',
+			'/clubs/C-TEST-0001/organizers'
+		]) {
 			for (const nav of navs(shell(path, true))) {
 				expect(nav, path).toMatch(/href="\/organizer"[^>]*aria-current="page"/);
 			}
@@ -578,6 +597,6 @@ describe('the Account tab', () => {
 			expect(tab(shell(path)), path).not.toMatch(current);
 		}
 		expect(tab(shell('/organizer', true))).not.toMatch(current);
-		expect(tab(shell('/clubs/C-TEST-0001', true))).not.toMatch(current);
+		expect(tab(shell('/clubs/C-TEST-0001/manage', true))).not.toMatch(current);
 	});
 });

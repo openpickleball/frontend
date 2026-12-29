@@ -63,7 +63,7 @@
 					<li>
 						<Item>
 							{#snippet child({ props })}
-								<a href={resolve(ROUTES.club, { code: club.club })} {...props}>
+								<a href={resolve(ROUTES.clubManage, { code: club.club })} {...props}>
 									<ItemContent class="wrap-anywhere">
 										<ItemTitle>{club.name}</ItemTitle>
 										{#if place}<ItemDescription>{place}</ItemDescription>{/if}
