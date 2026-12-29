@@ -38,9 +38,9 @@ it('lists the clubs by name with their place, each a link to its page', async ()
 				(link as HTMLElement).innerText.replace(/\s+/g, ' ').trim()
 			])
 	).toEqual([
-		['/clubs/C-TEST-0003', 'Alder Court'],
-		['/clubs/C-TEST-0001', 'Osier Lane Club Fenwater, North Fen'],
-		['/clubs/C-TEST-0002', 'Tarnwick Paddle Club Tarnwick']
+		['/clubs/C-TEST-0003/manage', 'Alder Court'],
+		['/clubs/C-TEST-0001/manage', 'Osier Lane Club Fenwater, North Fen'],
+		['/clubs/C-TEST-0002/manage', 'Tarnwick Paddle Club Tarnwick']
 	]);
 	await expect.element(createLink(section)).toHaveAttribute('href', '/clubs/new');
 });

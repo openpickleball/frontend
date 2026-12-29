@@ -48,7 +48,7 @@
 
 	async function created({ club, name }: ClubProfile) {
 		toast(CLUB_CREATED, { description: name });
-		await goto(resolve(ROUTES.club, { code: club }));
+		await goto(resolve(ROUTES.clubManage, { code: club }));
 	}
 </script>
 

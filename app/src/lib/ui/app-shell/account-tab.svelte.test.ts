@@ -122,7 +122,7 @@ describe('TabBar at 320px', () => {
 			'/organizer',
 			'/record',
 			'/players',
-			'/clubs/C-TEST-0001',
+			'/clubs/C-TEST-0001/manage',
 			'/profile/privacy'
 		]) {
 			const view = await render(TabBar, { pathname, account, organize: true });

@@ -105,12 +105,19 @@ function ownInsightsPage(pathname: string, ownCode: string | null): boolean {
 const HOME_PAGES: readonly string[] = ['/profile/ratings', '/insights/community'];
 
 /**
+ * The pages of a club that only its admins open, which belong to Organize. The club's own address
+ * (`/clubs/{code}`) is not one of them.
+ */
+const CLUB_ADMIN_PAGE = /^\/clubs\/[^/]+\/(?:manage|admins|organizers)\/?$/;
+
+/**
  * True when `pathname` is the item's page or a page under it. Home is `/` and the old profile
  * addresses, which redirect to it. Notifications (the bell's page) marks no nav item, only the bell.
  * Home also marks the player's own Insights page (pass `ownCode`), and Players the Insights page of
  * any other player, and the preview of your own, where the caller passes no `ownCode`.
- * Settings also matches its pages that live elsewhere, and Organize the pages of a club. Matches, Ratings and Rating history have no
- * item, so they mark none.
+ * Settings also matches its pages that live elsewhere, and Organize the admin pages of a club.
+ * Matches, Ratings and Rating history have no item, so they mark none, and neither does a club's own
+ * address.
  */
 export function isCurrent(
 	item: { href: string },
@@ -130,7 +137,7 @@ export function isCurrent(
 	if (item.href === '/settings') return inSettings || under(pathname, item.href);
 	if (inSettings) return false;
 	if (item.href === '/players' && ownRatings) return false;
-	if (item.href === ORGANIZE_ITEM.href && under(pathname, '/clubs')) return true;
+	if (item.href === ORGANIZE_ITEM.href && CLUB_ADMIN_PAGE.test(pathname)) return true;
 	return under(pathname, item.href);
 }
 

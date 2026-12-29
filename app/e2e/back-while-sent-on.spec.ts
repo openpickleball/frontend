@@ -1,12 +1,20 @@
 import type { Page } from '@playwright/test';
-import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
+import {
+	GRANTED_CLUB,
+	MOCK_PASSWORD,
+	PLAYERS,
+	VERIFIED_EMAIL,
+	WARDEN_EMAIL
+} from '../src/lib/mocks/fixtures';
 import { expect, test } from './fixtures';
-import { signIn } from './helpers';
+import { openFromNav, signIn, signInWithCode, signOut } from './helpers';
 
 // Back or Forward pressed while a page sends the player on to another address (frontend#965). Six
 // pages do so once they have read whose page it is. The order is forced, not timed: the read of the
-// player and the app's code files are held. Runs against PUBLIC_API_MOCK=all, signed in as Tamsin
-// Vale (player@example.com). Made-up players.
+// player and the app's code files are held. A club's own address (frontend#993) sends its admins on
+// too, but it reads their clubs before it shows, so a press comes while the page still starts. Runs
+// against PUBLIC_API_MOCK=all, signed in as Tamsin Vale (player@example.com), or as
+// warden@example.com for the club. Made-up players and clubs.
 
 const codeOf = (key: string) => PLAYERS.find((player) => player.key === key)!.code;
 const yours = `/players/${codeOf('tamsin')}`;
@@ -26,7 +34,7 @@ type HeldWindow = { held: Held };
 const HOLD = 'e2e-hold';
 
 test.beforeEach(async ({ page }) => {
-	// With HOLD in sessionStorage, a read of the player waits until `letReadsGo`.
+	// With a path at HOLD in sessionStorage, a read of exactly that path waits until `letReadsGo`.
 	await page.addInitScript((key) => {
 		const held: Held = { reads: 0, answered: 0, letReadsGo: () => {} };
 		(window as unknown as HeldWindow).held = held;
@@ -34,9 +42,7 @@ test.beforeEach(async ({ page }) => {
 		const real = window.fetch;
 		window.fetch = async (input, init) => {
 			const url = new URL(input instanceof Request ? input.url : String(input), location.href);
-			if (!url.pathname.endsWith('/me/player') || !sessionStorage.getItem(key)) {
-				return real(input, init);
-			}
+			if (url.pathname !== sessionStorage.getItem(key)) return real(input, init);
 			held.reads++;
 			await go;
 			const answer = await real(input, init);
@@ -48,7 +54,8 @@ test.beforeEach(async ({ page }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 });
 
-const holdReads = (page: Page) => page.evaluate((key) => sessionStorage.setItem(key, 'yes'), HOLD);
+const holdReads = (page: Page, path = '/api/v1/me/player') =>
+	page.evaluate(([key, held]) => sessionStorage.setItem(key, held), [HOLD, path]);
 const readHeld = (page: Page) =>
 	page.waitForFunction(() => (window as unknown as HeldWindow).held.reads > 0);
 
@@ -163,4 +170,72 @@ test('Forward wins while the page sends the player on', async ({ page }) => {
 	await expect(page).toHaveURL(to);
 	await page.goForward();
 	await expectPlayers(page);
+});
+
+test.describe("a club's own address", () => {
+	const from = `/clubs/${GRANTED_CLUB}`;
+	const to = `${from}/manage`;
+
+	test.beforeEach(async ({ page }) => {
+		await signOut(page);
+		await signInWithCode(page, WARDEN_EMAIL);
+	});
+
+	const expectManage = async (page: Page) => {
+		await expect(page).toHaveURL(to);
+		await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
+	};
+
+	test('Back wins while the clubs are read', async ({ page }) => {
+		await playersThen(page, from);
+		const entries = await page.evaluate(() => history.length);
+		await holdReads(page, '/api/v1/clubs');
+		await page.reload();
+		await readHeld(page);
+		await expect(page).toHaveURL(from);
+
+		await page.goBack({ waitUntil: 'commit' });
+		await answerAndAct(page);
+		await expectPlayers(page);
+
+		// No entry is lost or added: the address is still there, and still sends the admin on.
+		await page.goForward();
+		await expectManage(page);
+		expect(await page.evaluate(() => history.length)).toBe(entries);
+		await page.goBack();
+		await expectPlayers(page);
+	});
+
+	test('Forward wins while the clubs are read', async ({ page }) => {
+		// The entry of the address comes first here, then Players.
+		await page.goto('/settings');
+		await openFromNav(page, 'Players');
+		await expectPlayers(page);
+		await page.goBack();
+		await expect(page).toHaveURL('/settings');
+		await page.evaluate((address) => history.replaceState(history.state, '', address), from);
+		await holdReads(page, '/api/v1/clubs');
+		await page.reload();
+		await readHeld(page);
+		await expect(page).toHaveURL(from);
+
+		await page.goForward({ waitUntil: 'commit' });
+		await answerAndAct(page);
+		await expectPlayers(page);
+
+		await page.goBack();
+		await expectManage(page);
+		await page.goForward();
+		await expectPlayers(page);
+	});
+
+	test('With no press an admin goes on in place of its entry', async ({ page }) => {
+		await playersThen(page, from);
+		const entries = await page.evaluate(() => history.length);
+		await page.reload();
+		await expectManage(page);
+		expect(await page.evaluate(() => history.length)).toBe(entries);
+		await page.goBack();
+		await expectPlayers(page);
+	});
 });

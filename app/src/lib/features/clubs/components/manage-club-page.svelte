@@ -28,7 +28,7 @@
 	import EditClubDialog from './edit-club-dialog.svelte';
 
 	/**
-	 * A club's page, `/clubs/{code}`, for its admins: the profile with its edit, and the way to its
+	 * A club's admin page, `/clubs/{code}/manage`: the profile with its edit, and the way to its
 	 * organizers and admins. The route mounts a new one for another club or account. Display only: the
 	 * backend decides who may change a club.
 	 */

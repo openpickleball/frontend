@@ -1,4 +1,4 @@
-/** `/clubs/[code]` with its edit (frontend#518). Made-up clubs only. */
+/** `/clubs/[code]/manage` with its edit (frontend#518). Made-up clubs only. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { toast } from 'svelte-sonner';
@@ -22,7 +22,7 @@ import {
 	notFound,
 	refusal
 } from './clubs-testing.js';
-import ClubPage from './club-page.svelte';
+import ManageClubPage from './manage-club-page.svelte';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}), afterNavigate: vi.fn() }));
 vi.mock('svelte-sonner', () => ({ toast: vi.fn() }));
@@ -41,7 +41,7 @@ beforeEach(() => {
 });
 afterEach(() => session.reset());
 
-const open = (code = OSIER.club) => render(ClubPage, { code });
+const open = (code = OSIER.club) => render(ManageClubPage, { code });
 type Screen = Awaited<ReturnType<typeof open>>;
 const dialog = (screen: Screen) => screen.getByRole('dialog');
 const field = (screen: Screen, name: string) => dialog(screen).getByRole('textbox', { name });

@@ -111,7 +111,7 @@ describe('the list', () => {
 		const trail = screen.getByRole('navigation', { name: 'Breadcrumb' });
 		await expect
 			.element(trail.getByRole('link', { name: 'Club' }))
-			.toHaveAttribute('href', '/clubs/C-TEST-0001');
+			.toHaveAttribute('href', '/clubs/C-TEST-0001/manage');
 	});
 
 	it('says when it is empty, with the form still there', async () => {
