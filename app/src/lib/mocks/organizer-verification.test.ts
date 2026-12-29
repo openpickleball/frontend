@@ -73,7 +73,11 @@ describe('get_club', () => {
 			club: GRANTED_CLUB,
 			name: 'Juniper Court Club',
 			city: 'Brindlequay',
-			region: 'North Fen'
+			region: 'North Fen',
+			picture: null,
+			taken_down: false,
+			member_count: 0,
+			is_member: false
 		});
 		const unknown = await api.open.GET('/api/v1/clubs/{code}', path('C-ZZZZ-0000'));
 		expect(unknown.response.status).toBe(404);

@@ -146,13 +146,20 @@ export type FixtureMembership = {
 };
 
 /** A made-up club, which may allow organizers to name it on their Events. */
-export type FixtureClub = { code: string; name: string; city: string; region: string };
+export type FixtureClub = {
+	code: string;
+	name: string;
+	city: string;
+	region: string;
+	/** OPEN moderators took its page down: only its admins can read it. */
+	takenDown?: boolean;
+};
 
-/** Made-up club codes. The app does not parse club codes. */
-export const GRANTED_CLUB = 'C-JNPR-4CRT';
-export const UNGRANTED_CLUB = 'C-MRSH-7WLK';
+/** Made-up club codes: `C-JNPR-4CRG`, `C-MRSH-7WL8` and `C-TRNW-5KPP`. */
+export const GRANTED_CLUB = buildCode('club', 'JNPR4CR');
+export const UNGRANTED_CLUB = buildCode('club', 'MRSH7W1');
 /** No Event and no match names it, so its admins can still rename it. */
-export const TARNWICK_CLUB = 'C-TRNW-5KPD';
+export const TARNWICK_CLUB = buildCode('club', 'TRNW5KP');
 
 export const CLUBS: readonly FixtureClub[] = [
 	{ code: GRANTED_CLUB, name: 'Juniper Court Club', city: 'Brindlequay', region: 'North Fen' },
@@ -374,6 +381,7 @@ const signedIn: PrivacyOut = {
 	city_region_visibility: 'signed_in',
 	stats_visibility: 'signed_in',
 	home_club_visibility: 'signed_in',
+	club_visibility: 'signed_in',
 	gender_division_visibility: 'signed_in',
 	age_group_visibility: 'signed_in',
 	search_visibility: 'signed_in',
@@ -510,6 +518,7 @@ export const MINOR_PLAYER: FixturePlayer = {
 		city_region_visibility: 'private',
 		stats_visibility: 'private',
 		home_club_visibility: 'private',
+		club_visibility: 'private',
 		gender_division_visibility: 'private',
 		age_group_visibility: 'private',
 		search_visibility: 'private',

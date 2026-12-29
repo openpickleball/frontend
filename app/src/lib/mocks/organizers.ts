@@ -365,7 +365,8 @@ export function createVerificationRequest(
 	if (!admin.ok) return admin;
 	const { organizer: code, verified } = admin.value;
 	if (verified || verificationRequestOf(store, code)) return { ok: false, kind: 'conflict' };
-	if ((body.clubs ?? []).some((c) => !store.club(c))) return { ok: false, kind: 'validation' };
+	if ((body.clubs ?? []).some((c) => !store.club(email, c)))
+		return { ok: false, kind: 'validation' };
 	const sends = (store.state.verificationSends ??= {});
 	if ((sends[code] ?? 0) >= VERIFICATION_REQUESTS_PER_DAY) return { ok: false, kind: 'throttled' };
 	sends[code] = (sends[code] ?? 0) + 1;
@@ -459,7 +460,8 @@ export function answerVerificationQuestion(
 	const request = verificationRequestOf(store, admin.value.organizer);
 	if (!request) return { ok: false, kind: 'not_found' };
 	if (!request.question) return { ok: false, kind: 'conflict' };
-	if ((body.clubs ?? []).some((c) => !store.club(c))) return { ok: false, kind: 'validation' };
+	if ((body.clubs ?? []).some((c) => !store.club(email, c)))
+		return { ok: false, kind: 'validation' };
 	if (request.runs >= VERIFICATION_RUNS_PER_HOUR) return { ok: false, kind: 'throttled' };
 	request.runs += 1;
 	request.question = null;

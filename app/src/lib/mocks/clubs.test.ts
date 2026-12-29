@@ -6,11 +6,13 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { allauthParams, type Api } from '../api';
+import { parseClubCode } from '../domain';
 import {
 	BOTH_ROLES_EMAIL,
 	BRACKENMOOR,
 	CARETAKER_EMAIL,
 	CLUB_PLAYERS,
+	CLUBS,
 	GRANTED_CLUB,
 	LARKSPUR,
 	MALLOWFEN,
@@ -28,7 +30,7 @@ import {
 	VERIFIED_EMAIL,
 	WARDEN_EMAIL
 } from './fixtures';
-import { CLUB_CREATE_LIMIT, CLUB_INVITES_A_DAY } from './clubs';
+import { CLUB_CREATE_LIMIT, CLUB_INVITES_A_DAY, clubsOf } from './clubs';
 import { cookieJarApi, useMockApi } from './node';
 import { createMockStore, mockStore } from './store';
 
@@ -84,9 +86,10 @@ const lastInvite = () => mockStore.state.outbox.filter((m) => m.kind === 'club_i
 
 describe('the clubs you are an admin of', () => {
 	it('come by OPEN Code with the place, and need no two-factor', async () => {
+		const shown = { region: 'North Fen', picture: null, taken_down: false };
 		expect((await mine(await warden())).data).toEqual([
-			{ club: GRANTED_CLUB, name: 'Juniper Court Club', city: 'Brindlequay', region: 'North Fen' },
-			{ club: TARNWICK_CLUB, name: 'Tarnwick Paddle Club', city: 'Tarnwick', region: 'North Fen' }
+			{ club: GRANTED_CLUB, name: 'Juniper Court Club', city: 'Brindlequay', ...shown },
+			{ club: TARNWICK_CLUB, name: 'Tarnwick Paddle Club', city: 'Tarnwick', ...shown }
 		]);
 		expect(await myCodes(await signedIn(SECOND_ADMIN_EMAIL))).toEqual([TARNWICK_CLUB]);
 	});
@@ -110,7 +113,12 @@ describe('a new club', () => {
 		expect(made.data).toMatchObject({ name: 'Osier Lane Club', city: 'Osier', region: '' });
 		const code = made.data!.club;
 		expect(await myCodes(api)).toEqual([code]);
-		expect((await api.open.GET('/api/v1/clubs/{code}', at(code))).data).toEqual(made.data);
+		expect((await api.open.GET('/api/v1/clubs/{code}', at(code))).data).toEqual({
+			...made.data,
+			member_count: 0,
+			is_member: false
+		});
+		expect(parseClubCode(code)).toEqual({ ok: true, value: code });
 		mockStore.turnOnTwoFactor(VERIFIED_EMAIL);
 		const again = await signedIn(VERIFIED_EMAIL);
 		expect((await admins(again, code)).data).toEqual([
@@ -157,7 +165,9 @@ describe('a change of the profile', () => {
 			club: TARNWICK_CLUB,
 			name: 'Tarnwick Racquets',
 			city: '',
-			region: 'North Fen'
+			region: 'North Fen',
+			picture: null,
+			taken_down: false
 		});
 		expect((await mine(api)).data?.[1].name).toBe('Tarnwick Racquets');
 	});
@@ -406,6 +416,55 @@ describe('the organizers a club allows', () => {
 			code: 'name_locked'
 		});
 	});
+});
+
+describe('a club that moderators took down', () => {
+	const takeDown = (code: string) => {
+		clubsOf(mockStore).find((club) => club.code === code)!.takenDown = true;
+	};
+	const read = (api: Api, code: string = TARNWICK_CLUB) =>
+		api.open.GET('/api/v1/clubs/{code}', at(code));
+
+	it('is a 404 for everyone but its admins, with two-factor or without', async () => {
+		takeDown(TARNWICK_CLUB);
+		const stranger = await read(await signedIn(VERIFIED_EMAIL));
+		expect(stranger.response.status).toBe(404);
+		expect(stranger.error).toEqual((await read(await signedIn(VERIFIED_EMAIL), UNKNOWN)).error);
+		for (const email of [WARDEN_EMAIL, SECOND_ADMIN_EMAIL]) {
+			const api = await signedIn(email);
+			expect((await read(api)).data).toMatchObject({ club: TARNWICK_CLUB, taken_down: true });
+			expect((await mine(api)).data?.at(-1)).toMatchObject({ taken_down: true });
+		}
+	});
+
+	it('takes no change, invite or organizer, and says so to its admins only', async () => {
+		takeDown(TARNWICK_CLUB);
+		const api = await warden();
+		for (const refused of [
+			await update(api, { city: 'Elsewhere' }),
+			await invite(api, 'new@example.com'),
+			await grant(api, LARKSPUR)
+		]) {
+			expect(refused.response.status).toBe(409);
+			expect(refused.error).toMatchObject({
+				code: 'club_taken_down',
+				message: 'OPEN moderators took this club down, so it cannot be changed.'
+			});
+		}
+		expect((await admins(api)).response.status).toBe(200);
+		const stranger = await signedIn(TWO_FACTOR_EMAIL);
+		expect((await update(stranger, { city: 'Elsewhere' })).response.status).toBe(404);
+	});
+
+	it('takes nobody in with an invite', async () => {
+		takeDown(TARNWICK_CLUB);
+		const api = await signedIn(VERIFIED_EMAIL);
+		expect((await accept(api, MOCK_KEYS.clubInvite)).response.status).toBe(404);
+	});
+});
+
+it('has fixture clubs with codes that read as club codes', () => {
+	for (const { code } of CLUBS) expect(parseClubCode(code)).toEqual({ ok: true, value: code });
 });
 
 describe('the state', () => {

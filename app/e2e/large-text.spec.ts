@@ -12,7 +12,8 @@ import {
 	PLAYERS,
 	RANKING_PLAYERS,
 	THISTLE_BAY,
-	VERIFIED_EMAIL
+	VERIFIED_EMAIL,
+	GRANTED_CLUB
 } from '../src/lib/mocks/fixtures';
 import { buildCode } from '../src/lib/domain/codes';
 import {
@@ -1329,7 +1330,7 @@ for (const scheme of ['light', 'dark'] as const) {
 				.getByRole('button', { name: 'Withdraw request' })
 				.press('Enter');
 			await expect(page.getByRole('button', { name: 'Send for review' })).toBeVisible();
-			await page.getByLabel('Club code').fill('C-JNPR-4CRT');
+			await page.getByLabel('Club code').fill(GRANTED_CLUB);
 			await page.getByRole('button', { name: 'Add', exact: true }).press('Enter');
 			await expect(page.getByText('Juniper Court Club')).toBeVisible();
 			await expectFits(page, 'the application form after a withdrawal');

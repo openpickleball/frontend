@@ -59,8 +59,14 @@ type MembershipOut = OpenComponents['schemas']['OrganizerMembershipOut'];
 export type OrganizerMembership = Omit<MembershipOut, 'listed'> &
 	Partial<Pick<MembershipOut, 'listed'>>;
 
-/** A club the signed-in account is an admin of, as `list_my_clubs` and `get_club` give it. */
-export type ClubProfile = OpenComponents['schemas']['ClubOut'];
+type ClubOut = OpenComponents['schemas']['ClubOut'];
+
+/**
+ * A club the signed-in account is an admin of, as `list_my_clubs` gives it. The backend always sends
+ * `picture` and `taken_down`. Optional, so a made-up club that needs neither can leave them out.
+ */
+export type ClubProfile = Omit<ClubOut, 'picture' | 'taken_down'> &
+	Partial<Pick<ClubOut, 'picture' | 'taken_down'>>;
 
 const looseCode = (code: string): string => code.toUpperCase().replaceAll('-', '');
 
