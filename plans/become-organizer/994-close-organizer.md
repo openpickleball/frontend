@@ -1,6 +1,6 @@
 # Plan: Let an admin close an organizer (issue #994)
 
-**Status:** approved by the maintainer on 2026-12-28, with all six recommendations in the [plan comment](https://github.com/openpickleball/frontend/issues/994#issuecomment-8164145952)
+**Status:** done, with the merge hold below. Approved by the maintainer on 2026-12-28, with all six recommendations in the [plan comment](https://github.com/openpickleball/frontend/issues/994#issuecomment-8164145952)
 
 Risk tier: High. Closing deletes memberships, invites and permissions for good, needs two-factor, and makes the backend email the other admins. The skill forces High for each of these, though the backend makes every decision.
 
@@ -89,14 +89,14 @@ After a withdrawal, above the application form: "Don't need {name} any more? You
 
 In `app/src/lib/features/organizer/` unless said otherwise:
 
-- `app/src/lib/api/schema/open.json` and `generated/open.d.ts`: the backend's document at 581e797d (the merge of backend#896), written with `git show` to a scratch folder that `BACKEND_DIR` names, then `pnpm api:pull` and `pnpm api:gen`. Compared with today's snapshot it adds this operation and the group standing operation with its five schemas, and otherwise changes descriptions. #1007 takes the group standing part from c1dcfa08, which is older. If #1007 merges first, rebase and run both commands again; don't merge the two files by hand. Don't take a newer backend commit: backend#897 (club reports) is not this change.
+- `app/src/lib/api/schema/open.json` and `generated/open.d.ts`: the backend's document at 581e797d (the merge of backend#896), written with `git show` to a scratch folder that `BACKEND_DIR` names, then `pnpm api:pull` and `pnpm api:gen`. #1007 merged first, with a snapshot from c1dcfa08, which is older. So the branch was rebased on it and both commands ran again, with no merge by hand. Compared with that snapshot, this one adds this operation and otherwise changes descriptions. Don't take a newer backend commit: backend#897 (club reports) is not this change.
 - `services.ts`: `closeOrganizer(organizer)`, giving `'closed'` or `'gone'`.
   - In `forThisAccount`, `withReauth` calls `dropMembershipsRead()` and then the POST, as `removeMember` does. A membership read that is out can't bring the row back.
   - A 404 or `isUnclear`: `readMemberships`. Not there: `'gone'`. There: `takeMembership`, then throw the first error. The read failed: throw the first error. A `two_factor_unread` error has the kind `server`, but the call was refused, so it counts as not sent and shows its own message.
   - `already_verified` or `request_open`: `freshMembership`, whose failure is ignored, then throw.
   - It never removes the membership from the session, because the caller has to leave the page first.
 - `close-copy.ts` (new): every string above, and `closeProblem(error, name)`, built on `platformsProblem`.
-- `components/close-organizer-dialog.svelte` (new): a `Dialog`, as Rename and the listing have, because it needs the two-factor state and the one-button state that `ConfirmDialog` can't show. `stillSameAccount()`, then a look at whether the dialog is still there, before every send, the one after "Confirm it's you" too: `closeOrganizer` takes it as `check` and runs it inside `withReauth`. When it stops or fails, nothing is sent and nothing is read, `destructive-solid` for the action, `max-h-svh overflow-y-auto wrap-anywhere`. Its description stays in place, empty and hidden, after a refusal and without two-factor, because the dialog keeps pointing to it. On the verification page it takes `onseerequest`, so that "See the request" shows the request there: a link to the same address would do nothing. After an outcome it calls `dropClosed`.
+- `components/close-organizer-dialog.svelte` (new): a `Dialog`, as Rename and the listing have, because it needs the two-factor state and the one-button state that `ConfirmDialog` can't show. `stillSameAccount()`, then a look at whether the dialog is still there, before every send, the one after "Confirm it's you" too: `closeOrganizer` takes it as `check` and runs it inside `withReauth`. When it stops or fails, nothing is sent and nothing is read. The action is `destructive-solid`, and the dialog has `max-h-svh overflow-y-auto wrap-anywhere`. Its description stays in place, empty and hidden, after a refusal and without two-factor, because the dialog keeps pointing to it. On the verification page it takes `onseerequest`, so that "See the request" shows the request there: a link to the same address would do nothing. After an outcome it calls `dropClosed`.
 - `leave-closed.ts` (new): `dropClosed` leaves the page when it can't stay, and only then drops the membership.
   - It waits until no navigation is under way, because a replace during a Back or Forward would write over the entry the player went to. Then it decides from the page the player is on now, not the one of the press.
   - It leaves the organizer's own pages (its request, Members and Platforms) for Organize, or for Home when nothing opens Organize. It leaves Organize for Home when no membership is left, no club, and the clubs could be read. A player on any other page isn't moved.
@@ -106,7 +106,6 @@ In `app/src/lib/features/organizer/` unless said otherwise:
   - It never throws, because the close is done by then. The toast comes after it.
 - `closes-out.svelte.ts` (new): which organizers have a close out, by account, in memory. While one is out, the button in that organizer's row and in the offer is held, so a player who went Back and Forward can't send a second one.
 - `components/your-organizers.svelte`: the button and the dialog, inside the `{#key session.email}` there.
-- `app/src/routes/organizer/+page.svelte`: the h1 can take focus.
 - `components/verification-page.svelte`: the offer after `withdrawn()`, until the request is sent, the code or the account changes, or the page goes. For criterion 11: `wrap-anywhere` on the name, a badge that wraps (`h-auto max-w-full shrink whitespace-normal`), a `@container` around both alerts.
 - `components/verification-request.svelte`: a `@container` around the alerts, `flex-wrap` on a check's row, and in "Show you run your website" one shrinking column (`grid-cols-1`) with `wrap-anywhere`.
 - `components/verification-form.svelte`: `wrap-anywhere` where the name is in a text, and room to shrink in the Clubs fieldset. Events a month and Matches a month go one under the other when the form is narrower than 16rem, because at 200% text and 320px their errors were 13px too wide. At normal text they stay side by side.
@@ -137,7 +136,7 @@ No new cookie or storage name, so no change to `#cookies`.
 - **A 404 before the backend release.** See the merge hold.
 - **Another tab changes the account.** The check before the send covers all but a moment, and the backend answers for whoever the cookie signs in, who would also have to be an admin of the same organizer. It is not a security check.
 - **First download.** On `main` (346e3cb0) Sign in is 202.1 of 203 KB and Home is 227.6 of 228 KB. So nothing is added to `features/auth`, which both download: the drop uses `dropMembershipsRead` and `session.organizers`, which are there. If `pnpm check:size` still grows, move the new code, never the limit.
-- **Conflicts with open PRs.** #1007 changes `open.json`, `open.d.ts`, `app/AGENTS.md` and `large-text.spec.ts`. Whichever merges second rebases.
+- **Conflicts with other PRs.** #1007 changed `open.json`, `open.d.ts`, `app/AGENTS.md` and `large-text.spec.ts`. It merged first, and this branch was rebased on it.
 
 Left out on purpose: reading Events and platforms before the press, a close on the Members page, a mention of closing in the "must keep an admin" refusal or in the create limit's text, and a count of the members in the dialog.
 
