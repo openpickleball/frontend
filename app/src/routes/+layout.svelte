@@ -169,8 +169,8 @@
 	// (frontend#517, frontend#518) takes its place in the history.
 	const inPlace = $derived(holdsLinkAddress(page.url));
 
-	// No nav: the bare pages, and the welcome at a player's link (frontend#897), whose address has the
-	// nav for a signed-in player.
+	// No nav: the bare pages, and the welcome at a player's or a club's link (frontend#897,
+	// frontend#993), whose address has the nav for a signed-in player.
 	const bare = $derived(isBarePath(page.url.pathname) || page.data?.welcome === true);
 
 	/** Open a page of the app from a toast or a button, which are outside the links that `inPlace` covers. */

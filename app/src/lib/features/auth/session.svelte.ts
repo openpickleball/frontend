@@ -113,9 +113,9 @@ class Session {
 	 */
 	deleting = $state(false);
 	/**
-	 * True after a sign out here that the backend confirmed, until a player signs in. A player's link
-	 * then opens Sign in, not the welcome (frontend#897). It says nothing on the page. Memory only, so a
-	 * reload forgets it.
+	 * True after a sign out here that the backend confirmed, until a player signs in. A player's or
+	 * a club's link then opens Sign in, not the welcome (frontend#897, frontend#993). It says
+	 * nothing on the page. Memory only, so a reload forgets it.
 	 */
 	signedOutHere = $state(false);
 	/** Counts where sign outs here began and ended, so a slow session read can tell it is old. */

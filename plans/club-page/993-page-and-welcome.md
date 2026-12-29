@@ -80,7 +80,7 @@ Left out on purpose: the number of members (PR 5) and the picture (PR 9), althou
 | --- | --- |
 | 1, 2 | Component test of the welcome, route test of the load, and `e2e/club-welcome.spec.ts`, modelled on `profile-welcome.spec.ts` |
 | 3, 4 | `guard-club.test.ts`, modelled on `guard-profile.test.ts`, `check-email` tests, and an e2e like `signup-profile-link.spec.ts` that ends on the club |
-| 5 | Guard tests per address, and the existing invite tests unchanged |
+| 5 | Guard tests per address, and the existing invite tests, unchanged but for one address in the list of guarded pages in `guard-invite.test.ts`: `/clubs/{code}` became an admin page's address, because the club's own page is no longer guarded |
 | 6 to 9, 11, 12 | Component tests per state, `app-shell.test.ts`, `e2e/club-page.spec.ts`, `e2e/breadcrumbs.spec.ts` |
 | 9, 10, with no good read of the clubs | `club-page.svelte.test.ts`, red first: "expected [ <button> ] to have a length of +0 but got 1" for the report, and the same with an `<a>` for Manage club |
 | 10 | Component tests per answer, a test that the labels cover the schema's reasons, mock tests in the order of refusals |

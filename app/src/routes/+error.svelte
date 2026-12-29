@@ -23,7 +23,7 @@
 	const notFound = $derived(page.status === 404);
 	// A members-only page the agreements hold kept from loading: the notice above says what to do.
 	const held = $derived(page.status === 403 && page.error?.message === AGREEMENTS_REQUIRED_MESSAGE);
-	// A club's page that can't tell whether the account is the club's admin.
+	// A club's admin page that can't tell whether the account is the club's admin.
 	const clubsUnread = $derived(page.status === 503 && page.error?.message === CLUBS_UNREAD);
 	// Nothing went wrong there: the page waits for the player to accept.
 	const title = $derived(held ? 'Accept the updated terms' : 'Something went wrong');

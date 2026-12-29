@@ -319,12 +319,12 @@ export function noMembership(): never {
 	error(404, 'Not Found');
 }
 
-/** What the error page says when a club's page can't tell whether the account is its admin. */
+/** What the error page says when a club's admin page can't tell whether the account is its admin. */
 export const CLUBS_UNREAD = "We couldn't load your clubs. Wait a moment and try again.";
 
 /**
- * As `noMembership`, for a club's page whose club is not among the account's. When the last read of
- * the clubs failed, the club may only be missing from what the app has: a 503 with `CLUBS_UNREAD`.
+ * As `noMembership`, for a club's admin page whose club is not among the account's. When the last
+ * read of the clubs failed, the club may only be missing from what the app has: a 503 with `CLUBS_UNREAD`.
  */
 export function noClub(): never {
 	if (session.clubs === null && session.clubsHeld) error(403, AGREEMENTS_REQUIRED_MESSAGE);

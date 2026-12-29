@@ -374,8 +374,9 @@ export const clubReportThrottled = (store: MockStore, email: string): boolean =>
 	overDailyLimit((store.state.clubReportRequests ??= {}), email, CLUB_REPORTS_A_DAY);
 
 /**
- * `report_club`, after the limit and the schema: an unknown club, one taken down and an account with
- * no player are the same 404, its own admins included. Then a 409 while the account's first is open.
+ * `report_club`, after the limit and the schema: an unknown club, one taken down (for its own admins
+ * too) and an account with no player are the same 404. An admin may report a club that is up. Then a
+ * 409 while the account's first is open.
  */
 export function reportClub(
 	store: MockStore,
