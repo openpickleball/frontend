@@ -59,6 +59,19 @@ it('says what leaving does to the home club, as far as the app knows', () => {
 	]);
 });
 
+it('offers no way back into a club that OPEN took down', () => {
+	expect(copy.leaveClubText(CLUB, null, true).means).toEqual([
+		"If it's your home club, you'll have no home club."
+	]);
+});
+
+it('has other words for an admin who gives up that role, who can still be a member', () => {
+	expect(copy.leaveText(CLUB).title).toBe('Stop being an admin of Osier Lane Club?');
+	expect(copy.youLeft(CLUB)).toBe('You left Osier Lane Club.');
+	expect(copy.leaveNotAllowed(CLUB)).not.toMatch(/leave/i);
+	expect(copy.youLeftAdmins(CLUB)).toBe("You're no longer an admin of Osier Lane Club.");
+});
+
 it('tells a member who is not listed why, and nobody else anything', () => {
 	expect(copy.unlistedNote(HIDDEN)).toBe(
 		"You're a member. Your clubs are hidden, so you're not in the list."
@@ -96,6 +109,7 @@ it('never says that the club checked its members, that some are missing, or that
 		copy.matchCountText(12),
 		copy.youJoined(CLUB),
 		copy.youLeft(CLUB),
+		copy.notMember(CLUB),
 		copy.homeClubSet(CLUB),
 		copy.HOME_CLUB_REMOVED,
 		copy.MEMBERS_TITLE,

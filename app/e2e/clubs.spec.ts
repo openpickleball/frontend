@@ -187,7 +187,7 @@ test('an admin invites, is the last who can stay, then leaves to Organize', asyn
 	await leave.click();
 	await confirm(page).getByRole('button', { name: 'Leave', exact: true }).click();
 	await expect(page).toHaveURL('/organizer');
-	await expect(page.getByText(`You left ${TARNWICK}.`)).toBeVisible();
+	await expect(page.getByText(`You're no longer an admin of ${TARNWICK}.`)).toBeVisible();
 	await expect(page.getByRole('link', { name: new RegExp(`^${GRANTED}`) })).toBeVisible();
 	await expect(page.getByRole('link', { name: new RegExp(`^${TARNWICK}`) })).toHaveCount(0);
 });

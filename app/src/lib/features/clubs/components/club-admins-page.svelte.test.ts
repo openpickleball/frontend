@@ -274,14 +274,14 @@ describe('leaving', () => {
 		await confirmed('Leave, Isolde Fernhollow');
 		await vi.waitFor(() => expect(order).toEqual(['goto', 'read']));
 		expect(goto).toHaveBeenCalledWith(to, { replaceState: true });
-		expect(toast).toHaveBeenCalledWith(`You left ${NAME}.`);
+		expect(toast).toHaveBeenCalledWith(`You're no longer an admin of ${NAME}.`);
 		expect(remove).toHaveBeenCalledExactlyOnceWith(OSIER.club, 'P-ME00-0001');
 	});
 
 	it('says it in the second person', async () => {
 		const screen = await ready();
 		await screen.getByRole('button', { name: 'Leave, Isolde Fernhollow' }).click();
-		await expect.element(dialog(screen)).toHaveAccessibleName(`Leave ${NAME}?`);
+		await expect.element(dialog(screen)).toHaveAccessibleName(`Stop being an admin of ${NAME}?`);
 		await expect
 			.element(dialog(screen))
 			.toHaveAccessibleDescription(

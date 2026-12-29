@@ -1,8 +1,9 @@
 /** Join, leave and the home club on a club's page (frontend#993): when a change is sent, and what its
  * answer means. Made-up clubs only. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AppError } from '#lib/api/index.js';
 import { session } from '#lib/features/auth/index.js';
-import type { MySettings } from '#lib/features/players/index.js';
+import type { MySettings, Visibility } from '#lib/features/players/index.js';
 import { ClubView } from './club-view.svelte.js';
 import {
 	conflict,
@@ -25,11 +26,19 @@ const OTHER: MyClub = {
 	picture: null,
 	home_club: true
 };
+const BIRCH: MyClub = { ...OTHER, club: 'C-TEST-0003', name: 'Birch Yard' };
 
 /** What the made-up backend holds. The reads answer with it, and the calls change it. */
-let held: { member: boolean; home: string | null; clubs: number; gone: boolean };
+let held: { member: boolean; home: string | null; down: boolean; gone: boolean };
 /** The reads after a change fail. */
 let readsFail: boolean;
+/** The clubs the player is in, or their settings, can't be read. */
+let clubsFail: AppError | null;
+let settingsFail: boolean;
+/** Their own setting for clubs, as the backend has it. */
+let visible: Visibility;
+/** What was asked and sent, in order. */
+let log: string[];
 let account: { current: () => boolean; stillSameAccount: () => Promise<boolean> };
 let same: boolean;
 const changed = vi.fn();
@@ -41,7 +50,7 @@ const club = (): ClubPageData => ({
 	city: '',
 	region: '',
 	picture: null,
-	taken_down: false,
+	taken_down: held.down,
 	member_count: held.member ? 5 : 4,
 	is_member: held.member
 });
@@ -60,19 +69,29 @@ const calls = {
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	held = { member: false, home: null, clubs: 0, gone: false };
-	[readsFail, same] = [false, true];
+	log = [];
+	held = { member: false, home: null, down: false, gone: false };
+	[readsFail, same, clubsFail, settingsFail, visible] = [false, true, null, false, 'signed_in'];
 	session.apply({ status: 'signed_in', email: 'quill@example.com' });
-	account = { current: () => same, stillSameAccount: vi.fn(async () => same) };
+	account = {
+		current: () => same,
+		stillSameAccount: vi.fn(async () => {
+			log.push('account');
+			return same;
+		})
+	};
 	calls.joinClub.mockImplementation(async () => {
+		log.push('join');
 		held.member = true;
 		return mine(false);
 	});
 	calls.leaveClub.mockImplementation(async () => {
+		log.push('leave');
 		held.member = false;
 		if (held.home === CODE) held.home = null;
 	});
 	calls.setHomeClub.mockImplementation(async (code) => {
+		log.push(`home ${code}`);
 		held.home = code;
 		return code === null ? null : { code, name: 'Osier Lane Club' };
 	});
@@ -87,14 +106,21 @@ async function made(): Promise<{ view: ClubView; membership: Membership }> {
 		},
 		settledClubs: async () => {},
 		ownCode: async () => 'P-MADE-UP',
-		fetchSettings: async () =>
-			({ nameLocked: false, privacy: { club: 'signed_in', search: 'signed_in' } }) as MySettings,
+		fetchSettings: async () => {
+			log.push('settings');
+			if (settingsFail) throw offline();
+			return { nameLocked: false, privacy: { club: visible, search: 'signed_in' } } as MySettings;
+		},
 		myClubs: async () => {
-			const own = held.member ? [mine(held.home === CODE)] : [];
-			return held.home === OTHER.club ? [OTHER, ...own] : own;
+			log.push('clubs');
+			if (clubsFail) throw clubsFail;
+			// The backend leaves out a club that OPEN took down.
+			const own = held.member && !held.down ? [mine(held.home === CODE)] : [];
+			return [...[OTHER, BIRCH].filter((one) => one.club === held.home), ...own];
 		}
 	});
 	await view.load(CODE);
+	log = [];
 	return { view, membership: new Membership(view, account, { changed, gone }, calls) };
 }
 /** The dialog closes, as its component reports it. */
@@ -341,4 +367,245 @@ it('forgets the last message when the next question opens, and says nothing afte
 	membership.open = false;
 	close(membership);
 	expect([membership.said, membership.problem]).toEqual(['', '']);
+});
+
+/** Another tab or device changed something after this page was read. */
+describe('what changed elsewhere since the page was read', () => {
+	const LISTED = "Every signed-in player can see your name in the club's list of members.";
+	const UNKNOWN =
+		"Your settings for clubs and player search decide whether other players see you in the club's list of members.";
+	const ENDS_HOME = "It's your home club, so you'll have no home club.";
+	const line = (membership: Membership) => membership.ask?.text.means[0];
+
+	beforeEach(() => vi.useFakeTimers());
+	afterEach(() => vi.useRealTimers());
+	/** The player had time to read the new question. */
+	const read = () => vi.advanceTimersByTimeAsync(1000);
+
+	it('reads only what the question depends on, then checks the account, then sends', async () => {
+		const { membership } = await made();
+		membership.join();
+		await membership.confirm();
+		expect(log.slice(0, 3)).toEqual(['settings', 'account', 'join']);
+		close(membership);
+		log = [];
+		await membership.home();
+		expect(log.slice(0, 3)).toEqual(['clubs', 'account', `home ${CODE}`]);
+		log = [];
+		membership.leave();
+		await membership.confirm();
+		expect(log.slice(0, 3)).toEqual(['clubs', 'account', 'leave']);
+	});
+
+	it('Remove never erases another home club, and says which one it is', async () => {
+		Object.assign(held, { member: true, home: CODE });
+		const { view, membership } = await made();
+		held.home = OTHER.club;
+		await membership.home();
+		expect(calls.setHomeClub).not.toHaveBeenCalled();
+		expect([view.isHome, view.homeClub?.name, membership.said]).toEqual([
+			false,
+			'Alder Court',
+			'Alder Court is your home club.'
+		]);
+		expect(changed).toHaveBeenCalledOnce();
+	});
+
+	it('Remove with no home club left says so, and sends nothing', async () => {
+		Object.assign(held, { member: true, home: CODE });
+		const { membership } = await made();
+		held.home = null;
+		await membership.home();
+		expect(calls.setHomeClub).not.toHaveBeenCalled();
+		expect(membership.said).toBe('You have no home club now.');
+	});
+
+	it('Set asks before it replaces a home club that the page did not know', async () => {
+		held.member = true;
+		const { membership } = await made();
+		held.home = OTHER.club;
+		await membership.home();
+		expect(calls.setHomeClub).not.toHaveBeenCalled();
+		expect([membership.open, membership.busy, line(membership)]).toEqual([
+			true,
+			false,
+			'It replaces Alder Court. You stay a member of both.'
+		]);
+		// The second press of a double press.
+		await membership.confirm();
+		expect(calls.setHomeClub).not.toHaveBeenCalled();
+		await read();
+		await membership.confirm();
+		expect(calls.setHomeClub.mock.calls).toEqual([[CODE]]);
+	});
+
+	it('Set asks again when the home club is another one than the question named', async () => {
+		Object.assign(held, { member: true, home: OTHER.club });
+		const { membership } = await made();
+		await membership.home();
+		held.home = BIRCH.club;
+		await membership.confirm();
+		expect(calls.setHomeClub).not.toHaveBeenCalled();
+		expect([membership.open, line(membership)]).toEqual([
+			true,
+			'It replaces Birch Yard. You stay a member of both.'
+		]);
+		await read();
+		await membership.confirm();
+		expect(calls.setHomeClub.mock.calls).toEqual([[CODE]]);
+	});
+
+	it('Set does not join a club again that the player left', async () => {
+		held.member = true;
+		const { view, membership } = await made();
+		held.member = false;
+		await membership.home();
+		expect(calls.setHomeClub).not.toHaveBeenCalled();
+		expect([view.club?.is_member, membership.said]).toEqual([
+			false,
+			"You're not a member of Osier Lane Club any more."
+		]);
+		expect(changed).toHaveBeenCalledOnce();
+	});
+
+	it('Set sends nothing when the club is the home club already', async () => {
+		held.member = true;
+		const { view, membership } = await made();
+		held.home = CODE;
+		await membership.home();
+		expect(calls.setHomeClub).not.toHaveBeenCalled();
+		expect([view.isHome, membership.said]).toEqual([true, 'Osier Lane Club is your home club.']);
+	});
+
+	it('Leave asks again when the club became the home club', async () => {
+		held.member = true;
+		const { membership } = await made();
+		membership.leave();
+		expect(membership.ask?.text.means).not.toContain(ENDS_HOME);
+		held.home = CODE;
+		await membership.confirm();
+		expect(calls.leaveClub).not.toHaveBeenCalled();
+		expect([membership.open, line(membership)]).toEqual([true, ENDS_HOME]);
+		await membership.confirm();
+		expect(calls.leaveClub).not.toHaveBeenCalled();
+		await read();
+		await membership.confirm();
+		expect(calls.leaveClub).toHaveBeenCalledOnce();
+	});
+
+	it('Join asks again when the player would be listed after all', async () => {
+		visible = 'private';
+		const { membership } = await made();
+		membership.join();
+		visible = 'signed_in';
+		await membership.confirm();
+		expect(calls.joinClub).not.toHaveBeenCalled();
+		expect([membership.open, membership.busy, line(membership)]).toEqual([true, false, LISTED]);
+		await membership.confirm();
+		expect(calls.joinClub).not.toHaveBeenCalled();
+		await read();
+		await membership.confirm();
+		expect(calls.joinClub).toHaveBeenCalledOnce();
+	});
+
+	it('Join asks nothing more when it does less than the player agreed to', async () => {
+		const { membership } = await made();
+		membership.join();
+		visible = 'private';
+		await membership.confirm();
+		expect(calls.joinClub).toHaveBeenCalledOnce();
+	});
+
+	it('Join asks once with the words for not known when the settings can not be read', async () => {
+		visible = 'private';
+		const { membership } = await made();
+		membership.join();
+		settingsFail = true;
+		await membership.confirm();
+		expect(calls.joinClub).not.toHaveBeenCalled();
+		expect(line(membership)).toBe(UNKNOWN);
+		await read();
+		await membership.confirm();
+		expect(calls.joinClub).toHaveBeenCalledOnce();
+	});
+
+	it('Leave asks once with the words for not known when the clubs can not be read', async () => {
+		held.member = true;
+		const { membership } = await made();
+		membership.leave();
+		clubsFail = throttled();
+		await membership.confirm();
+		expect(calls.leaveClub).not.toHaveBeenCalled();
+		expect(line(membership)).toBe("If it's your home club, you'll have no home club.");
+		await read();
+		await membership.confirm();
+		expect(calls.leaveClub).toHaveBeenCalledOnce();
+	});
+
+	it.each([
+		['no home club', null],
+		['this home club', CODE],
+		['another home club', OTHER.club]
+	])('the home club stays when the clubs can not be read, with %s', async (_, home) => {
+		Object.assign(held, { member: true, home });
+		const { membership } = await made();
+		clubsFail = throttled();
+		await membership.home();
+		if (membership.open) await membership.confirm();
+		expect(calls.setHomeClub).not.toHaveBeenCalled();
+		expect(membership.problem || membership.dialogProblem).toBe(
+			'Too many requests. Try again in a minute.'
+		);
+		expect(membership.busy).toBe(false);
+	});
+
+	it('says why when the club can not be read again with nothing left to do', async () => {
+		held.member = true;
+		const { membership } = await made();
+		held.home = CODE;
+		readsFail = true;
+		await membership.home();
+		expect(calls.setHomeClub).not.toHaveBeenCalled();
+		expect([membership.said, membership.problem]).toEqual([
+			'',
+			"We can't load this club right now. Check your connection and try again."
+		]);
+	});
+
+	it('still leaves a club that OPEN took down, and does not promise a way back', async () => {
+		Object.assign(held, { member: true, down: true });
+		const { membership } = await made();
+		membership.leave();
+		expect(membership.ask?.text.means).toEqual([
+			"If it's your home club, you'll have no home club."
+		]);
+		await membership.confirm();
+		expect(calls.leaveClub).toHaveBeenCalledOnce();
+	});
+
+	it('shows nothing of a read before the change to another account', async () => {
+		visible = 'private';
+		const { membership } = await made();
+		membership.join();
+		const before = membership.ask;
+		visible = 'signed_in';
+		vi.mocked(account.stillSameAccount).mockResolvedValue(false);
+		await membership.confirm();
+		expect([membership.ask, calls.joinClub.mock.calls]).toEqual([before, []]);
+	});
+
+	it('shows nothing of the read after a change when another account signed in', async () => {
+		const { view, membership } = await made();
+		membership.join();
+		calls.joinClub.mockImplementationOnce(async () => {
+			// Another tab signed in: this page doesn't know it yet.
+			vi.mocked(account.stillSameAccount).mockResolvedValue(false);
+			held.member = true;
+			throw offline();
+		});
+		await membership.confirm();
+		expect([view.club?.is_member, view.memberCount]).toEqual([false, 4]);
+		membership.closed();
+		expect([membership.said, membership.problem, changed.mock.calls]).toEqual(['', '', []]);
+	});
 });

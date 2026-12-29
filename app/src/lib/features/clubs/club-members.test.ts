@@ -181,6 +181,27 @@ describe('the search', () => {
 	});
 });
 
+describe('the length of the text', () => {
+	it('counts characters, as the backend does', async () => {
+		const list = await loaded();
+		// Two emoji are four UTF-16 units and two characters.
+		list.query('🎾🎾');
+		await pause();
+		expect([read.mock.calls.length, list.pending]).toEqual([1, false]);
+		read.mockResolvedValueOnce(page([row(9)]));
+		list.query('🎾🎾🎾');
+		await pause();
+		expect(asked()[1]).toEqual({ q: '🎾🎾🎾' });
+	});
+
+	it('counts them the same when a list comes back', () => {
+		const again = made();
+		const rows = { items: [row(1)], sent: 1, count: 1, hasMore: false };
+		again.restore({ text: '🎾🎾', rows, all: rows });
+		expect([again.text, again.found]).toEqual(['🎾🎾', null]);
+	});
+});
+
 describe('after a 429', () => {
 	it('says when to try again, sends nothing until then, and nothing by itself', async () => {
 		const list = await loaded();
@@ -231,6 +252,22 @@ describe('after a change', () => {
 		list.query('');
 		await pause();
 		expect(list.items).toHaveLength(4);
+	});
+
+	it('drops what an old search found while the whole list is read again', async () => {
+		const list = await loaded();
+		read.mockResolvedValueOnce(page([]));
+		list.query('quill');
+		await pause();
+		read.mockResolvedValueOnce(page([]));
+		await list.reload();
+		const whole = deferred<ClubMembersPage>();
+		read.mockReturnValueOnce(whole.promise);
+		list.query('');
+		expect(list.pending).toBe(true);
+		whole.resolve(page(rows(1, 3)));
+		await vi.advanceTimersByTimeAsync(0);
+		expect([list.pending, list.found, list.items.length]).toEqual([false, null, 3]);
 	});
 
 	it('shows a failure in place of rows that may be old', async () => {

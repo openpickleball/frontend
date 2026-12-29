@@ -217,6 +217,17 @@ it('drops a second read that a later one, the way out or another account passed'
 	expect(view.club?.is_member).toBe(false);
 });
 
+it('passes on that OPEN took the club down when a second read says so', async () => {
+	const fetchClub = vi.fn<ClubViewDeps['fetchClub']>().mockResolvedValueOnce(OSIER);
+	fetchClub.mockResolvedValueOnce({ ...OSIER, taken_down: true });
+	session.clubs = [{ club: OSIER.club, name: OSIER.name, city: '', region: '', taken_down: false }];
+	const view = made({ fetchClub });
+	await view.load(OSIER.club);
+	expect(session.clubs[0].taken_down).toBe(false);
+	expect(await view.refresh()).toBe('ready');
+	expect(session.clubs[0].taken_down).toBe(true);
+});
+
 it('takes what a change answered when it could not read the club again', async () => {
 	const member = { ...OSIER, is_member: true, member_count: 3 };
 	const view = made({ fetchClub: async () => member, myClubs: async () => [mine(OSIER, true)] });

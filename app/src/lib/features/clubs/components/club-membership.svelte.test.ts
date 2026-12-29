@@ -214,6 +214,32 @@ describe('the home club', () => {
 		await expect.element(removeHome(screen)).toHaveFocus();
 	});
 
+	it('gives focus to the title when the club went down and no button is left', async () => {
+		const screen = await open({ member: true });
+		await expect.element(setHome(screen)).toBeVisible();
+		// In another tab the player left. Then OPEN took the club down.
+		Object.assign(held, { member: false, down: true });
+		setHomeClub.mockRejectedValue(offline());
+		await setHome(screen).click();
+		await expect.element(screen.getByTestId('club-taken-down')).toBeVisible();
+		none(join(screen));
+		none(setHome(screen));
+		await expect.element(screen.getByRole('heading', { level: 1, name: NAME })).toHaveFocus();
+	});
+
+	it('opens the question when another tab set another home club', async () => {
+		const screen = await open({ member: true });
+		await expect.element(setHome(screen)).toBeVisible();
+		held.home = OTHER.club;
+		await setHome(screen).click();
+		await expect
+			.element(dialog(screen))
+			.toMatchTextContent('It replaces Alder Court. You stay a member of both.');
+		expect(setHomeClub).not.toHaveBeenCalled();
+		await userEvent.keyboard('{Escape}');
+		await expect.element(setHome(screen)).toHaveFocus();
+	});
+
 	it('sends one change for two quick presses', async () => {
 		const answer = deferred<null>();
 		setHomeClub.mockReturnValueOnce(answer.promise);
@@ -227,6 +253,26 @@ describe('the home club', () => {
 		answer.reject(offline());
 		await expect.element(screen.getByText("That didn't go through. Try again.")).toBeVisible();
 	});
+});
+
+it('says a changed question out loud, and takes no press until it could be read', async () => {
+	const screen = await open({ club: 'private' });
+	await join(screen).click();
+	const text = dialog(screen).getByText(/Your clubs are hidden, so you won't be/);
+	await expect.element(text).toBeVisible();
+	// Another tab turned the setting on.
+	held.club = 'signed_in';
+	const send = dialog(screen).getByRole('button', { name: 'Join' });
+	await send.click();
+	const now = dialog(screen).getByText(/Every signed-in player can see your name/);
+	await expect.element(now).toBeVisible();
+	expect(now.element().closest('[aria-live="polite"][aria-atomic="true"]')).not.toBeNull();
+	await expect.element(send).toHaveFocus();
+	(send.element() as HTMLElement).click();
+	expect(joinClub).not.toHaveBeenCalled();
+	await send.click();
+	await expect.element(leave(screen)).toHaveFocus();
+	expect(joinClub).toHaveBeenCalledOnce();
 });
 
 describe('a member who is not in the list', () => {
@@ -275,6 +321,7 @@ it('offers no Join and no home club for a club that is down, and still Leave', a
 	await expect
 		.element(dialog(screen))
 		.toMatchTextContent("If it's your home club, you'll have no home club.");
+	expect(dialog(screen).element().textContent).not.toContain('You can join again');
 	await dialog(screen).getByRole('button', { name: 'Leave' }).click();
 	await expect.element(said(screen)).toHaveTextContent(`You left ${NAME}.`);
 	await expect.element(screen.getByRole('heading', { level: 1, name: NAME })).toHaveFocus();

@@ -16,6 +16,18 @@ import ClubPage from './club-page.svelte';
 import { deferred, offline, throttled } from './clubs-testing.js';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), afterNavigate: vi.fn(), snapshot: vi.fn() }));
+vi.mock('#lib/features/auth/index.js', async (importOriginal) => {
+	const real = await importOriginal<typeof import('#lib/features/auth/index.js')>();
+	const watchSameAccount = () => ({
+		...real.watchSameAccount(),
+		stillSameAccount: async () => true
+	});
+	return { ...real, watchSameAccount };
+});
+vi.mock('../services.js', async (importOriginal) => ({
+	...(await importOriginal<typeof import('../services.js')>()),
+	joinClub: vi.fn()
+}));
 vi.mock('$app/state', () => {
 	const navigating = $state<{ type: string | null }>({ type: null });
 	return { navigating, page: { url: new URL('http://localhost/clubs/C-TEST-0001') } };
@@ -158,6 +170,24 @@ describe('the search', () => {
 		await box().fill('');
 		await expect.element(rows().nth(19)).toBeVisible();
 		await expect.element(status()).toBeEmptyDOMElement();
+	});
+
+	it('keeps the box and its focus when it is cleared after a change', async () => {
+		await open();
+		await box().fill('nobody here');
+		await expect.element(status()).toHaveTextContent('No name in this list matches.');
+		await page.getByRole('button', { name: /^Join/ }).click();
+		await page.getByRole('alertdialog').getByRole('button', { name: 'Join' }).click();
+		await vi.waitFor(() => expect(members).toHaveBeenCalledTimes(3));
+		await expect.element(page.getByRole('alertdialog')).not.toBeInTheDocument();
+		const whole = deferred<ClubMembersPage>();
+		members.mockReturnValueOnce(whole.promise);
+		await box().fill('');
+		await expect.element(box()).toHaveFocus();
+		await expect.element(status()).not.toHaveTextContent('No name in this list matches.');
+		whole.reject(offline());
+		await expect.element(section().getByRole('alert')).toBeVisible();
+		await expect.element(box()).toHaveFocus();
 	});
 
 	it('says when to try again after too many', async () => {

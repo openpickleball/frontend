@@ -302,6 +302,13 @@ describe('the list of members', () => {
 		expect(second.data?.count).toBe(all.length);
 	});
 
+	it('counts the characters of the search, not their UTF-16 units', async () => {
+		const api = await signedIn();
+		expect((await members(api, GRANTED_CLUB, { q: '🎾🎾' })).response.status).toBe(422);
+		expect((await members(api, GRANTED_CLUB, { q: '🎾'.repeat(64) })).response.status).toBe(200);
+		expect((await members(api, GRANTED_CLUB, { q: '🎾'.repeat(65) })).response.status).toBe(422);
+	});
+
 	it('refuses a short text before it looks for the club', async () => {
 		const api = await signedIn();
 		const refused = await members(api, UNKNOWN, { q: ' ab ' });
