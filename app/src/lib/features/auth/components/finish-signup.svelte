@@ -10,7 +10,7 @@
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import { createAuthForm } from '../form.svelte.js';
-	import { PILOT_NOTICE, asAppError } from '../forms.js';
+	import { MATCHES_ARE_PERMANENT, asAppError } from '../forms.js';
 	import {
 		SIGNUP_GONE,
 		endProviderSignup,
@@ -130,7 +130,7 @@
 		<CardDescription>
 			You signed in with {name}. OPEN needs a few more details to make your account. It's free.
 		</CardDescription>
-		<CardDescription>{PILOT_NOTICE}</CardDescription>
+		<CardDescription>{MATCHES_ARE_PERMANENT}</CardDescription>
 		<CardDescription>
 			Already have an OPEN account? Sign in to it first. Then you can connect {name} in Password and security.
 		</CardDescription>
