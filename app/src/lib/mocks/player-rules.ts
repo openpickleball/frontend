@@ -239,7 +239,7 @@ export const AGE_REFUSAL: FieldIssue = {
 const TEXT_LIMITS = { display_name: 64, city: 100, region: 100 } as const;
 type TextField = keyof typeof TEXT_LIMITS;
 const OPTIONAL_TEXT: readonly TextField[] = ['city', 'region'];
-const STRING_FIELDS = ['first_name', 'last_name', 'city', 'region', 'gender_division'];
+const STRING_FIELDS = ['first_name', 'last_name', 'city', 'region', 'gender_division', 'home_club'];
 const BIRTH_FIELDS = ['birth_year', 'birth_month'];
 export const GENDER_DIVISIONS = ['mens', 'womens'] as const;
 export const VISIBILITIES = ['signed_in', 'private'] as const;
@@ -251,6 +251,7 @@ export const NAME_FORMATS = ['full', 'first_last_initial'] as const;
 export const PRIVACY_SETTINGS: readonly (keyof PrivacyOut)[] = [
 	'city_region_visibility',
 	'stats_visibility',
+	'club_visibility',
 	'home_club_visibility',
 	'gender_division_visibility',
 	'age_group_visibility',
@@ -267,6 +268,7 @@ const EMAIL_KEYS = ['recorded_match_emails', 'rating_change_emails'] as const;
 const UPDATE_KEYS = new Set<string>([
 	'city',
 	'region',
+	'home_club',
 	...EMAIL_KEYS,
 	'estimated_rating',
 	'privacy'
@@ -408,7 +410,8 @@ export const WIDEN_FROM_18 = {
 	city_region_visibility: 'Your city and region can be shown to other players only from age 18.',
 	ranking_visibility: 'You can appear in rankings only from age 18.',
 	gender_division_visibility: 'Your gender can be shown to other players only from age 18.',
-	picture_visibility: 'Your profile picture can be shown to other players only from age 18.'
+	picture_visibility: 'Your profile picture can be shown to other players only from age 18.',
+	club_visibility: 'Your clubs can be shown to other players only from age 18.'
 } as const;
 
 /**
@@ -429,6 +432,19 @@ export function widenBefore18Issues(
 		return [issue(`body.privacy.${name}`, 'invalid', message)];
 	}
 	return [];
+}
+
+/**
+ * `_one_club_setting`: the Clubs setting has two names, and both with different values are refused
+ * before anything else is looked at.
+ */
+export function clubSettingIssues(privacy: unknown): FieldIssue[] {
+	if (!isObject(privacy)) return [];
+	const names = ['club_visibility', 'home_club_visibility'];
+	if (!names.every((name) => Object.hasOwn(privacy, name))) return [];
+	if (privacy.club_visibility === privacy.home_club_visibility) return [];
+	const message = 'Send club_visibility only, or the same value in both.';
+	return [issue('body.privacy.home_club_visibility', 'invalid', message)];
 }
 
 /** The privacy model's check: a setting sent as null is refused, like any non-null column. */

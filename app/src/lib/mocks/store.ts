@@ -142,6 +142,7 @@ import {
 	dropClubAdmin,
 	type MockClubGrant,
 	type MockClubInvite,
+	type MockClubMember,
 	type MockClubReport
 } from './clubs';
 import { managedEvent, managedOrganizer, matchPlace, type MockEvent } from './events';
@@ -393,6 +394,8 @@ export type MockPlayer = {
 	 */
 	estimatedRating?: string | null;
 	estimatedRatingGivenAt?: string | null;
+	/** The code of the home club, one of the clubs the player joined. Older snapshots have none. */
+	homeClubCode?: string | null;
 };
 
 export type MockDecision = { player: string; decision: 'confirm' | 'dispute' | 'withdraw' };
@@ -612,6 +615,8 @@ export type MockState = {
 	/** Every club, and which organizers each allows. Built from the fixtures on first use. */
 	clubs?: FixtureClub[];
 	clubGrants?: MockClubGrant[];
+	/** Who joined which club. Built from the fixtures on first use. Older snapshots have none. */
+	clubMembers?: MockClubMember[];
 	/** Counts the clubs created here (`create_club`), for their made-up codes. */
 	clubCounter?: number;
 	/** Invites to be an admin of a club, not yet used. Older snapshots have none. */

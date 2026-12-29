@@ -1,11 +1,11 @@
 import type { components } from '../api/generated/open';
-import { buildCode } from '../domain/codes';
+import { buildCode, normalizeCode } from '../domain/codes';
 import { normalizeEmail } from '../domain/schemas';
 import { looseCode } from './codes';
-import { CLUBS, ORGANIZERS, type FixtureClub } from './fixtures';
+import { CLUB_MEMBERS, CLUBS, ORGANIZERS, type FixtureClub } from './fixtures';
 import { overDailyLimit } from './limits';
 import { hasMfa } from './mfa';
-import type { MockAccount, MockStore } from './store';
+import type { FieldIssue, MockAccount, MockPlayer, MockStore } from './store';
 
 type Schemas = components['schemas'];
 type ClubOut = Schemas['ClubOut'];
@@ -14,12 +14,15 @@ type ClubReportReason = Schemas['ClubReportReason'];
 type ClubAdminOut = Schemas['ClubAdminOut'];
 type ClubCreateIn = Schemas['ClubCreateIn'];
 type ClubUpdateIn = Schemas['ClubUpdateIn'];
+type MyClubOut = Schemas['MyClubOut'];
 
 /**
  * The club rules of the mock (backend `apps/clubs/club_self_service.py`): creating a club, its
  * profile, admins and invites, and the organizers it allows. They take the shared store, as
  * `organizers.ts` does. What an organizer reads of its clubs is in `events.ts`, from the same
- * clubs and grants. The handlers are in `handlers/clubs.ts`.
+ * clubs and grants. The handlers are in `handlers/clubs.ts`. Who joined a club, and its list of
+ * members, are at the end (backend `apps/players/memberships.py`, its ADR 0173), with their handlers
+ * in `handlers/club-members.ts`.
  */
 
 /** Clubs an account may be an admin of and still create one (`CLUB_CREATE_LIMIT_PER_ACCOUNT`). */
@@ -28,6 +31,9 @@ export const CLUB_CREATE_LIMIT = 5;
 export const CLUB_INVITES_A_DAY = 20;
 /** Reports of clubs an account may send before it is throttled (a 429), in a day. */
 export const CLUB_REPORTS_A_DAY = 5;
+/** Clubs a player can be in (`CLUBS_PER_PLAYER`), those that OPEN took down left out. */
+export const CLUBS_PER_PLAYER = 10;
+export const CLUB_LIMIT_MESSAGE = `You can be in at most ${CLUBS_PER_PLAYER} clubs. Leave one first.`;
 /** Open invites a club may have (`CLUB_OPEN_INVITES_LIMIT`), and how long each lasts. */
 const CLUB_OPEN_INVITES_LIMIT = 50;
 export const CLUB_INVITE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -52,6 +58,9 @@ export type MockClubReport = {
 	createdAt: string;
 };
 
+/** A player's membership of a club (`ClubMembership`). Both are stored codes. */
+export type MockClubMember = { club: string; player: string };
+
 /** A refused club operation, by its code. */
 export type ClubRefusal =
 	| 'not_found'
@@ -62,6 +71,7 @@ export type ClubRefusal =
 	| 'already_admin'
 	| 'already_granted'
 	| 'club_taken_down'
+	| 'club_limit'
 	| 'report_open';
 type Result<T, K extends ClubRefusal | 'unverified' = ClubRefusal> =
 	{ ok: true; value: T } | { ok: false; kind: K };
@@ -98,12 +108,24 @@ const clubOut = ({ code, name, city, region, takenDown }: FixtureClub): ClubOut 
 
 /**
  * `get_club`: any signed-in account. Null for an unknown code (404), and for a club that moderators
- * took down, except for its admins, with two-factor or without. The mock has no members yet.
+ * took down, except for its admins, with two-factor or without. The number is of the members in the
+ * list, and `is_member` is for the asking player, listed or not.
  */
 export function club(store: MockStore, email: string, code: string): ClubPageOut | null {
+	const found = readableClub(store, email, code);
+	if (!found) return null;
+	const player = store.playerOfAccount(email);
+	return {
+		...clubOut(found),
+		member_count: listedMembers(store, found.code).length,
+		is_member: player !== undefined && isMember(store, player.code, found.code)
+	};
+}
+
+/** `clubs_readable_by`: a club that is up, or one of the account's own that OPEN took down. */
+function readableClub(store: MockStore, email: string, code: string): FixtureClub | undefined {
 	const found = findClub(store, code);
-	if (!found || (found.takenDown && !isAdmin(store.accountByEmail(email), found.code))) return null;
-	return { ...clubOut(found), member_count: 0, is_member: false };
+	return found?.takenDown && !isAdmin(store.accountByEmail(email), found.code) ? undefined : found;
 }
 
 const isAdmin = (account: MockAccount | undefined, club: string): boolean =>
@@ -160,7 +182,7 @@ export function createClub(
 	return { ok: true, value: clubOut(made) };
 }
 
-/** Whether an Event or a match names the club. The mock has no home clubs. */
+/** Whether an Event or a match names the club. A member or a home club doesn't (backend#884). */
 const isNamed = (store: MockStore, club: string): boolean =>
 	store.state.events.some((event) => event.club === club) ||
 	store.state.matches.some((match) => match.club?.code === club);
@@ -391,4 +413,141 @@ export function reportClub(
 	const report = { email, club: found.code, reason, createdAt: new Date().toISOString() };
 	reports.push(report);
 	return { ok: true, value: report };
+}
+
+/** Who joined which club. Built from the fixtures on first use. */
+export function clubMembersOf(store: MockStore): MockClubMember[] {
+	return (store.state.clubMembers ??= structuredClone([...CLUB_MEMBERS]));
+}
+
+const isMember = (store: MockStore, player: string, club: string): boolean =>
+	clubMembersOf(store).some((row) => row.player === player && row.club === club);
+
+/** `club_visibility`. A snapshot from before it has only the earlier name. */
+export const clubVisibility = ({ privacy }: MockPlayer): Schemas['Visibility'] =>
+	privacy.club_visibility ?? privacy.home_club_visibility;
+
+/** `visible_members`, by name and then OPEN Code: the same for every viewer. */
+export function listedMembers(store: MockStore, club: string): MockPlayer[] {
+	const name = (player: MockPlayer) => player.displayName.toLowerCase();
+	const order = (a: string, b: string) => (a === b ? 0 : a < b ? -1 : 1);
+	return store.state.players
+		.filter((player) => isMember(store, player.code, club) && store.isActivePlayer(player.code))
+		.filter((player) => clubVisibility(player) === 'signed_in')
+		.filter((player) => player.privacy.search_visibility === 'signed_in')
+		.sort((a, b) => order(name(a), name(b)) || order(a.code, b.code));
+}
+
+/** `list_club_members`: who is in the list, or null for the 404 of `get_club`. */
+export const clubMembers = (store: MockStore, email: string, code: string): MockPlayer[] | null => {
+	const found = readableClub(store, email, code);
+	return found ? listedMembers(store, found.code) : null;
+};
+
+/** The home club, while the club is up. The choice is kept while OPEN has it down. */
+export function homeClubOf(store: MockStore, player: MockPlayer): FixtureClub | null {
+	const club = player.homeClubCode ? findClub(store, player.homeClubCode) : undefined;
+	return club && !club.takenDown ? club : null;
+}
+
+/** `ensure_member`: false when the player is in 10 clubs already. One they are in is never refused. */
+function ensureMember(store: MockStore, player: MockPlayer, club: string): boolean {
+	if (isMember(store, player.code, club)) return true;
+	if (clubsOfPlayer(store, player).length >= CLUBS_PER_PLAYER) return false;
+	clubMembersOf(store).push({ club, player: player.code });
+	return true;
+}
+
+/** The player's clubs that are up, the home club first, then by name. */
+function clubsOfPlayer(store: MockStore, player: MockPlayer): FixtureClub[] {
+	const home = (club: FixtureClub) => Number(club.code === player.homeClubCode);
+	return clubsOf(store)
+		.filter((club) => !club.takenDown && isMember(store, player.code, club.code))
+		.sort(
+			(a, b) =>
+				home(b) - home(a) ||
+				a.name.toLowerCase().localeCompare(b.name.toLowerCase()) ||
+				(a.code < b.code ? -1 : 1)
+		);
+}
+
+const myClubOut = (player: MockPlayer, { code, name, city, region }: FixtureClub): MyClubOut => ({
+	club: code,
+	name,
+	city,
+	region,
+	picture: null,
+	home_club: code === player.homeClubCode
+});
+
+/** `list_my_memberships`: none for an account with no player. */
+export function myMemberships(store: MockStore, email: string): MyClubOut[] {
+	const player = store.playerOfAccount(email);
+	return player ? clubsOfPlayer(store, player).map((club) => myClubOut(player, club)) : [];
+}
+
+/** `join_club`: the club (404), the player (the same 404), then the limit (409). */
+export function joinClub(
+	store: MockStore,
+	email: string,
+	code: string
+): Result<MyClubOut, 'not_found' | 'club_limit'> {
+	const found = findClub(store, code);
+	const player = store.playerOfAccount(email);
+	if (!found || found.takenDown || !player) return refuse('not_found');
+	if (!ensureMember(store, player, found.code)) return refuse('club_limit');
+	return { ok: true, value: myClubOut(player, found) };
+}
+
+/** `leave_club`: false (a 404) only for a malformed code. It works for a club that is down. */
+export function leaveClub(store: MockStore, email: string, code: string): boolean {
+	const parsed = normalizeCode(code, 'club');
+	if (!parsed.ok) return false;
+	const player = store.playerOfAccount(email);
+	if (!player) return true;
+	store.state.clubMembers = clubMembersOf(store).filter(
+		(row) => row.player !== player.code || row.club !== parsed.value
+	);
+	if (player.homeClubCode === parsed.value) player.homeClubCode = null;
+	return true;
+}
+
+/** `delete_memberships_of`, for a deleted account. */
+export function dropMemberships(store: MockStore, player: MockPlayer): void {
+	store.state.clubMembers = clubMembersOf(store).filter((row) => row.player !== player.code);
+	player.homeClubCode = null;
+}
+
+const homeClubIssue = (code: string, message: string): FieldIssue[] => [
+	{ field: 'body.home_club', code, message }
+];
+
+/** `_home_club`: one 422 for an unknown, a malformed and a taken down club. Null removes it. */
+export function homeClubIssues(store: MockStore, code: string | null | undefined): FieldIssue[] {
+	if (code == null) return [];
+	const found = findClub(store, code);
+	return found && !found.takenDown ? [] : homeClubIssue('invalid', 'Choose an existing club.');
+}
+
+/**
+ * Set or remove the home club, after `homeClubIssues`. Setting one joins it, within the limit of 10.
+ * `change` false only checks, so a 422 elsewhere in the body changes nothing.
+ */
+export function setHomeClub(
+	store: MockStore,
+	player: MockPlayer,
+	code: string | null | undefined,
+	change: boolean
+): FieldIssue[] {
+	if (code === undefined) return [];
+	const club = code === null ? null : findClub(store, code)!.code;
+	const full =
+		club !== null &&
+		!isMember(store, player.code, club) &&
+		clubsOfPlayer(store, player).length >= CLUBS_PER_PLAYER;
+	if (full) return homeClubIssue('club_limit', CLUB_LIMIT_MESSAGE);
+	if (!change) return [];
+	if (club !== null) ensureMember(store, player, club);
+	player.homeClubCode = club;
+	return [];
 }

@@ -1,3 +1,4 @@
+import { dropMemberships } from './clubs';
 import { canonicalEmailSchema, normalizeEmail } from '../domain/schemas';
 import { now } from './clock';
 import { hasMfa } from './mfa';
@@ -80,15 +81,17 @@ export function startLogin(store: MockStore, account: MockAccount): 'mfa' | 'ok'
 }
 
 /**
- * `DELETE accounts/me`: the account goes, its session ends and its organizer memberships and club roles
- * go with it. Its player stays, unlinked, so others see "Deleted player", and the same
+ * `DELETE accounts/me`: the account goes, its session ends and its organizer memberships, club roles
+ * and the clubs its player joined go with it. Its player stays, unlinked, so others see "Deleted player", and the same
  * address can sign up again.
  */
 export function deleteAccount(store: MockStore, email: string): void {
 	const state = store.state;
 	state.accounts = state.accounts.filter((a) => a.email !== email);
 	for (const player of state.players) {
-		if (player.accountEmail === email) player.accountEmail = null;
+		if (player.accountEmail !== email) continue;
+		player.accountEmail = null;
+		dropMemberships(store, player);
 	}
 	state.tokens = state.tokens.filter((t) => t.email !== email);
 	state.outbox = state.outbox.filter((m) => m.to !== email);
