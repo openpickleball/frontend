@@ -6,7 +6,7 @@
 
 Any signed-in player can open a club's page at `/clubs/{code}`, see who plays there, join the club and share it (frontend#993). A club then has a reason to use OPEN and to bring its players along.
 
-Today a club has an OPEN Code, a name and a place, and only its admins can open `/clubs/{code}`. Everyone else gets a not found page.
+When this plan was written, a club had an OPEN Code, a name and a place, and only its admins could open `/clubs/{code}`. Everyone else got a not found page.
 
 **How this relates to `plans/clubs/`.** That plan (frontend#518, done) is the admin's side: create a club, edit it, and manage its admins and organizers. This plan is the player's side. It takes over the address `/clubs/{code}` and moves the admin page to an address of its own. These lines there stop being true, and the pull request that changes each one updates it:
 
