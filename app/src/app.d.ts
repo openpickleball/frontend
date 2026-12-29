@@ -12,7 +12,10 @@ declare global {
 		// interface Error {}
 		// interface Locals {}
 		interface PageData {
-			/** A player's link opened by a signed-out visitor: the welcome, with no nav (frontend#897). */
+			/**
+			 * A player's or a club's link opened by a signed-out visitor: the welcome, with no nav
+			 * (frontend#897, frontend#993).
+			 */
 			welcome?: boolean;
 		}
 		interface PageState {

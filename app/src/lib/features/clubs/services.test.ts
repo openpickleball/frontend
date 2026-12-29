@@ -18,6 +18,7 @@ import { CLUB_CREATE_LIMIT } from '#lib/mocks/clubs.js';
 import {
 	BRACKENMOOR,
 	CARETAKER_EMAIL,
+	CLUBS as CLUB_FIXTURES,
 	CLUB_PLAYERS,
 	GRANTED_CLUB,
 	LARKSPUR,
@@ -219,6 +220,36 @@ describe('updateClub', () => {
 		});
 		expect(browser.calls).toEqual([`PATCH ${GRANTED}`, `PATCH ${TARNWICK}`, CLUBS]);
 		expect(session.isAdminOfClub(TARNWICK_CLUB)).toBe(false);
+	});
+});
+
+/** OPEN takes one of the clubs down while the app is open (frontend#993). */
+describe('after OPEN took the club down', () => {
+	beforeEach(() => {
+		mockStore.state.clubs = structuredClone([...CLUB_FIXTURES]).map((club) => ({
+			...club,
+			takenDown: club.code === TARNWICK_CLUB
+		}));
+	});
+
+	it.each([
+		['an edit', () => updateClub(TARNWICK_CLUB, { city: 'Fenwater' }, browser)],
+		['an invite', () => inviteClubAdmin(TARNWICK_CLUB, 'new.person@example.com', browser)],
+		['a grant', () => allowOrganizer(TARNWICK_CLUB, LARKSPUR, browser)]
+	])('%s is refused, and the clubs are read again', async (_, run) => {
+		expect(session.clubFor(TARNWICK_CLUB)?.taken_down).toBe(false);
+		await expect(run()).rejects.toMatchObject({ status: 409, code: 'club_taken_down' });
+		expect(browser.calls.filter((call) => call === CLUBS)).toHaveLength(1);
+		expect(session.clubFor(TARNWICK_CLUB)?.taken_down).toBe(true);
+		expect(session.clubFor(GRANTED_CLUB)?.taken_down).toBe(false);
+	});
+
+	it('another conflict reads nothing', async () => {
+		await expect(allowOrganizer(GRANTED_CLUB, LARKSPUR, browser)).rejects.toMatchObject({
+			status: 409,
+			code: 'already_granted'
+		});
+		expect(browser.calls).not.toContain(CLUBS);
 	});
 });
 

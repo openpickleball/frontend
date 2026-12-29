@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
+import { GRANTED_CLUB, MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import { signIn } from './helpers';
 
 // frontend#866: a page doesn't jump when its content replaces the loading state. Each API answer
@@ -78,6 +78,12 @@ test('Profile details stays put when it opens from Settings', async ({ page }) =
 		link.click();
 	});
 	await expect(page.locator('#profile-city')).toBeVisible();
+	expect(await score(page)).toBeLessThanOrEqual(GOOD);
+});
+
+test('A club stays put as it loads', async ({ page }) => {
+	await page.goto(`/clubs/${GRANTED_CLUB}`);
+	await expect(page.getByRole('button', { name: 'Report this club' })).toBeVisible();
 	expect(await score(page)).toBeLessThanOrEqual(GOOD);
 });
 

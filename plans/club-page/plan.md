@@ -1,6 +1,6 @@
 # Club page
 
-**Status:** active. Approved on 2026-12-28. PR 1 is built.
+**Status:** active. Approved on 2026-12-28. PRs 1 to 3 are built.
 
 ## Goal
 
@@ -56,21 +56,23 @@ Rankings, Members and Matches each load, fail and show an empty state on their o
 
 - `isCurrent` in `nav.ts` marks Organize only on the three admin pages (PR 1). Before, it marked it on every page under `/clubs` but `/clubs/new`.
 - The Clubs section on Organize, the end of Create a club and the end of a club's invite link to `/manage`, so an admin's way of working stays the same.
-- `leaveOnClubLoss` and `club-load.ts` stay with the admin pages. A player who stops being an admin keeps the club's page and loses only the "Manage club" link.
+- `leaveOnClubLoss` and `club-load.ts` stay with the admin pages. A player who stops being an admin keeps the club's page and loses only the "Manage club" link. A page that is already open keeps the link until its next load.
 
 ## What the backend gives
+
+Checked on 2026-12-29 against the schema on the backend's `main`, which now differs from the app's copy (PR 3) in description texts only. "On `main`" doesn't say that it is live in production.
 
 | Part | Today | Comes with |
 | --- | --- | --- |
 | Name, city, region | `GET clubs/{code}` (`get_club`), any signed-in account | |
-| Number of members, whether you are one | Missing | backend#884 |
-| Join, leave, your own clubs and which is home | Missing. `home_club` on `PATCH me/player` works, but the app has no way to set it | backend#884 |
-| Member list and search | Missing | backend#884 |
-| The setting for a player's clubs | `home_club_visibility`, for the home club only. The app shows it as "Home club" on Profile visibility | backend#884 |
-| Picture | Missing | backend#885 |
-| Rankings | `GET rankings` filters by region and city only | backend#886, after #884 |
-| Matches | Missing | backend#887, after #884 |
-| Reports | Missing | backend#888. It doesn't wait for #884 |
+| Number of members, whether you are one | On `main`: `member_count` and `is_member` of `get_club` | backend#884 |
+| Join, leave, your own clubs and which is home | On `main`: `PUT` and `DELETE clubs/{code}/membership`, `GET me/clubs`. `home_club` on `PATCH me/player` works, but the app has no way to set it | backend#884 |
+| Member list and search | On `main`: `GET clubs/{code}/members` | backend#884 |
+| The setting for a player's clubs | On `main`: `club_visibility`. The app still uses `home_club_visibility`, as "Home club" on Profile visibility | backend#884 |
+| Picture | On `main`: `picture` of `get_club`, and `POST` and `DELETE clubs/{code}/picture` with its reports | backend#885 |
+| Rankings | On `main`: `GET clubs/{code}/rankings` | backend#886, after #884 |
+| Matches | On `main`: `GET clubs/{code}/matches` | backend#887, after #884 |
+| Reports, and a club taken down | On `main`: `POST clubs/{code}/reports`, and `taken_down` for the club's admins. The app uses both. Not live on 2026-12-29 | backend#888 |
 
 The app never counts members, sorts ratings, filters a list by a setting or works out why somebody is missing.
 
@@ -94,8 +96,8 @@ The app has no feature switches, and a `v*` tag releases all of `main`. So each 
 **Merge order:** 1, then 2 and 3 together, then 4, 5 and 6 together, in the same app release. After 3, PR 9 can go in at any time. After 6, PRs 7, 8 and 10 can go in in any order. PRs 4, 5 and 6 go together because the words at the setting and at Join are about the member list. PRs 6, 7 and 8 are separate sections, so they can be built at the same time.
 
 - [x] **PR 1: move the admin page.** `/clubs/{code}/manage` gets today's `ClubPage`, renamed `ManageClubPage`, with its load and `leaveOnClubLoss`. Until PR 3, `/clubs/{code}` sends an admin on to it with `sendOn`, and gives everyone else the not found page, as today. Links, trails and `isCurrent` as above.
-- [ ] **PR 2: the welcome.** See "Signed-out visitors". It stays stacked under PR 3, because until then a player who signs in would land on a not found page.
-- [ ] **PR 3: the page.** A new `ClubPage` that reads `GET clubs/{code}` itself, never `session.clubs`, which holds only the clubs the account is an admin of. The header without the number of members and the picture, "OPEN hasn't verified this club", Share, Manage club for an admin (left out while the account's clubs couldn't be read), and Report this club. It has no empty sections and no "coming soon".
+- [x] **PR 2: the welcome.** See "Signed-out visitors". It stays stacked under PR 3, because until then a player who signs in would land on a not found page.
+- [x] **PR 3: the page.** A new `ClubPage` that reads `GET clubs/{code}` itself, never `session.clubs`, which holds only the clubs the account is an admin of. The header without the number of members and the picture, "OPEN hasn't verified this club", Share, Manage club for an admin (left out while the account's clubs couldn't be read), and Report this club. It has no empty sections and no "coming soon".
 - [ ] **PR 4: the setting.** The "Home club" switch on Profile visibility becomes "Clubs", with new words, on the field the backend has by then (question 4). It is the first of the three, because the text at Join links to it.
 - [ ] **PR 5: membership.** Join, Leave, home club and the number of members.
 - [ ] **PR 6: Members.** The list, Show more, and the search.

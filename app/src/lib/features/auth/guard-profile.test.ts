@@ -110,7 +110,7 @@ describe('keepNext', () => {
 	});
 
 	it('leaves a profile out when asked, and nothing else', () => {
-		const keep = (next: string) => keepNext('/account/signup', search(next), { profile: false });
+		const keep = (next: string) => keepNext('/account/signup', search(next), { shared: false });
 		expect(keep(PROFILE)).toBe('/account/signup');
 		expect(keep(INVITE)).toBe(`/account/signup${query(INVITE)}`);
 		expect(keep(AUTHORIZE)).toBe(`/account/signup${query(AUTHORIZE)}`);

@@ -141,7 +141,8 @@ import {
 	club,
 	dropClubAdmin,
 	type MockClubGrant,
-	type MockClubInvite
+	type MockClubInvite,
+	type MockClubReport
 } from './clubs';
 import { managedEvent, managedOrganizer, matchPlace, type MockEvent } from './events';
 import type { MockResultsFile } from './results-files';
@@ -617,6 +618,10 @@ export type MockState = {
 	clubInvites?: MockClubInvite[];
 	/** Club invite requests each account made, by email. Older snapshots have none. */
 	clubInviteRequests?: Record<string, number>;
+	/** Reports of clubs to OPEN Moderators, all open. Older snapshots have none. */
+	clubReports?: MockClubReport[];
+	/** Club report requests each account made, by email. Older snapshots have none. */
+	clubReportRequests?: Record<string, number>;
 	/** The backend's `MATCH_PREDICTIONS_ENABLED` is off: `me/match-prediction` is always a 404. */
 	predictionsOff?: boolean;
 	/**
@@ -1653,8 +1658,8 @@ export function createMockStore() {
 		// The Event and club rules are in `events.ts`. Tests and other rules call these on the store.
 
 		/** `club` of `clubs.ts`. */
-		club(code: string) {
-			return club(this, code);
+		club(email: string, code: string) {
+			return club(this, email, code);
 		},
 
 		/** `managedOrganizer` of `events.ts`. */

@@ -14,9 +14,14 @@
  *   held in memory only. A 429 (with its wait), a 401, a 403 `mfa_required`, a 403
  *   `agreements_required` (it points to the notice at the top), a lost connection or any other
  *   failure keeps the dialog open with an alert, so the player can try again.
+ * - `ReportSection`: the section, its dialog and all of the above, for another kind of report. It gets
+ *   its texts (`ReportTexts`), what it is about and its send from the caller. `ReportClub` in
+ *   `features/clubs` uses it.
  * - The organizer is never named. `MatchOut.event` has only its code, which is sent and never
  *   shown. The backend never tells the organizer who reported it.
  * - Display only: the backend decides who may report and keeps the reporter from the organizer.
  */
+export { default as ReportSection } from './components/report-section.svelte';
+export type { ReportTexts } from './copy.js';
 export { default as ReportOrganizer } from './components/report-organizer.svelte';
 export { reportOrganizer, type OrganizerReport, type OrganizerReportReason } from './services.js';

@@ -7,7 +7,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toAppError, type Api } from '../api';
 import { buildCode } from '../domain/codes';
-import { COUNTED_EVENT_MATCH, MANAGER_EMAIL, ORGANIZER_EMAIL, VERIFIED_EMAIL } from './fixtures';
+import {
+	COUNTED_EVENT_MATCH,
+	MANAGER_EMAIL,
+	ORGANIZER_EMAIL,
+	UNGRANTED_CLUB,
+	VERIFIED_EMAIL
+} from './fixtures';
 import {
 	DISPUTED,
 	DURING,
@@ -347,7 +353,7 @@ describe('resolve_void_dispute', () => {
 	it('is a 404 without the consent of a club it names, and keeping the void needs none', async () => {
 		await disputedByTamsin();
 		inDates();
-		stored().club = { code: 'C-MRSH-7WLK', name: 'Marshwalk Racquet Club' };
+		stored().club = { code: UNGRANTED_CLUB, name: 'Marshwalk Racquet Club' };
 		const admin = await signedIn(adminWithTwoFactor());
 		expect((await resolve(admin, 'restored')).response.status).toBe(404);
 		expect(codes(await toSettle(admin))).toEqual([CODE]);

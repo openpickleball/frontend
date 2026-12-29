@@ -6,6 +6,7 @@ import { session } from '#lib/features/auth/index.js';
 import {
 	CLUB_CODE_USE,
 	CLUB_SAVED,
+	CLUB_TAKEN_DOWN,
 	CLUB_TWO_FACTOR_TITLE,
 	ENTER_CLUB_NAME,
 	NAME_LOCKED,
@@ -20,7 +21,8 @@ import {
 	deferred,
 	mfaRequired,
 	notFound,
-	refusal
+	refusal,
+	takenDown
 } from './clubs-testing.js';
 import ManageClubPage from './manage-club-page.svelte';
 
@@ -64,6 +66,17 @@ describe('the club page', () => {
 		await expect.element(details.getByText(CLUB_CODE_USE)).toBeVisible();
 		await details.getByRole('button', { name: 'Copy code' }).click();
 		expect(writeText).toHaveBeenCalledWith(OSIER.club);
+	});
+
+	it('says that OPEN took the club down, and only then', async () => {
+		session.clubs = [{ ...OSIER, taken_down: true }, BARE];
+		const down = await open();
+		await expect.element(down.getByText(CLUB_TAKEN_DOWN)).toBeVisible();
+		expect(down.container.innerText).not.toMatch(/report/i);
+		await down.unmount();
+		const other = await open(BARE.club);
+		await expect.element(other.getByText(NO_PLACE)).toBeVisible();
+		expect(other.getByText(CLUB_TAKEN_DOWN).elements()).toHaveLength(0);
 	});
 
 	it('says when it has no place', async () => {
@@ -164,6 +177,7 @@ describe('the edit', () => {
 	});
 
 	it.each([
+		['a club taken down', takenDown(), takenDown().message],
 		['a 404', notFound(), editNotAllowed(OSIER.name)],
 		['a server error', refusal(), 'Something went wrong on our side.']
 	])('says what stopped it: %s', async (_, error, text) => {

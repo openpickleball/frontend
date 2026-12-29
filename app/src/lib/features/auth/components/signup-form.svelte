@@ -5,7 +5,7 @@
 	import { PlaceSearch } from '#lib/features/places/index.js';
 	import { Card } from '#lib/ui/card/index.js';
 	import { createAuthForm } from '../form.svelte.js';
-	import { profileNext } from '../guard.js';
+	import { sharedPage } from '../guard.js';
 	import { passwordRuleMessage } from '../password-rules.js';
 	import { session } from '../session.svelte.js';
 	import { checkSignupPassword, signup } from '../services.js';
@@ -142,7 +142,7 @@
 </svelte:head>
 
 {#if session.status === 'pending_verification'}
-	<CheckEmail {loginHref} {invited} toProfile={profileNext(next) !== null} />
+	<CheckEmail {loginHref} {invited} toPage={sharedPage(next)} />
 {:else}
 	<Card aria-labelledby="signup-title">
 		{#if step === 'account'}

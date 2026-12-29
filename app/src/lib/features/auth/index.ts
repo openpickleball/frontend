@@ -13,7 +13,7 @@
  *   to the account's email, or redirects to sign in and back to `url` afterwards.
  *   Layout and page loads run in parallel, so call it first in a page load that calls
  *   the API: the layout's own guard may not have redirected yet.
- * - `welcomeVisitor(url)`: the same for a player's profile, but a visitor who is plainly signed out
+ * - `welcomeVisitor(url)`: the same for a player's profile and a club's page, but a visitor who is plainly signed out
  *   stays: true means to show `ProfileWelcome`, false that a player is signed in.
  * - `SignOutButton`: a sign out button. Settings, the agreements notice and the link pages (Log in
  *   with OPEN) show it, and the account menu opens its warning. One sign out
@@ -83,7 +83,7 @@
  * - `authorizeNext(next)`: `next` when it is the authorize address, otherwise null.
  *   `inviteNext(next)`: the same for an organizer's or a club's invite.
  *   `keepAuthorizeNext(path, search)` carries either to an account page, the sign-out page too.
- *   `keepNext(path, search)` carries a player's profile too, built again from its code. Only for the
+ *   `keepNext(path, search)` carries a player's profile or a club's page too, built again from its code. Only for the
  *   links between Sign in and Create account.
  *   `holdsLinkAddress(url)`: the address holds a link request, the authorize address or an
  *   invite of either kind, so leaving the page must replace its history entry.
@@ -131,7 +131,8 @@
  * - `takeMembership(membership)`: put a membership that a change answered with into the list.
  * - `dropMembershipsRead()`: a memberships read that is out no longer changes the list, for a
  *   removal that may be your own.
- * - `takeClub(club)` and `dropClubsRead()`: the same two for the clubs.
+ * - `takeClub(club)` and `dropClubsRead()`: the same two for the clubs. `noteTakenDown(club,
+ *   takenDown)`: whether OPEN took it down, as the club's own page read it. Nothing else of the club.
  * - `refreshSession()`: ask the backend who is signed in now, and update `session`. Another tab
  *   can sign out or change the account. It says `signed_out` for an answer that a sign out here made
  *   worthless too, so before a change that must not reach another account use `stillSameAccount()`.
@@ -175,6 +176,7 @@ export {
 	takeMembership,
 	watchMfaRequired,
 	watchSessionExpiry,
+	noteTakenDown,
 	onSignOut,
 	setSignOutWarning,
 	cancelEmailChange,
@@ -282,7 +284,7 @@ export async function requireSession(
 }
 
 /**
- * For a player's profile, which visitors open from a link (frontend#897). True when the visitor is
+ * For a player's profile (frontend#897) and a club's page (frontend#993), which visitors open from a link. True when the visitor is
  * plainly signed out: the page shows its welcome. False when a player is signed in. Anyone else goes to
  * Sign in as with `requireSession`, because it has something to tell them: the session couldn't be read
  * or has just ended, a sign in or sign up waits for its next step, or the account was deleted. So does
@@ -317,12 +319,12 @@ export function noMembership(): never {
 	error(404, 'Not Found');
 }
 
-/** What the error page says when a club's page can't tell whether the account is its admin. */
+/** What the error page says when a club's admin page can't tell whether the account is its admin. */
 export const CLUBS_UNREAD = "We couldn't load your clubs. Wait a moment and try again.";
 
 /**
- * As `noMembership`, for a club's page whose club is not among the account's. When the last read of
- * the clubs failed, the club may only be missing from what the app has: a 503 with `CLUBS_UNREAD`.
+ * As `noMembership`, for a club's admin page whose club is not among the account's. When the last
+ * read of the clubs failed, the club may only be missing from what the app has: a 503 with `CLUBS_UNREAD`.
  */
 export function noClub(): never {
 	if (session.clubs === null && session.clubsHeld) error(403, AGREEMENTS_REQUIRED_MESSAGE);

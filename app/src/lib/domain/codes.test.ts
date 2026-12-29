@@ -12,6 +12,7 @@ import {
 	formatCode,
 	isValidCodeText,
 	normalizeCode,
+	parseClubCode,
 	parseMatchCode,
 	parsePlayerCode,
 	type CodeTypeName
@@ -70,10 +71,11 @@ describe('alphabet and code types', () => {
 		for (const excluded of 'ILOU') expect(ALPHABET).not.toContain(excluded);
 	});
 
-	// test_code_type_prefix_and_length (player and match only)
+	// test_code_type_prefix_and_length (player, match and club only)
 	it.each([
 		['player', 'P', 8],
-		['match', 'M', 12]
+		['match', 'M', 12],
+		['club', 'C', 8]
 	] as const)('%s has prefix %s and length %i', (type, prefix, length) => {
 		expect(CODE_TYPES[type].prefix).toBe(prefix);
 		expect(CODE_TYPES[type].length).toBe(length);
@@ -298,9 +300,7 @@ describe('normalizeCode', () => {
 
 	// test_normalize_wrong_prefix_for_each_type
 	it('refuses a code of another type with the same length', () => {
-		// Only player and match are used here, and they differ in length, so the
-		// same-length check has no pair. A player code is refused as a match code
-		// and the other way round.
+		// A player code and a club code have the same length, and only the prefix tells them apart.
 		for (const type of TYPES) {
 			const compact = validCompact(type);
 			for (const other of TYPES) {
@@ -308,6 +308,17 @@ describe('normalizeCode', () => {
 				expect(normalizeCode(compact, other).ok).toBe(false);
 			}
 		}
+	});
+
+	it('reads a club code in any spelling, and refuses a player code', () => {
+		const club = buildCode('club', '7K3MQX9');
+		for (const raw of [club, club.toLowerCase(), club.replaceAll('-', ''), club.slice(2)]) {
+			expect(parseClubCode(raw)).toEqual({ ok: true, value: club });
+		}
+		expect(parseClubCode('P-7K3M-QX9H')).toMatchObject({ error: { reason: 'wrong_prefix' } });
+		expect(parsePlayerCode(club)).toMatchObject({ error: { reason: 'wrong_prefix' } });
+		// The body of a player code, without its prefix, has a check character for a player.
+		expect(parseClubCode('7K3M-QX9H')).toMatchObject({ error: { reason: 'bad_check' } });
 	});
 
 	it('refuses a prefix of the wrong type when the length fits', () => {

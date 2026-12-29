@@ -5,6 +5,7 @@ import { buildCode } from '../src/lib/domain/codes';
 import {
 	BRACKENMOOR,
 	CAPTAIN_EMAIL,
+	GRANTED_CLUB,
 	LARKSPUR,
 	MALLOWFEN,
 	MANAGER_EMAIL,
@@ -33,6 +34,8 @@ const MONTH_RECAP_ROUTE = `${RECAP_ROUTE}/month?month=2026-09`;
 const EVENT_RECAP_ROUTE = `${RECAP_ROUTE}/events/E-SEED-0001`;
 const RECAP_ROUTES = [RECAP_ROUTE, MONTH_RECAP_ROUTE, EVENT_RECAP_ROUTE];
 
+const CLUB_ROUTE = `/clubs/${GRANTED_CLUB}`;
+
 // Every route. Dynamic segments get made-up values.
 const ROUTES = [
 	'/',
@@ -56,6 +59,7 @@ const ROUTES = [
 	'/profile/connected-apps',
 	'/profile/data',
 	'/community-stats',
+	CLUB_ROUTE,
 	'/insights/community',
 	'/account/sessions',
 	'/does-not-exist',
@@ -89,6 +93,7 @@ const SIGNED_IN_ROUTES = new Set([
 	'/profile/connected-apps',
 	'/profile/data',
 	'/community-stats',
+	CLUB_ROUTE,
 	'/insights/community',
 	'/account/sessions',
 	'/does-not-exist'

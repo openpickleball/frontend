@@ -25,6 +25,7 @@
 		ORGANIZERS_TITLE,
 		placeOf
 	} from '../copy.js';
+	import ClubTakenDown from './club-taken-down.svelte';
 	import EditClubDialog from './edit-club-dialog.svelte';
 
 	/**
@@ -47,6 +48,8 @@
 </svelte:head>
 
 <Trail items={organizerTrail({ label: CLUB })} />
+
+{#if club?.taken_down}<ClubTakenDown />{/if}
 
 <div class="pt-4">
 	<h1 class="page-title wrap-anywhere">{club?.name ?? CLUB}</h1>

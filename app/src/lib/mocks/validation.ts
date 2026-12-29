@@ -380,6 +380,15 @@ export const ORGANIZER_REPORT_REASONS = [
 	'other'
 ] as const;
 
+/** `ClubReportReason`, as the schema lists it. `schema-drift.test.ts` pins it. */
+export const CLUB_REPORT_REASONS = [
+	'pretends_to_be_another_club',
+	'duplicate',
+	'offensive_name',
+	'not_a_real_club',
+	'other'
+] as const;
+
 /** Issues in the shape of `OrganizerReportIn`: one listed reason. Other fields are ignored, as ninja does. */
 export function organizerReportIssues(body: unknown): FieldIssue[] {
 	if (!isObject(body)) {
@@ -680,6 +689,15 @@ function closedBody(
 		}));
 	return [...issuesOf(body), ...extra];
 }
+
+/** `ClubReportIn`: one listed reason, and no other field. */
+export const clubReportIssues = (body: unknown): FieldIssue[] =>
+	closedBody(body, ['reason'], ({ reason }) => {
+		if (reason === undefined) return [missing('body.reason')];
+		return CLUB_REPORT_REASONS.includes(reason as never)
+			? []
+			: [enumIssue('body.reason', CLUB_REPORT_REASONS)];
+	});
 
 /** `OrganizerListingIn`: `listed`, a JSON boolean and nothing that only looks like one. */
 export const organizerListingIssues = (body: unknown): FieldIssue[] =>

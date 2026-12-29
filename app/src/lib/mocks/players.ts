@@ -79,6 +79,7 @@ function startingPrivacy(minor: boolean, nameLocked: boolean): PrivacyOut {
 		city_region_visibility: visibility,
 		stats_visibility: visibility,
 		home_club_visibility: visibility,
+		club_visibility: visibility,
 		gender_division_visibility: visibility,
 		age_group_visibility: visibility,
 		search_visibility: visibility,
@@ -201,7 +202,8 @@ export function myPlayerOut(store: MockStore, player: MockPlayer): MyPlayerOut {
 		region: player.region,
 		estimated_rating: player.estimatedRating ?? null,
 		estimated_rating_given_at: player.estimatedRatingGivenAt ?? null,
-		privacy: { ...player.privacy },
+		// One setting covers a player's clubs in the backend. The app still knows it by its old name.
+		privacy: { ...player.privacy, club_visibility: player.privacy.home_club_visibility },
 		name_format_locked: isNameFormatLocked(player.birthYear, player.birthMonth),
 		home_club: null,
 		recorded_match_emails: player.recordedMatchEmails ?? true,

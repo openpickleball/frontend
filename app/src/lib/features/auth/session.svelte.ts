@@ -59,8 +59,14 @@ type MembershipOut = OpenComponents['schemas']['OrganizerMembershipOut'];
 export type OrganizerMembership = Omit<MembershipOut, 'listed'> &
 	Partial<Pick<MembershipOut, 'listed'>>;
 
-/** A club the signed-in account is an admin of, as `list_my_clubs` and `get_club` give it. */
-export type ClubProfile = OpenComponents['schemas']['ClubOut'];
+type ClubOut = OpenComponents['schemas']['ClubOut'];
+
+/**
+ * A club the signed-in account is an admin of, as `list_my_clubs` gives it. The backend always sends
+ * `picture` and `taken_down`. Optional, so a made-up club that needs neither can leave them out.
+ */
+export type ClubProfile = Omit<ClubOut, 'picture' | 'taken_down'> &
+	Partial<Pick<ClubOut, 'picture' | 'taken_down'>>;
 
 const looseCode = (code: string): string => code.toUpperCase().replaceAll('-', '');
 
@@ -107,9 +113,9 @@ class Session {
 	 */
 	deleting = $state(false);
 	/**
-	 * True after a sign out here that the backend confirmed, until a player signs in. A player's link
-	 * then opens Sign in, not the welcome (frontend#897). It says nothing on the page. Memory only, so a
-	 * reload forgets it.
+	 * True after a sign out here that the backend confirmed, until a player signs in. A player's or
+	 * a club's link then opens Sign in, not the welcome (frontend#897, frontend#993). It says
+	 * nothing on the page. Memory only, so a reload forgets it.
 	 */
 	signedOutHere = $state(false);
 	/** Counts where sign outs here began and ended, so a slow session read can tell it is old. */

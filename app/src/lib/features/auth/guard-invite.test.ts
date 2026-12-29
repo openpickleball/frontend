@@ -124,8 +124,13 @@ describe.each(INVITES)('the invite %s', (INVITE) => {
 });
 
 describe('the club pages', () => {
+	// The club's own page is in `guard-club.test.ts`.
 	it('need a signed-in player', () => {
-		for (const path of ['/clubs/new', '/clubs/C-TEST-0001', '/clubs/C-TEST-0001/organizers']) {
+		for (const path of [
+			'/clubs/new',
+			'/clubs/C-TEST-0001/manage',
+			'/clubs/C-TEST-0001/organizers'
+		]) {
 			expect(isGuardedPath(path), path).toBe(true);
 			expect(redirectFor({ pathname: path, search: '' }, false), path).toBe(
 				`/account/login?next=${encodeURIComponent(path)}`

@@ -28,6 +28,7 @@ import {
 	notFound,
 	offline,
 	refusal,
+	takenDown,
 	throttled
 } from './clubs-testing.js';
 
@@ -207,6 +208,7 @@ describe('allowing one', () => {
 	});
 
 	it.each([
+		['a club taken down', takenDown(), takenDown().message],
 		['too many', throttled(), 'Too many requests. Try again in a minute.'],
 		['a lost answer', offline(), "Can't reach OPEN."]
 	])('says what stopped it: %s', async (_, error, text) => {

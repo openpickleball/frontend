@@ -1,13 +1,15 @@
 /**
- * A club's own operations (`/api/v1/clubs`, backend ADR 0021): a new club, its profile, its
- * admins and invites, and the organizers it allows. Each throws an `AppError` when it fails, and
- * `AccountChanged` when another account signed in before the answer came back.
+ * A club's own operations (`/api/v1/clubs`, backend ADR 0021): its page and a report of it, a new
+ * club, its profile, its admins and invites, and the organizers it allows. Each throws an `AppError` when it fails, and
+ * an admin's call `AccountChanged` when another account signed in before the answer came back.
  *
- * Display only: the backend decides who may manage a club. A 404 may mean that the account is no
- * admin any more, so it reads the account's clubs again (`loadClubs`) before it throws.
+ * Display only: the backend decides who may manage a club. For an admin's call, a 404 may mean that the account is no
+ * admin any more, and a 409 `club_taken_down` that OPEN took the club down, so both read the account's clubs again
+ * (`loadClubs`) before the call throws. A removal of an admin never does.
  */
 import {
 	AppError,
+	CLUB_TAKEN_DOWN,
 	api as appApi,
 	isAppError,
 	unwrap,
@@ -36,6 +38,48 @@ export type ClubChanges = Partial<Pick<ClubProfile, 'name' | 'city' | 'region'>>
 export type ClubAdmin = OpenComponents['schemas']['ClubAdminOut'];
 /** An organizer the club allows: its OPEN Code and since when. The backend gives no name. */
 export type ClubOrganizer = OpenComponents['schemas']['ClubOrganizerGrantOut'];
+/** A club as any signed-in player may read it. */
+export type ClubPageData = OpenComponents['schemas']['ClubPageOut'];
+export type ClubReportReason = OpenComponents['schemas']['ClubReportReason'];
+export type ClubReport = OpenComponents['schemas']['ClubReportOut'];
+
+/**
+ * `get_club`: the club for its page, whoever asks. Null for a 404, which is an unknown code or a club
+ * that OPEN took down (only its admins still get that one). The backend doesn't say which.
+ */
+export async function fetchClub(
+	club: string,
+	{ api = appApi }: ApiOption = {}
+): Promise<ClubPageData | null> {
+	try {
+		return await unwrap(api.open.GET('/api/v1/clubs/{code}', { params: { path: { code: club } } }));
+	} catch (error) {
+		if (isAppError(error) && error.status === 404) return null;
+		throw error;
+	}
+}
+
+/**
+ * `report_club`: one fixed reason, for OPEN Moderators. Throws an `AppError`: 409 while the account's
+ * earlier report on the club is open, 404 when the club can't be reported, 429 past a few a day.
+ */
+export async function reportClub(
+	club: string,
+	reason: ClubReportReason,
+	{ api = appApi }: ApiOption = {}
+): Promise<ClubReport> {
+	const params = { path: { code: club } };
+	return unwrap(api.open.POST('/api/v1/clubs/{code}/reports', { params, body: { reason } }));
+}
+
+/**
+ * After which refusal the clubs are read again: a 404, and a 409 for a club that OPEN took down, so
+ * the club's admin page says so. No other conflict says anything about them.
+ */
+const readAgain = {
+	statusFor: (error: unknown) => (isAppError(error) && error.code === CLUB_TAKEN_DOWN ? 409 : 404),
+	refresh: loadClubs
+};
 
 /**
  * A new club of the account: the app has it from now on, with the others. When the read of the others
@@ -118,7 +162,7 @@ export async function updateClub(
 			},
 			changed,
 			options,
-			{ refresh: loadClubs }
+			readAgain
 		)
 	);
 }
@@ -130,7 +174,7 @@ export async function readClubs({ api = appApi }: ApiOption = {}): Promise<ClubP
 
 /** A call only an admin with two-factor may make, such as a read of one of the club's lists. */
 const asAdmin = <T>(read: () => Promise<T>, options: ApiOption): Promise<T> =>
-	forThisAccount((changed) => readOrRefresh(read, changed, options, { refresh: loadClubs }));
+	forThisAccount((changed) => readOrRefresh(read, changed, options, readAgain));
 
 /** A change that needs a recent two-factor step. Throws `ReauthCancelled` on Cancel. */
 const changeAsAdmin = <T>(send: () => Promise<T>, options: ApiOption): Promise<T> =>

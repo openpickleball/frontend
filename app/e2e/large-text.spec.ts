@@ -12,7 +12,8 @@ import {
 	PLAYERS,
 	RANKING_PLAYERS,
 	THISTLE_BAY,
-	VERIFIED_EMAIL
+	VERIFIED_EMAIL,
+	GRANTED_CLUB
 } from '../src/lib/mocks/fixtures';
 import { buildCode } from '../src/lib/domain/codes';
 import {
@@ -70,6 +71,7 @@ const PAGES = [
 	{ name: 'Notifications', path: '/notifications', ready: 'Mark all as read' },
 	{ name: 'Profile details', path: '/profile/details', ready: 'Add a picture' },
 	{ name: 'Community', path: '/insights/community', ready: "What these results don't show" },
+	{ name: 'a club', path: `/clubs/${GRANTED_CLUB}`, ready: 'Report this club' },
 	{ name: 'Community stats', path: '/community-stats', ready: 'How to opt out' },
 	{ name: 'Profile visibility', path: '/profile/privacy', ready: 'Appear in rankings for my area' }
 ];
@@ -1329,7 +1331,7 @@ for (const scheme of ['light', 'dark'] as const) {
 				.getByRole('button', { name: 'Withdraw request' })
 				.press('Enter');
 			await expect(page.getByRole('button', { name: 'Send for review' })).toBeVisible();
-			await page.getByLabel('Club code').fill('C-JNPR-4CRT');
+			await page.getByLabel('Club code').fill(GRANTED_CLUB);
 			await page.getByRole('button', { name: 'Add', exact: true }).press('Enter');
 			await expect(page.getByText('Juniper Court Club')).toBeVisible();
 			await expectFits(page, 'the application form after a withdrawal');
