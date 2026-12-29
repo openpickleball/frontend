@@ -1,6 +1,6 @@
 # Plan: Fix the share picture test that times out on a slow machine (issue #1006)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Low. One test file changes and no app code. The automated checks cover it in full, so there is no live drive.
 
@@ -12,9 +12,9 @@ Domain skills: test-driven development applies (the test must be seen failing on
 
 ## Acceptance criteria
 
-- [ ] The test no longer depends on how fast a picture is encoded: it never calls the browser's own `toBlob`.
-- [ ] It still fails without the fix from 30c13626's pull request (4dfa879a), which is `blob = null` before each new picture in `share-card-dialog.svelte`.
-- [ ] No wait gets longer, and there is no retry or skip.
+- [x] The test no longer depends on how fast a picture is encoded: it never calls the browser's own `toBlob`.
+- [x] It still fails without the fix from 30c13626's pull request (4dfa879a), which is `blob = null` before each new picture in `share-card-dialog.svelte`.
+- [x] No wait gets longer, and there is no retry or skip.
 
 ## Files that change
 
@@ -42,14 +42,19 @@ Domain skills: test-driven development applies (the test must be seen failing on
 
 Measured on `main`, 2026-12-28:
 
-| Run of this file alone | Result |
-| --- | --- |
-| Unchanged | 2 of 2 pass |
+| Run of this file alone                                                   | Result                                                                             |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| Unchanged                                                                | 2 of 2 pass                                                                        |
 | The browser's answer made 3 seconds later (a `setTimeout` around `done`) | fails at the wait after `held![0]()`: `aria-disabled` is `"true"`, as in the issue |
 
-To show after the change:
+Measured after the change, 2026-12-28:
 
-- With the browser's own `toBlob` replaced by one that never answers, before the test file saves or spies on it, both cases pass.
-- With `blob = null` removed from the drawing effect, both cases fail. Put it back after.
-- 20 runs of the file in a row pass with 48 busy loops on 24 cores.
-- The full checks in `app/`.
+| Run of this file alone                                                                 | Result                                                                                                   |
+| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| As committed                                                                           | 2 of 2 pass                                                                                              |
+| The browser's own `toBlob` replaced by one that never answers, right after the imports | 2 of 2 pass                                                                                              |
+| The same line in the test from `main`, for contrast                                    | 2 of 2 fail at the first wait for a picture, after 10 seconds each                                       |
+| `blob = null` removed from the drawing effect, then put back                           | 2 of 2 fail: the press shared, or saved, the picture from before (`expect(used).not.toHaveBeenCalled()`) |
+| 20 runs in a row with 48 busy loops on 24 cores                                        | 20 of 20 pass, each in 2.65 to 5.59 seconds                                                              |
+
+The full checks in `app/` run on the last commit, so their result is in the pull request.
