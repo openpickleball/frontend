@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Button } from '#lib/ui/button/index.js';
 	import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from '#lib/ui/card/index.js';
-	import { PILOT_NOTICE } from '../forms.js';
+	import { MATCHES_ARE_PERMANENT } from '../forms.js';
 
 	/**
 	 * What a visitor with no account sees at a player's link (frontend#897). It is the same for every
@@ -34,7 +34,7 @@
 		</CardDescription>
 		<CardDescription>
 			Today every rating in the app is a pilot rating, and it can change as we refine the system.
-			{PILOT_NOTICE}
+			{MATCHES_ARE_PERMANENT}
 		</CardDescription>
 	</CardHeader>
 	<CardFooter class="@container">

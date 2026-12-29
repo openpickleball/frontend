@@ -10,7 +10,7 @@
 		CardTitle
 	} from '#lib/ui/card/index.js';
 	import { TextField } from '#lib/ui/field/index.js';
-	import { PILOT_NOTICE } from '../forms.js';
+	import { MATCHES_ARE_PERMANENT } from '../forms.js';
 	import ProviderButtons from './provider-buttons.svelte';
 	import type { SignupValues } from './signup-details-step.svelte';
 
@@ -53,7 +53,7 @@
 		</CardTitle>
 	</div>
 	<CardDescription>It's free. We'll send you a link to verify your email.</CardDescription>
-	<CardDescription>{PILOT_NOTICE}</CardDescription>
+	<CardDescription>{MATCHES_ARE_PERMANENT}</CardDescription>
 </CardHeader>
 <form method="post" onsubmit={submit} novalidate class="grid gap-8">
 	<CardContent>

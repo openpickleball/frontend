@@ -6,9 +6,8 @@
 import { profileLink } from '#lib/features/players/index.js';
 import { canShareData, openShareMenu } from '#lib/ui/share.js';
 
-/** What is true of ratings and accounts today. Change it when the reset is done (backend#711). */
-const TODAY =
-	"Today every rating is a pilot rating, and it can change. All accounts and matches will be erased before OPEN's pilot opens, so you'll need to sign up again then.";
+/** What is true of ratings today. The page a new player gets from the link says that matches are permanent. */
+const TODAY = 'Today every rating is a pilot rating, and it can change.';
 
 export const INVITE_TEXT = `Join me on OPEN, the free, open-source pickleball rating system. Create an account and we can record our matches together. ${TODAY}`;
 

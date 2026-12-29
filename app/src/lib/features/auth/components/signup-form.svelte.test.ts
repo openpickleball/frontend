@@ -154,14 +154,11 @@ describe('SignupForm, screen 1', () => {
 		expect(document.title).toBe('Create account · OPEN Pickleball');
 	});
 
-	it('says that accounts and matches will be erased before the pilot opens', async () => {
+	it('says that matches are permanent before a player signs up', async () => {
 		const screen = await open();
 		await expect
 			.element(
-				screen.getByText(
-					"We'll erase all accounts and matches before OPEN's pilot opens, so you'll need to sign up again then.",
-					{ exact: true }
-				)
+				screen.getByText('Matches are permanent, even if you delete your account.', { exact: true })
 			)
 			.toBeVisible();
 	});
