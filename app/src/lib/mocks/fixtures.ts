@@ -1750,8 +1750,9 @@ export const RATINGS: Partial<Record<PlayerKey, RatingsByFormat>> = {
 
 /**
  * Percentiles the rating lookup sends (`LookupRatingOut.percentile`): fixed made-up numbers, never
- * worked out from other players. Only Tamsin's Doubles has one, so her own Insights page shows
- * Where you stand (frontend#366). Every other rating's percentile is null, as the backend sends it
+ * worked out from other players. Only Tamsin's Doubles has one, so her own Insights page has
+ * the bar in Where you stand (frontend#366). Her age group and division there don't need it
+ * (frontend#1001). Every other rating's percentile is null, as the backend sends it
  * for a pool with too few ranked players.
  */
 export const PERCENTILES: Partial<

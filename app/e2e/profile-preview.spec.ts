@@ -570,7 +570,7 @@ test.describe('when a read fails', () => {
 			await expect(title(page)).toBeVisible();
 			expect(previewed(reads)).toEqual(reads);
 		}
-		// Your own view does not wait for it.
+		// The reads of your own view don't wait for it. The page shows once both are in.
 		await page.goto(INSIGHTS[0]);
 		await expect.poll(() => reads.filter((read) => !previewed([read]).length)).not.toEqual([]);
 		await expect(title(page)).toBeVisible();

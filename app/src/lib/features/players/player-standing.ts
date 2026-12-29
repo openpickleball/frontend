@@ -10,6 +10,8 @@ import type { RatingFormat } from './types.js';
  */
 
 export const STANDING_TITLE = 'Where you stand';
+/** Over the bar, while your age group and division are in the section too (frontend#1001). */
+export const RANKED_TITLE = 'Among ranked players';
 
 const lower = (format: RatingFormat) => FORMAT_LABELS[format].toLowerCase();
 

@@ -551,6 +551,64 @@ export async function setOrganizerListing(
 	});
 }
 
+/** After a close with this error the backend may have closed it. A failed check before it was sent is none. */
+export const isUnclearClose = (error: AppError): boolean =>
+	isUnclear(error) && error.code !== 'two_factor_unread';
+
+/**
+ * `close_organizer`: closes an organizer that is not in use, for good. It needs a recent two-factor
+ * step. `closed` is the backend's 204. After a 404, or with no clear answer, the memberships decide:
+ * `gone` when it is not in them any more, and otherwise the error is thrown. A 409 for a verified
+ * organizer or an open request reads the membership again first. Throws `ReauthCancelled` on Cancel
+ * and `AccountChanged` when another account signed in meanwhile.
+ *
+ * `check` runs before every send, the one after "Confirm it's you" too. When it throws, nothing is
+ * sent, and its error is thrown as it is: it says nothing about the close.
+ *
+ * It never takes the membership out of the session: the page would show as not found before the
+ * caller could leave it.
+ */
+export async function closeOrganizer(
+	organizer: string,
+	options: ApiOption & { check?: () => Promise<void> } = {}
+): Promise<'closed' | 'gone'> {
+	const { api = appApi, check } = options;
+	return forThisAccount(async (changed) => {
+		let checking = false;
+		try {
+			await withReauth(
+				async () => {
+					checking = true;
+					await check?.();
+					checking = false;
+					// As `removeMember`: a read that is out can see the close first, or bring the row back.
+					dropMembershipsRead();
+					return unwrap(
+						api.open.POST('/api/v1/organizer/organizers/{code}/close', {
+							params: { path: { code: organizer } }
+						})
+					);
+				},
+				{ only: stepUp() }
+			);
+			return 'closed';
+		} catch (error) {
+			if (changed() || checking || !isAppError(error)) throw error;
+			if (error.code === 'already_verified' || error.code === 'request_open') {
+				await freshMembership(organizer, options).catch(() => null);
+			} else if (error.kind === 'not_found' || isUnclearClose(error)) {
+				const all = await readMemberships(options).catch(() => null);
+				if (all && !changed()) {
+					const now = all.find((m) => m.organizer === organizer);
+					if (!now) return 'gone';
+					takeMembership(now);
+				}
+			}
+			throw error;
+		}
+	});
+}
+
 /** The members, in the backend's order. A 404 reads the memberships again first. */
 export async function listMembers(
 	organizer: string,

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
+import { GroupStandingView } from './group-standing-view.svelte.js';
 import PlayerStanding from './player-standing.svelte';
 import type { Rating } from './types.js';
 
@@ -36,7 +37,11 @@ describe('Where you stand at 200% text', () => {
 	for (const percentile of [0, 100]) {
 		it(`keeps the marker clear of every label at ${percentile}`, async () => {
 			document.documentElement.style.fontSize = '200%';
-			await render(PlayerStanding, { rating: rating(percentile), format: 'doubles' });
+			await render(PlayerStanding, {
+				rating: rating(percentile),
+				format: 'doubles',
+				groups: new GroupStandingView()
+			});
 			await expect
 				.poll(() => document.querySelector('[data-testid="player-standing"] svg'))
 				.toBeTruthy();

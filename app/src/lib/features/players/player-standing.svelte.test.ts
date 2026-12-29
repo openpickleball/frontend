@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
+import { GroupStandingView } from './group-standing-view.svelte.js';
 import PlayerStanding from './player-standing.svelte';
 import type { Rating, RatingFormat } from './types.js';
 
@@ -30,7 +31,11 @@ const marker = () => page.getByTestId('standing-marker').element();
 const svg = () => document.querySelector('[data-testid="player-standing"] svg')!;
 
 async function shown(more: Partial<Rating> = {}, format: RatingFormat = 'doubles') {
-	await render(PlayerStanding, { rating: rating({ format, ...more }), format });
+	await render(PlayerStanding, {
+		rating: rating({ format, ...more }),
+		format,
+		groups: new GroupStandingView()
+	});
 	await expect.element(section()).toBeVisible();
 	await expect
 		.poll(() => document.querySelector('[data-testid="player-standing"] svg'))
@@ -147,13 +152,21 @@ describe('the marker', () => {
 
 describe('nothing to show', () => {
 	it('draws nothing when the backend sent no percentile', async () => {
-		await render(PlayerStanding, { rating: rating({ percentile: null }), format: 'doubles' });
+		await render(PlayerStanding, {
+			rating: rating({ percentile: null }),
+			format: 'doubles',
+			groups: new GroupStandingView()
+		});
 		expect(page.getByRole('heading', { name: 'Where you stand' }).elements()).toHaveLength(0);
 		expect(document.querySelector('[data-testid="player-standing"]')).toBeNull();
 	});
 
 	it('draws nothing when there is no rating in the format', async () => {
-		await render(PlayerStanding, { rating: null, format: 'doubles' });
+		await render(PlayerStanding, {
+			rating: null,
+			format: 'doubles',
+			groups: new GroupStandingView()
+		});
 		expect(page.getByRole('heading', { name: 'Where you stand' }).elements()).toHaveLength(0);
 		expect(document.querySelector('[data-testid="player-standing"]')).toBeNull();
 	});

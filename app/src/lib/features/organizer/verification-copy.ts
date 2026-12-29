@@ -1,7 +1,10 @@
 /**
  * Every string the verification screens show (#424): `/organizer/verification/[code]`, the
  * notice and Apply button in a row of Your organizers, See request in Events, the form, the request,
- * its checks and a moderator's question.
+ * its checks and a moderator's question. The offer to close the organizer after a withdrawal is in
+ * `close-copy.ts`. The limits on requests and checks hold for each organizer and for each account, so
+ * an admin can reach one with another organizer: no new text may say that only this organizer's count.
+ * `WITHDRAW_NEW_REQUEST` names only the limit for each organizer, and keeps its words on purpose.
  * No copy promises verification or a time frame: a moderator decides.
  */
 
@@ -141,7 +144,7 @@ export const CHECK_AGAIN = 'Check again';
 export const CHECKS_RUNNING = 'The checks are running. This can take a minute.';
 export const CHECKS_SLOW = "The checks haven't finished yet. Choose Check again in a minute.";
 export const checksLimit = (wait: string) =>
-	`The checks can run a few times an hour for each organizer. Try again ${wait}.`;
+	`The checks can run only a few times an hour for each organizer and each account. Try again ${wait}.`;
 export const CHECKS_GONE = "This request isn't open any more.";
 export const CHECKS_FAILED = 'The checks could not start. Try again.';
 
@@ -182,4 +185,4 @@ export const WITHDRAW_GONE_WHY =
 export const WITHDRAW_NOT_ADMIN =
 	"You can't withdraw this request. You may no longer be an admin of this organizer.";
 export const dailyLimit = (wait: string) =>
-	`You can't send another request right now. Each organizer can send only a few verification requests a day, and its admins share that. Try again ${wait}.`;
+	`You can't send another request right now. There is a limit on how many verification requests each organizer and each account can send a day. Try again ${wait}.`;

@@ -135,7 +135,7 @@
 </script>
 
 {#if mode === 'apply'}
-	<div class="mt-4 grid max-w-md gap-2 text-base text-muted">
+	<div class="mt-4 grid max-w-md gap-2 text-base wrap-anywhere text-muted">
 		{#each applyIntro(name) as paragraph (paragraph)}
 			<p>{paragraph}</p>
 		{/each}
@@ -215,27 +215,30 @@
 	<FieldSet class={sectionClass}>
 		<FieldLegend>{EVENTS_TITLE}</FieldLegend>
 		<div class="mt-2 grid max-w-md gap-4">
-			<div class="grid grid-cols-2 gap-4">
-				<TextField
-					id={IDS.events}
-					name="events_per_month"
-					type="text"
-					inputmode="numeric"
-					autocomplete="off"
-					label={EVENTS_MONTH_LABEL}
-					bind:value={form.eventsPerMonth}
-					error={form.errors.events_per_month}
-				/>
-				<TextField
-					id={IDS.matches}
-					name="matches_per_month"
-					type="text"
-					inputmode="numeric"
-					autocomplete="off"
-					label={MATCHES_MONTH_LABEL}
-					bind:value={form.matchesPerMonth}
-					error={form.errors.matches_per_month}
-				/>
+			<!-- One under the other at large text, where an error is wider than half a phone. -->
+			<div class="@container">
+				<div class="grid gap-4 @3xs:grid-cols-2">
+					<TextField
+						id={IDS.events}
+						name="events_per_month"
+						type="text"
+						inputmode="numeric"
+						autocomplete="off"
+						label={EVENTS_MONTH_LABEL}
+						bind:value={form.eventsPerMonth}
+						error={form.errors.events_per_month}
+					/>
+					<TextField
+						id={IDS.matches}
+						name="matches_per_month"
+						type="text"
+						inputmode="numeric"
+						autocomplete="off"
+						label={MATCHES_MONTH_LABEL}
+						bind:value={form.matchesPerMonth}
+						error={form.errors.matches_per_month}
+					/>
+				</div>
 			</div>
 			{#if !form.errors.events_per_month && !form.errors.matches_per_month}
 				<FieldDescription class="-mt-2">{COUNTS_HINT}</FieldDescription>
@@ -283,15 +286,15 @@
 
 	<FieldSet class={sectionClass}>
 		<FieldLegend>{CLUBS_TITLE}</FieldLegend>
-		<p class="mt-2 max-w-md text-base text-muted">{clubsText(name)}</p>
-		<div class="grid max-w-md gap-4">
+		<p class="mt-2 max-w-md text-base wrap-anywhere text-muted">{clubsText(name)}</p>
+		<div class="grid max-w-md grid-cols-1 gap-4">
 			{#if form.clubs.length > 0}
-				<ul class="grid border-y border-line" aria-label={CLUBS_TITLE}>
+				<ul class="grid grid-cols-1 border-y border-line" aria-label={CLUBS_TITLE}>
 					{#each form.clubs as club (club.club)}
 						<li
 							class="flex items-center justify-between gap-3 border-t border-line py-3 first:border-t-0"
 						>
-							<div class="grid">
+							<div class="grid min-w-0 wrap-anywhere">
 								<span class="text-base font-semibold text-secondary">{club.name}</span>
 								<span class="text-sm text-muted">
 									{club.club}{club.city ? ` · ${club.city}` : ''}

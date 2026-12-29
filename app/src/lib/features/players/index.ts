@@ -217,6 +217,11 @@
  *   each, whichever page asks, so only your own Insights page asks. `null` on a 404. `MatchMapView`
  *   reads each format once for one player. `MatchMap` is the section, whose line comes from the
  *   page's own `RatingHistorySeries`.
+ * - Your age group and division in "Where you stand" (`group-standing.ts`, frontend#1001).
+ *   `fetchMyGroupStanding(format)` reads `GET me/insights/group-standing`: a standing or a reason
+ *   for each, for the signed-in player, whichever page asks, so only your own Insights page asks.
+ *   `null` on a 404. `GroupStandingView` reads each format once for one player. Pass it to
+ *   `PlayerProfile` as `standing`.
  * - When you play (`activity.ts`, frontend#790). `fetchMyActivity()` reads `GET me/insights/activity`:
  *   the signed-in player's own days, whichever page asks, so only your own Insights page asks.
  *   `ActivityView` loads them for one player and drops late answers. `ActivityCalendar` is the
@@ -402,6 +407,7 @@ export { default as ResultsAgainstRating } from './results-against-rating.svelte
 export { HighlightsView } from './highlights-view.svelte.js';
 export { default as Highlights } from './highlights.svelte';
 export { MatchMapView } from './match-map-view.svelte.js';
+export { GroupStandingView } from './group-standing-view.svelte.js';
 export { default as MatchMap } from './match-map.svelte';
 export { default as HowYouPlay } from './how-you-play.svelte';
 export {

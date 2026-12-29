@@ -159,13 +159,16 @@ function insightsSummary(
 }
 
 /** The format a query asks for, or what is wrong with it. */
-export function formatParam(params: URLSearchParams): 'singles' | 'doubles' | FieldIssue {
-	const format = params.get('format');
+export function formatParam(
+	params: URLSearchParams,
+	name = 'format'
+): 'singles' | 'doubles' | FieldIssue {
+	const format = params.get(name);
 	if (format === 'singles' || format === 'doubles') return format;
 	return format === null
-		? { field: 'query.format', code: 'missing', message: 'Field required' }
+		? { field: `query.${name}`, code: 'missing', message: 'Field required' }
 		: {
-				field: 'query.format',
+				field: `query.${name}`,
 				code: 'invalid_choice',
 				message: "Input should be 'singles' or 'doubles'"
 			};

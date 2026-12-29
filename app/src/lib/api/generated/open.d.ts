@@ -1169,6 +1169,50 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/me/insights/group-standing': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get My Group Standing
+		 * @description Where you stand in your age group and in your division, in one format.
+		 *
+		 *     Compares your current rating with the monthly charts ratings_by_age and
+		 *     ratings_by_division of get_community_insights: top_25, top_50, or
+		 *     middle_or_below. There is no exact place, and no other number. The two
+		 *     are apart, and there is none for both together.
+		 *
+		 *     Say "of the players counted" with it. The charts count only adults who
+		 *     appear in rankings, show that detail to other players, and have an
+		 *     established rating that is up to date. For middle_or_below, say "around or
+		 *     below the middle".
+		 *
+		 *     You get a standing only while you are counted by the same rules, so
+		 *     leaving rankings or hiding the detail ends it at once. Otherwise reason
+		 *     says why there is none. Reasons about settings are facts: do not push a
+		 *     player to change one, and if you link to a setting, say what turning it
+		 *     on shows to others. For not_enough_players and unavailable, do not guess
+		 *     how many players are missing.
+		 *
+		 *     The charts change once a month, so show released_on. No OPEN rating is
+		 *     live yet, so label this as not final.
+		 *
+		 *     Only you can see it: it is not on your profile, and no partner gets it.
+		 *     With no player yet, both reasons are not_established. Not stored by
+		 *     clients: the answer is sent with Cache-Control: no-store.
+		 */
+		get: operations['get_my_group_standing'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/me/insights/highlights': {
 		parameters: {
 			query?: never;
@@ -2872,6 +2916,40 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/organizer/organizers/{code}/close': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Close Organizer
+		 * @description Close an Organizer that is not in use, for good. For any admin
+		 *     member with MFA.
+		 *
+		 *     It must not be verified, have an open verification request (withdraw
+		 *     it first), have an Event, or own a partner application. Its name and
+		 *     the text of its past verification requests are erased, and every
+		 *     member, invite, and grant is removed, so it leaves
+		 *     `list_my_organizers` for every member and no longer counts toward the
+		 *     number an Account may create. Its other admins are told by email.
+		 *     Nobody can open it again: create a new Organizer instead.
+		 *
+		 *     A two-factor step older than a few minutes gets 403
+		 *     `reauthentication_required`: confirm your two-factor method again
+		 *     (`auth/2fa/reauthenticate` with a code, or
+		 *     `auth/webauthn/reauthenticate` with a passkey), then retry.
+		 */
+		post: operations['close_organizer'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/organizer/organizers/{code}/club-grants': {
 		parameters: {
 			query?: never;
@@ -3184,8 +3262,10 @@ export interface paths {
 		 *     on ``clubs``. A moderator decides; nothing is verified automatically.
 		 *     To be verified, the Organizer needs a grant from at least one Club it
 		 *     names. 409 when the Organizer is already verified or already has an
-		 *     open request. Limited per Organizer to a few requests a day, shared by
-		 *     its admins; past that the answer is 429 with a Retry-After header.
+		 *     open request. Limited to a few requests a day per Organizer, shared by
+		 *     its admins, and to a larger number a day per Account over all its
+		 *     Organizers, closed ones included; past either the answer is 429 with a
+		 *     Retry-After header.
 		 *
 		 *     A two-factor step older than a few minutes gets 403
 		 *     `reauthentication_required`: confirm your two-factor method again
@@ -3222,9 +3302,9 @@ export interface paths {
 		 *     with your changes. Allowed only while a moderator's question is open
 		 *     (409 otherwise); any accepted update answers it. Changing the website
 		 *     or the event listings resets the automated check states, and the
-		 *     checks run again in the background. Limited per Organizer together
-		 *     with `check_organizer_verification_request`; past that the answer is
-		 *     429 with a Retry-After header. A named Club that does not exist gets
+		 *     checks run again in the background. Limited per Organizer and per
+		 *     Account, each together with `check_organizer_verification_request`;
+		 *     past either the answer is 429 with a Retry-After header. A named Club that does not exist gets
 		 *     422 on ``clubs``. Nothing is verified automatically. 404 when no
 		 *     request is open.
 		 *
@@ -3251,10 +3331,11 @@ export interface paths {
 		 *
 		 *     The checks run in the background: read the results later with
 		 *     `get_organizer_verification_request`. They only inform OPEN
-		 *     moderators and never verify, refuse, or close the request. Limited
-		 *     per Organizer to a few runs an hour, shared by its admins; past that
-		 *     the answer is 429 with a Retry-After header. 404 when no request is
-		 *     open.
+		 *     moderators and never verify, refuse, or close the request. Limited to
+		 *     a few runs an hour per Organizer, shared by its admins, and to a
+		 *     larger number an hour per Account over all its Organizers, closed ones
+		 *     included; past either the answer is 429 with a Retry-After header. 404
+		 *     when no request is open.
 		 */
 		post: operations['check_organizer_verification_request'];
 		delete?: never;
@@ -6709,7 +6790,8 @@ export interface components {
 		/**
 		 * ExportVerificationRequestOut
 		 * @description A verification request the Account submitted (#372, ADR 0054 as
-		 *     amended): the form as sent and whether it is open. Never the old
+		 *     amended): the form as sent and whether it is open. Its text is empty
+		 *     once the Organizer is closed (#889). Never the old
 		 *     statement, the close reason, who closed it, the automated check
 		 *     results, or the evidence level a moderator accepted.
 		 */
@@ -6976,6 +7058,56 @@ export interface components {
 		 * @enum {integer}
 		 */
 		GameTarget: 11 | 15 | 21;
+		/**
+		 * GroupStandingOut
+		 * @description Where you stand in one group, or why there is no standing.
+		 *
+		 *     Exactly one of standing and reason is set.
+		 */
+		GroupStandingOut: {
+			/**
+			 * Group
+			 * @description Your group, by its name in the chart: an age band such as 50 and over, or a division (mens or womens). Age bands merge, so show the name as it is, never a fixed list. Null without a standing.
+			 */
+			group: string | null;
+			/** @description Why there is no standing, the first that fits. under_18: you are under 18, or, for the age group, were not yet 18 on January 1 of the chart's year. not_in_rankings: ranking_visibility is private. detail_hidden: age_group_visibility, or gender_division_visibility, is private. not_established: you have no rating in this format, or it is not established yet. provisional: your rating is new or changed since the last full recalculation, so wait for the next one. not_enough_players: the group has fewer than 50 players counted, or the chart has too few to show. unavailable: there is nothing to compare with right now. Null when there is a standing. */
+			reason: components['schemas']['NoStanding'] | null;
+			/**
+			 * Released On
+			 * @description The date of the monthly chart your rating is compared with. Null without a standing.
+			 */
+			released_on: string | null;
+			/** @description Among the players counted in your group: top_25 (at least 75 percent of their ratings are lower than yours), top_50 (at least half are), or middle_or_below (around or below the middle). It never claims too much, but close to a line it can say less than is true. Null when there is a reason. */
+			standing: components['schemas']['Standing'] | null;
+		};
+		/**
+		 * GroupStandingQuery
+		 * @description The official rating to compare.
+		 */
+		GroupStandingQuery: {
+			/** @description The official rating: singles or doubles. Mixed, men's, and women's doubles are category stats and have no group standing. */
+			rating_format: components['schemas']['OfficialRatingFormat'];
+		};
+		/**
+		 * GroupStandingsOut
+		 * @description Where you stand in your age group and in your division, in one format.
+		 *
+		 *     Both can change: no OPEN rating is live yet.
+		 */
+		GroupStandingsOut: {
+			/** @description In your age group, by your age on January 1 of the chart's year. */
+			age: components['schemas']['GroupStandingOut'];
+			/**
+			 * Demonstration
+			 * @description Always true: no OPEN rating is live yet, so every standing can change.
+			 * @constant
+			 */
+			demonstration: true;
+			/** @description In your gender division. */
+			division: components['schemas']['GroupStandingOut'];
+			/** @description The official rating asked for. */
+			rating_format: components['schemas']['OfficialRatingFormat'];
+		};
 		/**
 		 * HeadToHeadOut
 		 * @description A player's record against one opponent, from the player's side.
@@ -8478,6 +8610,19 @@ export interface components {
 			/** @description Players with a singles rating, provisional ones included, whose account is active. */
 			players_rated_singles: components['schemas']['NetworkCountOut'];
 		};
+		/**
+		 * NoStanding
+		 * @description Why a player has no standing. The first that fits is given.
+		 * @enum {string}
+		 */
+		NoStanding:
+			| 'under_18'
+			| 'not_in_rankings'
+			| 'detail_hidden'
+			| 'not_established'
+			| 'provisional'
+			| 'not_enough_players'
+			| 'unavailable';
 		/**
 		 * NotificationKind
 		 * @description What a notification is about. The app words each one.
@@ -10632,13 +10777,13 @@ export interface components {
 		 *     field.
 		 */
 		PrivacyIn: {
-			/** @description Who may see the player's age and age group on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. Neither is shown to anyone before 18, whatever this setting. It also decides the ratings_by_age chart (GET /api/v1/insights/community): private leaves the player out of it from its next release. It does not cover a partner application the player allowed to see their age through Log in with OPEN. */
+			/** @description Who may see the player's age and age group on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. Neither is shown to anyone before 18, whatever this setting. It also decides the ratings_by_age chart (GET /api/v1/insights/community): private leaves the player out of it from its next release, and ends the player's own standing in their age group (GET /api/v1/me/insights/group-standing) at once. It does not cover a partner application the player allowed to see their age through Log in with OPEN. */
 			age_group_visibility?: components['schemas']['Visibility'] | null;
 			/** @description Whether the player appears in rankings filtered by region or city: signed_in to be listed, private to be left out of them while staying in the rankings with no area. Has no effect while ranking_visibility is private, and the player is never in an area ranking while city_region_visibility is private. It covers rankings only: a player search by region or city follows search_visibility and city_region_visibility instead. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. */
 			area_ranking_visibility?: components['schemas']['Visibility'] | null;
 			/** @description Who may see the player's city and region on their profile and in player search results: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. At private the player is also in no ranking with a region or city, and no search by region or city finds them, their own included. */
 			city_region_visibility?: components['schemas']['Visibility'] | null;
-			/** @description Who may see the player's gender division on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. Private also hides the player's mixed, men's, and women's doubles category stats, and their rows in the rating history, from other players (ADR 0097). Private does not stop another player from working the division out from a doubles match when another player in it shows theirs: a player's match list shows the rating change of each match, which can give away whether the match was mixed, men's, or women's doubles (ADR 0156). Rankings exist only for singles and doubles, and follow their own settings. It also decides the ratings_by_division chart (GET /api/v1/insights/community): private leaves the player out of it from its next release. It does not cover a partner application the player allowed to see their gender division through Log in with OPEN. */
+			/** @description Who may see the player's gender division on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. Private also hides the player's mixed, men's, and women's doubles category stats, and their rows in the rating history, from other players (ADR 0097). Private does not stop another player from working the division out from a doubles match when another player in it shows theirs: a player's match list shows the rating change of each match, which can give away whether the match was mixed, men's, or women's doubles (ADR 0156). Rankings exist only for singles and doubles, and follow their own settings. It also decides the ratings_by_division chart (GET /api/v1/insights/community): private leaves the player out of it from its next release, and ends the player's own standing in their division (GET /api/v1/me/insights/group-standing) at once. It does not cover a partner application the player allowed to see their gender division through Log in with OPEN. */
 			gender_division_visibility?: components['schemas']['Visibility'] | null;
 			/** @description Who may see the player's home club. It covers the home club only: the player's match history still names each match's Club. */
 			home_club_visibility?: components['schemas']['Visibility'] | null;
@@ -10646,7 +10791,7 @@ export interface components {
 			name_format?: components['schemas']['NameFormat'] | null;
 			/** @description Who sees the player's profile picture: signed_in for every signed-in player, private for only the player. An adult starts with signed_in, a player aged 13 to 17 with private. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. */
 			picture_visibility?: components['schemas']['Visibility'] | null;
-			/** @description Whether the player appears in any ranking (GET /api/v1/rankings): signed_in to be listed for signed-in players when their rating qualifies, private to be left out of every ranking, whatever area_ranking_visibility says. Rankings exist only for the two official OPEN ratings, singles and doubles. It also decides the community stats: private leaves the player out of every community chart about players, such as the rating spread (GET /api/v1/insights/community), from its next release. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. Not to signed_in while name_format_locked is true (the player is 13 to 17), so a player aged 13 to 17 is in no ranking. Changing it to private and sending the stored value are always accepted. */
+			/** @description Whether the player appears in any ranking (GET /api/v1/rankings): signed_in to be listed for signed-in players when their rating qualifies, private to be left out of every ranking, whatever area_ranking_visibility says. Rankings exist only for the two official OPEN ratings, singles and doubles. It also decides the community stats: private leaves the player out of every community chart about players, such as the rating spread (GET /api/v1/insights/community), from its next release, and ends the player's own standing in their age group and division (GET /api/v1/me/insights/group-standing) at once. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. Not to signed_in while name_format_locked is true (the player is 13 to 17), so a player aged 13 to 17 is in no ranking. Changing it to private and sending the stored value are always accepted. */
 			ranking_visibility?: components['schemas']['Visibility'] | null;
 			/** @description Whether the player appears in player search: signed_in to be found by any signed-in player, by name or, while city_region_visibility is signed_in too, by region and city; private to be left out of every search, the player's own included. It hides nothing else: the display name still shows where it always does, and the player can still be named in a match by OPEN Code. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. */
 			search_visibility?: components['schemas']['Visibility'] | null;
@@ -10657,13 +10802,13 @@ export interface components {
 		 * @description Who may see each of the player's other profile details.
 		 */
 		PrivacyOut: {
-			/** @description Who may see the player's age and age group on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. Neither is shown to anyone before 18, whatever this setting. It also decides the ratings_by_age chart (GET /api/v1/insights/community): private leaves the player out of it from its next release. It does not cover a partner application the player allowed to see their age through Log in with OPEN. */
+			/** @description Who may see the player's age and age group on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. Neither is shown to anyone before 18, whatever this setting. It also decides the ratings_by_age chart (GET /api/v1/insights/community): private leaves the player out of it from its next release, and ends the player's own standing in their age group (GET /api/v1/me/insights/group-standing) at once. It does not cover a partner application the player allowed to see their age through Log in with OPEN. */
 			age_group_visibility: components['schemas']['Visibility'];
 			/** @description Whether the player appears in rankings filtered by region or city: signed_in to be listed, private to be left out of them while staying in the rankings with no area. Has no effect while ranking_visibility is private, and the player is never in an area ranking while city_region_visibility is private. It covers rankings only: a player search by region or city follows search_visibility and city_region_visibility instead. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. */
 			area_ranking_visibility: components['schemas']['Visibility'];
 			/** @description Who may see the player's city and region on their profile and in player search results: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. At private the player is also in no ranking with a region or city, and no search by region or city finds them, their own included. */
 			city_region_visibility: components['schemas']['Visibility'];
-			/** @description Who may see the player's gender division on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. Private also hides the player's mixed, men's, and women's doubles category stats, and their rows in the rating history, from other players (ADR 0097). Private does not stop another player from working the division out from a doubles match when another player in it shows theirs: a player's match list shows the rating change of each match, which can give away whether the match was mixed, men's, or women's doubles (ADR 0156). Rankings exist only for singles and doubles, and follow their own settings. It also decides the ratings_by_division chart (GET /api/v1/insights/community): private leaves the player out of it from its next release. It does not cover a partner application the player allowed to see their gender division through Log in with OPEN. */
+			/** @description Who may see the player's gender division on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. Private also hides the player's mixed, men's, and women's doubles category stats, and their rows in the rating history, from other players (ADR 0097). Private does not stop another player from working the division out from a doubles match when another player in it shows theirs: a player's match list shows the rating change of each match, which can give away whether the match was mixed, men's, or women's doubles (ADR 0156). Rankings exist only for singles and doubles, and follow their own settings. It also decides the ratings_by_division chart (GET /api/v1/insights/community): private leaves the player out of it from its next release, and ends the player's own standing in their division (GET /api/v1/me/insights/group-standing) at once. It does not cover a partner application the player allowed to see their gender division through Log in with OPEN. */
 			gender_division_visibility: components['schemas']['Visibility'];
 			/** @description Who may see the player's home club. It covers the home club only: the player's match history still names each match's Club. */
 			home_club_visibility: components['schemas']['Visibility'];
@@ -10671,7 +10816,7 @@ export interface components {
 			name_format: components['schemas']['NameFormat'];
 			/** @description Who sees the player's profile picture: signed_in for every signed-in player, private for only the player. An adult starts with signed_in, a player aged 13 to 17 with private. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. */
 			picture_visibility: components['schemas']['Visibility'];
-			/** @description Whether the player appears in any ranking (GET /api/v1/rankings): signed_in to be listed for signed-in players when their rating qualifies, private to be left out of every ranking, whatever area_ranking_visibility says. Rankings exist only for the two official OPEN ratings, singles and doubles. It also decides the community stats: private leaves the player out of every community chart about players, such as the rating spread (GET /api/v1/insights/community), from its next release. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. Not to signed_in while name_format_locked is true (the player is 13 to 17), so a player aged 13 to 17 is in no ranking. Changing it to private and sending the stored value are always accepted. */
+			/** @description Whether the player appears in any ranking (GET /api/v1/rankings): signed_in to be listed for signed-in players when their rating qualifies, private to be left out of every ranking, whatever area_ranking_visibility says. Rankings exist only for the two official OPEN ratings, singles and doubles. It also decides the community stats: private leaves the player out of every community chart about players, such as the rating spread (GET /api/v1/insights/community), from its next release, and ends the player's own standing in their age group and division (GET /api/v1/me/insights/group-standing) at once. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. Not to signed_in while name_format_locked is true (the player is 13 to 17), so a player aged 13 to 17 is in no ranking. Changing it to private and sending the stored value are always accepted. */
 			ranking_visibility: components['schemas']['Visibility'];
 			/** @description Whether the player appears in player search: signed_in to be found by any signed-in player, by name or, while city_region_visibility is signed_in too, by region and city; private to be left out of every search, the player's own included. It hides nothing else: the display name still shows where it always does, and the player can still be named in a match by OPEN Code. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. */
 			search_visibility: components['schemas']['Visibility'];
@@ -11801,6 +11946,12 @@ export interface components {
 		 */
 		SizeRange:
 			'20 to 49' | '50 to 99' | '100 to 249' | '250 to 499' | '500 to 999' | '1,000 or more';
+		/**
+		 * Standing
+		 * @description Where a player stands among the players counted in their group.
+		 * @enum {string}
+		 */
+		Standing: 'top_25' | 'top_50' | 'middle_or_below';
 		/**
 		 * StoredRatingOut
 		 * @description A player's rating as it was stored at one time, with its reliability.
@@ -15163,6 +15314,67 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['ActivityOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload or its preview a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	get_my_group_standing: {
+		parameters: {
+			query: {
+				/** @description The official rating: singles or doubles. Mixed, men's, and women's doubles are category stats and have no group standing. */
+				rating_format: 'singles' | 'doubles';
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GroupStandingsOut'];
 				};
 			};
 			/** @description The request is not authenticated. */
@@ -19303,6 +19515,83 @@ export interface operations {
 			};
 			/** @description Not Found */
 			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	close_organizer: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a organizer. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description No Content */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Forbidden. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload or its preview a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Conflict. Code `already_verified`: the Organizer is already verified. Code `request_open`: the Organizer already has an open request. Code `organizer_has_events`: the Organizer has an Event. Code `organizer_owns_application`: the Organizer owns a partner application. */
+			409: {
 				headers: {
 					[name: string]: unknown;
 				};

@@ -9,6 +9,7 @@ import {
 	type FixtureMembership,
 	type FixtureVerificationRequest
 } from './fixtures';
+import { clubGrantsOf } from './clubs';
 import { hasMfa } from './mfa';
 import { shownAge } from './player-rules';
 import type { MockAccount, MockStore } from './store';
@@ -113,6 +114,17 @@ export type OrganizerRenameResult =
 export type OrganizerListingResult =
 	| { ok: true; membership: FixtureMembership }
 	| { ok: false; kind: 'not_found' | 'listing_unverified' | 'listing_age' };
+export type OrganizerCloseResult =
+	| { ok: true }
+	| {
+			ok: false;
+			kind:
+				| 'not_found'
+				| 'already_verified'
+				| 'request_open'
+				| 'organizer_has_events'
+				| 'organizer_owns_application';
+	  };
 export type OrganizerInviteResult =
 	{ ok: true } | { ok: false; kind: 'not_found' | 'open_invites_limit' };
 export type OrganizerMemberResult =
@@ -603,6 +615,36 @@ export function setOrganizerListing(
 	if (listed && !verified) return { ok: false, kind: 'listing_unverified' };
 	if (listed && !isAdult(store, email)) return { ok: false, kind: 'listing_age' };
 	return { ok: true, membership: changeOrganizer(store, email, code, { listed }) };
+}
+
+/**
+ * `close_organizer` (backend ADR 0054 as amended), after the two-factor checks. Only one that is not
+ * in use, checked in the backend's order. Everything that names it goes, for every account.
+ */
+export function closeOrganizer(
+	store: MockStore,
+	email: string,
+	organizer: string
+): OrganizerCloseResult {
+	const admin = verificationAdmin(store, email, organizer);
+	if (!admin.ok) return { ok: false, kind: 'not_found' };
+	const { organizer: code, verified } = admin.value;
+	const { state } = store;
+	if (verified) return { ok: false, kind: 'already_verified' };
+	if (verificationRequestOf(store, code)) return { ok: false, kind: 'request_open' };
+	if (state.events.some((event) => event.organizer === code)) {
+		return { ok: false, kind: 'organizer_has_events' };
+	}
+	if (PLATFORMS.some((platform) => platform.owner === code)) {
+		return { ok: false, kind: 'organizer_owns_application' };
+	}
+	const others = <T extends { organizer: string }>(rows: readonly T[]): T[] =>
+		rows.filter((row) => row.organizer !== code);
+	state.organizerInvites = others(state.organizerInvites ?? []);
+	state.clubGrants = others(clubGrantsOf(store));
+	state.applicationGrants = others(applicationGrants(store));
+	for (const account of state.accounts) store.removeMembership(account.email, code);
+	return { ok: true };
 }
 
 /** `list_organizer_members`: admins first, then by player code, no player last. Null: 404. */

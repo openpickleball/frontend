@@ -19,6 +19,19 @@ describe('ChartGroup', () => {
 		expect(page.getByRole('heading', { level: 2 }).elements()).toHaveLength(0);
 	});
 
+	it('is no group with no title, and keeps its parts when a title comes', async () => {
+		const { rerender } = await render(Fixture, { state: 'full', titled: false });
+		const chart = page.getByTestId('made-up-chart');
+		await expect.element(chart).toBeVisible();
+		const drawn = chart.element();
+		// The table's `<details>` has the role by itself.
+		expect(document.querySelectorAll('[role="group"]')).toHaveLength(0);
+		expect(page.getByRole('heading').elements()).toHaveLength(0);
+		await rerender({ titled: true });
+		await expect.element(group()).toBeVisible();
+		expect(chart.element()).toBe(drawn);
+	});
+
 	it('draws a full group in the order ChartSection does, then its note', async () => {
 		await render(Fixture, { state: 'full', how: 'https://example.org/#how', note: 'A note.' });
 		expect(parts()).toEqual([
