@@ -117,6 +117,8 @@ export const LAST_MFA_ADMIN = 'last_mfa_admin';
  * unverified address. Its message says what to do, so it is shown.
  */
 export const UNVERIFIED_EMAIL = 'unverified_email';
+/** The OPEN API's 409 for a change to a club that OPEN took down. Its message says so, so it is shown. */
+const CLUB_TAKEN_DOWN = 'club_taken_down';
 
 /**
  * The OPEN API's 403 codes for two-factor (backend ADR 0043). `mfa_required`: the account must
@@ -193,6 +195,7 @@ function messageFor(
 	if (code === LOGIN_LOCKOUT && serverText) return serverText;
 	if (code === LAST_MFA_ADMIN && serverText) return serverText;
 	if (code === UNVERIFIED_EMAIL && kind === 'conflict' && serverText) return serverText;
+	if (code === CLUB_TAKEN_DOWN && serverText) return serverText;
 	if ((kind === 'validation' || kind === 'duplicate') && serverText) return serverText;
 	if (kind === 'validation' && Object.keys(fields).length === 0) return FORM_MESSAGE;
 	return MESSAGES[kind];
