@@ -170,6 +170,36 @@ test('its admin reads that OPEN took it down, here and on the admin page', async
 	await expect(dialog.getByRole('alert')).toContainText('took this club down');
 });
 
+test('a refused edit tells an admin whose app was open that the club is down', async ({ page }) => {
+	await signInWithCode(page, WARDEN_EMAIL);
+	await page.goto(`${CLUB}/manage`);
+	await expect(h1(page, NAME)).toBeVisible();
+	await takeDown(page, GRANTED_CLUB);
+	await expect(down(page)).toHaveCount(0);
+
+	await button(page, 'Edit').click();
+	const dialog = page.getByRole('dialog');
+	await dialog.getByLabel('City (optional)').fill('Saltmere');
+	await dialog.getByRole('button', { name: 'Save' }).click();
+	await expect(dialog.getByRole('alert')).toContainText('took this club down');
+	// The clubs are read again behind the dialog, which keeps what was typed.
+	await expect(down(page)).toHaveCount(1);
+	await expect(dialog.getByLabel('City (optional)')).toHaveValue('Saltmere');
+});
+
+test('the admin page follows what the club page read, by links inside the app', async ({
+	page
+}) => {
+	await signInWithCode(page, WARDEN_EMAIL);
+	await takeDown(page, GRANTED_CLUB);
+	await clientNav(page, CLUB);
+	await expect(down(page)).toBeVisible();
+	await manage(page).click();
+	await expect(page).toHaveURL(`${CLUB}/manage`);
+	await expect(h1(page, NAME)).toBeVisible();
+	await expect(down(page)).toBeVisible();
+});
+
 test('Share gives the link and a fixed text, never the name', async ({ page }) => {
 	await shareMenu(page, 'works');
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);

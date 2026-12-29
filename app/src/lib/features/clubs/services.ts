@@ -4,10 +4,12 @@
  * an admin's call `AccountChanged` when another account signed in before the answer came back.
  *
  * Display only: the backend decides who may manage a club. For an admin's call, a 404 may mean that the account is no
- * admin any more, so it reads the account's clubs again (`loadClubs`) before it throws.
+ * admin any more, and a 409 `club_taken_down` that OPEN took the club down, so both read the account's clubs again
+ * (`loadClubs`) before the call throws. A removal of an admin never does.
  */
 import {
 	AppError,
+	CLUB_TAKEN_DOWN,
 	api as appApi,
 	isAppError,
 	unwrap,
@@ -69,6 +71,15 @@ export async function reportClub(
 	const params = { path: { code: club } };
 	return unwrap(api.open.POST('/api/v1/clubs/{code}/reports', { params, body: { reason } }));
 }
+
+/**
+ * After which refusal the clubs are read again: a 404, and a 409 for a club that OPEN took down, so
+ * the club's admin page says so. No other conflict says anything about them.
+ */
+const readAgain = {
+	statusFor: (error: unknown) => (isAppError(error) && error.code === CLUB_TAKEN_DOWN ? 409 : 404),
+	refresh: loadClubs
+};
 
 /**
  * A new club of the account: the app has it from now on, with the others. When the read of the others
@@ -151,7 +162,7 @@ export async function updateClub(
 			},
 			changed,
 			options,
-			{ refresh: loadClubs }
+			readAgain
 		)
 	);
 }
@@ -163,7 +174,7 @@ export async function readClubs({ api = appApi }: ApiOption = {}): Promise<ClubP
 
 /** A call only an admin with two-factor may make, such as a read of one of the club's lists. */
 const asAdmin = <T>(read: () => Promise<T>, options: ApiOption): Promise<T> =>
-	forThisAccount((changed) => readOrRefresh(read, changed, options, { refresh: loadClubs }));
+	forThisAccount((changed) => readOrRefresh(read, changed, options, readAgain));
 
 /** A change that needs a recent two-factor step. Throws `ReauthCancelled` on Cancel. */
 const changeAsAdmin = <T>(send: () => Promise<T>, options: ApiOption): Promise<T> =>

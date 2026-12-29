@@ -219,6 +219,17 @@ export function takeClub(club: ClubProfile): void {
 	session.clubs = [...others, club].sort((a, b) => (a.club < b.club ? -1 : 1));
 }
 
+/**
+ * A club as its own page just read it, for the account signed in now. It takes the place of the one
+ * the app has, and is never added: anyone may read a club. A read of the clubs that is out is as good,
+ * so it still counts, and a failed one stays failed.
+ */
+export function refreshClub({ club, name, city, region, picture, taken_down }: ClubProfile): void {
+	if (!session.clubs?.some((c) => c.club === club)) return;
+	const fresh: ClubProfile = { club, name, city, region, picture, taken_down };
+	session.clubs = session.clubs.map((c) => (c.club === club ? fresh : c));
+}
+
 /** As `dropMembershipsRead`, for the clubs: before a removal that may be your own. */
 export function dropClubsRead(): void {
 	clubReads++;

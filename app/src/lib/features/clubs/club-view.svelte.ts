@@ -1,5 +1,5 @@
 import { toAppError, type AppError } from '#lib/api/index.js';
-import { session, settledClubs } from '#lib/features/auth/index.js';
+import { refreshClub, session, settledClubs } from '#lib/features/auth/index.js';
 import { ownPlayerCode } from '#lib/features/players/index.js';
 import { fetchClub, type ClubPageData } from './services.js';
 
@@ -82,6 +82,8 @@ export class ClubView {
 		this.noPlayer = noPlayer;
 		const unknown = session.clubs === null || session.clubsFailed;
 		this.admin = unknown ? null : session.isAdminOfClub(club.club);
+		// The admin page shows the club from `session.clubs`, which may be from before OPEN took it down.
+		refreshClub(club);
 		this.status = 'ready';
 		return true;
 	}

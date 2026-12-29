@@ -118,7 +118,7 @@ export const LAST_MFA_ADMIN = 'last_mfa_admin';
  */
 export const UNVERIFIED_EMAIL = 'unverified_email';
 /** The OPEN API's 409 for a change to a club that OPEN took down. Its message says so, so it is shown. */
-const CLUB_TAKEN_DOWN = 'club_taken_down';
+export const CLUB_TAKEN_DOWN = 'club_taken_down';
 
 /**
  * The OPEN API's 403 codes for two-factor (backend ADR 0043). `mfa_required`: the account must
