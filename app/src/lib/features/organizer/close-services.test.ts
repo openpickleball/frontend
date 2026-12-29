@@ -266,7 +266,7 @@ describe('the check before each send', () => {
 	it.each([
 		['stops', () => new ReauthCancelled()],
 		['fails', lost]
-	])('sends nothing more, and reads nothing, when it %s after the code', async (_, stop) => {
+	])('sends nothing more, and reads nothing more, when it %s after the code', async (_, stop) => {
 		mockStore.ageSteps();
 		const error = stop();
 		let runs = 0;
@@ -279,7 +279,7 @@ describe('the check before each send', () => {
 		reauthPrompt.settle(true);
 		await expect(closing).rejects.toBe(error);
 		expect(sends()).toBe(1);
-		expect(calls).not.toContain(READ);
+		expect(calls.filter((call) => call === READ)).toHaveLength(1);
 		expect(own()).toHaveLength(2);
 	});
 });

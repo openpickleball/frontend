@@ -162,6 +162,11 @@ If it did ship first, nobody could close anything and nothing would break or be 
 - Criterion 12: the 429 tests of the form and the checks, with the new sentences.
 - Live drive, against the mocks and then the local backend at 581e797d or later: the success, both cancels, each refusal, the 404 with two tabs, and no connection. At 320px and 1280px, both themes, keyboard only, 200% text. Check on the backend that the other admin's email is queued.
 
+Two frozen tests were wrong and were corrected on 2026-12-28. The maintainer approved exactly these two, as the coordinator of this work reported it. The merge base has no close, so each corrected test ran in a scratch worktree at the parent of its fix:
+
+- `close-services.test.ts`, "sends nothing more, and reads nothing more, when it stops/fails after the code". It wanted no read of the memberships, but its own setup makes one: entering the code reads the account again. It now wants exactly that one. `pnpm vitest run src/lib/features/organizer/close-services.test.ts` at `7693f700`: `5 failed | 24 passed`, both cases with `AssertionError: promise resolved "'closed'" instead of rejecting` (line 280). So the corrected line 282 isn't what goes red there. At `a928c543` with only the `checking` guard taken out, line 282 does, for the "fails" case: `to have a length of 1 but got 2`. The "stops" case can't go red on that line, because a cancel never reads.
+- `routes/organizer/close-organizer.svelte.test.ts`, "frees it after a failure". The stand-in for the backend took the membership away with a 503 too, so the close had worked. It now keeps it. `pnpm vitest run src/routes/organizer/close-organizer.svelte.test.ts` at `f70bf599`: `4 failed | 11 passed`, this case on `held` (line 362), the button not `aria-disabled="true"`. At `5e7c4e67` without the line that frees the button, it fails on `free` (line 366), which is what the correction is about.
+
 Gate, in `app/`: `pnpm api:gen` with no diff, `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test`, `pnpm build` with the mocks off, `pnpm check:build`, `pnpm check:size`, `pnpm e2e`, `pnpm e2e:pwa`.
 
 Measured on `origin/main` (346e3cb0), 2026-12-28:

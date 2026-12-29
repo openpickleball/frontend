@@ -60,7 +60,9 @@ const fakeFetch: typeof fetch = async (input, init) => {
 			return json({ code: 'reauthentication_required', message: 'x', errors: [] }, 403);
 		}
 		await backend.answer;
-		backend.memberships = backend.memberships.filter((m) => !path.includes(m.organizer));
+		if (backend.status !== 503) {
+			backend.memberships = backend.memberships.filter((m) => !path.includes(m.organizer));
+		}
 		return json({ code: 'not_found', message: 'Made up.', errors: [] }, backend.status);
 	}
 	if (path === '/api/v1/organizer/organizers') {
