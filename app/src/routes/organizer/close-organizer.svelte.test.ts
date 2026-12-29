@@ -9,7 +9,7 @@ import { toast } from 'svelte-sonner';
 import { goto, invalidateAll } from '$app/navigation';
 import { reauthPrompt, session, type OrganizerMembership } from '#lib/features/auth/index.js';
 // eslint-disable-next-line boundaries/dependencies -- waits for the read that a close leaves out
-import { accountStateRead } from '#lib/features/auth/account-state.js';
+import { accountStateRead, settledClubs } from '#lib/features/auth/account-state.js';
 import Page from './+page.svelte';
 
 const EMAIL = 'caretaker@example.com';
@@ -146,8 +146,9 @@ beforeEach(() => {
 afterEach(async () => {
 	await cleanup();
 	reauthPrompt.settle(false);
-	// The read after a close is out still: with the same address, the next test would get its answer.
+	// The reads after a close are out still: with the same address, the next test would get their answers.
 	await accountStateRead();
+	await settledClubs();
 	vi.clearAllMocks();
 	session.reset();
 });
