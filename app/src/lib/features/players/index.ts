@@ -327,6 +327,7 @@
  *
  * - `kept-lists.ts` keeps a list of players that the player left, for Back and Forward, in memory
  *   only: `keepList` and `recallList` by a key in the history entry, for the same `listStamp` only.
+ *   `noteOwnChange` moves the stamp after a change of the player's own that another feature sent.
  *   `forgetKeptLists` drops every one: the root layout calls it on a sign out and for another account.
  *
  * `services.ts` calls `me/player` (GET, POST and PATCH), another player's profile, the ratings,
@@ -417,11 +418,13 @@ export {
 	type PartnerStatsFetcher
 } from './partner-stats.svelte.js';
 export {
+	fetchMySettings,
 	fetchPartnerStats,
 	fetchPlayerProfile,
 	fetchPlayerStats,
 	fetchRatingHistory,
 	fetchRatings,
+	noteOwnChange,
 	removeMyPicture,
 	reportPicture,
 	uploadMyPicture,
@@ -472,7 +475,7 @@ export { playerTrail } from './profile-trail.js';
 export { forgetKeptLists, keepList, listStamp, newListKey, recallList } from './kept-lists.js';
 export { placeInput } from './profile-copy.js';
 export { forgetPlayerName, hintPlayerName, playerNameHint } from './name-hint.js';
-export { forgetOwnPlayerRead } from './own-player-read.js';
+export { changeOwnPlayer, forgetOwnPlayerRead } from './own-player-read.js';
 export { pageOwner, type PageOwner } from './page-owner.svelte.js';
 export { isPreview } from './preview.js';
 
