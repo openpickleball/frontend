@@ -4,6 +4,7 @@ import {
 	acceptInvite,
 	answerVerificationQuestion,
 	changeMemberRole,
+	closeOrganizer,
 	createOrganizer,
 	createVerificationRequest,
 	grantPlatform,
@@ -80,6 +81,15 @@ function memberRefusal(kind: 'not_found' | keyof typeof MEMBER_CONFLICTS): Respo
 	return kind === 'not_found' ? notFound() : ninjaError(409, kind, MEMBER_CONFLICTS[kind]);
 }
 
+/** The 409s of a close, by code. */
+const CLOSE_CONFLICTS = {
+	already_verified: 'This organizer is already verified.',
+	request_open: 'This organizer already has an open verification request.',
+	organizer_has_events: 'An organizer that has an event cannot be closed.',
+	organizer_owns_application:
+		'An organizer that owns a partner application cannot be closed. Ask a moderator to move the application first.'
+} as const;
+
 const ALREADY_GRANTED = 'This organizer already owns or granted this partner application.';
 
 /** A refused verification operation, as the backend sends it. */
@@ -111,9 +121,8 @@ function verificationRefusal(
 
 /**
  * The organizer operations (backend ADR 0054, 0057, 0064, 0118 and 0124, and `report_organizer`): the
- * organizer list and creation, verification requests, platforms, the name, the public listing, members and
- * invites,
- * and reports. Placed after the OPEN handlers in `createHandlers`, so the `mfa_required` and
+ * organizer list and creation, verification requests, platforms, the name, the public listing, the close,
+ * members and invites, and reports. Placed after the OPEN handlers in `createHandlers`, so the `mfa_required` and
  * agreements gates in `open.ts` run first. Their paths overlap with no handler left in `open.ts`
  * (Events, club grants, results files and an Event's matches), so the order changes no answer.
  * The rules are in `../organizers`.
@@ -351,6 +360,26 @@ export function createOrganizerHandlers(store: MockStore) {
 				const result = setOrganizerListing(store, email, params.code, listed);
 				if (!result.ok) return response.untyped(memberRefusal(result.kind));
 				return response(200).json(result.membership);
+			}
+		),
+
+		// `close_organizer`: two-factor, a recent two-factor step, who may (404), then the four 409s.
+		http.post(
+			'/api/v1/organizer/organizers/{code}/close',
+			({ request, cookies, params, response }) => {
+				const email = guard(request, cookies);
+				if (typeof email !== 'string') return response.untyped(email);
+				if (!enrolledIn(store, email)) {
+					return response.untyped(verificationRefusal('mfa_required'));
+				}
+				if (!store.steppedUp()) return response.untyped(stepUpRefusal(store, email));
+				const result = closeOrganizer(store, email, params.code);
+				if (result.ok) return response(204).empty();
+				return response.untyped(
+					result.kind === 'not_found'
+						? notFound()
+						: ninjaError(409, result.kind, CLOSE_CONFLICTS[result.kind])
+				);
 			}
 		),
 

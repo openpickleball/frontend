@@ -222,6 +222,25 @@ for (const scheme of ['dark', 'light'] as const) {
 		expect((await axe()).violations).toEqual([]);
 	});
 
+	test(`the dialog that closes an organizer has no WCAG 2.1 AA violations (${scheme})`, async ({
+		page
+	}) => {
+		await page.emulateMedia({ colorScheme: scheme });
+		await signInAsManager(page, CAPTAIN_EMAIL);
+		await page.goto('/organizer');
+		await page.getByRole('button', { name: /^Close organizer, / }).click();
+		const dialog = page.getByRole('dialog');
+		await expect(dialog).toBeVisible();
+		await expectNoAxeViolations(page, { settle: 'finite' });
+		// A refusal, with its link and OK.
+		await page.evaluate((organizer) => {
+			window.__openMock!.edit((state) => state.events.push({ ...state.events[0], organizer }));
+		}, MALLOWFEN);
+		await dialog.getByRole('button', { name: 'Close organizer' }).click();
+		await expect(dialog.getByRole('alert')).toBeVisible();
+		await expectNoAxeViolations(page, { settle: 'finite' });
+	});
+
 	for (const route of ROUTES) {
 		test(`${route} has no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
 			await page.emulateMedia({ colorScheme: scheme });

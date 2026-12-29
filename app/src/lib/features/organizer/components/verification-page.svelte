@@ -18,6 +18,8 @@
 		membershipFor,
 		type VerificationRequest
 	} from '../services.js';
+	import { CLOSE_ORGANIZER, closeOffer } from '../close-copy.js';
+	import { isClosing } from '../closes-out.svelte.js';
 	import {
 		ANSWER_SENT,
 		ANSWER_TITLE,
@@ -38,6 +40,7 @@
 		sentOn
 	} from '../verification-copy.js';
 	import { formatDay, formatDeadline } from '../verification-format.js';
+	import CloseOrganizerDialog from './close-organizer-dialog.svelte';
 	import VerificationForm from './verification-form.svelte';
 	import VerificationRequestView from './verification-request.svelte';
 	import TwoFactorNeeded from './two-factor-needed.svelte';
@@ -57,6 +60,13 @@
 		| { kind: 'error'; code: string | null };
 	let view = $state<View>({ kind: 'loading' });
 	let answering = $state(false);
+	/**
+	 * The request was withdrawn on this visit, so the form offers to close the organizer too. Until a
+	 * request is open again, or the organizer or the account changes.
+	 */
+	let offersClose = $state(false);
+	let closeOpen = $state(false);
+	let closeButton = $state<HTMLElement | null>(null);
 	let run = 0;
 	onDestroy(() => run++);
 
@@ -71,7 +81,9 @@
 		view = { kind: 'loading' };
 		try {
 			const request = await getVerificationRequest(code);
-			if (mine === run) view = request ? { kind: 'request', request } : { kind: 'form' };
+			if (mine !== run) return;
+			if (request) offersClose = false;
+			view = request ? { kind: 'request', request } : { kind: 'form' };
 		} catch (error) {
 			if (mine !== run) return;
 			if (error instanceof AccountChanged) view = { kind: 'loading' };
@@ -91,6 +103,8 @@
 			if (key !== null && key === shownFor) return;
 			shownFor = key;
 			answering = false;
+			offersClose = false;
+			closeOpen = false;
 			if (key === null) {
 				run++;
 				view = { kind: 'loading' };
@@ -113,6 +127,7 @@
 			toast(ANSWER_SENT);
 			view = { kind: 'request', request: outcome.request };
 		} else {
+			offersClose = false;
 			toast(REQUEST_SENT);
 			await load();
 		}
@@ -120,6 +135,7 @@
 	}
 
 	async function withdrawn() {
+		offersClose = true;
 		toast(WITHDRAWN);
 		await load();
 		await showHeading();
@@ -155,9 +171,12 @@
 <div class="pt-4">
 	<h1 class="page-title outline-none" tabindex="-1" bind:this={heading}>{title}</h1>
 	<div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2 text-base text-muted">
-		<span>{name}</span>
+		<span class="min-w-0 wrap-anywhere">{name}</span>
 		{#if view.kind === 'request' && !answering}
-			<Badge variant="pending">{WAITING_FOR_REVIEW}</Badge>
+			<!-- It wraps, because at 200% text it is wider than a 320px phone. -->
+			<Badge variant="pending" class="h-auto max-w-full shrink whitespace-normal">
+				{WAITING_FOR_REVIEW}
+			</Badge>
 		{/if}
 	</div>
 </div>
@@ -171,17 +190,35 @@
 {:else if view.kind === 'two-factor'}
 	<TwoFactorNeeded title={TWO_FACTOR_TITLE} text={TWO_FACTOR_TEXT} class="mt-8 max-w-md" />
 {:else if view.kind === 'error'}
-	<Alert variant="destructive" class="mt-8">
-		<CircleAlertIcon aria-hidden="true" />
-		<AlertTitle>{REQUEST_LOAD_ERROR}</AlertTitle>
-		{#if failedOnHold(null, view.code)}
-			<AlertDescription>{AGREEMENTS_REQUIRED_MESSAGE}</AlertDescription>
-		{/if}
-		<AlertAction>
-			<Button variant="outline" size="sm" onclick={load}>{TRY_AGAIN}</Button>
-		</AlertAction>
-	</Alert>
+	<div class="@container mt-8">
+		<Alert variant="destructive">
+			<CircleAlertIcon aria-hidden="true" />
+			<AlertTitle>{REQUEST_LOAD_ERROR}</AlertTitle>
+			{#if failedOnHold(null, view.code)}
+				<AlertDescription>{AGREEMENTS_REQUIRED_MESSAGE}</AlertDescription>
+			{/if}
+			<AlertAction>
+				<Button variant="outline" size="sm" onclick={load}>{TRY_AGAIN}</Button>
+			</AlertAction>
+		</Alert>
+	</div>
 {:else if view.kind === 'form'}
+	<!-- Display only: the backend also refuses one with an Event or a platform. -->
+	{#if offersClose && !membership.verified && !membership.verification_requested}
+		<div class="mt-8 grid max-w-md gap-4">
+			<p class="text-base wrap-anywhere text-muted">{closeOffer(name)}</p>
+			<div>
+				<Button
+					variant="outline"
+					bind:ref={closeButton}
+					aria-disabled={isClosing(membership.organizer)}
+					onclick={() => (closeOpen = !isClosing(membership.organizer))}
+				>
+					{CLOSE_ORGANIZER}
+				</Button>
+			</div>
+		</div>
+	{/if}
 	{#key `${code}|apply`}
 		<VerificationForm
 			organizer={code}
@@ -193,13 +230,13 @@
 	{/key}
 {:else if answering && view.request.question}
 	{const question = $derived(view.request.question)}
-	<div class="mt-8">
+	<div class="@container mt-8">
 		<Alert class="border-warning">
 			<CircleQuestionMarkIcon aria-hidden="true" />
 			<AlertTitle>{answerBy(formatDeadline(question.answerBy))}</AlertTitle>
 			<AlertDescription>
 				<span class="sr-only">{QUESTION_TITLE}: </span>
-				<blockquote class="border-l-2 border-line pl-4 text-secondary">
+				<blockquote class="border-l-2 border-line pl-4 wrap-anywhere text-secondary">
 					{question.note}
 				</blockquote>
 			</AlertDescription>
@@ -229,3 +266,12 @@
 		onmfarequired={() => (view = { kind: 'two-factor' })}
 	/>
 {/if}
+
+{#key `${account}|${code}`}
+	<CloseOrganizerDialog
+		bind:open={closeOpen}
+		{membership}
+		onclosed={() => (closeButton?.isConnected ? closeButton : heading)?.focus()}
+		onseerequest={seeRequest}
+	/>
+{/key}

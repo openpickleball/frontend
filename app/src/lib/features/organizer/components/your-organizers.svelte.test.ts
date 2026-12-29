@@ -89,6 +89,31 @@ it.each([
 	expect(row.element().textContent).not.toContain('verified yet');
 });
 
+it('ends the row of an unverified organizer with Close organizer for an admin', async () => {
+	session.organizers = [
+		member('G-TEST-0002', 'Saltmarsh Open Play', { verified: false, listed: true })
+	];
+	const screen = await render(YourOrganizers);
+	const row = screen.getByRole('listitem');
+	const close = row.getByRole('button', {
+		name: 'Close organizer, Saltmarsh Open Play',
+		exact: true
+	});
+	await expect.element(close).toHaveTextContent('Close organizer');
+	expect([...row.element().querySelectorAll('a, button')].at(-1)).toBe(close.element());
+});
+
+it.each([
+	['a match manager', { role: 'match_manager' as const, verified: false }],
+	['a verified organizer', { verified: true }],
+	['an organizer with an open request', { verified: false, verification_requested: true }]
+])('has no Close organizer for %s', async (_, rest) => {
+	session.organizers = [member('G-TEST-0001', 'Test Paddle League', rest)];
+	const screen = await render(YourOrganizers);
+	await expect.element(screen.getByRole('listitem')).toBeVisible();
+	expect(screen.getByRole('button', { name: /^Close organizer/ }).elements()).toHaveLength(0);
+});
+
 it.each([null, []])('shows nothing with no membership (%s)', async (organizers) => {
 	session.organizers = organizers;
 	const screen = await render(YourOrganizers);

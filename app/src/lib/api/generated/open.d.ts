@@ -2916,6 +2916,40 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/organizer/organizers/{code}/close': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Close Organizer
+		 * @description Close an Organizer that is not in use, for good. For any admin
+		 *     member with MFA.
+		 *
+		 *     It must not be verified, have an open verification request (withdraw
+		 *     it first), have an Event, or own a partner application. Its name and
+		 *     the text of its past verification requests are erased, and every
+		 *     member, invite, and grant is removed, so it leaves
+		 *     `list_my_organizers` for every member and no longer counts toward the
+		 *     number an Account may create. Its other admins are told by email.
+		 *     Nobody can open it again: create a new Organizer instead.
+		 *
+		 *     A two-factor step older than a few minutes gets 403
+		 *     `reauthentication_required`: confirm your two-factor method again
+		 *     (`auth/2fa/reauthenticate` with a code, or
+		 *     `auth/webauthn/reauthenticate` with a passkey), then retry.
+		 */
+		post: operations['close_organizer'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/organizer/organizers/{code}/club-grants': {
 		parameters: {
 			query?: never;
@@ -3228,8 +3262,10 @@ export interface paths {
 		 *     on ``clubs``. A moderator decides; nothing is verified automatically.
 		 *     To be verified, the Organizer needs a grant from at least one Club it
 		 *     names. 409 when the Organizer is already verified or already has an
-		 *     open request. Limited per Organizer to a few requests a day, shared by
-		 *     its admins; past that the answer is 429 with a Retry-After header.
+		 *     open request. Limited to a few requests a day per Organizer, shared by
+		 *     its admins, and to a larger number a day per Account over all its
+		 *     Organizers, closed ones included; past either the answer is 429 with a
+		 *     Retry-After header.
 		 *
 		 *     A two-factor step older than a few minutes gets 403
 		 *     `reauthentication_required`: confirm your two-factor method again
@@ -3266,9 +3302,9 @@ export interface paths {
 		 *     with your changes. Allowed only while a moderator's question is open
 		 *     (409 otherwise); any accepted update answers it. Changing the website
 		 *     or the event listings resets the automated check states, and the
-		 *     checks run again in the background. Limited per Organizer together
-		 *     with `check_organizer_verification_request`; past that the answer is
-		 *     429 with a Retry-After header. A named Club that does not exist gets
+		 *     checks run again in the background. Limited per Organizer and per
+		 *     Account, each together with `check_organizer_verification_request`;
+		 *     past either the answer is 429 with a Retry-After header. A named Club that does not exist gets
 		 *     422 on ``clubs``. Nothing is verified automatically. 404 when no
 		 *     request is open.
 		 *
@@ -3295,10 +3331,11 @@ export interface paths {
 		 *
 		 *     The checks run in the background: read the results later with
 		 *     `get_organizer_verification_request`. They only inform OPEN
-		 *     moderators and never verify, refuse, or close the request. Limited
-		 *     per Organizer to a few runs an hour, shared by its admins; past that
-		 *     the answer is 429 with a Retry-After header. 404 when no request is
-		 *     open.
+		 *     moderators and never verify, refuse, or close the request. Limited to
+		 *     a few runs an hour per Organizer, shared by its admins, and to a
+		 *     larger number an hour per Account over all its Organizers, closed ones
+		 *     included; past either the answer is 429 with a Retry-After header. 404
+		 *     when no request is open.
 		 */
 		post: operations['check_organizer_verification_request'];
 		delete?: never;
@@ -6753,7 +6790,8 @@ export interface components {
 		/**
 		 * ExportVerificationRequestOut
 		 * @description A verification request the Account submitted (#372, ADR 0054 as
-		 *     amended): the form as sent and whether it is open. Never the old
+		 *     amended): the form as sent and whether it is open. Its text is empty
+		 *     once the Organizer is closed (#889). Never the old
 		 *     statement, the close reason, who closed it, the automated check
 		 *     results, or the evidence level a moderator accepted.
 		 */
@@ -19477,6 +19515,83 @@ export interface operations {
 			};
 			/** @description Not Found */
 			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	close_organizer: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a organizer. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description No Content */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Forbidden. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload or its preview a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Conflict. Code `already_verified`: the Organizer is already verified. Code `request_open`: the Organizer already has an open request. Code `organizer_has_events`: the Organizer has an Event. Code `organizer_owns_application`: the Organizer owns a partner application. */
+			409: {
 				headers: {
 					[name: string]: unknown;
 				};

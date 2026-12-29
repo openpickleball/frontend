@@ -1,9 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
-import { session, type OrganizerMembership } from '#lib/features/auth/index.js';
+import { toast } from 'svelte-sonner';
+import { goto } from '$app/navigation';
+import { AppError } from '#lib/api/index.js';
+import { ReauthCancelled, session, type OrganizerMembership } from '#lib/features/auth/index.js';
 import * as services from '../services.js';
 import { ANSWER_INTRO, NOT_AN_ADMIN, TWO_FACTOR_TITLE, applyIntro } from '../verification-copy.js';
+import YourOrganizers from './your-organizers.svelte';
 import VerificationPage from './verification-page.svelte';
 
 vi.mock('../services.js', async (importOriginal) => ({
@@ -11,7 +15,24 @@ vi.mock('../services.js', async (importOriginal) => ({
 	getVerificationRequest: vi.fn(),
 	checkVerificationRequest: vi.fn(),
 	requestVerification: vi.fn(),
+	withdrawVerification: vi.fn(),
+	closeOrganizer: vi.fn(),
 	lookupClub: vi.fn()
+}));
+vi.mock('svelte-sonner', () => ({ toast: vi.fn() }));
+vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidateAll: vi.fn() }));
+const { where } = vi.hoisted(() => ({
+	where: { route: { id: '' }, params: { code: 'g-qh5d-9vlm' } }
+}));
+vi.mock('$app/state', () => ({ page: where, navigating: { to: null } }));
+const { refreshSession, loadAccountState } = vi.hoisted(() => ({
+	refreshSession: vi.fn(),
+	loadAccountState: vi.fn()
+}));
+vi.mock('#lib/features/auth/services.js', async (importOriginal) => ({
+	...(await importOriginal<Record<string, unknown>>()),
+	refreshSession,
+	loadAccountState
 }));
 vi.mock('../verification-timing.js', () => ({ RECHECK_DELAY_MS: 0, RECHECK_READS: 1 }));
 const mocked = vi.mocked(services);
@@ -172,5 +193,182 @@ describe('VerificationPage', () => {
 		await expect.element(h1()).toHaveTextContent('Verification request');
 		await expect.element(page.getByText('Saltmarsh Open Play').first()).toBeVisible();
 		expect(document.body.textContent).not.toContain(NOT_AN_ADMIN);
+	});
+});
+
+describe('the close after a withdrawal', () => {
+	const OFFER = "Don't need Saltmarsh Open Play any more? You can close it for good.";
+	const OTHER = { ...ADMIN, organizer: 'G-TEST-0002', name: 'Fenwick Ladder' };
+	const offer = () => page.getByText(OFFER, { exact: true });
+	const button = () => page.getByRole('button', { name: 'Close organizer', exact: true });
+	const dialog = () => page.getByRole('dialog', { name: 'Close Saltmarsh Open Play?' });
+	const inDialog = (name: string) => dialog().getByRole('button', { name, exact: true });
+
+	beforeEach(() => {
+		where.route.id = '/organizer/verification/[code]';
+		session.clubs = [];
+		refreshSession.mockImplementation(async () => ({ status: 'signed_in', email: session.email }));
+		mocked.withdrawVerification.mockResolvedValue();
+		mocked.closeOrganizer.mockResolvedValue('closed');
+	});
+
+	async function withdrawn() {
+		mocked.getVerificationRequest.mockResolvedValueOnce(REQUEST).mockResolvedValue(null);
+		const screen = await render(VerificationPage, { code: CODE });
+		await page.getByRole('button', { name: 'Withdraw request' }).click();
+		await page
+			.getByRole('alertdialog')
+			.getByRole('button', { name: 'Withdraw request', exact: true })
+			.click();
+		await expect.element(h1()).toHaveTextContent('Apply for verification');
+		return screen;
+	}
+	/** The offer is there, and the form comes after it. */
+	async function offered() {
+		const screen = await withdrawn();
+		await button().click();
+		await expect.element(dialog()).toBeVisible();
+		return screen;
+	}
+
+	it('is not offered on a first application, nor after a reload', async () => {
+		mocked.getVerificationRequest.mockResolvedValue(null);
+		await render(VerificationPage, { code: CODE });
+		await expect.element(page.getByRole('button', { name: 'Send for review' })).toBeVisible();
+		expect(offer().elements()).toHaveLength(0);
+		expect(button().elements()).toHaveLength(0);
+	});
+
+	it('is offered above the form, and nothing is sent before the dialog', async () => {
+		await withdrawn();
+		await expect.element(offer()).toBeVisible();
+		const form = page.getByLabelText('Website or social page (optional)').element();
+		expect(
+			offer().element().compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
+		await expect.element(h1()).toHaveFocus();
+		await button().click();
+		await expect.element(inDialog('Cancel')).toHaveFocus();
+		await inDialog('Cancel').click();
+		await expect.element(button()).toHaveFocus();
+		expect(mocked.closeOrganizer).not.toHaveBeenCalled();
+	});
+
+	it('goes for another organizer, and does not come back', async () => {
+		session.organizers = [ADMIN, OTHER];
+		const screen = await withdrawn();
+		await expect.element(offer()).toBeVisible();
+		await screen.rerender({ code: OTHER.organizer });
+		await expect.element(button()).not.toBeInTheDocument();
+		await screen.rerender({ code: CODE });
+		await expect.element(page.getByRole('button', { name: 'Send for review' })).toBeVisible();
+		expect(button().elements()).toHaveLength(0);
+	});
+
+	it('goes once a request is open again', async () => {
+		await withdrawn();
+		mocked.getVerificationRequest.mockResolvedValue(REQUEST);
+		mocked.requestVerification.mockResolvedValue();
+		await page.getByLabelText('Event listing link 1').fill('https://saltmarsh.example/events');
+		await page.getByLabelText('Events a month').fill('4');
+		await page.getByLabelText('Matches a month').fill('120');
+		await page.getByRole('radio', { name: 'A CSV results file, uploaded here' }).click();
+		for (const box of page.getByRole('checkbox').all()) await box.click();
+		await page.getByRole('button', { name: 'Send for review' }).click();
+		await expect.element(h1()).toHaveTextContent('Verification request');
+		expect(button().elements()).toHaveLength(0);
+	});
+
+	it.each([
+		[
+			'Organize with another organizer left',
+			() => (session.organizers = [ADMIN, OTHER]),
+			1,
+			'/organizer'
+		],
+		[
+			'Organize with a club left',
+			() =>
+				(session.clubs = [
+					{ club: 'C-TEST-0001', name: 'Osier Lane Club', city: 'Fenwater', region: '' }
+				]),
+			0,
+			'/organizer'
+		],
+		['Home with nothing left', () => {}, 0, '/']
+	])('goes to %s, before the membership is dropped', async (_, have, left, to) => {
+		have();
+		let atLeave = 0;
+		vi.mocked(goto).mockImplementation(async (address) => {
+			where.route.id = String(address);
+			atLeave = session.organizers!.length;
+		});
+		await offered();
+		await inDialog('Close organizer').click();
+		await vi.waitFor(() =>
+			expect(toast).toHaveBeenLastCalledWith('Saltmarsh Open Play is closed.')
+		);
+		expect(goto).toHaveBeenCalledExactlyOnceWith(to, { replaceState: true });
+		expect(atLeave).toBe(left + 1);
+		expect(session.organizers).toHaveLength(left);
+		expect(loadAccountState).toHaveBeenCalledOnce();
+	});
+
+	it('shows the request that another admin sent, on this page', async () => {
+		mocked.closeOrganizer.mockImplementation(async () => {
+			session.organizers = [{ ...ADMIN, verification_requested: true }];
+			throw new AppError({
+				kind: 'conflict',
+				status: 409,
+				code: 'request_open',
+				message: 'Made up.',
+				fields: {}
+			});
+		});
+		await offered();
+		await inDialog('Close organizer').click();
+		mocked.getVerificationRequest.mockResolvedValue(REQUEST);
+		await inDialog('See the request').click();
+		await expect.element(h1()).toHaveTextContent('Verification request');
+		await expect.element(dialog()).not.toBeInTheDocument();
+		await expect.element(h1()).toHaveFocus();
+		expect(goto).not.toHaveBeenCalled();
+	});
+
+	it('puts focus on the title when the offer went with a refusal', async () => {
+		mocked.closeOrganizer.mockImplementation(async () => {
+			session.organizers = [{ ...ADMIN, verified: true }];
+			throw new AppError({
+				kind: 'conflict',
+				status: 409,
+				code: 'already_verified',
+				message: 'Made up.',
+				fields: {}
+			});
+		});
+		await offered();
+		await inDialog('Close organizer').click();
+		await inDialog('OK').click();
+		await expect.element(h1()).toHaveFocus();
+		expect(button().elements()).toHaveLength(0);
+	});
+
+	it('is held while a close of the same organizer is out', async () => {
+		let answer!: () => void;
+		mocked.closeOrganizer.mockReturnValue(
+			new Promise((_, reject) => (answer = () => reject(new ReauthCancelled())))
+		);
+		const list = await render(YourOrganizers);
+		await page.getByRole('button', { name: 'Close organizer, Saltmarsh Open Play' }).click();
+		await inDialog('Close organizer').click();
+		await vi.waitFor(() => expect(mocked.closeOrganizer).toHaveBeenCalledOnce());
+		await list.unmount();
+		await withdrawn();
+		await expect.element(button()).toHaveAttribute('aria-disabled', 'true');
+		(button().element() as HTMLElement).click();
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(dialog().elements()).toHaveLength(0);
+		answer();
+		await expect.element(button()).toHaveAttribute('aria-disabled', 'false');
 	});
 });

@@ -27,7 +27,8 @@
  * - `PlatformsPage`: the `/organizer/platforms/{code}` page body: the platforms that may act for the
  *   organizer, and an admin's grant and removal. `YourOrganizers`: the last section for members on Organize, one
  *   row per membership with the links to its pages, an admin's Rename, and the notice of one that isn't
- *   verified and has no open request, with Apply for an admin.
+ *   verified and has no open request, with Apply and Close organizer for an admin. `close-copy.ts` has
+ *   the text of a close.
  * - `AcceptInvite`: the card of `/organizer/invites/{key}`, the link in an invite's email. Only a
  *   press accepts.
  * - `MembersPage`: the `/organizer/members/{code}` page body: an admin sees the members, invites by
