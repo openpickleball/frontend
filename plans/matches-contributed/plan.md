@@ -1,6 +1,6 @@
 # Show players how many matches they've contributed
 
-**Status:** active
+**Status:** done
 
 Plan for issue #913. Risk tier: Medium. It adds one line of text beside the thanks, but it depends on two reads that can be late, fail or be for another account. Component tests in a real browser cover both views.
 
@@ -27,7 +27,7 @@ A player who has just sent a match sees that their matches are part of something
 
 ## Files that change
 
-- `app/src/lib/features/record-match/contribution.ts` (new), exported from `index.ts`:
+- `app/src/lib/features/record-match/contribution.ts` (new). `index.ts` exports only `readContribution` and `contributionToast`, which other folders use:
   - `CONTRIBUTION_MINIMUM = 1000`.
   - `contributionLine(own: number, total: number | null): string | null`, the rule and the words in one place.
   - `contributionToast(line)`: the toast's options, with the line as the description for 10 seconds, in `text-sm! leading-tight!`. The record page and the narrow test share it, so the test can't drift from the page.
@@ -41,12 +41,12 @@ Not changed: `SimpleDone`, `ui/sonner/sonner.svelte`, `withThanks`, the root lay
 
 ## Order of work
 
-1. `contribution.ts` and its tests.
-2. The mock handler and its test.
-3. The standard toast.
-4. Simple view.
-5. The narrow layout tests and the e2e test.
-6. Docs.
+- [x] `contribution.ts` and its tests.
+- [x] The mock handler and its test.
+- [x] The standard toast.
+- [x] Simple view.
+- [x] The narrow layout tests and the e2e test.
+- [x] Docs.
 
 ## Risks
 
