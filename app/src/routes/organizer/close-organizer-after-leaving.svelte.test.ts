@@ -8,7 +8,7 @@ import { toast } from 'svelte-sonner';
 import { goto, invalidateAll } from '$app/navigation';
 import { reauthPrompt, session, type OrganizerMembership } from '#lib/features/auth/index.js';
 // eslint-disable-next-line boundaries/dependencies -- waits for the read that a close leaves out
-import { accountStateRead } from '#lib/features/auth/account-state.js';
+import { accountStateRead, settledClubs } from '#lib/features/auth/account-state.js';
 import Page from './+page.svelte';
 
 const EMAIL = 'caretaker@example.com';
@@ -150,8 +150,9 @@ beforeEach(() => {
 afterEach(async () => {
 	await cleanup();
 	reauthPrompt.settle(false);
-	// The read after a close is out still: with the same address, the next test would get its answer.
+	// The reads after a close are out still: with the same address, the next test would get their answers.
 	await accountStateRead();
+	await settledClubs();
 	vi.clearAllMocks();
 	session.reset();
 });
@@ -400,5 +401,42 @@ describe('focus, when the last one goes and Organize stays for its clubs', () =>
 		await said();
 		await settled();
 		await expect.element(title(screen)).not.toHaveFocus();
+	});
+});
+
+describe('focus, when another organizer is left', () => {
+	beforeEach(() => {
+		session.organizers = backend.memberships = [MEMBERSHIP, OTHER];
+	});
+	const button = (screen: Screen, name: string) =>
+		screen.getByRole('button', { name, exact: true }).element() as HTMLElement;
+
+	it.each([`Close organizer, ${ORG}`, `Rename ${ORG}`])(
+		'goes to Your organizers when it was on "%s" of the row that went',
+		async (name) => {
+			const answer = await leftMeanwhile();
+			const screen = await organize();
+			button(screen, name).focus();
+			expect(document.activeElement).toBe(button(screen, name));
+			answer();
+			await said();
+			await expect.element(row(screen)).not.toBeInTheDocument();
+			await settled();
+			const region = screen.getByRole('region', { name: 'Your organizers' }).element();
+			expect(document.activeElement).not.toBe(document.body);
+			expect(document.activeElement).toBe(region.parentElement);
+		}
+	);
+
+	it("stays on the other organizer's row", async () => {
+		const answer = await leftMeanwhile();
+		const screen = await organize();
+		const other = button(screen, `Close organizer, ${OTHER.name}`);
+		other.focus();
+		answer();
+		await said();
+		await expect.element(row(screen)).not.toBeInTheDocument();
+		await settled();
+		expect(document.activeElement).toBe(other);
 	});
 });
