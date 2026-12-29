@@ -4,7 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { AGREEMENTS_REQUIRED_MESSAGE } from '#lib/api/index.js';
 	import { ROUTES } from '#lib/domain/index.js';
-	import { failedOnHold, session } from '#lib/features/auth/index.js';
+	import { failedOnHold } from '#lib/features/auth/index.js';
 	import { ProfileHeader } from '#lib/features/players/index.js';
 	import { Alert, AlertAction, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
@@ -49,8 +49,6 @@
 		return () => view.cancel();
 	});
 
-	const admin = $derived(view.club !== null && session.isAdminOfClub(view.club.club));
-
 	const TITLE_ID = 'club-title';
 	/** Try again goes while the page loads, so focus moves to the title, whichever one shows then. */
 	async function retry() {
@@ -67,7 +65,7 @@
 </svelte:head>
 
 {#snippet manage(club: string)}
-	{#if admin}
+	{#if view.admin}
 		<Button variant="outline" href={resolve(ROUTES.clubManage, { code: club })}>
 			{MANAGE_CLUB}
 		</Button>
@@ -99,7 +97,8 @@
 				<ShareClub code={club.club}>{@render manage(club.club)}</ShareClub>
 			{/if}
 		</div>
-		{#if !admin && !club.taken_down && !view.noPlayer}
+		<!-- Not while it isn't known who the admins are: they get no report. -->
+		{#if view.admin === false && !club.taken_down && !view.noPlayer}
 			<ReportClub {club} />
 		{/if}
 	{:else}

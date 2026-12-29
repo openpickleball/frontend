@@ -25,6 +25,12 @@ export class ClubView {
 	error = $state.raw<AppError | null>(null);
 	/** The account is known to have no player. False while that isn't known. */
 	noPlayer = $state(false);
+	/**
+	 * The account is an admin of the club. Null when that isn't known, because the clubs were never read
+	 * or their last read failed. As it was when the page loaded: a read that fails later must not take
+	 * an open report away.
+	 */
+	admin = $state<boolean | null>(null);
 	#deps: ClubViewDeps;
 	#run = 0;
 	#code: string | null = null;
@@ -49,6 +55,7 @@ export class ClubView {
 		this.club = null;
 		this.error = null;
 		this.noPlayer = false;
+		this.admin = null;
 
 		const clubs = this.#deps.settledClubs().catch(() => {});
 		const player = this.#deps.ownCode().then(
@@ -73,6 +80,8 @@ export class ClubView {
 		if (!current()) return false;
 		this.club = club;
 		this.noPlayer = noPlayer;
+		const unknown = session.clubs === null || session.clubsFailed;
+		this.admin = unknown ? null : session.isAdminOfClub(club.club);
 		this.status = 'ready';
 		return true;
 	}
