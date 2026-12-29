@@ -33,6 +33,7 @@
 	bind:problem={membership.dialogProblem}
 	busy={membership.busy}
 	action={ask ? ACTIONS[ask.kind] : ''}
+	actionVariant={ask?.kind === 'leave' ? 'destructive-solid' : 'default'}
 	onconfirm={() => void membership.confirm()}
 	{onclosed}
 	class="max-h-svh overflow-y-auto wrap-anywhere"
