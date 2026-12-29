@@ -53,7 +53,7 @@ Not done here: the welcome and the guard (PR 2), the player's page (PR 3), and a
 | Criterion | Test |
 | --- | --- |
 | 1 | `clubs-route.test.ts`, `clubs-unread.test.ts`, `club-page-loss.svelte.test.ts`, `manage-club-page.svelte.test.ts`, and `e2e/clubs.spec.ts` at the new address |
-| 2 | The component test of `/clubs/[code]`, and `e2e/back-while-sent-on.spec.ts`: no press, Back while the clubs are read, then Forward |
+| 2 | The component test of `/clubs/[code]` (`club-send-on.svelte.test.ts`), and `e2e/back-while-sent-on.spec.ts`: no press, Back while the clubs are read, then Forward, and Forward while the clubs are read, then Back |
 | 3 | `clubs-route.test.ts` and `clubs-unread.test.ts` on `/clubs/{code}`, and "someone who is no admin of the club gets not found" in `e2e/clubs.spec.ts` for both addresses |
 | 4, 5 | The component tests of each link, `e2e/club-invite.spec.ts`, `e2e/breadcrumbs.spec.ts` |
 | 6 | `app-shell.test.ts` |

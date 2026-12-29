@@ -1,6 +1,6 @@
 # Club page
 
-**Status:** planned. Nothing is built, and nothing here is approved except what is under "Already decided".
+**Status:** approved on 2026-12-28 and under way. PR 1 is built.
 
 ## Goal
 
@@ -54,7 +54,7 @@ Rankings, Members and Matches each load, fail and show an empty state on their o
 | `/clubs/{code}/admins` and `/organizers` | The club's admins, as today | Organize | Organize › Club › Admins or Organizers. "Club" links to `/manage` |
 | `/clubs/new`, `/clubs/invites/{key}` | As today | As today | As today |
 
-- `isCurrent` in `nav.ts` marks Organize on all of `/clubs` today. It has to mark it only on the three admin pages.
+- `isCurrent` in `nav.ts` marks Organize only on the three admin pages (PR 1). Before, it marked it on all of `/clubs`.
 - The Clubs section on Organize, the end of Create a club and the end of a club's invite link to `/manage`, so an admin's way of working stays the same.
 - `leaveOnClubLoss` and `club-load.ts` stay with the admin pages. A player who stops being an admin keeps the club's page and loses only the "Manage club" link.
 
@@ -93,7 +93,7 @@ The app has no feature switches, and a `v*` tag releases all of `main`. So each 
 
 **Merge order:** 1, then 2 and 3 together, then 4, 5 and 6 together, in the same app release. After 3, PR 9 can go in at any time. After 6, PRs 7, 8 and 10 can go in in any order. PRs 4, 5 and 6 go together because the words at the setting and at Join are about the member list. PRs 6, 7 and 8 are separate sections, so they can be built at the same time.
 
-- [ ] **PR 1: move the admin page.** `/clubs/{code}/manage` gets today's `ClubPage`, renamed `ManageClubPage`, with its load and `leaveOnClubLoss`. Until PR 3, `/clubs/{code}` sends an admin on to it with `sendOn`, and gives everyone else the not found page, as today. Links, trails and `isCurrent` as above.
+- [x] **PR 1: move the admin page.** `/clubs/{code}/manage` gets today's `ClubPage`, renamed `ManageClubPage`, with its load and `leaveOnClubLoss`. Until PR 3, `/clubs/{code}` sends an admin on to it with `sendOn`, and gives everyone else the not found page, as today. Links, trails and `isCurrent` as above.
 - [ ] **PR 2: the welcome.** See "Signed-out visitors". It stays stacked under PR 3, because until then a player who signs in would land on a not found page.
 - [ ] **PR 3: the page.** A new `ClubPage` that reads `GET clubs/{code}` itself, never `session.clubs`, which holds only the clubs the account is an admin of. The header without the number of members and the picture, "OPEN hasn't verified this club", Share, Manage club for an admin (left out while the account's clubs couldn't be read), and Report this club. It has no empty sections and no "coming soon".
 - [ ] **PR 4: the setting.** The "Home club" switch on Profile visibility becomes "Clubs", with new words, on the field the backend has by then (question 4). It is the first of the three, because the text at Join links to it.
@@ -202,6 +202,8 @@ The backend serves a new read as soon as it is released. So the backend's releas
 
 ## Questions for Brad on backend#884
 
+Answered on 2026-12-28: 1a, 2a, 3a and 4b (see Decisions). The options stay here as they were asked.
+
 They are asked and answered there. "Approved" on backend#884 accepts the recommended answers: 1a, 2a, 3a and 4b. They are here to show what each answer changes in this plan.
 
 | # | Question | Options | What changes here |
@@ -214,6 +216,8 @@ They are asked and answered there. "Approved" on backend#884 accepts the recomme
 Questions 1 and 2 change text and one lock. Only 4c changes the shape of PR 4. PRs 1, 2, 3 and 9 don't depend on any of the four.
 
 ## Questions for Brad on this plan
+
+Answered on 2026-12-28: 5a, 6a, 7a, 8a, 9a and 10a (see Decisions). The options stay here as they were asked.
 
 "Approved" on this pull request accepts the recommendations. Each one can be answered by itself.
 
@@ -258,6 +262,16 @@ They were noted on the issues on December 27, 2026.
 
 ## Decisions
 
-- 2026-12-27 (recommended, to confirm): the admin page moves to `/clubs/{code}/manage`, and its two sub-pages keep their addresses. The emails link only to `/clubs/invites/{key}`, so no emailed link breaks.
-- 2026-12-27 (recommended, to confirm): the page is its own route for everybody, admins included. It has no admin mode, so an admin sees what the players see.
+- 2026-12-27 (confirmed 2026-12-28): the admin page moves to `/clubs/{code}/manage`, and its two sub-pages keep their addresses. The emails link only to `/clubs/invites/{key}`, so no emailed link breaks.
+- 2026-12-27 (confirmed 2026-12-28): the page is its own route for everybody, admins included. It has no admin mode, so an admin sees what the players see.
 - 2026-12-27: this plan has a directory of its own, because `plans/clubs/` is done and covers another audience.
+- 2026-12-28 (1a, on backend#884): a player aged 13 to 17 can't show their clubs before 18. This accepts the exception that the migration hides one who shows their home club today.
+- 2026-12-28 (2a, on backend#884): the member list also leaves out players who hide from player search.
+- 2026-12-28 (3a, on backend#884): setting a home club the player hasn't joined joins it.
+- 2026-12-28 (4b, on backend#884): a new setting for a player's clubs replaces `home_club_visibility`.
+- 2026-12-28 (5a): a player finds their own clubs in a "Your clubs" section at the end of Home, and a club's trail starts at Home.
+- 2026-12-28 (6a): another player's profile doesn't show their clubs in this work. That gets an issue of its own, with a backend part.
+- 2026-12-28 (7a): Matches explains its rule with one line that is always there, at every club: "Only confirmed matches where every player shows their clubs are listed here." This relaxes the decision that the section never says that some were left out.
+- 2026-12-28 (8a): the page ships in steps, in the merge order above.
+- 2026-12-28 (9a): Simple view gets no club page of its own. The standard page opens in the Simple layout.
+- 2026-12-28 (10a): players are told that their setting covers more by the new policy version, which a backend release before the one with backend#884 asks them to accept.
