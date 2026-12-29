@@ -20,11 +20,8 @@ const rating: Rating = {
 	percentile: null
 };
 
-// The browser can take seconds to encode a picture on a busy machine.
-const WAIT = { timeout: 10_000 };
-const encode = HTMLCanvasElement.prototype.toBlob;
 let encoded = 0;
-/** While set, a picture is not encoded until it is called. */
+/** While set, a picture is not ready until it is called. */
 let held: (() => void)[] | null = null;
 const share = vi.fn(async () => {});
 const saved = vi.fn();
@@ -34,20 +31,13 @@ beforeEach(() => {
 	held = null;
 	share.mockClear();
 	saved.mockClear();
-	vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (
-		this: HTMLCanvasElement,
-		done,
-		type
-	) {
-		const start = () =>
-			encode.call(
-				this,
-				(blob) => {
-					done(blob);
-					encoded += 1;
-				},
-				type
-			);
+	// The picture is a ready blob, never a real one: Chromium encodes in idle time, which can take
+	// seconds on a busy machine.
+	vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done, type) => {
+		const start = () => {
+			done(new Blob(['picture'], { type }));
+			encoded += 1;
+		};
 		if (held) held.push(start);
 		else start();
 	});
@@ -78,9 +68,9 @@ const press = (id: 'share-button' | 'save-button') =>
 async function openWithName() {
 	const screen = await render(ShareRatingDialog, { rating, name: 'Riley Marsh' });
 	await screen.getByRole('button', { name: 'Share your Doubles rating' }).click();
-	await expect.poll(() => encoded, WAIT).toBe(1);
+	await expect.poll(() => encoded).toBe(1);
 	await page.getByRole('switch', { name: 'Show my name' }).click();
-	await expect.poll(() => encoded, WAIT).toBe(2);
+	await expect.poll(() => encoded).toBe(2);
 	await expect.element(button('save-button')).toHaveAttribute('aria-disabled', 'false');
 }
 
@@ -93,7 +83,7 @@ describe('the picture from before the name switch moved', () => {
 		held = [];
 		await page.getByRole('switch', { name: 'Show my name' }).click();
 		await expect.element(card()).not.toHaveAccessibleName(/Riley Marsh/);
-		await expect.poll(() => held?.length, WAIT).toBe(1);
+		await expect.poll(() => held?.length).toBe(1);
 
 		press(id);
 		expect(used).not.toHaveBeenCalled();
@@ -102,6 +92,6 @@ describe('the picture from before the name switch moved', () => {
 		held![0]();
 		await expect.element(button(id)).toHaveAttribute('aria-disabled', 'false');
 		press(id);
-		await expect.poll(() => used.mock.calls.length, WAIT).toBe(1);
+		await expect.poll(() => used.mock.calls.length).toBe(1);
 	});
 });
