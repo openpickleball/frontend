@@ -71,7 +71,7 @@ const PAGES = [
 	{ name: 'Notifications', path: '/notifications', ready: 'Mark all as read' },
 	{ name: 'Profile details', path: '/profile/details', ready: 'Add a picture' },
 	{ name: 'Community', path: '/insights/community', ready: "What these results don't show" },
-	{ name: 'a club', path: `/clubs/${GRANTED_CLUB}`, ready: 'Report this club' },
+	{ name: 'a club', path: `/clubs/${GRANTED_CLUB}`, ready: 'Oren Quill' },
 	{ name: 'Community stats', path: '/community-stats', ready: 'How to opt out' },
 	{ name: 'Profile visibility', path: '/profile/privacy', ready: 'Appear in rankings for my area' }
 ];

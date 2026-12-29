@@ -11,7 +11,7 @@ const PAGES = [
 	{ name: 'Record', path: '/record', ready: 'Game 1' },
 	{ name: 'Players', path: '/players', ready: 'Doubles rankings' },
 	{ name: 'Players by place', path: '/players?by=place', ready: 'Look in' },
-	{ name: 'a club', path: `/clubs/${GRANTED_CLUB}`, ready: 'Report this club' },
+	{ name: 'a club', path: `/clubs/${GRANTED_CLUB}`, ready: 'Oren Quill' },
 	{ name: 'Settings', path: '/settings', ready: 'Sign out' }
 ];
 
