@@ -633,8 +633,8 @@
           </li>
           <li>
             A moderator can rename the club or take its page down. While a page is down, other players can't open it, or
-            see the club's picture, members, ranking or list of matches. Matches already recorded there still show the
-            club's name.
+            see the club's picture, members, ranking, or lists of events and matches. Matches that have the club's name
+            on them still show it.
           </li>
           <li>
             You get your own reports, without the reason they were closed, in your copy of your data. A report is kept while
@@ -883,8 +883,8 @@
             below). Players who weren't in a match don't see it while it is waiting for confirmation, disputed or
             voided, unless they act for its event's organizer (see "Matches from an event" below). Staff and moderators
             whose role needs it can see every match. Everyone who can see a match also sees its event's name and code,
-            its organizer's OPEN Code, and its club's name and code. A match never shows the organizer's name. If an
-            organizer is one person, its code points to that person.
+            its organizer's OPEN Code, and, if it was sent with a club's name on it, that club's name and code. A match
+            never shows the organizer's name. If an organizer is one person, its code points to that person.
           </li>
           <li>
             <strong>Matches from an event:</strong> the people who act for the event's verified organizer, with two-factor
@@ -936,17 +936,26 @@
               tell that you left rankings.
             </p>
             <p>
-              A club also has a list of matches: the confirmed matches that were sent to OPEN with the club's name on
-              them. Only partner apps can put a club's name on a match, so these lists stay empty until there are partner
-              apps. The list shows signed-in players the date, the format and scoring, the scores, the event's name, if
-              there is one, and each player's display name and OPEN Code. A match is in it only while every player in it
-              shows their clubs, is 18 or older and has an active account, and while it isn't held as a possible repeat.
-              You can be in a club's list without being in the club, and also if you left player search.
+              A club also has a list of matches. It has the confirmed matches of the events in the club's list of
+              events, such as those an event's organizer entered or uploaded in a results file, and matches that were
+              sent to OPEN with the club's name on them. Only partner apps can put a club's name on a match, and OPEN
+              has none yet. A match sent with another club's name is in that club's list instead. When an event leaves
+              the club's list of events, for example because the club no longer allows its organizer to name it, its
+              matches leave too, unless they have the club's name on them.
+            </p>
+            <p>
+              The list of matches shows signed-in players the date, the format and scoring, the scores, the event's
+              name, if there is one, and each player's display name and OPEN Code. A match is in it only while every
+              player in it shows their clubs, is 18 or older and has an active account, and while it isn't held as a
+              possible repeat. You can be in a club's list without being in the club, and also if you left player
+              search.
             </p>
             <p>
               Nothing says that a match was left out, but someone who compares the list with a player's own matches can
-              tell that one is missing. They may work out that somebody in it hides their clubs. It can also be missing
-              for another reason, such as a player under 18. Partner apps won't get a club's ranking or list of matches.
+              tell that one is missing. They may work out that somebody in it hides their clubs, and often which player
+              that may be, because every player in a listed match shows theirs. It can also be missing for another
+              reason, such as a player under 18, an account that is no longer active, or a hold as a possible repeat.
+              Partner apps won't get a club's ranking or list of matches.
             </p>
             <p>
               If you leave player search but still show your clubs, your home club stays on your profile. Someone who
@@ -957,10 +966,11 @@
               for the other players in it too.
             </p>
             <p>
-              In a player's match history, a match still shows the club it was played at, whatever your setting. If a
-              moderator takes a club's page down, nobody sees it as one of your clubs, you included, until the page is
-              back. We keep that you are in it, and that it is your home club, unless you change that, and both stay in
-              your copy of your data.
+              In a player's match history, a match still shows its event, and the club whose name is on it, if it has
+              them, whatever your setting. While the event is in a club's list of events, others can tell that it was
+              there. If a moderator takes a club's page down, nobody sees it as one of your clubs, you included, until
+              the page is back. We keep that you are in it, and that it is your home club, unless you change that, and
+              both stay in your copy of your data.
             </p>
           </li>
           <li>
@@ -1022,13 +1032,15 @@
             openpb.org.
           </li>
           <li>
-            <strong>A club's name, city, region and OPEN Code:</strong> every signed-in player, unless a moderator
-            has taken the club's page down. Then only its admins, OPEN Moderators and staff can open it, but matches and
+            <strong>A club's name, city, region and OPEN Code:</strong> every signed-in player, unless a moderator has
+            taken the club's page down. Then only its admins, OPEN Moderators and staff can open it, but matches and
             events that already name the club keep its name. Once there are partner apps, an app that a club allows will
             see the club's name and OPEN Code. A club's admins see the other admins by display name and OPEN Code, never
-            by email address. Every signed-in player can also see a list of a club's events, with each one's name, code, kind and dates, even before it has a match. The list doesn't show
-            the organizer. Any signed-in player who can open the club's page can also see its picture (see "Club
-            pictures" above), and its member list, ranking and list of matches (see "Your clubs" above).
+            by email address. Every signed-in player can also see a list of a club's events, with each one's name, code,
+            kind and dates, even before it has a match. The list has only events of verified organizers that the club
+            allows to name it, and doesn't show the organizer. Any signed-in player who can open the club's page can
+            also see its picture (see "Club pictures" above), and its member list, ranking and list of matches (see
+            "Your clubs" above).
           </li>
           <li>
             <strong>Which agreements you accepted:</strong> you, in your copy of your data, and staff whose role needs it.
