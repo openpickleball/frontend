@@ -69,7 +69,8 @@
  * others out.
  *
  * `MATCH_THANKS` is the thanks for a match that was sent, and `withThanks(text)` a toast's words
- * with it (frontend#912).
+ * with it (frontend#912). `readContribution(code)` is the line that can follow it, about how many of
+ * OPEN's matches that player has played in, or null (frontend#913).
  */
 export { default as RecordMatchForm } from './components/record-form.svelte';
 export { default as PlayerSlot } from './components/player-slot.svelte';
@@ -118,3 +119,4 @@ export {
 	type OrganizerDraft
 } from './draft.js';
 export { MATCH_THANKS, withThanks } from './thanks.js';
+export { readContribution } from './contribution.js';
