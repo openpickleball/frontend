@@ -56,10 +56,10 @@ The Terms go to version 10, only for the reset (last row of the table). No cooki
 
 A merge publishes the page at once, because `open-sites` deploys each push to `main`.
 
-Nothing holds this. On December 28, 2026 Brad lifted the hold, because OPEN has no users yet.
+Brad merges this with the release on Saturday, January 2, 2027, and not before (decided on December 28, 2026).
 
-1. This merges. Check that openpb.org shows 32.
-2. The next backend release asks for Privacy Policy version 32 and Terms version 10 (backend#880). It has backend#893 (standing in a group), backend#896 (closing an organizer) and backend#897 (reporting a club), which make those texts true.
+1. backend#880 sets Privacy Policy version 32 and Terms version 10, and merges before the backend release is tagged.
+2. The backend release goes live, and this merges with it. Check that openpb.org shows Privacy Policy version 32 and Terms version 10. It has backend#893 (standing in a group), backend#896 (closing an organizer) and backend#897 (reporting a club), which make those texts true.
 3. "Agreement versions" is run by hand on backend `main`.
 
 If it is published after February 6, 2027, change the effective date first.
