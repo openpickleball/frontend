@@ -17,6 +17,6 @@
 	send={(reason) => reportClub(club.club, reason)}
 >
 	{#snippet subject()}
-		Club: <span class="break-words text-secondary">{club.name}</span>
+		Club: <span class="wrap-anywhere text-secondary">{club.name}</span>
 	{/snippet}
 </ReportSection>

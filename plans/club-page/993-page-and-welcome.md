@@ -86,7 +86,7 @@ Left out on purpose: the number of members (PR 5) and the picture (PR 9), althou
 | 9, 10, with no good read of the clubs | `club-page.svelte.test.ts`, red first: "expected [ <button> ] to have a length of +0 but got 1" for the report, and the same with an `<a>` for Manage club |
 | 10 | Component tests per answer, a test that the labels cover the schema's reasons, mock tests in the order of refusals |
 | 11, while the app is open | `club-view-kept.svelte.test.ts` (red first: the clubs kept the old `taken_down`), `club-view-edit.svelte.test.ts` (red first: the old name and place came back over an edit) and `services.test.ts` (red first: "expected [] to have a length of 1", no read of the clubs), `edit-club-taken-down.svelte.test.ts` for the open dialog, and `e2e/club-page.spec.ts` |
-| 13 | The page in `large-text`, `steady-loading`, `read-once` and `focus-clear-of-bars`, and axe in both themes |
+| 13 | The page in `large-text`, `steady-loading`, `read-once` and `focus-clear-of-bars`, and axe in both themes. `e2e/club-report-long-name.spec.ts` for the report dialog with a long word in the club's name (red first: 271px too wide at 200% text) |
 | 14 | The existing tests of both, unchanged |
 
 `back-while-sent-on.spec.ts` loses its club cases, and `club-send-on.svelte.test.ts` goes, because the page no longer sends anyone on.

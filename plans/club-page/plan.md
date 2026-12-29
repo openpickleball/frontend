@@ -60,7 +60,7 @@ Rankings, Members and Matches each load, fail and show an empty state on their o
 
 ## What the backend gives
 
-Checked on 2026-12-29 against the schema on the backend's `main`, which the app's copy matches since PR 3. "On `main`" doesn't say that it is live in production.
+Checked on 2026-12-29 against the schema on the backend's `main`, which now differs from the app's copy (PR 3) in description texts only. "On `main`" doesn't say that it is live in production.
 
 | Part | Today | Comes with |
 | --- | --- | --- |
