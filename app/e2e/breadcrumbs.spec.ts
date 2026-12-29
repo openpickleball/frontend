@@ -279,7 +279,7 @@ test.describe('breadcrumbs go up the fixed parent tree', () => {
 		]) {
 			await page.goto(path);
 			await expectSteps(page, ['Organize', 'Club', title]);
-			expect(await walkUp(page)).toEqual([path, club, '/organizer']);
+			expect(await walkUp(page)).toEqual([path, `${club}/manage`, '/organizer']);
 		}
 	});
 
