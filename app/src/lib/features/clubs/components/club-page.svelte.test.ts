@@ -1,6 +1,7 @@
 /** A club's page for a signed-in player, `/clubs/{code}` (frontend#993). Made-up clubs only. */
 import '../../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- the page needs the app styles
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { tick } from 'svelte';
 import { cleanup, render } from 'vitest-browser-svelte';
 import { AGREEMENTS_REQUIRED, AGREEMENTS_REQUIRED_MESSAGE } from '#lib/api/index.js';
 import { agreements, session } from '#lib/features/auth/index.js';
@@ -182,14 +183,23 @@ describe('Manage club', () => {
 		expect(reportButton(screen).elements()).toHaveLength(0);
 	});
 
-	it.each([
-		['another club', () => (session.clubs = [{ ...ADMIN_CLUB, club: 'C-TEST-0002' }])],
-		['clubs that could not be read', () => ([session.clubs, session.clubsFailed] = [null, true])]
-	])('is not there with %s, and the report is', async (_, arrange) => {
-		arrange();
+	it('is not there for an admin of another club, and the report is', async () => {
+		session.clubs = [{ ...ADMIN_CLUB, club: 'C-TEST-0002' }];
 		const screen = await open();
 		await expect.element(reportButton(screen)).toBeVisible();
 		expect(manage(screen).elements()).toHaveLength(0);
+	});
+
+	it.each([
+		['were never read', null],
+		['are from before a failed read, with this club', [ADMIN_CLUB]],
+		['are from before a failed read, without it', [{ ...ADMIN_CLUB, club: 'C-TEST-0002' }]]
+	])('is not there when the clubs %s, and neither is the report', async (_, clubs) => {
+		[session.clubs, session.clubsFailed] = [clubs, true];
+		const screen = await open();
+		await expect.element(button(screen, 'Share')).toBeVisible();
+		expect(manage(screen).elements()).toHaveLength(0);
+		expect(reportButton(screen).elements()).toHaveLength(0);
 	});
 });
 
@@ -261,6 +271,16 @@ describe('Report this club', () => {
 		const dialog = screen.getByRole('dialog', { name: 'Report this club' });
 		await expect.element(dialog.getByRole('alert')).toMatchTextContent(text);
 		await expect.element(button(screen, 'Send report')).toBeVisible();
+	});
+
+	it('keeps its open dialog when a later read of the clubs fails', async () => {
+		const screen = await open();
+		await reportButton(screen).click();
+		await screen.getByRole('radio', { name: 'Something else' }).click();
+		[session.clubs, session.clubsFailed] = [null, true];
+		await tick();
+		await expect.element(screen.getByRole('dialog', { name: 'Report this club' })).toBeVisible();
+		await expect.element(screen.getByRole('radio', { name: 'Something else' })).toBeChecked();
 	});
 
 	it('is left out for an account known to have no player, and only then', async () => {
