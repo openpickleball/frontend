@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { session } from '#lib/features/auth/index.js';
@@ -42,6 +43,25 @@
 
 	let editOpen = $state(false);
 	let editButton = $state<HTMLElement | null>(null);
+
+	let twoFactorNotice = $state<HTMLElement | null>(null);
+	let offered = false;
+
+	// The app can learn that the account has no two-factor from a change that the backend refused. The
+	// parts that need it then go, with their open dialogs. Focus that went with them goes to the notice,
+	// and focus anywhere else stays.
+	$effect.pre(() => {
+		if (!needsTwoFactor) {
+			offered = true;
+			return;
+		}
+		if (!offered) return;
+		offered = false;
+		const had = document.activeElement;
+		void tick().then(() => {
+			if (had && !had.isConnected) twoFactorNotice?.focus();
+		});
+	});
 </script>
 
 <svelte:head>
@@ -61,11 +81,9 @@
 	<LoadingState label={CLUB_LOADING} variant="page" />
 {:else}
 	{#if needsTwoFactor}
-		<TwoFactorNeeded
-			title={CLUB_TWO_FACTOR_TITLE}
-			text={CLUB_TWO_FACTOR_TEXT}
-			class="mt-8 max-w-md"
-		/>
+		<div bind:this={twoFactorNotice} tabindex="-1" class="mt-8 max-w-md outline-none">
+			<TwoFactorNeeded title={CLUB_TWO_FACTOR_TITLE} text={CLUB_TWO_FACTOR_TEXT} />
+		</div>
 	{/if}
 
 	<Section title={DETAILS_TITLE}>
