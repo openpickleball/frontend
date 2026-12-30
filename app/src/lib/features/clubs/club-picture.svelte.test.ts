@@ -125,6 +125,14 @@ it('says why a removal failed, and forgets it at the next change', async () => {
 	expect(change.error).toBeNull();
 });
 
+// The backend limits uploads to a few a day, and removals only by its general limit.
+it('names no daily limit after a 429 to a removal', async () => {
+	const { change, remove } = setup();
+	remove.mockRejectedValueOnce(refusal({ kind: 'throttled', status: 429, retryAfter: 120 }));
+	expect(await change.remove()).toBe(false);
+	expect(change.error).toBe('Too many requests. Try again in 2 minutes.');
+});
+
 it('sends one change at a time', async () => {
 	const { change, upload, remove } = setup();
 	const out = Promise.withResolvers<void>();
