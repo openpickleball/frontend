@@ -5,6 +5,7 @@ import { page, userEvent } from 'vitest/browser';
 import { toast } from 'svelte-sonner';
 import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
 import { Toaster } from './index.js';
+import { allGone, stopped } from './testing.js';
 
 const LONG = 'Your match was sent. The other team gets a notice and can check the score.';
 
@@ -25,16 +26,14 @@ async function showAndHover(...texts: string[]) {
 	});
 	await userEvent.hover(front());
 	await vi.waitFor(() => {
-		for (const el of toasts()) {
-			expect(el.dataset.expanded).toBe('true');
-			expect(el.getAnimations()).toEqual([]);
-		}
+		for (const el of toasts()) expect(el.dataset.expanded).toBe('true');
 	});
+	for (const el of toasts()) await stopped(el);
 }
 
 afterEach(async () => {
 	toast.dismiss();
-	await vi.waitFor(() => expect(toasts()).toEqual([]));
+	await allGone();
 	await cleanup();
 	textSize('');
 	// The next file runs in the same browser page, so leave no pointer where a toast shows.

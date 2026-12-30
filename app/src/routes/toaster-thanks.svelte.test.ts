@@ -6,12 +6,13 @@ import { toast } from 'svelte-sonner';
 import './layout.css';
 import { contributionToast, withThanks } from '#lib/features/record-match/index.js';
 import { Toaster } from '#lib/ui/sonner/index.js';
+import { allGone, stopped } from '#lib/ui/sonner/testing.js';
 
 const shown = () => document.querySelector<HTMLElement>('[data-sonner-toast]');
 
 afterEach(async () => {
 	toast.dismiss();
-	await vi.waitFor(() => expect(shown()).toBeNull());
+	await allGone();
 	await cleanup();
 	document.documentElement.style.fontSize = '';
 });
@@ -67,6 +68,7 @@ describe('a toast with the thanks', () => {
 		);
 		expect(el.querySelectorAll('[data-button]')).toHaveLength(view ? 1 : 0);
 		expect(el.closest('[aria-live]')?.getAttribute('aria-live')).toBe('polite');
+		await stopped(el);
 		await vi.waitFor(() => expect(outside(el)).toEqual([]));
 	});
 
@@ -86,6 +88,7 @@ describe('a toast with the thanks', () => {
 		// The toast's own color, not Sonner's gray.
 		expect(getComputedStyle(description).color).toBe(getComputedStyle(el).color);
 		await document.fonts.ready;
+		await stopped(el);
 		await vi.waitFor(() => expect(outside(el)).toEqual([]));
 	});
 });
