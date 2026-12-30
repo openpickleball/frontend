@@ -1,3 +1,4 @@
+import { CLUB_MATCHES_PAGE, clubMatches } from '../club-matches';
 import {
 	CLUB_LIMIT_MESSAGE,
 	clubMembers,
@@ -18,7 +19,7 @@ import {
 } from '../responses';
 import type { FieldIssue, MockStore } from '../store';
 
-/** Reads of who is in a club that an account has, in a minute and in a UTC day. */
+/** Reads of a club's members, rankings and matches that an account has together, in a minute and in a UTC day. */
 export const MEMBERS_PER_MINUTE = 30;
 export const MEMBERS_PER_DAY = 300;
 const MINUTE = 60_000;
@@ -53,10 +54,10 @@ function wholeNumber(
 
 /**
  * Who is in a club (backend `apps/players/club_api.py`): join, leave, your own clubs and a club's list
- * of members. The rules are in `../clubs`. A club's rankings (`apps/ratings/club_api.py`) share the
- * list's limits, which are fixed windows for each account and count every request, a refused one
- * included, before anything else is looked at. A club's matches share them in the backend too, and the
- * app doesn't have them yet.
+ * of members. The rules are in `../clubs`. A club's rankings (`apps/ratings/club_api.py`) and its
+ * matches (`apps/matches/club_api.py`, the rules in `../club-matches`) share the list's limits, which
+ * are fixed windows for each account and count every request, a refused one included, before anything
+ * else is looked at.
  */
 export function createClubMemberHandlers(store: MockStore) {
 	const windows = new Map<string, { start: number; used: number }>();
@@ -154,6 +155,21 @@ export function createClubMemberHandlers(store: MockStore) {
 			const club = readableClub(store, email, params.code);
 			if (!club) return response.untyped(notFound());
 			return response(200).json(clubRankingPage(store, club.code, query.value));
+		}),
+
+		http.get('/api/v1/clubs/{code}/matches', ({ request, cookies, params, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			const refused = overLimit(email);
+			if (refused) return response.untyped(refused);
+			const query = new URL(request.url).searchParams;
+			const found: FieldIssue[] = [];
+			const usual = CLUB_MATCHES_PAGE;
+			const limit = wholeNumber(query, 'limit', [1, usual, usual], found);
+			const offset = wholeNumber(query, 'offset', [0, Number.MAX_SAFE_INTEGER, 0], found);
+			if (found.length > 0) return response.untyped(validationError(found));
+			const page = clubMatches(store, email, params.code, { limit, offset });
+			return page ? response(200).json(page) : response.untyped(notFound());
 		})
 	];
 }
