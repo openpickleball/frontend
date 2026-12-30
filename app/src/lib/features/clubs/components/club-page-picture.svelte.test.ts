@@ -21,6 +21,7 @@ vi.mock('../picture-services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../picture-services.js')>()),
 	reportClubPicture: vi.fn()
 }));
+vi.mock('$app/navigation', () => ({ goto: vi.fn(), afterNavigate: vi.fn(), snapshot: vi.fn() }));
 vi.mock('svelte-sonner', () => ({ toast: vi.fn() }));
 const report = vi.mocked(pictures.reportClubPicture);
 
@@ -53,12 +54,15 @@ async function open(
 	club: Partial<services.ClubPageData> = {},
 	ownCode: ClubViewDeps['ownCode'] = async () => 'P-MADE-UP'
 ) {
-	const deps: ClubViewDeps = {
+	const deps: Partial<ClubViewDeps> = {
 		fetchClub: async () => ({ ...CLUB, ...club }),
 		settledClubs: async () => {},
-		ownCode
+		ownCode,
+		fetchSettings: async () => null,
+		myClubs: async () => []
 	};
-	const screen = await render(ClubPage, { code: CLUB.club, deps });
+	const members = async () => ({ items: [], count: 0 });
+	const screen = await render(ClubPage, { code: CLUB.club, deps, members });
 	await expect.element(screen.getByRole('heading', { level: 1, name: CLUB.name })).toBeVisible();
 	return screen;
 }
