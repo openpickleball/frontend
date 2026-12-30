@@ -344,6 +344,111 @@ describe('the list of members', () => {
 	});
 });
 
+/** `GET clubs/{code}/rankings` (backend `apps/ratings/club_api.py`, its ADR 0175). */
+describe("a club's rankings", () => {
+	type Query = { rating_format: 'singles' | 'doubles'; limit?: number; offset?: number };
+	const rankings = (api: Api, code: string, query: Query = { rating_format: 'doubles' }) =>
+		api.open.GET('/api/v1/clubs/{code}/rankings', { params: { path: { code }, query } });
+	const ranked = async (api: Api, format: Query['rating_format'] = 'doubles') =>
+		(await rankings(api, GRANTED_CLUB, { rating_format: format })).data!.entries.map(
+			(entry) => entry.display_name
+		);
+
+	it('is a 401 when nobody is signed in', async () => {
+		expect((await rankings(cookieJarApi(), GRANTED_CLUB)).response.status).toBe(401);
+	});
+
+	it('has members with a settled rating, best first, and nothing about an area', async () => {
+		const api = await signedIn();
+		await join(api, GRANTED_CLUB);
+		const { data } = await rankings(api, GRANTED_CLUB);
+		expect(Object.keys(data!).sort()).toEqual([
+			'as_of',
+			'demonstration',
+			'entries',
+			'has_more',
+			'rating_format'
+		]);
+		expect(data).toMatchObject({ rating_format: 'doubles', demonstration: true, has_more: false });
+		const ratings = data!.entries.map((entry) => entry.rating);
+		expect(ratings.length).toBeGreaterThan(0);
+		expect(ratings).toEqual([...ratings].sort((a, b) => b - a));
+		expect(data!.entries[0].rank).toBe(1);
+		expect(data!.entries.every((entry) => entry.established)).toBe(true);
+		const listed = (await names(api, GRANTED_CLUB))!;
+		for (const entry of data!.entries) expect(listed).toContain(entry.display_name);
+		expect(await ranked(api)).toContain(tamsin.displayName);
+	});
+
+	it('leaves out a member who hides, by any of the three settings, and not by the area one', async () => {
+		const api = await signedIn();
+		await join(api, GRANTED_CLUB);
+		const all = await ranked(api);
+		for (const field of ['club_visibility', 'search_visibility', 'ranking_visibility'] as const) {
+			await patch(api, { privacy: { [field]: 'private' } });
+			expect(await ranked(api)).toEqual(all.filter((name) => name !== tamsin.displayName));
+			await patch(api, { privacy: { [field]: 'signed_in' } });
+		}
+		await patch(api, { privacy: { area_ranking_visibility: 'private' } });
+		expect(await ranked(api)).toEqual(all);
+	});
+
+	it('is empty for a club with nobody to list, with no smallest number', async () => {
+		const api = await signedIn();
+		expect((await rankings(api, TARNWICK_CLUB)).data?.entries).toEqual([]);
+		await join(api, TARNWICK_CLUB);
+		expect((await rankings(api, TARNWICK_CLUB)).data?.entries.map((e) => [e.rank, e.code])).toEqual(
+			[[1, tamsin.code]]
+		);
+	});
+
+	it('pages, with the ranks counted over the whole club', async () => {
+		const api = await signedIn();
+		await join(api, GRANTED_CLUB);
+		const all = (await rankings(api, GRANTED_CLUB)).data!.entries;
+		expect(all.length).toBeGreaterThan(1);
+		const one = await rankings(api, GRANTED_CLUB, {
+			rating_format: 'doubles',
+			limit: 1,
+			offset: 1
+		});
+		expect(one.data?.entries).toEqual([all[1]]);
+		expect(one.data?.has_more).toBe(all.length > 2);
+	});
+
+	it.each([
+		[{ rating_format: 'mixed_doubles' }, 'query.rating_format'],
+		[{ rating_format: 'doubles', limit: 26 }, 'query.limit'],
+		[{ rating_format: 'doubles', offset: 76 }, 'query.offset']
+	])('refuses %j before it looks for the club', async (query, field) => {
+		const refused = await rankings(await signedIn(), UNKNOWN, query as Query);
+		expect(refused.response.status).toBe(422);
+		expect(refused.error?.errors?.map((issue) => issue.field)).toEqual([field]);
+	});
+
+	it('is a 404 for an unknown club and one that OPEN took down, except for its admins', async () => {
+		takeDown(TARNWICK_CLUB);
+		const api = await signedIn();
+		expect((await rankings(api, UNKNOWN)).response.status).toBe(404);
+		expect((await rankings(api, TARNWICK_CLUB)).response.status).toBe(404);
+		const admin = await signedIn(SECOND_ADMIN_EMAIL);
+		expect((await rankings(admin, TARNWICK_CLUB)).response.status).toBe(200);
+	});
+
+	it('shares its limit with the list of members', async () => {
+		vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-02T10:00:00Z') });
+		const api = await signedIn();
+		for (let i = 0; i < MEMBERS_PER_MINUTE; i++) {
+			const ask = i % 2 ? members(api, GRANTED_CLUB) : rankings(api, GRANTED_CLUB);
+			expect((await ask).response.status).toBe(200);
+		}
+		for (const late of [await members(api, GRANTED_CLUB), await rankings(api, GRANTED_CLUB)]) {
+			expect(late.response.status).toBe(429);
+			expect(Number(late.response.headers.get('Retry-After'))).toBeGreaterThan(0);
+		}
+	});
+});
+
 it('loads a saved state from before memberships, and deletes them with the account', async () => {
 	const saved = JSON.parse(mockStore.snapshot());
 	delete saved.clubMembers;
