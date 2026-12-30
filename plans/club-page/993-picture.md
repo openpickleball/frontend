@@ -37,7 +37,7 @@ Under `app/src/lib/` unless said.
 - `features/players/services.ts`: the multipart body moves to one helper that both uploads use. `features/players/index.ts` exports what clubs need.
 - **Shared report.** `ReportPictureDialog` keeps its props. Its body moves to `report-picture-form-dialog.svelte`, which gets its reasons, note, sign in address, words for a 409 and its send from the caller.
 - **Clubs.**
-  - `features/clubs/picture-services.ts` (new, so the other session's branch and this one don't meet in `services.ts`): `uploadClubPicture`, `removeClubPicture`, `reportClubPicture`. The first two follow `updateClub`: `forThisAccount`, a read of the clubs after a 404, a 409 `club_taken_down` or no clear answer. On success only `picture` is taken into `session.clubs` (`takeClub` with the club the app has now), so an edit that landed meanwhile stays.
+  - `features/clubs/picture-services.ts` (new, so the other session's branch and this one don't meet in `services.ts`): `uploadClubPicture`, `removeClubPicture`, `reportClubPicture`. The first two follow `updateClub`: `forThisAccount`, a read of the clubs after a 404, a 409 `club_taken_down` or no clear answer. On success only `picture` is taken into `session.clubs` (`takeClub` with the club the app has now), so an edit that landed meanwhile stays. `services.ts` exports `readAgain` for it. The other way round, `updateClub` there keeps the picture the app has when it changed while the edit was out, because the edit's answer can be older. Otherwise it takes the answer's, which can hold another admin's newer picture.
   - `features/clubs/club-picture.svelte.ts` (new): busy, the error, `blocked`, `needsTwoFactor` (until the next change), and whether the crop dialog should close. It closes after a refusal about the club or the account (403, 404, 409) and after no clear answer (a lost connection, or a 5xx other than 503), so the message shows in the section. After a 413, 422, 429 or 503 it stays open with the message, as a player's own does. A 503 to a removal is no clear answer, because the API lists none there.
   - `components/club-picture.svelte` (new): the section on `/manage`, right after Details. `manage-club-page.svelte` shows it.
   - `components/report-club.svelte` and `features/organizer-reports/components/report-section.svelte`: an optional `more` snippet at the end of the section, in both its states, for "Report picture".
@@ -82,7 +82,7 @@ Left out on purpose: the picture in lists of clubs (Organize, and Your clubs in 
 | 1, 2, 3 | Component tests of the section, and `e2e/club-picture.spec.ts`: add, change, remove, and the header after each |
 | 4, 5 | Component tests on `/manage` with no two-factor, a 403, and a taken down club |
 | 6, 7 | Service and state tests per answer, and a component test that the crop dialog closes or stays |
-| 8 | State tests: another account, an unmounted page, and an edit that lands during an upload |
+| 8 | State tests: another account, an unmounted page, an edit that lands during an upload, and a picture change that lands during an edit |
 | 9 | Component test with a picture, with none, and with an address that fails |
 | 10 | Component tests for each viewer, a test that the labels cover the schema's reasons, and an e2e of a report |
 | 11 | The existing `profile-picture-section*`, `picture-crop-dialog*`, `profile-store-picture*` and `report-picture*` tests, unedited |

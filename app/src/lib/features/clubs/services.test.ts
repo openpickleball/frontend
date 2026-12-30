@@ -248,6 +248,17 @@ describe('updateClub', () => {
 			expect(shown().picture?.large).toContain('/v9/');
 		});
 
+		it('brings no picture back that was removed here meanwhile', async () => {
+			mockStore.state.clubs = structuredClone([...CLUB_FIXTURES]).map((club) => ({
+				...club,
+				picture: { version: 'v9' }
+			}));
+			takeClub({ ...shown(), picture: NEWER });
+			browser.afterAnswer = () => takeClub({ ...shown(), picture: null });
+			await edit();
+			expect(shown()).toMatchObject({ name: 'Tarnwick Club', picture: null });
+		});
+
 		it('takes the whole answer when the app has the club no more', async () => {
 			browser.afterAnswer = () => (session.clubs = []);
 			await edit();
