@@ -72,3 +72,5 @@ The tooltip spec was measured the same way, with the clock on and the GPU proces
 - The old wait read a wrong place for 10 of the 45 dots, all at 320px. For 6 of them the spec would have failed with "the tooltip leaves the chart". After `nextFrame` none would.
 - The largest error was 15px, about the change in the tooltip's width: with 200% text, Doubles, dot 3, the box was at -15.36 from the chart's left edge, and at -0.36 once a frame was drawn. With 100% text it was up to 2px, past the 0.5px the spec allows: Singles, dot 4, was at -2, then 0.
 - No reading had the tooltip over a dot, before or after.
+
+With frames drawn as usual, both specs pass with `nextFrame`: 240 of 240 with `--repeat-each=10` in Chromium, and 24 of 24 in WebKit.
