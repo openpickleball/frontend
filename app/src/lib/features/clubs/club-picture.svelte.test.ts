@@ -26,7 +26,9 @@ function setup(error?: unknown) {
 	const remove = vi.fn(async () => {
 		if (error) throw error;
 	});
-	return { change: new ClubPictureChange('C-TEST-0001', { upload, remove }), upload, remove };
+	const stillSameAccount = async () => true;
+	const change = new ClubPictureChange('C-TEST-0001', { stillSameAccount, upload, remove });
+	return { change, upload, remove };
 }
 
 it('sends the picture of its own club, and says it was saved', async () => {
@@ -131,6 +133,7 @@ it('sends one change at a time', async () => {
 	expect(change.busy).toBe(true);
 	expect(await change.remove()).toBe(false);
 	expect(await change.upload(FILE)).toBe('retry');
+	await vi.waitFor(() => expect(upload).toHaveBeenCalled());
 	out.resolve();
 	expect(await first).toBe('saved');
 	expect(upload).toHaveBeenCalledOnce();
@@ -145,6 +148,7 @@ it.each([
 	const out = Promise.withResolvers<void>();
 	upload.mockReturnValueOnce(out.promise);
 	const first = change.upload(FILE);
+	await vi.waitFor(() => expect(upload).toHaveBeenCalled());
 	change.cancel();
 	if (error) out.reject(error);
 	else out.resolve();

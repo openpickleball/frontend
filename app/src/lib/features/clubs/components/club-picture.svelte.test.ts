@@ -18,7 +18,17 @@ import {
 } from './clubs-testing.js';
 import ManageClubPage from './manage-club-page.svelte';
 
-vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}), afterNavigate: vi.fn() }));
+vi.mock('$app/navigation', () => ({
+	goto: vi.fn(async () => {}),
+	invalidateAll: vi.fn(async () => {}),
+	afterNavigate: vi.fn()
+}));
+// Each change asks who is signed in first.
+const { refreshSession } = vi.hoisted(() => ({ refreshSession: vi.fn() }));
+vi.mock('#lib/features/auth/services.js', async (importOriginal) => ({
+	...(await importOriginal<Record<string, unknown>>()),
+	refreshSession
+}));
 vi.mock('svelte-sonner', () => ({ toast: vi.fn() }));
 vi.mock('../picture-services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../picture-services.js')>()),
@@ -42,11 +52,14 @@ const shows = (fields: Fields) => async () => {
 	session.clubs = [{ ...OSIER, ...session.clubs?.[0], ...fields }];
 };
 
+const EMAIL = 'warden@example.com';
+
 beforeEach(() => {
+	refreshSession.mockReset().mockResolvedValue({ status: 'signed_in', email: EMAIL });
 	vi.mocked(toast).mockClear();
 	upload.mockReset().mockImplementation(shows({ picture: PICTURE }));
 	remove.mockReset().mockImplementation(shows({ picture: null }));
-	session.apply({ status: 'signed_in', email: 'warden@example.com' });
+	session.apply({ status: 'signed_in', email: EMAIL });
 	session.mfaEnrolled = true;
 });
 afterEach(async () => {
@@ -75,7 +88,6 @@ async function saveOne(opened: Opened) {
 	input.files = files.files;
 	input.dispatchEvent(new Event('change', { bubbles: true }));
 	await cropDialog(opened).getByRole('button', { name: 'Save' }).click(WAIT);
-	await vi.waitFor(() => expect(upload).toHaveBeenCalled(), WAIT);
 }
 async function removeIt(opened: Opened) {
 	await button(opened, 'Remove picture').click();
@@ -103,7 +115,7 @@ it('comes right after Details, with the initials, what to use and who sees it', 
 it('adds a picture, shows it at once, and removes it after asking', async () => {
 	const opened = await open();
 	await saveOne(opened);
-	await expect.element(cropDialog(opened)).not.toBeInTheDocument();
+	await expect.element(cropDialog(opened), WAIT).not.toBeInTheDocument();
 	expect(upload).toHaveBeenCalledExactlyOnceWith(OSIER.club, expect.any(Blob));
 	expect(toast).toHaveBeenLastCalledWith('Picture saved');
 	await vi.waitFor(() =>
@@ -129,7 +141,7 @@ describe('two-factor', () => {
 		upload.mockReset().mockRejectedValueOnce(mfaRequired());
 		const opened = await open();
 		await saveOne(opened);
-		await expect.element(cropDialog(opened)).not.toBeInTheDocument();
+		await expect.element(cropDialog(opened), WAIT).not.toBeInTheDocument();
 		const notice = opened.section.getByText(CLUB_TWO_FACTOR_TITLE);
 		await expect.element(notice).toBeVisible();
 		await vi.waitFor(() => expect(document.activeElement?.contains(notice.element())).toBe(true));
@@ -186,7 +198,7 @@ describe('a refused upload', () => {
 		upload.mockReset().mockImplementationOnce(refuse);
 		const opened = await open({ picture: PICTURE });
 		await saveOne(opened);
-		await expect.element(cropDialog(opened)).not.toBeInTheDocument();
+		await expect.element(cropDialog(opened), WAIT).not.toBeInTheDocument();
 		const alert = opened.section.getByRole('alert');
 		await expect.element(alert).toHaveTextContent(text);
 		await expect.element(alert).toHaveFocus();
@@ -215,6 +227,30 @@ describe('a refused upload', () => {
 		await cropDialog(opened).getByRole('button', { name: 'Save' }).click(WAIT);
 		await expect.element(cropDialog(opened), WAIT).not.toBeInTheDocument();
 		await expect.element(button(opened, 'Change picture')).toBeVisible();
+	});
+});
+
+describe('with another account signed in in another tab', () => {
+	beforeEach(() => {
+		refreshSession.mockResolvedValue({ status: 'signed_in', email: 'someone-else@example.com' });
+	});
+
+	it('sends no picture', async () => {
+		const opened = await open({ picture: PICTURE });
+		await saveOne(opened);
+		await expect.element(cropDialog(opened), WAIT).not.toBeInTheDocument();
+		expect(refreshSession).toHaveBeenCalledOnce();
+		expect(upload).not.toHaveBeenCalled();
+		expect(opened.section.getByRole('alert').elements()).toHaveLength(0);
+		expect(toast).not.toHaveBeenCalled();
+	});
+
+	it('removes none', async () => {
+		const opened = await open({ picture: PICTURE });
+		await removeIt(opened);
+		expect(refreshSession).toHaveBeenCalledOnce();
+		expect(remove).not.toHaveBeenCalled();
+		expect(toast).not.toHaveBeenCalled();
 	});
 });
 
