@@ -2,6 +2,25 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { MOCK_PASSWORD, MOCK_TOTP_CODE, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 
+/**
+ * Waits until the browser has worked out a new frame, with its `ResizeObserver` calls. Use it before
+ * reading a place that such a call can still change. The first call of a new `IntersectionObserver`
+ * comes only after such a frame. `requestAnimationFrame` can't tell: Playwright's clock replaces it
+ * with a timer, which can fire with no frame drawn (frontend#1018). The page can change again
+ * between the frame and that call, so one reading right after it can still be too early.
+ */
+export const nextFrame = (page: Page) =>
+	page.evaluate(
+		() =>
+			new Promise<void>((resolve) => {
+				const frame = new IntersectionObserver(() => {
+					frame.disconnect();
+					resolve();
+				});
+				frame.observe(document.documentElement);
+			})
+	);
+
 /** Fill in and submit the sign-in form, which must already be open. */
 export async function submitSignIn(page: Page, email: string, password: string) {
 	// Exact: the pending verification notice is named by its title, which also says "email".
