@@ -1,7 +1,7 @@
 import { toAppError } from '#lib/api/index.js';
 import type { RowMatch } from '#lib/features/matches/index.js';
 import { matchesLoadFailed } from './copy.js';
-import { clubMatches, type ClubMatchesPage } from './services.js';
+import { clubMatches, settingsStamp, type ClubMatchesPage } from './services.js';
 
 /** The matches as the player left them, for Back and Forward. */
 export type KeptMatches = {
@@ -28,6 +28,8 @@ export class ClubMatches {
 	/** Why the last `more()` failed. */
 	moreMessage = $state('');
 	#rows = $state.raw<KeptMatches>(NONE);
+	/** The account and its settings from right before the first page was asked for. */
+	#readFor: string | null = null;
 	#controller: AbortController | null = null;
 	#run = 0;
 	#blockedUntil = 0;
@@ -57,6 +59,7 @@ export class ClubMatches {
 	/** Try again after a failure, which shows until the answer is here. */
 	async retry(): Promise<void> {
 		this.cancel();
+		this.#readFor = settingsStamp();
 		const answer = await this.#ask(0);
 		if (answer === null) return;
 		if ('message' in answer) {
@@ -97,14 +100,19 @@ export class ClubMatches {
 		this.moreMessage = '';
 	}
 
-	/** The list as it is now. Null unless it has loaded. */
+	/**
+	 * The list as it is now. Null unless it has loaded, and null once the player saved a setting after
+	 * the first page was asked for: that can change which matches are listed, and `more()` reads none of
+	 * the earlier rows again.
+	 */
 	get kept(): KeptMatches | null {
-		return this.status === 'ready' ? this.#rows : null;
+		return this.status === 'ready' && this.#readFor === settingsStamp() ? this.#rows : null;
 	}
 
-	/** Show a kept list again, with no read. */
+	/** Show a kept list again, with no read. Only for the stamp it was kept with (`kept-lists.ts`). */
 	restore(kept: KeptMatches): void {
 		this.cancel();
+		this.#readFor = settingsStamp();
 		this.#show(kept);
 	}
 

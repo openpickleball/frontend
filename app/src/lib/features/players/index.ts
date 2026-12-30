@@ -328,6 +328,7 @@
  * - `kept-lists.ts` keeps a list of players that the player left, for Back and Forward, in memory
  *   only: `keepList` and `recallList` by a key in the history entry, for the same `listStamp` only.
  *   `noteOwnChange` moves the stamp after a change of the player's own that another feature sent.
+ *   `mySettingsSaves` is the count in it, for a list that only some of those changes can make old.
  *   `forgetKeptLists` drops every one: the root layout calls it on a sign out and for another account.
  *
  * `services.ts` calls `me/player` (GET, POST and PATCH), another player's profile, the ratings,
@@ -426,6 +427,7 @@ export {
 	fetchPlayerStats,
 	fetchRatingHistory,
 	fetchRatings,
+	mySettingsSaves,
 	noteOwnChange,
 	pictureUpload,
 	removeMyPicture,

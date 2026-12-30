@@ -170,7 +170,8 @@
 			readFor = listStamp();
 			void list.reload();
 			ranked.changed();
-			// Not the matches: who is a member has no part in that list, so its rows are still right.
+			// Not the matches: who is a member has no part in that list, so its rows are still right. A
+			// setting can have changed them, which `readFor` no longer tells, so `ClubMatches.kept` does.
 		},
 		// Its dialog has to be gone first, or a screen reader doesn't hear the toast.
 		gone: async (said) => {

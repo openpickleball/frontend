@@ -34,7 +34,7 @@ import {
 	stepUp
 } from '#lib/features/organizer/index.js';
 import type { RowMatch } from '#lib/features/matches/index.js';
-import { changeOwnPlayer, noteOwnChange } from '#lib/features/players/index.js';
+import { changeOwnPlayer, mySettingsSaves, noteOwnChange } from '#lib/features/players/index.js';
 
 export type { ClubProfile };
 /** The fields a change may send: only those that changed. */
@@ -83,6 +83,20 @@ export type ClubMember = OpenComponents['schemas']['ClubMemberOut'];
 /** One page of a club's members, and how many there are in all. */
 export type ClubMembersPage = OpenComponents['schemas']['ClubMembersOut'];
 
+let clubChanges = 0;
+
+function noteClubChange(): void {
+	clubChanges++;
+	noteOwnChange();
+}
+
+/**
+ * The account, and how many times it saved its settings here, without its changes of clubs. A club's
+ * matches depend on the first and not on the second, so `listStamp`, which counts both, can't tell
+ * whether they are old.
+ */
+export const settingsStamp = (): string => `${mySettingsSaves() - clubChanges} ${session.email}`;
+
 /**
  * Send a change of the clubs the player is in. It counts as a change of their own, also when no clear
  * answer came, because it may have been made. A refusal changed nothing.
@@ -90,10 +104,10 @@ export type ClubMembersPage = OpenComponents['schemas']['ClubMembersOut'];
 async function changeOwnClubs<T>(send: () => Promise<T>): Promise<T> {
 	try {
 		const answer = await changeOwnPlayer(send);
-		noteOwnChange();
+		noteClubChange();
 		return answer;
 	} catch (error) {
-		if (isUnclear(toAppError(error))) noteOwnChange();
+		if (isUnclear(toAppError(error))) noteClubChange();
 		throw error;
 	}
 }
@@ -138,7 +152,7 @@ export async function setHomeClub(
 /**
  * `list_club_members`: a page of the players who show their clubs and are in player search, by name.
  * `q` finds the start of a word of the name. Throws an `AppError`: a 429 past 30 a minute or 300 a day,
- * which the clubs' rankings count toward too (`listClubRankings`).
+ * which the clubs' rankings (`listClubRankings`) and matches (`clubMatches`) count toward too.
  */
 export async function clubMembers(
 	club: string,
