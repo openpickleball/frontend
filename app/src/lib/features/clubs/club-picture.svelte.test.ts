@@ -44,7 +44,7 @@ const UNUSABLE = "We couldn't use this picture. Choose a JPEG, PNG or WebP photo
 
 describe('a refused upload', () => {
 	it.each([
-		['413', refusal({ kind: 'validation', status: 413 }), 'retry', UNUSABLE],
+		['413', refusal({ kind: 'server', status: 413 }), 'retry', UNUSABLE],
 		['422', refusal({ kind: 'validation', status: 422 }), 'retry', UNUSABLE],
 		[
 			'429',

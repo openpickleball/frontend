@@ -154,6 +154,13 @@ describe('with no clear answer', () => {
 		expect(await failure(upload)).toMatchObject({ kind: 'server', status: 502, read: false });
 	});
 
+	it('takes a file that is too large as clear, though the app knows no kind for a 413', async () => {
+		refuse(413, 'too_large');
+		const error = await failure(upload);
+		expect(error).not.toBeInstanceOf(UnclearPictureChange);
+		expect(error).toMatchObject({ status: 413 });
+	});
+
 	it('takes a 503 to an upload as clear: nothing is kept then. Not one to a removal', async () => {
 		refuse(503, 'unavailable');
 		const error = await failure(upload);
