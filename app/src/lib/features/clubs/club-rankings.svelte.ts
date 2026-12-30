@@ -12,7 +12,7 @@ export type KeptRankings = Partial<Record<RankingFormat, KeptRanking>>;
 /**
  * The rankings of a club's members (frontend#993), a list for each format, as the backend sends them.
  * A format is read once it is picked, and not again on the way back to it, because an account has 30 of
- * these reads a minute and 300 a day, together with the list of members. A pick leaves the other
+ * these reads a minute and 300 a day, together with the clubs' members and matches. A pick leaves the other
  * format's read out: it is counted already, and its answer is still wanted.
  */
 export class ClubRankings {

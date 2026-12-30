@@ -257,6 +257,9 @@ for (const scheme of ['dark', 'light'] as const) {
 			await page.goto(route);
 			await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 			if (route === '/settings') await emailsLoaded(page);
+			if (route === CLUB_ROUTE) {
+				await expect(page.getByRole('list', { name: 'Matches at this club' })).toBeVisible();
+			}
 			if (route === RECAP_ROUTE) {
 				await expect(page.getByTestId('recap-figures')).toBeVisible();
 				await expect(page.getByTestId('recap-ratings')).toBeVisible();

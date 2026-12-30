@@ -13,7 +13,7 @@ import { session } from '#lib/features/auth/index.js';
 import { forgetKeptLists, noteOwnChange } from '#lib/features/players/index.js';
 import type { ClubMembersPage, clubMembers } from '../services.js';
 import ClubPage from './club-page.svelte';
-import { deferred, noRankings, offline, throttled } from './clubs-testing.js';
+import { deferred, noMatches, noRankings, offline, throttled } from './clubs-testing.js';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), afterNavigate: vi.fn(), snapshot: vi.fn() }));
 vi.mock('#lib/features/auth/index.js', async (importOriginal) => {
@@ -77,6 +77,7 @@ const open = () =>
 		code: CODE,
 		members,
 		rankings: noRankings,
+		matches: noMatches,
 		deps: {
 			fetchClub: async () => ({
 				club: CODE,

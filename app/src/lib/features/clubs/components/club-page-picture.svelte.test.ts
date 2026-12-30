@@ -11,7 +11,7 @@ import { PICTURE_REPORT_REASONS } from '../picture-copy.js';
 import * as pictures from '../picture-services.js';
 import * as services from '../services.js';
 import ClubPage from './club-page.svelte';
-import { conflict, noRankings, offline } from './clubs-testing.js';
+import { conflict, noMatches, noRankings, offline } from './clubs-testing.js';
 
 vi.mock('#lib/features/auth/index.js', async (importOriginal) => {
 	const real = await importOriginal<typeof import('#lib/features/auth/index.js')>();
@@ -71,7 +71,13 @@ async function open(
 		myClubs: async () => []
 	};
 	const members = async () => ({ items: [], count: 0 });
-	const screen = await render(ClubPage, { code: CLUB.club, deps, members, rankings: noRankings });
+	const screen = await render(ClubPage, {
+		code: CLUB.club,
+		deps,
+		members,
+		rankings: noRankings,
+		matches: noMatches
+	});
 	await expect.element(screen.getByRole('heading', { level: 1, name: CLUB.name })).toBeVisible();
 	return screen;
 }

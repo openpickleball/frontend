@@ -16,7 +16,7 @@ import type { RankingPage, listClubRankings } from '#lib/features/rankings/index
 import type { ClubMembersPage, MyClub, clubMembers } from '../services.js';
 import * as services from '../services.js';
 import ClubPage from './club-page.svelte';
-import { deferred, offline, refusal, throttled } from './clubs-testing.js';
+import { deferred, noMatches, offline, refusal, throttled } from './clubs-testing.js';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), afterNavigate: vi.fn(), snapshot: vi.fn() }));
 vi.mock('#lib/features/auth/index.js', async (importOriginal) => {
@@ -97,6 +97,7 @@ const open = () =>
 		pick,
 		members,
 		rankings,
+		matches: noMatches,
 		deps: {
 			fetchClub: async () => ({
 				club: CODE,

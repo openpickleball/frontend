@@ -106,7 +106,7 @@ const opened: [string, string, (page: Page) => Locator][] = [
 	[
 		'A club',
 		`/clubs/${GRANTED_CLUB}`,
-		(page) => page.getByRole('button', { name: 'Report this club' })
+		(page) => page.getByRole('list', { name: 'Matches at this club' })
 	],
 	['Settings', '/settings', (page) => page.getByRole('switch', { name: /recorded/i })],
 	['Profile visibility', '/profile/privacy', (page) => page.getByTestId('settings')],

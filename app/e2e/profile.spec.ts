@@ -355,13 +355,13 @@ test.describe('an account that has a player (me/player exists)', () => {
 		// An adult starts in search.
 		await expect(search).toBeChecked();
 		await expect(search).toHaveAccessibleDescription(
-			"Signed-in players Other players can still add you to a match by your OPEN Code, and your profile still opens by code. It also decides whether you can be in your clubs' lists of members and their rankings."
+			"Signed-in players Other players can still add you to a match by your OPEN Code, and your profile still opens by code. It also decides whether you can be in your clubs' lists of members and their rankings. It doesn't change clubs' lists of matches."
 		);
 		await savePlayer(page, () => search.click());
 		await expect(search).not.toBeChecked();
 		await expect(page.locator('#privacy-search-state')).toHaveText('Only me');
 		await expect(search).toHaveAccessibleDescription(
-			"Only me Other players can still add you to a match by your OPEN Code. It also decides whether you can be in your clubs' lists of members and their rankings."
+			"Only me Other players can still add you to a match by your OPEN Code. It also decides whether you can be in your clubs' lists of members and their rankings. It doesn't change clubs' lists of matches."
 		);
 
 		await page.reload();

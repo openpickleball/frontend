@@ -13,6 +13,7 @@ import {
 	clubProblem,
 	homeClubNotAllowed,
 	homeClubSet,
+	isInMatches,
 	isListed,
 	isRanked,
 	joinNotAllowed,
@@ -42,11 +43,12 @@ export type MembershipEvents = {
 	gone: (said: string) => void;
 };
 
-/** In the club's list of members, and in its rankings with their rating. */
-type Seen = { listed: boolean; ranked: boolean };
+/** In the club's list of members, in its rankings with their rating, and in its matches. */
+type Seen = { listed: boolean; ranked: boolean; inMatches: boolean };
 const seen = (settings: MySettings): Seen => ({
 	listed: isListed(settings),
-	ranked: isRanked(settings)
+	ranked: isRanked(settings),
+	inMatches: isInMatches(settings)
 });
 
 /** What the dialog asks. It stays set while the dialog closes, so its text stays too. */
@@ -182,14 +184,16 @@ export class Membership {
 		return { kind: 'home', text: replaceHomeText(club.name, other.name), agreed: other.club };
 	}
 
-	/** Join, unless the player would be listed or ranked now and the question didn't say so. */
+	/** Join, unless the player would be listed, ranked or in the matches now and the question didn't say so. */
 	async #sendJoin(club: ClubPageData, agreed: Seen | null): Promise<void> {
 		const { club: code, name } = club;
 		const settings = await this.#view.settingsNow();
 		if (!(await this.#sameAccount(joinNotAllowed(name)))) return;
 		const now = settings && seen(settings);
 		const more = now
-			? (now.listed && !agreed?.listed) || (now.ranked && !agreed?.ranked)
+			? (now.listed && !agreed?.listed) ||
+				(now.ranked && !agreed?.ranked) ||
+				(now.inMatches && !agreed?.inMatches)
 			: !this.#askedUnknown;
 		if (more) return this.#askAgain(this.#askJoin(club, settings));
 		await this.#send({

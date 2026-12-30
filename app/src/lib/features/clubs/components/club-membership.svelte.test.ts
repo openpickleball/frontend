@@ -8,7 +8,7 @@ import * as auth from '#lib/features/auth/index.js';
 import type { MySettings, Visibility } from '#lib/features/players/index.js';
 import * as services from '../services.js';
 import ClubPage from './club-page.svelte';
-import { conflict, deferred, noRankings, notFound, offline } from './clubs-testing.js';
+import { conflict, deferred, noMatches, noRankings, notFound, offline } from './clubs-testing.js';
 
 const { session } = auth;
 const account = vi.hoisted(() => ({ still: vi.fn(async () => true) }));
@@ -102,6 +102,7 @@ async function open(start: Partial<typeof held> = {}) {
 		code: CODE,
 		members,
 		rankings: noRankings,
+		matches: noMatches,
 		deps: {
 			fetchClub: async () => {
 				if (held.fails) throw offline();
@@ -153,7 +154,7 @@ it('joins after a question, and shows what the backend has then', async () => {
 	await expect
 		.element(dialog(screen))
 		.toMatchTextContent(
-			"Every signed-in player can see your name in the club's list of members. Nobody at the club approves new members."
+			"Every signed-in player can see your name in the club's list of members. Matches you play at the club can also show here with your name, if every player in them shows their clubs. That's so whether you join or not. Nobody at the club approves new members."
 		);
 	await expect
 		.element(dialog(screen).getByRole('link', { name: 'Change who sees your clubs' }))
@@ -282,11 +283,11 @@ describe('a member who is not in the list', () => {
 	it.each([
 		[
 			{ club: 'private' as const },
-			"You're a member. Your clubs are hidden, so you're not in the list."
+			"You're a member. Your clubs are hidden, so you're not in the club's list of members."
 		],
 		[
 			{ search: 'private' as const },
-			"You're a member. You're not in player search, so you're not in the list."
+			"You're a member. You're not in player search, so you're not in the club's list of members."
 		]
 	])('reads why with %j', async (hidden, text) => {
 		const screen = await open({ member: true, ...hidden });

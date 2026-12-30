@@ -1,6 +1,6 @@
 # Club page
 
-**Status:** active. Approved on 2026-12-28. PRs 1 to 7 and 9 are built.
+**Status:** active. Approved on 2026-12-28. PRs 1 to 9 are built.
 
 ## Goal
 
@@ -71,7 +71,7 @@ Checked on 2026-12-29 against the schema on the backend's `main`, which now diff
 | The setting for a player's clubs | On `main`: `club_visibility`. The app uses it, as "Clubs" on Profile visibility | backend#884 |
 | Picture | On `main`: `picture` of `get_club`, and `POST` and `DELETE clubs/{code}/picture` with its reports. The app uses them all. Not in the backend's latest release, v0.3.0, on 2026-12-29 | backend#885 |
 | Rankings | On `main`: `GET clubs/{code}/rankings`. The app uses it | backend#886, after #884 |
-| Matches | On `main`: `GET clubs/{code}/matches` | backend#887, after #884 |
+| Matches | On `main`: `GET clubs/{code}/matches`, at most 5 at a time, on the limit of the members and the rankings (ADRs 0176 and 0177). The app uses it | backend#887, after #884 |
 | Reports, and a club taken down | On `main`: `POST clubs/{code}/reports`, and `taken_down` for the club's admins. The app uses both. Not live on 2026-12-29 | backend#888 |
 
 The app never counts members, sorts ratings, filters a list by a setting or works out why somebody is missing.
@@ -102,7 +102,7 @@ The app has no feature switches, and a `v*` tag releases all of `main`. So each 
 - [x] **PR 5: membership.** Join, Leave, home club and the number of members.
 - [x] **PR 6: Members.** The list, Show more, and the search. PRs 4, 5 and 6 are one pull request, planned in `993-members.md`.
 - [x] **PR 7: Rankings.** Planned in `993-rankings.md`. From here on, the words at the setting and at Join also say that a member who is in OPEN's rankings shows in the club's rankings, with their rating.
-- [ ] **PR 8: Matches.** The words at the setting and at Join also say from here on that matches at a club can be listed on its page.
+- [x] **PR 8: Matches.** Planned in `993-matches.md`. The words at the setting and at Join also say from here on that matches at a club can be listed on its page.
 - [x] **PR 9: the picture.** Add, change and remove on `/manage`, the picture in the header, and Report picture. It reuses `PictureCropDialog`, `ProfilePictureSection`'s rules and `ReportPictureDialog`, taken apart where they are tied to a player.
 - [ ] **PR 10: your clubs.** A "Your clubs" section at the end of Home, only when you are in a club, with the home club marked. It never shows on another player's page or in the preview. Simple Home is a page of its own, so it needs its own links to the player's clubs (see Simple view).
 
@@ -137,7 +137,7 @@ The last pull request to merge says `Closes #993`. The others say `Refs #993`.
 - Each change is sent only after `stillSameAccount()`, because it needs no password and another tab can change the account. A press is sent once.
 - With no clear answer, the club is read again and decides. If that fails too, the page says that it can't tell, never that nothing happened.
 - After a change, the header, Members, Rankings and Your clubs are read again. Nothing is added or subtracted in the app.
-- **A hidden member.** Joining doesn't change the number or the list. So a member who isn't shown gets a line under the actions: "You're a member. Your clubs are hidden, so you're not in the list." Without it, Join looks like it failed. Only that player sees it.
+- **A hidden member.** Joining doesn't change the number or the list. So a member who isn't shown gets a line under the actions: "You're a member. Your clubs are hidden, so you're not in the club's list of members." Without it, Join looks like it failed. Only that player sees it.
 
 **Report this club (PR 3).** The same dialog and states as Report this organizer: one fixed reason, then sent, already open (409), can't be reported now (404) or a limit (429). Only an account with a player can report, so an account with no player profile doesn't get the button. A 404 can also mean that the club is gone. Say that a report changes nothing by itself and that the club's admins never learn who sent it. The button doesn't show for the club's own admins. That is a choice of this plan, not of backend#888.
 
@@ -157,7 +157,7 @@ The last pull request to merge says `Closes #993`. The others say `Refs #993`.
 - **Match rows.** Nobody is "you" in this list. As in an organizer's list, a row names no winner and lists team A first. Unlike there, it is not a link, because only a match's players can open its page, and it shows the Event's name. It has no rating line, because the list is about no one player.
 - **Your own row** in Rankings and Members has the quiet "You".
 - **Share** is one button: the share menu, or a copy where there is none or it failed, as the invite for a friend does it.
-- **Layers.** The page is in `features/clubs`. Its rankings are there too, in a section of the page that uses `features/rankings` (PR 7). PR 8 decides where the matches are put together with the page: there, or in the route, as `player-page.svelte` does. `features/organizer` still never imports `features/clubs`.
+- **Layers.** The page is in `features/clubs`. Its rankings are there too, in a section of the page that uses `features/rankings` (PR 7). Its matches are too, with a row from `features/matches` (PR 8). `features/organizer` still never imports `features/clubs`.
 
 ## Simple view
 
@@ -281,3 +281,6 @@ They were noted on the issues on December 27, 2026.
 - 2026-12-29: the header leaves the number of members out at 0. A member who isn't in the list would read "0 members" beside "You're a member."
 - 2026-12-30 (PR 7): the Doubles and Singles picker is under the title of Rankings, and the pick is in `?format=`. The other format is read only once it is picked, because the rankings and the members share 30 reads a minute and 300 a day.
 - 2026-12-30 (PR 7): Join, Clubs, Player search and Appear in rankings say what they decide about a club's rankings. Join asks again when the player would be ranked now and the question didn't say so. There is no switch of its own for a club's rankings (backend ADR 0175).
+- 2026-12-30 (PR 8): the matches load with the page and are read once. A join, a leave and a home club change don't read them again, because who is a member has no part in the list.
+- 2026-12-30 (PR 8): the Clubs setting alone decides whether a player is in clubs' lists of matches, also at clubs they aren't in. So Join says that it is so whether they join or not, and asks again when their clubs were turned on meanwhile. Player search says that it doesn't change these lists.
+- 2026-12-30 (PR 8): a match there is a row of its own (`NeutralMatchRow`), about no player: no result, status, rating line or link, not even for the player's own match.

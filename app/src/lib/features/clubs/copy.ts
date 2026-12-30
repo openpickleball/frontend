@@ -9,7 +9,9 @@
  * admin or was invited before. It never says why a name is locked, because the backend doesn't. It never says that a club or an organizer is verified by a grant, or that a
  * club admin can record or confirm a match. On a club's page it never says or hints that a member is
  * missing from the list or the rankings, that the club checked its members, or that a member may record
- * or confirm a match, and it calls no rating there official.
+ * or confirm a match, and it calls no rating there official. It never says or hints that a match was
+ * left out of the club's list, or that a setting is why the list is short: `MATCHES_RULE` says only the
+ * rule, at every club.
  */
 import {
 	AGREEMENTS_REQUIRED,
@@ -170,28 +172,37 @@ export const isListed = ({ privacy }: MySettings): boolean =>
 /** A listed member with these settings can be in the club's rankings, once their rating is settled. */
 export const isRanked = (settings: MySettings): boolean =>
 	isListed(settings) && settings.privacy.ranking === 'signed_in';
+/**
+ * The player's matches at a club can be in its list, for an adult. Player search and being a member have
+ * no part in it (backend ADR 0176).
+ */
+export const isInMatches = ({ nameLocked, privacy }: MySettings): boolean =>
+	!nameLocked && privacy.club === 'signed_in';
+const IN_THE_MATCHES =
+	"Matches you play at the club can also show here with your name, if every player in them shows their clubs. That's so whether you join or not.";
 /** Who will see the player: from their own settings, or what it depends on when those are unknown. */
-function whoSees(settings: MySettings | null): string {
+function whoSees(settings: MySettings | null): string[] {
 	if (settings === null) {
-		return `Your settings for clubs, player search and rankings decide whether other players see you ${IN_THE_LIST} and in its rankings.`;
+		return [
+			`Your settings for clubs, player search and rankings decide whether other players see you ${IN_THE_LIST}, its rankings and its matches.`
+		];
 	}
-	const { club } = settings.privacy;
+	const matches = isInMatches(settings) ? [IN_THE_MATCHES] : [];
 	if (isListed(settings)) {
 		const listed = "Every signed-in player can see your name in the club's list of members.";
-		return isRanked(settings)
-			? `${listed} If you're in OPEN's rankings, they can also see you in the club's rankings, with your rating.`
-			: listed;
+		const ranked = `${listed} If you're in OPEN's rankings, they can also see you in the club's rankings, with your rating.`;
+		return [isRanked(settings) ? ranked : listed, ...matches];
 	}
 	if (settings.nameLocked) {
-		return `You won't be ${IN_THE_LIST}. You can show your clubs from age 18.`;
+		return [`You won't be ${IN_THE_LIST} or its matches. You can show your clubs from age 18.`];
 	}
-	return club === 'private'
-		? `Your clubs are hidden, so you won't be ${IN_THE_LIST}.`
-		: `You're not in player search, so you won't be ${IN_THE_LIST}.`;
+	return settings.privacy.club === 'private'
+		? [`Your clubs are hidden, so you won't be ${IN_THE_LIST} or its matches.`]
+		: [`You're not in player search, so you won't be ${IN_THE_LIST}.`, ...matches];
 }
 export const joinText = (club: string, settings: MySettings | null): ConfirmText => ({
 	title: `Join ${club}?`,
-	means: [whoSees(settings), 'Nobody at the club approves new members.']
+	means: [...whoSees(settings), 'Nobody at the club approves new members.']
 });
 
 const HOME_CLUB_ENDS = "It's your home club, so you'll have no home club.";
@@ -212,13 +223,13 @@ export const replaceHomeText = (club: string, other: string): ConfirmText => ({
 	means: [`It replaces ${other}. You stay a member of both.`]
 });
 
-/** For a member's own eyes: why they aren't in the list. Null when they are, or it isn't known. */
+/** For a member's own eyes: why they aren't in the list of members. Null when they are, or it isn't known. */
 export function unlistedNote(settings: MySettings | null): string | null {
 	if (settings?.privacy.club === 'private') {
-		return "You're a member. Your clubs are hidden, so you're not in the list.";
+		return `You're a member. Your clubs are hidden, so you're not ${IN_THE_LIST}.`;
 	}
 	if (settings?.privacy.search === 'private') {
-		return "You're a member. You're not in player search, so you're not in the list.";
+		return `You're a member. You're not in player search, so you're not ${IN_THE_LIST}.`;
 	}
 	return null;
 }
@@ -280,6 +291,24 @@ export const rankingsEmpty = (format: RankingFormat) =>
 export const MORE_RANKED_FAILED = "More players didn't load.";
 /** Once the list ends there. */
 export const RANKINGS_DEPTH_NOTE = `Rankings list at most the top ${RANKING_DEPTH} players.`;
+
+// A club's matches.
+
+export const MATCHES_TITLE = 'Matches';
+/** The list's name for a screen reader. */
+export const MATCHES_LABEL = 'Matches at this club';
+/**
+ * Always there, at every club and in every state: it says the rule, never that this club's list left a
+ * match out (Decision 7a in `plans/club-page/plan.md`).
+ */
+export const MATCHES_RULE =
+	'Only confirmed matches where every player shows their clubs are listed here.';
+export const MATCHES_LOADING = 'Loading the matches…';
+export const matchesLoadFailed = (error: Refused) =>
+	readProblem(error, loadFailedText(error.kind, 'the matches'));
+/** It never says why, or that nobody has played there. */
+export const MATCHES_EMPTY = 'No matches to show for this club.';
+export const MORE_MATCHES_FAILED = "More matches didn't load.";
 
 // A club's admin page.
 

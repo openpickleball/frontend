@@ -13,6 +13,7 @@ import ClubPage from './club-page.svelte';
 import {
 	conflict,
 	deferred,
+	noMatches,
 	noRankings,
 	notFound,
 	offline,
@@ -83,7 +84,8 @@ async function open(deps: Partial<ClubViewDeps> = {}, club: Partial<services.Clu
 		code: CLUB.club,
 		deps: all,
 		members: async () => MEMBERS,
-		rankings: noRankings
+		rankings: noRankings,
+		matches: noMatches
 	});
 }
 type Screen = Awaited<ReturnType<typeof open>>;
@@ -122,11 +124,12 @@ describe('the header', () => {
 		await expect.element(h1(screen, CLUB.name)).toBeVisible();
 		expect(screen.container.querySelector('[data-testid="player-place"]')).toBeNull();
 		const text = screen.container.innerText;
-		expect(text).not.toMatch(/match|picture|soon/i);
+		expect(text).not.toMatch(/picture|soon/i);
 		const titles = screen.getByRole('heading', { level: 2 }).elements();
 		expect(titles.map((title) => title.textContent)).toEqual([
 			'Rankings',
 			'Members',
+			'Matches',
 			'Something wrong with this club?'
 		]);
 	});

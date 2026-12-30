@@ -39,6 +39,8 @@ let settingsFail: boolean;
 let visible: Visibility;
 /** Whether they appear in rankings. */
 let ranking: Visibility;
+/** Whether they are in player search. */
+let search: Visibility;
 /** What was asked and sent, in order. */
 let log: string[];
 let account: { current: () => boolean; stillSameAccount: () => Promise<boolean> };
@@ -74,7 +76,7 @@ beforeEach(() => {
 	log = [];
 	held = { member: false, home: null, down: false, gone: false };
 	[readsFail, same, clubsFail, settingsFail, visible] = [false, true, null, false, 'signed_in'];
-	ranking = 'private';
+	[ranking, search] = ['private', 'signed_in'];
 	session.apply({ status: 'signed_in', email: 'quill@example.com' });
 	account = {
 		current: () => same,
@@ -114,7 +116,7 @@ async function made(): Promise<{ view: ClubView; membership: Membership }> {
 			if (settingsFail) throw offline();
 			return {
 				nameLocked: false,
-				privacy: { club: visible, search: 'signed_in', ranking }
+				privacy: { club: visible, search, ranking }
 			} as MySettings;
 		},
 		myClubs: async () => {
@@ -421,7 +423,7 @@ it('forgets the last message when the next question opens, and says nothing afte
 describe('what changed elsewhere since the page was read', () => {
 	const LISTED = "Every signed-in player can see your name in the club's list of members.";
 	const UNKNOWN =
-		"Your settings for clubs, player search and rankings decide whether other players see you in the club's list of members and in its rankings.";
+		"Your settings for clubs, player search and rankings decide whether other players see you in the club's list of members, its rankings and its matches.";
 	const ENDS_HOME = "It's your home club, so you'll have no home club.";
 	const line = (membership: Membership) => membership.ask?.text.means[0];
 
@@ -579,6 +581,45 @@ describe('what changed elsewhere since the page was read', () => {
 		await membership.confirm();
 		expect(calls.joinClub).not.toHaveBeenCalled();
 		expect(line(membership)).toBe(RANKED);
+	});
+
+	const MATCHES =
+		"Matches you play at the club can also show here with your name, if every player in them shows their clubs. That's so whether you join or not.";
+	const HIDDEN =
+		"Your clubs are hidden, so you won't be in the club's list of members or its matches.";
+
+	it.each([
+		['in player search', 'signed_in', LISTED],
+		[
+			'not in player search',
+			'private',
+			"You're not in player search, so you won't be in the club's list of members."
+		]
+	] as const)(
+		'Join asks again when the clubs were turned on meanwhile, for a player %s',
+		async (_, inSearch, first) => {
+			[visible, search] = ['private', inSearch];
+			const { membership } = await made();
+			membership.join();
+			expect(line(membership)).toBe(HIDDEN);
+			visible = 'signed_in';
+			await membership.confirm();
+			expect(calls.joinClub).not.toHaveBeenCalled();
+			expect([membership.open, membership.held]).toEqual([true, true]);
+			expect(membership.ask?.text.means.slice(0, 2)).toEqual([first, MATCHES]);
+			await read();
+			await membership.confirm();
+			expect(calls.joinClub).toHaveBeenCalledOnce();
+		}
+	);
+
+	it('Join asks nothing more when the player left search, because the matches were named', async () => {
+		const { membership } = await made();
+		membership.join();
+		expect(membership.ask?.text.means).toContain(MATCHES);
+		search = 'private';
+		await membership.confirm();
+		expect(calls.joinClub).toHaveBeenCalledOnce();
 	});
 
 	it('Join asks nothing more when the player left rankings, or is in them but not in the list', async () => {

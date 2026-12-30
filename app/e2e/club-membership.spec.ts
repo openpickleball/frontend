@@ -167,14 +167,14 @@ for (const [who, change, before, after] of [
 	[
 		'whose clubs are hidden',
 		{ club: 'private' },
-		"Your clubs are hidden, so you won't be in the club's list of members.",
-		"You're a member. Your clubs are hidden, so you're not in the list."
+		"Your clubs are hidden, so you won't be in the club's list of members or its matches.",
+		"You're a member. Your clubs are hidden, so you're not in the club's list of members."
 	],
 	[
 		'who is not in player search',
 		{ search: 'private' },
 		"You're not in player search, so you won't be in the club's list of members.",
-		"You're a member. You're not in player search, so you're not in the list."
+		"You're a member. You're not in player search, so you're not in the club's list of members."
 	]
 ] as const) {
 	test(`tells a player ${who} why they are not in the list`, async ({ page }) => {
@@ -226,7 +226,7 @@ test('a player aged 13 to 17 can join, and reads that they are not listed', asyn
 	await open(page, `/clubs/${TARNWICK_CLUB}`);
 	await button(page, `Join ${OTHER_NAME}`).click();
 	await expect(dialog(page)).toContainText(
-		"You won't be in the club's list of members. You can show your clubs from age 18."
+		"You won't be in the club's list of members or its matches. You can show your clubs from age 18."
 	);
 	await dialog(page).getByRole('button', { name: 'Join' }).click();
 	await expect(button(page, `Leave ${OTHER_NAME}`)).toBeFocused();

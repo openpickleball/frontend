@@ -1,7 +1,9 @@
 /** Made-up clubs and refusals for the component tests of this feature. */
 import { AppError, type AppErrorFields } from '#lib/api/index.js';
+import { buildCode, type MatchCode, type PlayerCode } from '#lib/domain/index.js';
+import type { RowMatch } from '#lib/features/matches/index.js';
 import type { RankingPage } from '#lib/features/rankings/index.js';
-import type { ClubProfile } from '../services.js';
+import type { ClubMatchesPage, ClubProfile } from '../services.js';
 
 export const OSIER: ClubProfile = {
 	club: 'C-TEST-0001',
@@ -28,6 +30,29 @@ export const noRankings = async (): Promise<RankingPage> => ({
 	hasMore: false,
 	areaTooSmall: false,
 	demonstration: true
+});
+
+/** The read of a club's matches, with none, for a test about something else. */
+export const noMatches = async (): Promise<ClubMatchesPage> => ({ items: [], count: 0 });
+
+const made = (random: string, displayName: string) => ({
+	code: buildCode('player', random) as PlayerCode,
+	displayName
+});
+/** A made-up match of a club, the `n`th of its list, in November 2026. Team A won it 2 to 0. */
+export const clubMatch = (n: number, change: Partial<RowMatch> = {}): RowMatch => ({
+	code: buildCode('match', `CXBM${String(n).padStart(7, '0')}`) as MatchCode,
+	format: 'singles',
+	playedOn: `2026-11-${String(Math.max(1, 30 - n)).padStart(2, '0')}`,
+	bestOf: 3,
+	teamA: { side: 'a', players: [made('MADEAA1', `Ada Fenwick ${n}`)] },
+	teamB: { side: 'b', players: [made('MADEBB2', 'Bo Larkmoor')] },
+	games: [
+		{ number: 1, teamA: 11, teamB: 7 },
+		{ number: 2, teamA: 11, teamB: 9 }
+	],
+	eventName: null,
+	...change
 });
 
 export const refusal = (fields: Partial<AppErrorFields> = {}) =>

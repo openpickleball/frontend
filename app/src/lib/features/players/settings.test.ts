@@ -136,24 +136,27 @@ describe('privacyNote', () => {
 		);
 	});
 
-	it('says that player search also decides on the member lists and rankings of clubs, to an adult only', () => {
+	it('says that player search also decides on the member lists and rankings of clubs and not on their matches, to an adult only', () => {
 		const line =
-			"It also decides whether you can be in your clubs' lists of members and their rankings.";
+			"It also decides whether you can be in your clubs' lists of members and their rankings. It doesn't change clubs' lists of matches.";
 		expect(privacyNote('search', true, false)).toContain(line);
 		expect(privacyNote('search', false, false)).toContain(line);
 		expect(privacyNote('search', true, true)).not.toContain(line);
 		expect(privacyNote('search', false, true)).not.toContain(line);
+		expect(privacyNote('search', true, true)).not.toMatch(/lists of matches/);
 	});
 
-	it('says that Clubs covers every club, the member lists and, to an adult, their rankings', () => {
+	it('says that Clubs covers every club, the member lists and, to an adult, their rankings and matches', () => {
 		const SHOWN =
 			"Your home club and every other club you're in. While you're in player search, you're also in each club's list of members.";
 		const RANKED =
 			"If you also appear in rankings, you can be in each club's rankings, with your rating.";
-		expect(privacyNote('club', true, false)).toBe(`${SHOWN} ${RANKED}`);
+		const MATCHES =
+			"Your confirmed matches can be in clubs' lists of matches, also at clubs you're not in, if every player in them shows their clubs.";
+		expect(privacyNote('club', true, false)).toBe(`${SHOWN} ${RANKED} ${MATCHES}`);
 		expect(privacyNote('club', true, true)).toBe(SHOWN);
 		expect(privacyNote('club', false, false)).toBe(
-			"You're in no club's list of members or rankings."
+			"You're in no club's list of members, rankings or matches."
 		);
 		expect(privacyNote('club', false, true)).toBe('You can show your clubs from age 18.');
 	});

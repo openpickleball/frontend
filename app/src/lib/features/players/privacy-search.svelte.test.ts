@@ -9,9 +9,9 @@ import type { MySettings, MySettingsChange, Visibility } from './types.js';
 // The player search switch on Profile > Privacy (frontend#276, backend#435). Made-up players only.
 
 const ON_NOTE =
-	"Other players can still add you to a match by your OPEN Code, and your profile still opens by code. It also decides whether you can be in your clubs' lists of members and their rankings.";
+	"Other players can still add you to a match by your OPEN Code, and your profile still opens by code. It also decides whether you can be in your clubs' lists of members and their rankings. It doesn't change clubs' lists of matches.";
 const OFF_NOTE =
-	"Other players can still add you to a match by your OPEN Code. It also decides whether you can be in your clubs' lists of members and their rankings.";
+	"Other players can still add you to a match by your OPEN Code. It also decides whether you can be in your clubs' lists of members and their rankings. It doesn't change clubs' lists of matches.";
 const UNDER_18_NOTE =
 	'You can be in player search from age 18. Other players can still add you to a match by your OPEN Code.';
 
