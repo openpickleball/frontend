@@ -40,6 +40,9 @@ export function pictureProblem(error: AppError): string {
 	return clubProblem(error, NOT_ALLOWED);
 }
 
+/** Why the check before a change failed. Nothing was sent, so it says nothing about the change. */
+export const notSentProblem = (error: AppError): string => clubProblem(error, NOT_ALLOWED);
+
 /** In the order the dialog lists them. */
 export const PICTURE_REPORT_REASONS: readonly {
 	value: ClubPictureReportReason;

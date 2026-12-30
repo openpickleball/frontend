@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
+	import { watchSameAccount } from '#lib/features/auth/index.js';
 	import { TwoFactorNeeded } from '#lib/features/organizer/index.js';
 	import { PictureSection } from '#lib/features/players/index.js';
 	import { ClubPictureChange } from '../club-picture.svelte.js';
@@ -18,7 +19,8 @@
 	 */
 	let { club }: { club: ClubProfile } = $props();
 
-	const change = untrack(() => new ClubPictureChange(club.club));
+	const { stillSameAccount } = watchSameAccount();
+	const change = untrack(() => new ClubPictureChange(club.club, { stillSameAccount }));
 	onDestroy(() => change.cancel());
 </script>
 
