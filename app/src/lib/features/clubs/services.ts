@@ -1,6 +1,6 @@
 /**
  * A club's own operations (`/api/v1/clubs`, backend ADR 0021): its page and a report of it, its
- * members (its ADR 0173), a new club, its profile, its admins and invites, and the organizers it allows. Each throws an `AppError` when it fails, and
+ * members (its ADR 0173), its matches (its ADR 0176), a new club, its profile, its admins and invites, and the organizers it allows. Each throws an `AppError` when it fails, and
  * an admin's call `AccountChanged` when another account signed in before the answer came back.
  *
  * Display only: the backend decides who may manage a club. For an admin's call, a 404 may mean that the account is no
@@ -17,6 +17,7 @@ import {
 	type ApiOption,
 	type OpenComponents
 } from '#lib/api/index.js';
+import { MappingError, parseMatchCode, toGame, toPlayer } from '#lib/domain/index.js';
 import {
 	dropClubsRead,
 	loadClubs,
@@ -32,6 +33,7 @@ import {
 	readOrRefresh,
 	stepUp
 } from '#lib/features/organizer/index.js';
+import type { RowMatch } from '#lib/features/matches/index.js';
 import { changeOwnPlayer, noteOwnChange } from '#lib/features/players/index.js';
 
 export type { ClubProfile };
@@ -145,6 +147,39 @@ export async function clubMembers(
 ): Promise<ClubMembersPage> {
 	const params = { path: { code: club }, query: { q, offset } };
 	return unwrap(api.open.GET('/api/v1/clubs/{code}/members', { params, signal }));
+}
+
+/** One page of the matches played at a club, and how many there are in all. */
+export type ClubMatchesPage = { items: RowMatch[]; count: number };
+
+function toRowMatch(dto: OpenComponents['schemas']['ClubMatchOut']): RowMatch {
+	const code = parseMatchCode(dto.code);
+	if (!code.ok) throw new MappingError('The API sent a match with an invalid OPEN Code.');
+	return {
+		code: code.value,
+		format: dto.format,
+		playedOn: dto.played_on,
+		bestOf: dto.best_of,
+		teamA: { side: 'a', players: dto.team_a.map(toPlayer) },
+		teamB: { side: 'b', players: dto.team_b.map(toPlayer) },
+		games: dto.games.map(toGame),
+		eventName: dto.event_name
+	};
+}
+
+/**
+ * `list_club_matches` (backend ADRs 0176 and 0177): one page of the confirmed matches played at a club,
+ * newest first, the same for every viewer. The answer never says that a match was left out. The backend
+ * decides how many come at once.
+ */
+export async function clubMatches(
+	club: string,
+	offset: number,
+	{ api = appApi, signal }: ApiOption & { signal?: AbortSignal } = {}
+): Promise<ClubMatchesPage> {
+	const params = { path: { code: club }, query: offset > 0 ? { offset } : {} };
+	const page = await unwrap(api.open.GET('/api/v1/clubs/{code}/matches', { params, signal }));
+	return { items: page.items.map(toRowMatch), count: page.count };
 }
 
 /**

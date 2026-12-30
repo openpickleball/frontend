@@ -281,6 +281,24 @@ export const MORE_RANKED_FAILED = "More players didn't load.";
 /** Once the list ends there. */
 export const RANKINGS_DEPTH_NOTE = `Rankings list at most the top ${RANKING_DEPTH} players.`;
 
+// A club's matches.
+
+export const MATCHES_TITLE = 'Matches';
+/** The list's name for a screen reader. */
+export const MATCHES_LABEL = 'Matches at this club';
+/**
+ * Always there, at every club and in every state: it says the rule, never that this club's list left a
+ * match out (Decision 7a in `plans/club-page/plan.md`).
+ */
+export const MATCHES_RULE =
+	'Only confirmed matches where every player shows their clubs are listed here.';
+export const MATCHES_LOADING = 'Loading the matches…';
+export const matchesLoadFailed = (error: Refused) =>
+	readProblem(error, loadFailedText(error.kind, 'the matches'));
+/** It never says why, or that nobody has played there. */
+export const MATCHES_EMPTY = 'No matches to show for this club.';
+export const MORE_MATCHES_FAILED = "More matches didn't load.";
+
 // A club's admin page.
 
 export const DETAILS_TITLE = 'Details';
