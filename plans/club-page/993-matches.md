@@ -135,3 +135,4 @@ Approved by Brad on 2026-12-30, at High tier, with the words at Join as above an
 - `MatchList` stays as it is. Made generic, it no longer passed the type check in its own test, which must not change. The section uses `ItemGroup`, as the two other lists on the page do.
 - The fixtures have one match that the club lists (Larkspur Winter League, October 25), so a test that needs none, or more, changes the mock state.
 - The mocks drop a saved state with fewer matches than the fixtures have, so the e2e helper `setClubMatches` moves the fixture's match away from the club and doesn't delete it.
+- Home went 0.3 KB over its budget. The club's read now maps a match with `toPlayed` in `lib/domain/mappers.ts`, the part of `toMatch` that every list of matches sends, and no longer with a copy of it. That takes Home back under the limit, which stays as it is.

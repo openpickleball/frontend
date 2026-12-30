@@ -115,7 +115,10 @@ function toVoidDispute(dto: Schemas['VoidDisputeOut']): VoidDispute {
 	};
 }
 
-export function toMatch(dto: MatchDto | MyMatchDto | MyMatchPageDto | PlayerMatchDto): Match {
+/** What was played: the part of a match that every list of matches sends, a club's too. */
+export function toPlayed(
+	dto: Pick<MatchDto, 'code' | 'format' | 'played_on' | 'best_of' | 'team_a' | 'team_b' | 'games'>
+): Pick<Match, 'code' | 'format' | 'playedOn' | 'bestOf' | 'teamA' | 'teamB' | 'games'> {
 	const code = parseMatchCode(dto.code);
 	if (!code.ok) throw new MappingError('The API sent a match with an invalid OPEN Code.');
 	const team = (side: Team['side'], players: readonly ParticipantDto[]): Team => ({
@@ -124,19 +127,25 @@ export function toMatch(dto: MatchDto | MyMatchDto | MyMatchPageDto | PlayerMatc
 	});
 	return {
 		code: code.value,
-		status: dto.status,
 		format: dto.format,
 		playedOn: dto.played_on,
 		bestOf: dto.best_of,
+		teamA: team('a', dto.team_a),
+		teamB: team('b', dto.team_b),
+		games: dto.games.map(toGame)
+	};
+}
+
+export function toMatch(dto: MatchDto | MyMatchDto | MyMatchPageDto | PlayerMatchDto): Match {
+	return {
+		...toPlayed(dto),
+		status: dto.status,
 		scoringType: dto.scoring_type,
 		// The types say both are always sent, but a backend older than v0.1.3 sends neither, and the app
 		// can be released before it. Such a match is win by 2 with no cap.
 		winBy: dto.win_by ?? DEFAULT_WIN_BY,
 		scoreCap: dto.score_cap ?? null,
 		gameTarget: dto.game_target,
-		teamA: team('a', dto.team_a),
-		teamB: team('b', dto.team_b),
-		games: dto.games.map(toGame),
 		viewerSide: dto.my_team === null ? null : dto.my_team === 'A' ? 'a' : 'b',
 		viewerDecision: dto.my_decision,
 		// The types say both are always sent, but a backend of v0.1.3 or older sends neither. The app
