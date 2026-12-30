@@ -192,6 +192,26 @@ for (const [who, change, before, after] of [
 	});
 }
 
+test('asks again when another tab turned the setting on meanwhile', async ({ page }) => {
+	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+	await setPrivacy(page, { club: 'private' });
+	await open(page);
+	const sent = changes(page);
+	await join(page).click();
+	await expect(dialog(page)).toContainText('Your clubs are hidden');
+	await setPrivacy(page, { club: 'signed_in' });
+	await dialog(page).getByRole('button', { name: 'Join' }).click();
+	await expect(dialog(page)).toContainText(
+		"Every signed-in player can see your name in the club's list of members."
+	);
+	await expect(dialog(page)).not.toContainText('Your clubs are hidden');
+	expect(sent).toEqual([]);
+	await dialog(page).getByRole('button', { name: 'Join' }).click();
+	await expect(leave(page)).toBeFocused();
+	expect(sent).toEqual([`PUT /api/v1${CLUB}/membership`]);
+	await expectAsBackend(page);
+});
+
 test('the link in the dialog opens the setting', async ({ page }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	await open(page);
