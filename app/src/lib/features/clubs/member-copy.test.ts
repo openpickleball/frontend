@@ -4,17 +4,27 @@ import type { MySettings, Visibility } from '#lib/features/players/index.js';
 import * as copy from './copy.js';
 
 const CLUB = 'Osier Lane Club';
-const settings = (club: Visibility, search: Visibility, nameLocked = false) =>
-	({ nameLocked, privacy: { club, search } }) as MySettings;
-const LISTED = settings('signed_in', 'signed_in');
+const settings = (
+	club: Visibility,
+	search: Visibility,
+	ranking: Visibility = 'signed_in',
+	nameLocked = false
+) => ({ nameLocked, privacy: { club, search, ranking } }) as MySettings;
+const RANKED = settings('signed_in', 'signed_in');
+const LISTED = settings('signed_in', 'signed_in', 'private');
 const HIDDEN = settings('private', 'signed_in');
 const NOT_IN_SEARCH = settings('signed_in', 'private');
-const TEEN = settings('private', 'private', true);
+const TEEN = settings('private', 'private', 'private', true);
 
 describe('Join', () => {
 	it.each([
 		[
-			'shows their clubs',
+			'shows their clubs and appears in rankings',
+			RANKED,
+			"Every signed-in player can see your name in the club's list of members. If you're in OPEN's rankings, they can also see you in the club's rankings, with your rating."
+		],
+		[
+			'shows their clubs and left rankings',
 			LISTED,
 			"Every signed-in player can see your name in the club's list of members."
 		],
@@ -36,7 +46,7 @@ describe('Join', () => {
 		[
 			'has settings we could not read',
 			null,
-			"Your settings for clubs and player search decide whether other players see you in the club's list of members."
+			"Your settings for clubs, player search and rankings decide whether other players see you in the club's list of members and in its rankings."
 		]
 	])('says who will see a player who %s', (_, own, line) => {
 		expect(copy.joinText(CLUB, own)).toEqual({
@@ -83,6 +93,7 @@ it('tells a member who is not listed why, and nobody else anything', () => {
 		"You're a member. You're not in player search, so you're not in the list."
 	);
 	expect(copy.unlistedNote(LISTED)).toBeNull();
+	expect(copy.unlistedNote(RANKED)).toBeNull();
 	expect(copy.unlistedNote(null)).toBeNull();
 });
 
@@ -96,9 +107,39 @@ it('counts members and names', () => {
 	]);
 });
 
+it('names the rankings by their format, and says when to try them again', () => {
+	expect(copy.rankingsLabel('doubles')).toBe('Doubles rankings');
+	expect(copy.rankingsLabel('singles')).toBe('Singles rankings');
+	expect(copy.rankingsEmpty('doubles')).toBe('No Doubles rankings to show for this club.');
+	expect(copy.rankingsEmpty('singles')).toBe('No Singles rankings to show for this club.');
+	expect(copy.rankingsLoadFailed({ kind: 'throttled', retryAfter: 7200 })).toBe(
+		'Too many requests. Try again in 2 hours.'
+	);
+});
+
+it('never says that somebody is missing from the rankings, or that a rating there is official', () => {
+	const texts = [
+		...copy.joinText(CLUB, RANKED).means,
+		...copy.joinText(CLUB, null).means,
+		copy.RANKINGS_TITLE,
+		copy.RANKINGS_LOADING,
+		copy.rankingsLabel('doubles'),
+		copy.rankingsEmpty('doubles'),
+		copy.rankingsEmpty('singles'),
+		copy.rankingsLoadFailed({ kind: 'server' }),
+		copy.MORE_RANKED_FAILED,
+		copy.RANKINGS_DEPTH_NOTE
+	];
+	for (const text of texts) {
+		expect(text).not.toMatch(
+			/hidden|missing|left out|some members|no rated|unrated|official|OPEN rating|verified/i
+		);
+	}
+});
+
 it('never says that the club checked its members, that some are missing, or that they may act for it', () => {
 	const texts = [
-		...[LISTED, HIDDEN, NOT_IN_SEARCH, TEEN, null].flatMap((own) => [
+		...[RANKED, LISTED, HIDDEN, NOT_IN_SEARCH, TEEN, null].flatMap((own) => [
 			...copy.joinText(CLUB, own).means,
 			copy.unlistedNote(own) ?? ''
 		]),

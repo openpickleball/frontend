@@ -77,7 +77,7 @@ describe('VisibilitySettings', () => {
 		await expect.element(club).not.toBeChecked();
 		await expect
 			.element(club)
-			.toHaveAccessibleDescription("Only me You're in no club's list of members.");
+			.toHaveAccessibleDescription("Only me You're in no club's list of members or rankings.");
 		expect(switches).toHaveLength(9);
 	});
 

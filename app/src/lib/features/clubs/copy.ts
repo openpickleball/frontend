@@ -8,8 +8,8 @@
  * What the copy must not do. It never says or hints whether an invited address has an account, is an
  * admin or was invited before. It never says why a name is locked, because the backend doesn't. It never says that a club or an organizer is verified by a grant, or that a
  * club admin can record or confirm a match. On a club's page it never says or hints that a member is
- * missing from the list, that the club checked its members, or that a member may record or confirm a
- * match.
+ * missing from the list or the rankings, that the club checked its members, or that a member may record
+ * or confirm a match, and it calls no rating there official.
  */
 import {
 	AGREEMENTS_REQUIRED,
@@ -167,14 +167,20 @@ const IN_THE_LIST = "in the club's list of members";
 /** A member with these settings is in the club's list. */
 export const isListed = ({ privacy }: MySettings): boolean =>
 	privacy.club === 'signed_in' && privacy.search === 'signed_in';
+/** A listed member with these settings can be in the club's rankings, once their rating is settled. */
+export const isRanked = (settings: MySettings): boolean =>
+	isListed(settings) && settings.privacy.ranking === 'signed_in';
 /** Who will see the player: from their own settings, or what it depends on when those are unknown. */
 function whoSees(settings: MySettings | null): string {
 	if (settings === null) {
-		return `Your settings for clubs and player search decide whether other players see you ${IN_THE_LIST}.`;
+		return `Your settings for clubs, player search and rankings decide whether other players see you ${IN_THE_LIST} and in its rankings.`;
 	}
 	const { club } = settings.privacy;
 	if (isListed(settings)) {
-		return "Every signed-in player can see your name in the club's list of members.";
+		const listed = "Every signed-in player can see your name in the club's list of members.";
+		return isRanked(settings)
+			? `${listed} If you're in OPEN's rankings, they can also see you in the club's rankings, with your rating.`
+			: listed;
 	}
 	if (settings.nameLocked) {
 		return `You won't be ${IN_THE_LIST}. You can show your clubs from age 18.`;

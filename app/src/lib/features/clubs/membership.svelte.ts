@@ -14,6 +14,7 @@ import {
 	homeClubNotAllowed,
 	homeClubSet,
 	isListed,
+	isRanked,
 	joinNotAllowed,
 	joinText,
 	leaveClubNotAllowed,
@@ -32,7 +33,7 @@ export type MembershipCalls = Pick<typeof services, 'joinClub' | 'leaveClub' | '
 
 /** What the page does around a change. */
 export type MembershipEvents = {
-	/** A change was made, or may have been: read the list of members again. */
+	/** A change was made, or may have been: read the members and the rankings again. */
 	changed: () => void;
 	/**
 	 * The club is not found any more, so the page has given way to the not found page. `said` is what
@@ -41,12 +42,19 @@ export type MembershipEvents = {
 	gone: (said: string) => void;
 };
 
+/** In the club's list of members, and in its rankings with their rating. */
+type Seen = { listed: boolean; ranked: boolean };
+const seen = (settings: MySettings): Seen => ({
+	listed: isListed(settings),
+	ranked: isRanked(settings)
+});
+
 /** What the dialog asks. It stays set while the dialog closes, so its text stays too. */
 export type MembershipAsk = { text: ConfirmText } & (
 	| {
 			kind: 'join';
-			/** The text said that the player will be listed. Null when it said that it depends. */
-			agreed: boolean | null;
+			/** Where the text said that players can see the player. Null when it said that it depends. */
+			agreed: Seen | null;
 	  }
 	| {
 			kind: 'leave';
@@ -161,7 +169,7 @@ export class Membership {
 	}
 
 	#askJoin(club: ClubPageData, settings: MySettings | null): MembershipAsk {
-		const agreed = settings && isListed(settings);
+		const agreed = settings && seen(settings);
 		return { kind: 'join', text: joinText(club.name, settings), agreed };
 	}
 
@@ -174,12 +182,15 @@ export class Membership {
 		return { kind: 'home', text: replaceHomeText(club.name, other.name), agreed: other.club };
 	}
 
-	/** Join, unless the player would be listed now and the question didn't say so. */
-	async #sendJoin(club: ClubPageData, agreed: boolean | null): Promise<void> {
+	/** Join, unless the player would be listed or ranked now and the question didn't say so. */
+	async #sendJoin(club: ClubPageData, agreed: Seen | null): Promise<void> {
 		const { club: code, name } = club;
 		const settings = await this.#view.settingsNow();
 		if (!(await this.#sameAccount(joinNotAllowed(name)))) return;
-		const more = settings ? isListed(settings) && agreed !== true : !this.#askedUnknown;
+		const now = settings && seen(settings);
+		const more = now
+			? (now.listed && !agreed?.listed) || (now.ranked && !agreed?.ranked)
+			: !this.#askedUnknown;
 		if (more) return this.#askAgain(this.#askJoin(club, settings));
 		await this.#send({
 			send: async () => {
