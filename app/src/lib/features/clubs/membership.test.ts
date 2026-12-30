@@ -583,6 +583,15 @@ describe('what changed elsewhere since the page was read', () => {
 		expect(calls.leaveClub).toHaveBeenCalledOnce();
 	});
 
+	it('can not tell when the club read again contradicts a clear answer', async () => {
+		const { membership } = await made();
+		membership.join();
+		calls.joinClub.mockResolvedValueOnce(undefined as never);
+		await membership.confirm();
+		membership.closed();
+		expect([membership.said, membership.problem]).toEqual(['', UNSURE]);
+	});
+
 	it('shows nothing of a read before the change to another account', async () => {
 		visible = 'private';
 		const { membership } = await made();

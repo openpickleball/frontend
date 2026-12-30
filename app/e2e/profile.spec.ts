@@ -519,7 +519,7 @@ test.describe('an account with no player and no signup details held', () => {
 		});
 	}
 
-	test('a player aged 13 to 17 shows "First L." and has four settings locked off until 18', async ({
+	test('a player aged 13 to 17 shows "First L." and has the settings for adults locked off until 18', async ({
 		page
 	}) => {
 		await page.getByLabel('Month').selectOption('1');
@@ -547,7 +547,7 @@ test.describe('an account with no player and no signup details held', () => {
 		// Matches, rating history and current ratings show to signed-in players at any age.
 		await expect(page.getByRole('switch', { name: 'Current ratings' })).toHaveCount(0);
 		await expect(page.getByTestId('privacy-history-fixed')).toContainText('Signed-in players');
-		// City and region, the gender and rankings are locked off until 18 (ADR 0097).
+		// City and region, the gender, rankings and clubs are locked off until 18 (ADR 0097).
 		const place = page.getByRole('switch', { name: 'City and region' });
 		await expect(place).not.toBeChecked();
 		await expect(place).toBeDisabled();
@@ -563,6 +563,9 @@ test.describe('an account with no player and no signup details held', () => {
 		await expect(rankings).not.toBeChecked();
 		await expect(rankings).toBeDisabled();
 		await expect(rankings).toHaveAccessibleDescription(/You can appear in rankings from age 18\./);
+		const clubs = page.getByRole('switch', { name: 'Clubs', exact: true });
+		await expect(clubs).not.toBeChecked();
+		await expect(clubs).toBeDisabled();
 		// No age until 18, but the choice is theirs now, and both start private.
 		const age = page.getByRole('switch', { name: 'Age', exact: true });
 		await expect(age).not.toBeChecked();

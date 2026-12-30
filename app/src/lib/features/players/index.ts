@@ -293,8 +293,8 @@
  * - `CommunityStats` (`/community-stats`, frontend#795) is static text: who community stats
  *   count, how to opt out, with a link to each switch, and when it takes effect. It reads nothing.
  *   Matches, rating history and current ratings have no switch: a fixed row says every
- *   signed-in player sees them (backend ADR 0097). Player search, City and region, Gender
- *   division, Appear in rankings and Profile picture are locked off before 18 (`lockedOff`), and
+ *   signed-in player sees them (backend ADR 0097). Player search, City and region, Clubs,
+ *   Gender, Appear in rankings and Profile picture are locked off before 18 (`lockedOff`), and
  *   the backend's refusal is shown if one gets through. Profile picture shows only when the
  *   player has a picture or may add one.
  * - `EmailSettings` is the Emails section on Settings: a switch for the recorded match email and
