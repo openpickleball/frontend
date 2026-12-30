@@ -127,7 +127,12 @@ test('Back brings every row and the place on the page, with no read, until a set
 	// Their clubs are hidden from here on, so the club lists none of their matches.
 	await clientNav(page, '/profile/privacy');
 	const clubs = page.getByRole('switch', { name: 'Clubs' });
+	// The switch moves before the backend has answered, and Back must come after the answer.
+	const saved = page.waitForResponse(
+		(answer) => answer.request().method() === 'PATCH' && answer.url().endsWith('/api/v1/me/player')
+	);
 	await clubs.click();
+	expect((await saved).ok()).toBe(true);
 	await expect(clubs).not.toBeChecked();
 	await expect(clubs).toHaveAccessibleDescription(
 		/You're in no club's list of members, rankings or matches\./
