@@ -90,6 +90,14 @@ test('every code gets the same page, and nothing asks about the club', async ({ 
 	expect(seen['a club']).not.toContain('Player profiles');
 });
 
+test('the address keeps its query, which is only for the page', async ({ page }) => {
+	const address = `${CLUB}?format=singles&ref=poster`;
+	await page.goto(address);
+	await expect(welcome(page)).toBeVisible();
+	await page.waitForLoadState('networkidle');
+	await expect(page).toHaveURL(address);
+});
+
 test('has no nav, and Sign in leads back to the club', async ({ page }) => {
 	await page.goto(CLUB);
 	await expect(welcome(page)).toBeVisible();

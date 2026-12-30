@@ -87,7 +87,9 @@
 				</AlertAction>
 			</Alert>
 		{:else if feed.status !== 'ready'}
-			<LoadingState label={RANKINGS_LOADING} variant="list" />
+			<!-- Two rows: with more, the members jump up too far when nobody is ranked, and with fewer they
+				are pushed down too far by a full page. -->
+			<LoadingState label={RANKINGS_LOADING} variant="list" rows={2} />
 		{:else if feed.entries.length === 0}
 			<p role="status" class="max-w-md text-muted">{rankingsEmpty(rankings.format)}</p>
 		{:else}
