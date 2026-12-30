@@ -59,7 +59,12 @@ export type MockClubReport = {
 };
 
 /** A player's membership of a club (`ClubMembership`). Both are stored codes. */
-export type MockClubMember = { club: string; player: string };
+export type MockClubMember = {
+	club: string;
+	player: string;
+	/** When they joined. The fixtures and an older saved state have none. */
+	joinedAt?: string;
+};
 
 /** A refused club operation, by its code. */
 export type ClubRefusal =
@@ -415,6 +420,9 @@ export function reportClub(
 	return { ok: true, value: report };
 }
 
+/** When a member with no date joined. */
+const EARLIER_JOIN = '2026-06-01T12:00:00Z';
+
 /** Who joined which club. Built from the fixtures on first use. */
 export function clubMembersOf(store: MockStore): MockClubMember[] {
 	return (store.state.clubMembers ??= structuredClone([...CLUB_MEMBERS]));
@@ -454,7 +462,8 @@ export function homeClubOf(store: MockStore, player: MockPlayer): FixtureClub | 
 function ensureMember(store: MockStore, player: MockPlayer, club: string): boolean {
 	if (isMember(store, player.code, club)) return true;
 	if (clubsOfPlayer(store, player).length >= CLUBS_PER_PLAYER) return false;
-	clubMembersOf(store).push({ club, player: player.code });
+	const joinedAt = new Date().toISOString();
+	clubMembersOf(store).push({ club, player: player.code, joinedAt });
 	return true;
 }
 
@@ -469,6 +478,20 @@ function clubsOfPlayer(store: MockStore, player: MockPlayer): FixtureClub[] {
 				a.name.toLowerCase().localeCompare(b.name.toLowerCase()) ||
 				(a.code < b.code ? -1 : 1)
 		);
+}
+
+/** The clubs in a data export: every membership, also of a club that OPEN took down. */
+export function exportedMemberships(
+	store: MockStore,
+	player: MockPlayer
+): Schemas['ExportClubMembershipOut'][] {
+	return clubMembersOf(store)
+		.filter((row) => row.player === player.code)
+		.map(({ club, joinedAt }) => ({
+			club,
+			name: clubsOf(store).find(({ code }) => code === club)?.name ?? '',
+			joined_at: joinedAt ?? EARLIER_JOIN
+		}));
 }
 
 const myClubOut = (player: MockPlayer, { code, name, city, region }: FixtureClub): MyClubOut => ({
