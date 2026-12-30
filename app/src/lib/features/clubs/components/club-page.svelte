@@ -101,7 +101,8 @@
 	let left: KeptLists | null = null;
 	/** Whom the lists on the page were read for. */
 	let readFor: string | null = null;
-	let opened = false;
+	/** The lists have had their first read, or came back from the history entry. */
+	let opened = $state(false);
 	snapshot<string | null>({
 		id: 'club-members',
 		capture: () => {
@@ -132,10 +133,11 @@
 			left = null;
 		});
 	});
-	// After the effect above, so a format that was kept is not read.
+	// Once the effect above has opened the page, so a format that was kept is not read. From then on only
+	// a pick asks for a ranking: a navigation must not read one that failed again (frontend#993).
 	$effect(() => {
 		const format = pick.group;
-		if (navigating.type !== 'popstate' || opened) untrack(() => void ranked.show(format));
+		if (opened) untrack(() => void ranked.show(format));
 	});
 	keepScroll(
 		'club',

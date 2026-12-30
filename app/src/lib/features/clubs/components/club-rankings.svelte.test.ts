@@ -367,6 +367,19 @@ describe('Back', () => {
 		expect(members).not.toHaveBeenCalled();
 	});
 
+	it('reads only the format that was not kept', async () => {
+		await open();
+		await expect.element(list()).toBeVisible();
+		rankings.mockRejectedValueOnce(offline());
+		choose('Singles');
+		await expect.element(alert()).toBeVisible();
+		await back(entry().capture());
+		await expect.element(list('Singles')).toBeVisible();
+		choose('Doubles');
+		await expect.element(list('Doubles')).toBeVisible();
+		expect(formats()).toEqual(['singles']);
+	});
+
 	it('reads again after a change of the own settings or clubs, and for another account', async () => {
 		await open();
 		await expect.element(list()).toBeVisible();

@@ -104,7 +104,7 @@ Left out on purpose: `as_of`, because Players doesn't show it. A line for a memb
 | --- | --- |
 | 1, 4, 5, 6 | Component tests of the section for each state, `services.test.ts` for the request, and `e2e/club-rankings.spec.ts` |
 | 2, 3 | `club-rankings.test.ts` for the reads, and the e2e for the address, a reload, Back, and the number of requests |
-| 7, 8 | `ranking-feed.test.ts` (`refresh`, `kept` meanwhile, late answers), `club-rankings.test.ts`, a page test for a change followed by leaving the page before the answer, and the e2e for Back |
+| 7, 8 | `ranking-feed-refresh.test.ts` (`refresh`, `kept` meanwhile, late answers), `club-rankings.test.ts`, a page test for a change followed by leaving the page before the answer, and the e2e for Back |
 | 9 | The new texts join the check in `member-copy.test.ts`, with "no rated", "official" and "OPEN rating" added for them |
 | 10, 11 | `member-copy.test.ts` and `membership.test.ts`: ranking turned on in another tab, turned off, and not known |
 | 12 | `settings.test.ts` and `privacy-rankings.svelte.test.ts`, for an adult and for ages 13 to 17 |
@@ -124,5 +124,6 @@ Approved by Brad on 2026-12-30, at High tier.
 ## Found while building
 
 - A pick replaces the address, and SvelteKit then sends the page a new `params` with the same code. The effect in `ClubPage` that reads the club ran again for it, so the page went back to "Loading the club" and a player on a keyboard lost their place. The effect now follows a derived value, which changes only with the code (`e2e/club-pick-keeps-page.spec.ts`).
+- The effect that shows the picked format also followed `navigating`. So after a failed read, the start and the end of any navigation asked for the ranking again with no press, which spends the shared limit after a 429. `navigating` now only holds back the first read, and after that only a pick asks (`club-rankings-leaving.svelte.test.ts`).
 - `RANKING_ROWS[].community` is now `adult`, because those notes also hold the words about a club's rankings, which a player aged 13 to 17 doesn't get.
 - `RankingFeed.refreshing` is public: a list whose new read is out is never kept for Back.
