@@ -1,5 +1,5 @@
 import type { components } from '../api/generated/open';
-import { myClubs } from './clubs';
+import { exportedMemberships, myClubs } from './clubs';
 import { MOCK_KEYS } from './fixtures';
 import type { MockStore } from './store';
 
@@ -99,7 +99,7 @@ export function takeDataExport(store: MockStore, email: string, key: string): Da
 		email_addresses: [],
 		agreements: [],
 		audit_events: [],
-		club_memberships: [],
+		club_memberships: player ? exportedMemberships(store, player) : [],
 		club_picture_reports: [],
 		club_reports: (store.state.clubReports ?? [])
 			.filter((r) => r.email === email)

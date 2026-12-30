@@ -76,7 +76,7 @@ describe('get_club', () => {
 			region: 'North Fen',
 			picture: null,
 			taken_down: false,
-			member_count: 0,
+			member_count: 6,
 			is_member: false
 		});
 		const unknown = await api.open.GET('/api/v1/clubs/{code}', path('C-ZZZZ-0000'));

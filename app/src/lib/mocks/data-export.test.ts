@@ -8,12 +8,14 @@ import { allauthParams, type Api } from '../api';
 import {
 	CARETAKER_EMAIL,
 	GRANTED_CLUB,
+	TARNWICK_CLUB,
 	MFA_REQUIRED_EMAIL,
 	MOCK_KEYS,
 	MOCK_PASSWORD,
 	ORGANIZER_EMAIL,
 	VERIFIED_EMAIL
 } from './fixtures';
+import { clubsOf } from './clubs';
 import { cookieJarApi, useMockApi } from './node';
 import { DATA_EXPORT_REQUESTS, mockStore } from './store';
 
@@ -152,6 +154,21 @@ describe('POST /api/v1/me/export/download', () => {
 		const { data } = await download(api, MOCK_KEYS.dataExport);
 		const { club_roles } = JSON.parse(data ?? '') as { club_roles: unknown };
 		expect(club_roles).toEqual([{ club: GRANTED_CLUB, name: 'Juniper Court Club', role: 'admin' }]);
+	});
+
+	it('has the clubs the player is in, the home club and one that is down included', async () => {
+		const player = mockStore.playerOfAccount(VERIFIED_EMAIL)!;
+		const api = await requested();
+		mockStore.state.clubMembers = [{ club: GRANTED_CLUB, player: player.code }];
+		await api.open.PATCH('/api/v1/me/player', { body: { home_club: TARNWICK_CLUB } as never });
+		clubsOf(mockStore).find((club) => club.code === GRANTED_CLUB)!.takenDown = true;
+		const { data } = await download(api, MOCK_KEYS.dataExport);
+		const { club_memberships } = JSON.parse(data ?? '') as { club_memberships: unknown };
+		const joined_at = expect.stringMatching(/^\d{4}-\d\d-\d\dT/) as string;
+		expect(club_memberships).toEqual([
+			{ club: GRANTED_CLUB, name: 'Juniper Court Club', joined_at },
+			{ club: TARNWICK_CLUB, name: 'Tarnwick Paddle Club', joined_at }
+		]);
 	});
 
 	it('is a 404 for an unknown key', async () => {

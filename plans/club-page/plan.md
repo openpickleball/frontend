@@ -1,6 +1,6 @@
 # Club page
 
-**Status:** active. Approved on 2026-12-28. PRs 1 to 3 are built.
+**Status:** active. Approved on 2026-12-28. PRs 1 to 6 are built.
 
 ## Goal
 
@@ -65,10 +65,10 @@ Checked on 2026-12-29 against the schema on the backend's `main`, which now diff
 | Part | Today | Comes with |
 | --- | --- | --- |
 | Name, city, region | `GET clubs/{code}` (`get_club`), any signed-in account | |
-| Number of members, whether you are one | On `main`: `member_count` and `is_member` of `get_club` | backend#884 |
-| Join, leave, your own clubs and which is home | On `main`: `PUT` and `DELETE clubs/{code}/membership`, `GET me/clubs`. `home_club` on `PATCH me/player` works, but the app has no way to set it | backend#884 |
-| Member list and search | On `main`: `GET clubs/{code}/members` | backend#884 |
-| The setting for a player's clubs | On `main`: `club_visibility`. The app still uses `home_club_visibility`, as "Home club" on Profile visibility | backend#884 |
+| Number of members, whether you are one | On `main`: `member_count` and `is_member` of `get_club`. The app uses both | backend#884 |
+| Join, leave, your own clubs and which is home | On `main`: `PUT` and `DELETE clubs/{code}/membership`, `GET me/clubs`. `home_club` on `PATCH me/player`. The app uses all of them | backend#884 |
+| Member list and search | On `main`: `GET clubs/{code}/members`. The app uses it | backend#884 |
+| The setting for a player's clubs | On `main`: `club_visibility`. The app uses it, as "Clubs" on Profile visibility | backend#884 |
 | Picture | On `main`: `picture` of `get_club`, and `POST` and `DELETE clubs/{code}/picture` with its reports | backend#885 |
 | Rankings | On `main`: `GET clubs/{code}/rankings` | backend#886, after #884 |
 | Matches | On `main`: `GET clubs/{code}/matches` | backend#887, after #884 |
@@ -98,9 +98,9 @@ The app has no feature switches, and a `v*` tag releases all of `main`. So each 
 - [x] **PR 1: move the admin page.** `/clubs/{code}/manage` gets today's `ClubPage`, renamed `ManageClubPage`, with its load and `leaveOnClubLoss`. Until PR 3, `/clubs/{code}` sends an admin on to it with `sendOn`, and gives everyone else the not found page, as today. Links, trails and `isCurrent` as above.
 - [x] **PR 2: the welcome.** See "Signed-out visitors". It stays stacked under PR 3, because until then a player who signs in would land on a not found page.
 - [x] **PR 3: the page.** A new `ClubPage` that reads `GET clubs/{code}` itself, never `session.clubs`, which holds only the clubs the account is an admin of. The header without the number of members and the picture, "OPEN hasn't verified this club", Share, Manage club for an admin (left out while the account's clubs couldn't be read), and Report this club. It has no empty sections and no "coming soon".
-- [ ] **PR 4: the setting.** The "Home club" switch on Profile visibility becomes "Clubs", with new words, on the field the backend has by then (question 4). It is the first of the three, because the text at Join links to it.
-- [ ] **PR 5: membership.** Join, Leave, home club and the number of members.
-- [ ] **PR 6: Members.** The list, Show more, and the search.
+- [x] **PR 4: the setting.** The "Home club" switch on Profile visibility becomes "Clubs", with new words, on the field the backend has by then (question 4). It is the first of the three, because the text at Join links to it.
+- [x] **PR 5: membership.** Join, Leave, home club and the number of members.
+- [x] **PR 6: Members.** The list, Show more, and the search. PRs 4, 5 and 6 are one pull request, planned in `993-members.md`.
 - [ ] **PR 7: Rankings.** From here on, the words at the setting and at Join also say that a member who is in OPEN's rankings shows in the club's rankings, with their rating.
 - [ ] **PR 8: Matches.** The words at the setting and at Join also say from here on that matches at a club can be listed on its page.
 - [ ] **PR 9: the picture.** Add, change and remove on `/manage`, the picture in the header, and Report picture. It reuses `PictureCropDialog`, `ProfilePictureSection`'s rules and `ReportPictureDialog`, taken apart where they are tied to a player.
@@ -277,3 +277,5 @@ They were noted on the issues on December 27, 2026.
 - 2026-12-28 (8a): the page ships in steps, in the merge order above.
 - 2026-12-28 (9a): Simple view gets no club page of its own. The standard page opens in the Simple layout.
 - 2026-12-28 (10a): players are told that their setting covers more by the new policy version, which a backend release before the one with backend#884 asks them to accept. This accepts that a player who doesn't open the app between the two isn't told first.
+- 2026-12-29: PRs 4, 5 and 6 are one pull request. After a change the club, the settings and the memberships are read again, and the page shows only what they say.
+- 2026-12-29: the header leaves the number of members out at 0. A member who isn't in the list would read "0 members" beside "You're a member."

@@ -144,7 +144,8 @@
 				<p class="text-muted">
 					Your email address, password, names, birth month and year, gender, city and region,
 					estimated rating, privacy settings, sign-in sessions, any accounts you connected to sign
-					in with, two-factor methods, organizer memberships and club admin roles.
+					in with, two-factor methods, the clubs you're in, organizer memberships and club admin
+					roles.
 				</p>
 			</div>
 			<div class="grid gap-1">

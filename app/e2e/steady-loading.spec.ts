@@ -83,7 +83,7 @@ test('Profile details stays put when it opens from Settings', async ({ page }) =
 
 test('A club stays put as it loads', async ({ page }) => {
 	await page.goto(`/clubs/${GRANTED_CLUB}`);
-	await expect(page.getByRole('button', { name: 'Report this club' })).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Members' }).getByRole('listitem')).toHaveCount(6);
 	expect(await score(page)).toBeLessThanOrEqual(GOOD);
 });
 

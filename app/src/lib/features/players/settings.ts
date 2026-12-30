@@ -9,7 +9,7 @@ import type { VisibilityKey } from './types.js';
 export const PRIVACY_ROWS: readonly { key: VisibilityKey; label: string }[] = [
 	{ key: 'picture', label: 'Profile picture' },
 	{ key: 'stats', label: 'Stats' },
-	{ key: 'home_club', label: 'Home club' },
+	{ key: 'club', label: 'Clubs' },
 	{ key: 'city_region', label: 'City and region' },
 	{ key: 'gender_division', label: 'Gender' },
 	{ key: 'age_group', label: 'Age' },
@@ -85,6 +85,16 @@ export const CITY_REGION_SEARCH =
 /** The line for Profile picture while it is locked off, as for City and region. */
 export const PICTURE_FROM_18 = 'You can show your profile picture from age 18.';
 
+/** The line for Clubs while it is locked off, as for City and region. */
+export const CLUBS_FROM_18 = 'You can show your clubs from age 18.';
+
+/** What Clubs covers: each club the player is in and each club's member list (frontend#993). */
+const CLUBS_SHOWN =
+	"Your home club and every other club you're in. While you're in player search, you're also in each club's list of members.";
+
+/** Player search is the other half of a member list. Adults only, as nobody else is in one. */
+const SEARCH_CLUBS = "It also decides whether you're in your clubs' lists of members.";
+
 /**
  * The settings the backend won't let a player aged 13 to 17 widen to signed-in players
  * (`_WIDEN_FROM_18_MESSAGES`, backend ADR 0097). Narrowing them always works.
@@ -94,7 +104,8 @@ export const LOCKED_BEFORE_18: ReadonlySet<VisibilityKey> = new Set([
 	'city_region',
 	'gender_division',
 	'ranking',
-	'picture'
+	'picture',
+	'club'
 ]);
 
 /**
@@ -107,9 +118,12 @@ export function lockedOff(key: VisibilityKey, shown: boolean, nameLocked: boolea
 	return nameLocked && !shown && LOCKED_BEFORE_18.has(key);
 }
 
-/** A row's note, then what the switch does to community stats, which is left out before 18. */
-export function withCommunity(note: string, community: string, nameLocked: boolean): string {
-	return nameLocked ? note : `${note} ${community}`;
+/**
+ * A row's note, then a line for adults only, such as what the switch does to community stats, which
+ * is left out before 18.
+ */
+export function withAdult(note: string, line: string, nameLocked: boolean): string {
+	return nameLocked ? note : `${note} ${line}`;
 }
 
 /**
@@ -135,11 +149,14 @@ export function privacyNote(
 				: COMMUNITY_NOTES.city_region;
 		case 'picture':
 			return locked ? PICTURE_FROM_18 : null;
+		case 'club':
+			if (locked) return CLUBS_FROM_18;
+			return shown ? CLUBS_SHOWN : "You're in no club's list of members.";
 		case 'gender_division':
 			if (locked) {
 				return "Man or woman. You can show it from age 18. While it is hidden, so are your mixed, men's and women's doubles ratings.";
 			}
-			return withCommunity(
+			return withAdult(
 				"Man or woman. Hiding it also hides your mixed, men's and women's doubles ratings on your profile. Rankings follow your ranking settings.",
 				COMMUNITY_NOTES.gender_division,
 				nameLocked
@@ -149,12 +166,16 @@ export function privacyNote(
 				? "Other players can't see your age until you turn 18. This choice applies from then."
 				: `Your age in years, never your birth month or year. ${COMMUNITY_NOTES.age_group}`;
 		case 'search':
-			if (!shown) {
-				return locked
-					? 'You can be in player search from age 18. Other players can still add you to a match by your OPEN Code.'
-					: 'Other players can still add you to a match by your OPEN Code.';
+			if (locked) {
+				return 'You can be in player search from age 18. Other players can still add you to a match by your OPEN Code.';
 			}
-			return 'Other players can still add you to a match by your OPEN Code, and your profile still opens by code.';
+			return withAdult(
+				shown
+					? 'Other players can still add you to a match by your OPEN Code, and your profile still opens by code.'
+					: 'Other players can still add you to a match by your OPEN Code.',
+				SEARCH_CLUBS,
+				nameLocked
+			);
 		default:
 			return null;
 	}

@@ -1,6 +1,7 @@
 import { mockStore, type MockStore } from '../store';
 import { createAgreementHandlers } from './agreements';
 import { createAllauthHandlers } from './allauth';
+import { createClubMemberHandlers } from './club-members';
 import { createClubHandlers } from './clubs';
 import { createCommunityHandlers } from './community';
 import { createDataExportHandlers } from './data-export';
@@ -63,6 +64,7 @@ export function createHandlers(store: MockStore = mockStore) {
 		...createEventHandlers(store),
 		...createOrganizerHandlers(store),
 		...createClubHandlers(store),
+		...createClubMemberHandlers(store),
 		...createPictureHandlers(store),
 		...createPredictionHandlers(store),
 		...createCommunityHandlers(store),

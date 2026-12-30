@@ -8,6 +8,7 @@
 		titleId,
 		place = '',
 		divisionAge = '',
+		detail = '',
 		compact = false,
 		picture = null
 	}: {
@@ -17,6 +18,8 @@
 		place?: string;
 		/** Gender and age, only what the viewer is shown. */
 		divisionAge?: string;
+		/** One more line, such as a club's number of members. */
+		detail?: string;
 		/** The subpage size: a smaller avatar and place and gender on one line. */
 		compact?: boolean;
 		/** The picture the API sent, or null for the initials. The small size fits every header. */
@@ -45,6 +48,9 @@
 		{/if}
 		{#if divisionAge}
 			<p class="text-muted wrap-anywhere" data-testid="player-division-age">{divisionAge}</p>
+		{/if}
+		{#if detail}
+			<p class="text-muted wrap-anywhere">{detail}</p>
 		{/if}
 	</div>
 </div>

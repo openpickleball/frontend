@@ -6,8 +6,8 @@
 	import { ShareOrCopy } from '#lib/ui/share-or-copy.svelte.js';
 	import { SHARE_CLUB_TEXT, clubLink } from '../copy.js';
 
-	/** Share the club's link, or copy it. `children` are more buttons in the same row. */
-	let { code, children }: { code: string; children?: Snippet } = $props();
+	/** Share the club's link, or copy it. `before` and `children` are more buttons in the same row. */
+	let { code, before, children }: { code: string; before?: Snippet; children?: Snippet } = $props();
 
 	const link = new ShareOrCopy({
 		data: () => ({ text: SHARE_CLUB_TEXT, url: clubLink(code) }),
@@ -19,6 +19,7 @@
 
 <div class="relative grid gap-2">
 	<div class="flex flex-wrap gap-3">
+		{@render before?.()}
 		<Button variant="outline" onclick={() => void link.press()} aria-disabled={link.sharing}>
 			{#if link.menuFailed}
 				<CopyIcon aria-hidden="true" />Copy link

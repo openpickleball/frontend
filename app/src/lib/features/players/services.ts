@@ -220,7 +220,7 @@ function toMySettings(dto: MyPlayerOut): MySettings {
 		nameLocked: dto.name_format_locked,
 		privacy: {
 			stats: p.stats_visibility,
-			home_club: p.home_club_visibility,
+			club: p.club_visibility,
 			city_region: p.city_region_visibility,
 			gender_division: p.gender_division_visibility,
 			age_group: p.age_group_visibility,
@@ -262,11 +262,19 @@ export async function fetchMySettings(options: OwnReadOptions = {}): Promise<MyS
 let saves = 0;
 
 /**
- * How many times the player saved their name, place or privacy settings since the app opened. A
- * list kept in memory with the player's own row in it, such as a ranking, may be out of date once
- * this has moved.
+ * How many times the player saved their name, place or privacy settings, or changed a club they are
+ * in, since the app opened. A list kept in memory with the player's own row in it, such as a
+ * ranking, may be out of date once this has moved.
  */
 export const mySettingsSaves = (): number => saves;
+
+/**
+ * Count a change of the player's own that another feature sent, such as joining a club, so a kept
+ * list isn't given back after it. Call it after an unclear answer too, because it may have worked.
+ */
+export function noteOwnChange(): void {
+	saves++;
+}
 
 /**
  * Save a change with `PATCH me/player` and return the settings the backend now holds.

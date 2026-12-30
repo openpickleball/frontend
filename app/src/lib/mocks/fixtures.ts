@@ -638,6 +638,15 @@ const PLAYER_ORGANIZERS: Partial<Record<PlayerKey, FixtureMembership[]>> = {
 	bothroles: [membership(SALTMARSH, 'admin')]
 };
 
+/**
+ * The players who joined a club, by code. The backend lists only those who show their clubs and are in
+ * search, with an active account: `saul` and the player aged 13 to 17 are in the club and not listed.
+ */
+export const CLUB_MEMBERS: readonly { club: string; player: string }[] = [
+	...PLAYERS.filter((p) => p.key !== 'tamsin'),
+	MINOR_PLAYER
+].map((p) => ({ club: GRANTED_CLUB, player: p.code }));
+
 /** The clubs each account with a player is an admin of. */
 const PLAYER_CLUBS: Partial<Record<PlayerKey, readonly string[]>> = {
 	warden: [GRANTED_CLUB, TARNWICK_CLUB],

@@ -1,6 +1,6 @@
 /**
- * A club's own operations (`/api/v1/clubs`, backend ADR 0021): its page and a report of it, a new
- * club, its profile, its admins and invites, and the organizers it allows. Each throws an `AppError` when it fails, and
+ * A club's own operations (`/api/v1/clubs`, backend ADR 0021): its page and a report of it, its
+ * members (its ADR 0173), a new club, its profile, its admins and invites, and the organizers it allows. Each throws an `AppError` when it fails, and
  * an admin's call `AccountChanged` when another account signed in before the answer came back.
  *
  * Display only: the backend decides who may manage a club. For an admin's call, a 404 may mean that the account is no
@@ -12,6 +12,7 @@ import {
 	CLUB_TAKEN_DOWN,
 	api as appApi,
 	isAppError,
+	toAppError,
 	unwrap,
 	type ApiOption,
 	type OpenComponents
@@ -31,6 +32,7 @@ import {
 	readOrRefresh,
 	stepUp
 } from '#lib/features/organizer/index.js';
+import { changeOwnPlayer, noteOwnChange } from '#lib/features/players/index.js';
 
 export type { ClubProfile };
 /** The fields a change may send: only those that changed. */
@@ -70,6 +72,78 @@ export async function reportClub(
 ): Promise<ClubReport> {
 	const params = { path: { code: club } };
 	return unwrap(api.open.POST('/api/v1/clubs/{code}/reports', { params, body: { reason } }));
+}
+
+/** A club the player is in (`MyClubOut`). */
+export type MyClub = OpenComponents['schemas']['MyClubOut'];
+/** A player in a club's list of members: the name they show, and their OPEN Code. */
+export type ClubMember = OpenComponents['schemas']['ClubMemberOut'];
+/** One page of a club's members, and how many there are in all. */
+export type ClubMembersPage = OpenComponents['schemas']['ClubMembersOut'];
+
+/**
+ * Send a change of the clubs the player is in. It counts as a change of their own, also when no clear
+ * answer came, because it may have been made. A refusal changed nothing.
+ */
+async function changeOwnClubs<T>(send: () => Promise<T>): Promise<T> {
+	try {
+		const answer = await changeOwnPlayer(send);
+		noteOwnChange();
+		return answer;
+	} catch (error) {
+		if (isUnclear(toAppError(error))) noteOwnChange();
+		throw error;
+	}
+}
+
+/**
+ * `join_club`. A repeat gets the same answer. Throws an `AppError`: 409 `club_limit` for one club too
+ * many, 404 for a club that is gone or an account with no player. Like the two after it, it goes to
+ * whoever the cookie signs in, so ask `stillSameAccount()` right before.
+ */
+export async function joinClub(club: string, { api = appApi }: ApiOption = {}): Promise<MyClub> {
+	const params = { path: { code: club } };
+	return changeOwnClubs(() => unwrap(api.open.PUT('/api/v1/clubs/{code}/membership', { params })));
+}
+
+/** `leave_club`. It also ends the home club, when this is it. A repeat gets the same answer. */
+export async function leaveClub(club: string, { api = appApi }: ApiOption = {}): Promise<void> {
+	const params = { path: { code: club } };
+	await changeOwnClubs(() =>
+		unwrap(api.open.DELETE('/api/v1/clubs/{code}/membership', { params }))
+	);
+}
+
+/** `list_my_memberships`: the clubs the player is in, the home club first. */
+export async function myMemberships({ api = appApi }: ApiOption = {}): Promise<MyClub[]> {
+	return unwrap(api.open.GET('/api/v1/me/clubs'));
+}
+
+/**
+ * Set the home club, or remove it with null, and give the one the backend now has. It sends
+ * `home_club` and nothing else. Setting one joins it, so the limit of clubs can refuse it (a 422).
+ */
+export async function setHomeClub(
+	club: string | null,
+	{ api = appApi }: ApiOption = {}
+): Promise<{ code: string; name: string } | null> {
+	const player = await changeOwnClubs(() =>
+		unwrap(api.open.PATCH('/api/v1/me/player', { body: { home_club: club } }))
+	);
+	return player.home_club;
+}
+
+/**
+ * `list_club_members`: a page of the players who show their clubs and are in player search, by name.
+ * `q` finds the start of a word of the name. Throws an `AppError`: a 429 past 30 a minute or 300 a day.
+ */
+export async function clubMembers(
+	club: string,
+	{ q, offset }: { q?: string; offset?: number } = {},
+	{ api = appApi, signal }: ApiOption & { signal?: AbortSignal } = {}
+): Promise<ClubMembersPage> {
+	const params = { path: { code: club }, query: { q, offset } };
+	return unwrap(api.open.GET('/api/v1/clubs/{code}/members', { params, signal }));
 }
 
 /**

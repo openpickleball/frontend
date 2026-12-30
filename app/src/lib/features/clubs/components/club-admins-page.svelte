@@ -49,7 +49,7 @@
 		removeNotAllowed,
 		removeText,
 		tooManyInvites,
-		youLeft
+		youLeftAdmins
 	} from '../copy.js';
 	import {
 		inviteClubAdmin,
@@ -173,7 +173,7 @@
 	 * by then, and with it what it knows.
 	 */
 	async function left() {
-		const text = youLeft(name);
+		const text = youLeftAdmins(name);
 		const others = session.clubs?.some((c) => looseCode(c.club) !== looseCode(code)) ?? false;
 		const to = session.isOrganizer || others ? ROUTES.organizer : ROUTES.home;
 		page.focusContentAfter();

@@ -41,7 +41,7 @@ type Schemas = components['schemas'];
 /** Fixed texts, as `apps/clubs/club_self_service.py` has them. */
 const ADDRESS_NOT_VERIFIED = 'Verify your email address before creating a club.';
 const INVITE_SENT = 'If the address can be invited, an invite email is on its way.';
-const CONFLICTS: Record<Exclude<ClubRefusal, 'not_found'>, string> = {
+const CONFLICTS: Record<Exclude<ClubRefusal, 'not_found' | 'club_limit'>, string> = {
 	create_limit: 'This account is already an admin of as many clubs as it may create.',
 	open_invites_limit:
 		'This club has too many open invites. Wait until some are accepted or expire.',
@@ -53,7 +53,7 @@ const CONFLICTS: Record<Exclude<ClubRefusal, 'not_found'>, string> = {
 	name_locked: "This club's name is in use and cannot be changed here. Ask OPEN staff to rename it."
 };
 
-const refusal = (kind: ClubRefusal): Response =>
+const refusal = (kind: Exclude<ClubRefusal, 'club_limit'>): Response =>
 	kind === 'not_found' ? notFound() : ninjaError(409, kind, CONFLICTS[kind]);
 
 /**
