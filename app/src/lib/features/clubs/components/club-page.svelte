@@ -72,8 +72,11 @@
 	} = $props();
 
 	const view = untrack(() => new ClubView(deps));
+	// A pick for the rankings replaces the address, and then `code` is sent again with the same text. An
+	// effect that reads the prop runs again for that. A derived value only tells about another club.
+	const wanted = $derived(code);
 	$effect(() => {
-		const current = code;
+		const current = wanted;
 		untrack(() => void view.load(current));
 		return () => view.cancel();
 	});

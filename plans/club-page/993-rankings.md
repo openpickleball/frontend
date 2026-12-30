@@ -120,3 +120,9 @@ Measured on the default branch (84d30294): no planned test says that two inputs 
 Baseline there: `pnpm check` has no errors, `pnpm test` passes 1224 files and 12888 tests, and `pnpm check:size` gives Sign in 201.9 KB of 203 and Home 227.6 KB of 228. So Home has 0.4 KB left: if it goes over, make something smaller.
 
 Approved by Brad on 2026-12-30, at High tier.
+
+## Found while building
+
+- A pick replaces the address, and SvelteKit then sends the page a new `params` with the same code. The effect in `ClubPage` that reads the club ran again for it, so the page went back to "Loading the club" and a player on a keyboard lost their place. The effect now follows a derived value, which changes only with the code (`e2e/club-pick-keeps-page.spec.ts`).
+- `RANKING_ROWS[].community` is now `adult`, because those notes also hold the words about a club's rankings, which a player aged 13 to 17 doesn't get.
+- `RankingFeed.refreshing` is public: a list whose new read is out is never kept for Back.
