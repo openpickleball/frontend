@@ -75,6 +75,20 @@ it('has no picture for any club at first', async () => {
 	expect((await read(api)).data?.picture).toBeNull();
 });
 
+/** Who is in a club changes nothing about its picture (backend#884). */
+it("is in the player's own clubs too, and stays through a join and a leave", async () => {
+	const shown = (await upload(await signedIn(WARDEN_EMAIL))).data!.picture;
+	const api = await signedIn(VERIFIED_EMAIL);
+	const params = { path: { code: GRANTED_CLUB } };
+	const joined = await api.open.PUT('/api/v1/clubs/{code}/membership', { params });
+	expect(joined.data?.picture).toEqual(shown);
+	const mine = (await api.open.GET('/api/v1/me/clubs')).data!;
+	expect(mine.find((one) => one.club === GRANTED_CLUB)?.picture).toEqual(shown);
+	expect((await read(api)).data).toMatchObject({ is_member: true, picture: shown });
+	await api.open.DELETE('/api/v1/clubs/{code}/membership', { params });
+	expect((await read(api)).data).toMatchObject({ is_member: false, picture: shown });
+});
+
 describe('POST /api/v1/clubs/{code}/picture', () => {
 	it('gives the club with a new picture, for everyone who reads it', async () => {
 		const api = await signedIn(WARDEN_EMAIL);
