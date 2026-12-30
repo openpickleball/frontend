@@ -54,7 +54,7 @@ Under `app/` unless said.
 - **`features/clubs/components/club-rankings.svelte`, new.** The `Section`, `FormatPicker`, `PlayerRow`s, the failures, Show more, and "Rankings list at most the top 100 players." once the list ends at that depth. It follows `club-members.svelte` for focus and its alerts, not `StatsAlert`, whose "Wait a minute" is wrong after the day's limit.
 - **`features/clubs/components/club-page.svelte`.** Takes `pick` (a `FormatPick`) and, for tests, `rankings` (the read). It puts the section before Members and calls `changed()` with the member list's `reload()`. The one snapshot keeps both lists under one key and one stamp, `{ members, rankings }`, each null when it can't be kept. A list with nothing kept is read. `keepScroll` waits for both.
 - **`features/players/format-picker.svelte`.** Takes a `class`, so the section can drop the `mt-8` that is for a page's header.
-- **The route, `routes/clubs/[code]/`.** `+page.ts` also returns `format`. The signed-in part of `+page.svelte` moves to a component of its own, as `player-page.svelte` is on a player's page, because `addressPick` replaces the address. So it must not run for the welcome. `addressPick` is imported from the Insights route, as Community does.
+- **The route, `routes/clubs/[code]/`.** `+page.ts` also returns `format`. The signed-in part of `+page.svelte` moves to a component of its own (`signed-in-page.svelte`), as `player-page.svelte` is on a player's page, because `addressPick` replaces the address. So it must not run for the welcome. `addressPick` is imported from the Insights route, as Community does.
 - **`features/clubs/copy.ts` and `membership.svelte.ts`.** The texts below. What the join question said becomes `{ listed, ranked }` in place of one boolean, and null still means "it depends".
 - **`features/players/settings.ts`** (and `privacy-settings.svelte` if the row needs it). The notes below.
 - **Mocks.** `rankings.ts` shares its order, shared ranks, page size and depth between the two operations. `handlers/club-members.ts` gets the new route behind the same `overLimit` as the member list, with the 422s of `rankingQuery` for the format, `limit` and `offset`, and the 404 of the member list. Who is listed comes from `listedMembers` and the ranking setting. An area has no part in it, so there is no minimum of 5. The comment there that the app has neither changes.
@@ -74,7 +74,7 @@ Under `app/` unless said.
 - Player search, for an adult: "It also decides whether you can be in your clubs' lists of members and their rankings."
 - Appear in rankings, for an adult, before the line on community stats: "This covers your clubs' rankings too."
 
-Where an existing test has one of the changed texts typed in, that test changes with it. No other existing assertion changes.
+Where an existing test has one of the changed texts typed in, that test changes with it. Three more assertions change, because they list what the page or the load has: the section titles in `club-page.svelte.test.ts`, which also no longer forbids the word "ranking", and the load's answer in `club-visit.test.ts`, which now has `format`. Tests that render the club's page also give it a read of the rankings. `large-text` and `focus-clear-of-bars` wait for the Pilot rating label in place of a member's name.
 
 ## Order of work
 
@@ -90,7 +90,7 @@ Where an existing test has one of the changed texts typed in, that test changes 
 
 - **The question at Join (riskiest).** It is what a player agrees to. If it leaves out the ranking, or the check before the send looks only at the member list, a player's rating shows in a club without being told. Criteria 10 and 11.
 - **Rows from before a change that Back gives to the player after it.** `readFor` moves to the new stamp at the change, while the old rows still show. So `kept` has to be null while a refresh is out, and the other format has to be gone.
-- **The page jumps.** Rankings is above Members, so when it lands last it pushes them down. The loading shapes hold some of the place. If the e2e is over 0.1 in either order, hold more in the section while it loads. Never make one list wait for the other.
+- **The page jumps.** Rankings is above Members, so when it lands last it pushes them down. The loading shapes hold some of the place. Never make one list wait for the other. Built: the first measure was 0.11 at 390px with nobody ranked, because three loading rows are taller than the empty text and the members jump up. So the section holds two rows, not more: at most 0.076 with nobody ranked, 0.046 with one and 0.004 with a full page, whichever list comes last.
 - **The address.** `addressPick` replaces the address in an effect. On the welcome that would drop what else the address holds, so it runs only for a signed-in player. A replace also resets the snapshot's key, which has to keep working with two lists.
 - **The limit.** A visit now takes two reads of 30 a minute, and PR 8 makes it three. This PR doesn't wait for a section to come into view. PR 8 decides that.
 - **Players' rankings.** `RankingFeed` is theirs. The changes only add to it, and its existing tests don't change.

@@ -7,7 +7,8 @@
  * - `CreateClub`: the `/clubs/new` page body, for any signed-in player. `CREATE_CLUB` and its hint
  *   name the Settings row that links to it.
  * - `ClubPage`: the `/clubs/{code}` page body: the club with its picture, join and leave, the home club, its link to
- *   share, the way to its admin page for an admin, its members, and the report for everyone else.
+ *   share, the way to its admin page for an admin, its rankings, its members, and the report for everyone
+ *   else. It takes the `FormatPick` for the rankings, which the route keeps in the address.
  * - `ManageClubPage`: the `/clubs/{code}/manage` page body, for the club's admins: the profile with
  *   its edit, the picture, and the way to its organizers and admins.
  * - `ClubOrganizersPage` and `ClubAdminsPage`: `/clubs/{code}/organizers` and `/clubs/{code}/admins`.

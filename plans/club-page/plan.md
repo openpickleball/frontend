@@ -1,6 +1,6 @@
 # Club page
 
-**Status:** active. Approved on 2026-12-28. PRs 1 to 6 are built.
+**Status:** active. Approved on 2026-12-28. PRs 1 to 7 and 9 are built.
 
 ## Goal
 
@@ -70,7 +70,7 @@ Checked on 2026-12-29 against the schema on the backend's `main`, which now diff
 | Member list and search | On `main`: `GET clubs/{code}/members`. The app uses it | backend#884 |
 | The setting for a player's clubs | On `main`: `club_visibility`. The app uses it, as "Clubs" on Profile visibility | backend#884 |
 | Picture | On `main`: `picture` of `get_club`, and `POST` and `DELETE clubs/{code}/picture` with its reports. The app uses them all. Not in the backend's latest release, v0.3.0, on 2026-12-29 | backend#885 |
-| Rankings | On `main`: `GET clubs/{code}/rankings` | backend#886, after #884 |
+| Rankings | On `main`: `GET clubs/{code}/rankings`. The app uses it | backend#886, after #884 |
 | Matches | On `main`: `GET clubs/{code}/matches` | backend#887, after #884 |
 | Reports, and a club taken down | On `main`: `POST clubs/{code}/reports`, and `taken_down` for the club's admins. The app uses both. Not live on 2026-12-29 | backend#888 |
 
@@ -101,7 +101,7 @@ The app has no feature switches, and a `v*` tag releases all of `main`. So each 
 - [x] **PR 4: the setting.** The "Home club" switch on Profile visibility becomes "Clubs", with new words, on the field the backend has by then (question 4). It is the first of the three, because the text at Join links to it.
 - [x] **PR 5: membership.** Join, Leave, home club and the number of members.
 - [x] **PR 6: Members.** The list, Show more, and the search. PRs 4, 5 and 6 are one pull request, planned in `993-members.md`.
-- [ ] **PR 7: Rankings.** From here on, the words at the setting and at Join also say that a member who is in OPEN's rankings shows in the club's rankings, with their rating.
+- [x] **PR 7: Rankings.** Planned in `993-rankings.md`. From here on, the words at the setting and at Join also say that a member who is in OPEN's rankings shows in the club's rankings, with their rating.
 - [ ] **PR 8: Matches.** The words at the setting and at Join also say from here on that matches at a club can be listed on its page.
 - [x] **PR 9: the picture.** Add, change and remove on `/manage`, the picture in the header, and Report picture. It reuses `PictureCropDialog`, `ProfilePictureSection`'s rules and `ReportPictureDialog`, taken apart where they are tied to a player.
 - [ ] **PR 10: your clubs.** A "Your clubs" section at the end of Home, only when you are in a club, with the home club marked. It never shows on another player's page or in the preview. Simple Home is a page of its own, so it needs its own links to the player's clubs (see Simple view).
@@ -279,3 +279,5 @@ They were noted on the issues on December 27, 2026.
 - 2026-12-28 (10a): players are told that their setting covers more by the new policy version, which a backend release before the one with backend#884 asks them to accept. This accepts that a player who doesn't open the app between the two isn't told first.
 - 2026-12-29: PRs 4, 5 and 6 are one pull request. After a change the club, the settings and the memberships are read again, and the page shows only what they say.
 - 2026-12-29: the header leaves the number of members out at 0. A member who isn't in the list would read "0 members" beside "You're a member."
+- 2026-12-30 (PR 7): the Doubles and Singles picker is under the title of Rankings, and the pick is in `?format=`. The other format is read only once it is picked, because the rankings and the members share 30 reads a minute and 300 a day.
+- 2026-12-30 (PR 7): Join, Clubs, Player search and Appear in rankings say what they decide about a club's rankings. Join asks again when the player would be ranked now and the question didn't say so. There is no switch of its own for a club's rankings (backend ADR 0175).
