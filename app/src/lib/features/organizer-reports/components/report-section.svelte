@@ -96,9 +96,12 @@
 		problem = null;
 	});
 
+	// A page can read the same club or match again and pass a new object's code. A derived value only
+	// tells the effect below when the text of the code differs.
+	const shown = $derived(about);
 	// Another page: this one's dialog and its answer are not that one's.
 	$effect.pre(() => {
-		void about;
+		void shown;
 		run++;
 		open = false;
 		busy = false;

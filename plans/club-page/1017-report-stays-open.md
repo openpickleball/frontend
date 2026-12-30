@@ -65,4 +65,4 @@ Measured on `main` at 12b1e774 with a throwaway test, `pnpm exec vitest run src/
 | Same code in a new object, dialog stays | fails, no dialog | passes |
 | Another club closes the dialog | passes | passes |
 
-The match page was not measured. Its test must be seen to fail first. If it passes on `main`, keep it as a guard and correct the Problem section.
+The match page has the same problem. Without the `$derived`, both cases in `match-view-report-reread` fail: the dialog goes when a new copy of the match lands, and a report that is out ends with no toast. With it, both pass.
