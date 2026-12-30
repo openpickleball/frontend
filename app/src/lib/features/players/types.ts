@@ -27,6 +27,12 @@ export type SignupDetails = {
  */
 export type Picture = { small: string; large: string };
 
+/**
+ * How sending a picture ended. `saved`: it shows now. `retry`: not saved, and the player may try again
+ * in the crop. `over`: trying again there can't help, so the crop closes and the section says why.
+ */
+export type PictureOutcome = 'saved' | 'retry' | 'over';
+
 /** Why a player reports another player's picture. The backend's `PictureReportReason`. */
 export type PictureReportReason = OpenComponents['schemas']['PictureReportReason'];
 

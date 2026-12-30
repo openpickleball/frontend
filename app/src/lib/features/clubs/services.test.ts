@@ -11,7 +11,8 @@ import {
 	loadAccountState,
 	reauthPrompt,
 	session,
-	settledClubs
+	settledClubs,
+	takeClub
 } from '#lib/features/auth/index.js';
 import { AccountChanged } from '#lib/features/organizer/index.js';
 import { CLUB_CREATE_LIMIT } from '#lib/mocks/clubs.js';
@@ -220,6 +221,49 @@ describe('updateClub', () => {
 		});
 		expect(browser.calls).toEqual([`PATCH ${GRANTED}`, `PATCH ${TARNWICK}`, CLUBS]);
 		expect(session.isAdminOfClub(TARNWICK_CLUB)).toBe(false);
+	});
+
+	/** The picture has changes of its own, so an edit's answer can hold an older one (frontend#993). */
+	describe('and the picture', () => {
+		const shown = () => session.clubFor(TARNWICK_CLUB)!;
+		const NEWER = { small: '/made-up/newer-128.png', large: '/made-up/newer-512.png' };
+		const edit = () => updateClub(TARNWICK_CLUB, { name: 'Tarnwick Club' }, browser);
+
+		it.each([
+			['added', NEWER],
+			['removed', null]
+		])('keeps one that was %s here while the edit was out', async (_, picture) => {
+			takeClub({ ...shown(), picture: { small: '/made-up/128.png', large: '/made-up/512.png' } });
+			browser.afterAnswer = () => takeClub({ ...shown(), picture });
+			await edit();
+			expect(shown()).toMatchObject({ name: 'Tarnwick Club', picture });
+		});
+
+		it("takes the answer's when nothing changed here, as from another admin", async () => {
+			mockStore.state.clubs = structuredClone([...CLUB_FIXTURES]).map((club) => ({
+				...club,
+				picture: { version: 'v9' }
+			}));
+			await edit();
+			expect(shown().picture?.large).toContain('/v9/');
+		});
+
+		it('brings no picture back that was removed here meanwhile', async () => {
+			mockStore.state.clubs = structuredClone([...CLUB_FIXTURES]).map((club) => ({
+				...club,
+				picture: { version: 'v9' }
+			}));
+			takeClub({ ...shown(), picture: NEWER });
+			browser.afterAnswer = () => takeClub({ ...shown(), picture: null });
+			await edit();
+			expect(shown()).toMatchObject({ name: 'Tarnwick Club', picture: null });
+		});
+
+		it('takes the whole answer when the app has the club no more', async () => {
+			browser.afterAnswer = () => (session.clubs = []);
+			await edit();
+			expect(shown().name).toBe('Tarnwick Club');
+		});
 	});
 });
 

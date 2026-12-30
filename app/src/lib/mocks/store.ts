@@ -211,6 +211,7 @@ import {
 	type MockVerificationRequest,
 	type OrganizerInviteAcceptResult
 } from './organizers';
+import type { MockClubPictureReport } from './club-pictures';
 import { type MockPictureReport } from './pictures';
 
 type Schemas = components['schemas'];
@@ -627,6 +628,10 @@ export type MockState = {
 	clubReports?: MockClubReport[];
 	/** Club report requests each account made, by email. Older snapshots have none. */
 	clubReportRequests?: Record<string, number>;
+	/** The same two for reports of a club's picture, and its upload requests by account. */
+	clubPictureReports?: MockClubPictureReport[];
+	clubPictureReportRequests?: Record<string, number>;
+	clubPictureUploadRequests?: Record<string, number>;
 	/** The backend's `MATCH_PREDICTIONS_ENABLED` is off: `me/match-prediction` is always a 404. */
 	predictionsOff?: boolean;
 	/**

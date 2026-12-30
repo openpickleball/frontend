@@ -1,6 +1,7 @@
 /**
- * Every string the club pages show (frontend#518): `/clubs/new`, a club's page at `/clubs/[code]`
- * and the admin pages under it, the Clubs section of Organize, and a club's invite. `club` is the club's name, `code` an
+ * The strings the club pages show (frontend#518): `/clubs/new`, a club's page at `/clubs/[code]`
+ * and the admin pages under it, the Clubs section of Organize, and a club's invite. Those about a club's
+ * picture are in `picture-copy.ts`. `club` is the club's name, `code` an
  * organizer's OPEN Code and `admin` what an admin is called: their name, or their OPEN Code. A few
  * short labels, such as Cancel and Save, are in the components.
  *

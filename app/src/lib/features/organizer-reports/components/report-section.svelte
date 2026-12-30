@@ -45,7 +45,8 @@
 		texts,
 		returnTo,
 		send,
-		subject
+		subject,
+		more
 	}: {
 		/** The start of the ids here, for one kind of report. */
 		id: string;
@@ -58,6 +59,8 @@
 		send: (reason: Reason) => Promise<unknown>;
 		/** The line under the dialog's title: what the report is about. */
 		subject: Snippet;
+		/** Something else to report here. It stays after a final answer. */
+		more?: Snippet;
 	} = $props();
 
 	const STATE_ID = $derived(`${id}-state`);
@@ -256,5 +259,8 @@
 				</DialogContent>
 			</Dialog>
 		</div>
+	{/if}
+	{#if more}
+		<div class="mt-4">{@render more()}</div>
 	{/if}
 </Section>

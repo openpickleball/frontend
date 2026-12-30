@@ -150,7 +150,7 @@ export async function clubMembers(
  * After which refusal the clubs are read again: a 404, and a 409 for a club that OPEN took down, so
  * the club's admin page says so. No other conflict says anything about them.
  */
-const readAgain = {
+export const readAgain = {
 	statusFor: (error: unknown) => (isAppError(error) && error.code === CLUB_TAKEN_DOWN ? 409 : 404),
 	refresh: loadClubs
 };
@@ -212,7 +212,8 @@ export async function createClub(
 
 /**
  * `update_club`. It needs two-factor, but no recent step. With no clear answer the change may have
- * been made, so it reads the clubs again before it throws.
+ * been made, so it reads the clubs again before it throws. The answer's picture can be older than a
+ * change of the picture that landed meanwhile, so then the one the app has stays.
  */
 export async function updateClub(
 	club: string,
@@ -224,11 +225,16 @@ export async function updateClub(
 		readOrRefresh(
 			async () => {
 				const params = { path: { code: club } };
+				const before = session.clubFor(club)?.picture;
 				try {
 					const updated = await unwrap(
 						api.open.PATCH('/api/v1/clubs/{code}', { params, body: changes })
 					);
-					if (!changed()) takeClub(updated);
+					if (changed()) return;
+					const now = session.clubFor(club);
+					// A picture's address changes with the picture.
+					const newer = now && now.picture?.large !== before?.large;
+					takeClub(newer ? { ...updated, picture: now.picture } : updated);
 				} catch (error) {
 					if (!changed() && isAppError(error) && isUnclear(error)) await loadClubs(options);
 					throw error;

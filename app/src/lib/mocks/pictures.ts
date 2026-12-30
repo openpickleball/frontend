@@ -22,7 +22,7 @@ export const PICTURE_REPORTS_A_DAY = 10;
 export const PICTURE_MAX_BYTES = 5 * 1024 * 1024;
 
 /** The picture file types the backend takes. Anything else is a 422. */
-const PICTURE_TYPES: readonly string[] = ['image/jpeg', 'image/png', 'image/webp'];
+export const PICTURE_TYPES: readonly string[] = ['image/jpeg', 'image/png', 'image/webp'];
 
 /**
  * A report of a player's picture: the reported player, the reason and when. `email` is the
