@@ -128,3 +128,9 @@ Measured on the default branch (a69ecfde): no planned test says that two inputs 
 Baseline there: `pnpm check` has no errors, `pnpm test` passes 1230 files and 12972 tests, and `pnpm check:size` gives Sign in 202.0 KB of 203 and Home 227.7 KB of 228.
 
 Approved by Brad on 2026-12-30, at High tier, with the words at Join as above and the matches loading with the page.
+
+## Found while building
+
+- The row is a component of its own, `NeutralMatchRow`, and not a union in `PlayerMatchRow`, whose tag, rating line and link all read a `Match`. The scoreboard that both draw moved to `row-scoreboard.svelte`.
+- `MatchList` stays as it is. Made generic, it no longer passed the type check in its own test, which must not change. The section uses `ItemGroup`, as the two other lists on the page do.
+- The fixtures have one match that the club lists (Larkspur Winter League, October 25), so a test that needs none, or more, changes the mock state.

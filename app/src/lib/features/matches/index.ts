@@ -178,6 +178,8 @@
  *   feed reads your own list (`listMyMatches`). An organizer's row has no rating line. The row opens the match page only with `href`: only a match's players
  *   can. A row with `href`, not an organizer's, shows the match's `matchTag`, none when it is
  *   only "Confirmed". Any other row shows the match's status.
+ * - A list about no player, such as a club's matches: `NeutralMatchRow`, from a `RowMatch`, which
+ *   has no viewer and no status. Team A comes first and nobody is named the winner.
  */
 export {
 	MatchCache,
@@ -272,7 +274,8 @@ export {
 	teamNames,
 	viewpoint,
 	wonTag,
-	type MatchTag
+	type MatchTag,
+	type RowMatch
 } from './format.js';
 export { keepScroll } from './keep-scroll.svelte.js';
 export { matchesAddress } from './list-address.js';
@@ -287,7 +290,8 @@ export { default as OrganizerDisputes } from './components/organizer-disputes.sv
 export { default as MatchRow } from './components/match-row.svelte';
 export { default as MatchList } from './components/match-list.svelte';
 export { default as PlayerMatches } from './components/player-matches.svelte';
-export { default as PlayerMatchRow } from './components/player-match-row.svelte';
+export { default as PlayerMatchRow, feedRowId } from './components/player-match-row.svelte';
+export { default as NeutralMatchRow } from './components/neutral-match-row.svelte';
 export { default as MatchTags } from './components/match-tags.svelte';
 export { default as StatusPanel } from './components/status-panel.svelte';
 export { default as DisputeDialog } from './components/dispute-dialog.svelte';

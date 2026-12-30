@@ -17,6 +17,15 @@ import {
 } from '#lib/domain/index.js';
 import type { HoldState } from './cache.svelte.js';
 
+/** What a match row needs when it is about no player and has no viewer, such as in a club's list. */
+export type RowMatch = Pick<
+	Match,
+	'code' | 'format' | 'playedOn' | 'bestOf' | 'teamA' | 'teamB' | 'games'
+> & {
+	/** The Event's name, or null for a match with no Event. */
+	eventName: string | null;
+};
+
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = [
 	'January',
