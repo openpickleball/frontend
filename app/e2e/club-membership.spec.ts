@@ -168,13 +168,13 @@ for (const [who, change, before, after] of [
 		'whose clubs are hidden',
 		{ club: 'private' },
 		"Your clubs are hidden, so you won't be in the club's list of members or its matches.",
-		"You're a member. Your clubs are hidden, so you're not in the list."
+		"You're a member. Your clubs are hidden, so you're not in the club's list of members."
 	],
 	[
 		'who is not in player search',
 		{ search: 'private' },
 		"You're not in player search, so you won't be in the club's list of members.",
-		"You're a member. You're not in player search, so you're not in the list."
+		"You're a member. You're not in player search, so you're not in the club's list of members."
 	]
 ] as const) {
 	test(`tells a player ${who} why they are not in the list`, async ({ page }) => {

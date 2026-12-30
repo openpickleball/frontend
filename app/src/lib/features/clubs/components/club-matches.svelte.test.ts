@@ -10,7 +10,9 @@ import { page } from 'vitest/browser';
 import { snapshot } from '$app/navigation';
 import { navigating } from '$app/state';
 import { session } from '#lib/features/auth/index.js';
+import type { Api } from '#lib/api/index.js';
 import { forgetKeptLists, noteOwnChange } from '#lib/features/players/index.js';
+import { updateMySettings } from '#lib/features/players/services.js'; // eslint-disable-line boundaries/dependencies -- the real save counts itself, which is what these tests need
 import { joinClub, leaveClub, setHomeClub } from '../services.js';
 import type { ClubMatchesPage, clubMatches, clubMembers } from '../services.js';
 import ClubPage from './club-page.svelte';
@@ -188,14 +190,14 @@ describe('Show more', () => {
 	});
 });
 
-describe('a change of the own clubs', () => {
-	const press = async (name: RegExp, confirm?: string) => {
-		await page.getByRole('button', { name }).click();
-		if (confirm) {
-			await page.getByRole('alertdialog').getByRole('button', { name: confirm }).click();
-		}
-	};
+async function press(name: RegExp, confirm?: string) {
+	await page.getByRole('button', { name }).click();
+	if (confirm) {
+		await page.getByRole('alertdialog').getByRole('button', { name: confirm }).click();
+	}
+}
 
+describe('a change of the own clubs', () => {
 	it.each([
 		['a join', false, joinClub, /^Join/, 'Join'],
 		['a leave', true, leaveClub, /^Leave/, 'Leave'],
@@ -284,5 +286,97 @@ describe('Back', () => {
 		await back(key);
 		await expect.element(rows().nth(4)).toBeVisible();
 		expect(matches).toHaveBeenCalledOnce();
+	});
+
+	/** The real calls count what they change, so these two only have their request replaced. */
+	const answers = (data: unknown): Api => {
+		const send = async () => ({ data, response: new Response() });
+		return { open: { PUT: send, PATCH: send } } as unknown as Api;
+	};
+	/** Clubs turned off on Profile visibility: the answer to that save lands now. */
+	const saveLands = () =>
+		updateMySettings(
+			{ privacy: { club: 'private' } },
+			{ api: answers({ privacy: {}, picture: null }) }
+		);
+	/** Joins the club, and waits until the members, which a join changes, are read again. */
+	async function join() {
+		const real = await vi.importActual<typeof import('../services.js')>('../services.js');
+		vi.mocked(joinClub).mockImplementation(async (club) => {
+			isMember = true;
+			return real.joinClub(club, { api: answers(MINE) });
+		});
+		const before = members.mock.calls.length;
+		await press(/^Join/, 'Join');
+		await expect.element(page.getByRole('button', { name: /^Leave/ })).toBeVisible();
+		await vi.waitFor(() => expect(members).toHaveBeenCalledTimes(before + 1));
+		await expect.element(page.getByText('No members to show.')).toBeVisible();
+	}
+	/** Leaves the page as it is now, and comes Back to it. */
+	async function awayAndBack() {
+		const key = entry().capture();
+		expect(key).not.toBeNull();
+		await cleanup();
+		matches.mockClear();
+		await back(key);
+	}
+
+	it('keeps every row after a join, when no setting changed', async () => {
+		await open();
+		await more().click();
+		await expect.element(rows().nth(6)).toBeVisible();
+		await join();
+		await awayAndBack();
+		await expect.element(rows().nth(6)).toBeVisible();
+		expect(matches).not.toHaveBeenCalled();
+	});
+
+	it('reads again when a setting was saved after the rows came back, also after a join', async () => {
+		await back(await leave());
+		await expect.element(rows().nth(6)).toBeVisible();
+		await saveLands();
+		await join();
+		await awayAndBack();
+		await expect.element(rows().nth(4)).toBeVisible();
+		expect(matches.mock.calls.map(([, offset]) => offset)).toEqual([0]);
+	});
+
+	it('reads again when a setting was saved while the first read was out, also after a join', async () => {
+		const first = deferred<ClubMatchesPage>();
+		matches.mockReturnValueOnce(first.promise);
+		await open();
+		await expect.element(section().getByText('Loading the matches…')).toBeVisible();
+		await saveLands();
+		first.resolve({ items: PLAYED.slice(0, 5), count: PLAYED.length });
+		await expect.element(rows().nth(4)).toBeVisible();
+		await join();
+		await awayAndBack();
+		await expect.element(rows().nth(4)).toBeVisible();
+		expect(matches.mock.calls.map(([, offset]) => offset)).toEqual([0]);
+	});
+
+	it('reads again when a setting was saved before Show more, also after a join', async () => {
+		await open();
+		await expect.element(more()).toBeVisible();
+		await saveLands();
+		await more().click();
+		await expect.element(rows().nth(6)).toBeVisible();
+		await join();
+		await awayAndBack();
+		await expect.element(rows().nth(4)).toBeVisible();
+		expect(matches.mock.calls.map(([, offset]) => offset)).toEqual([0]);
+	});
+
+	it('keeps the rows of a Try again that was sent after a setting was saved', async () => {
+		matches.mockRejectedValueOnce(offline());
+		await open();
+		await expect.element(alert()).toBeVisible();
+		await saveLands();
+		await section().getByRole('button', { name: 'Try again' }).click();
+		await expect.element(rows().nth(4)).toBeVisible();
+		await join();
+		await awayAndBack();
+		await expect.element(rows().nth(4)).toBeVisible();
+		expect(matches).not.toHaveBeenCalled();
 	});
 });

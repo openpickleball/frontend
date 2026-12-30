@@ -89,13 +89,13 @@ it('has other words for an admin who gives up that role, who can still be a memb
 
 it('tells a member who is not listed why, and nobody else anything', () => {
 	expect(copy.unlistedNote(HIDDEN)).toBe(
-		"You're a member. Your clubs are hidden, so you're not in the list."
+		"You're a member. Your clubs are hidden, so you're not in the club's list of members."
 	);
 	expect(copy.unlistedNote(TEEN)).toBe(
-		"You're a member. Your clubs are hidden, so you're not in the list."
+		"You're a member. Your clubs are hidden, so you're not in the club's list of members."
 	);
 	expect(copy.unlistedNote(NOT_IN_SEARCH)).toBe(
-		"You're a member. You're not in player search, so you're not in the list."
+		"You're a member. You're not in player search, so you're not in the club's list of members."
 	);
 	expect(copy.unlistedNote(LISTED)).toBeNull();
 	expect(copy.unlistedNote(RANKED)).toBeNull();

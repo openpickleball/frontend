@@ -283,11 +283,11 @@ describe('a member who is not in the list', () => {
 	it.each([
 		[
 			{ club: 'private' as const },
-			"You're a member. Your clubs are hidden, so you're not in the list."
+			"You're a member. Your clubs are hidden, so you're not in the club's list of members."
 		],
 		[
 			{ search: 'private' as const },
-			"You're a member. You're not in player search, so you're not in the list."
+			"You're a member. You're not in player search, so you're not in the club's list of members."
 		]
 	])('reads why with %j', async (hidden, text) => {
 		const screen = await open({ member: true, ...hidden });
