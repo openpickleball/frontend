@@ -56,6 +56,16 @@ describe('a module that fails to load', () => {
 		]);
 	});
 
+	it('is named once when the browser also gives up on a refused request', () => {
+		const page = fakePage();
+		const lines: string[] = [];
+		reportFailedModules(page as unknown as Page, (line) => lines.push(line));
+		const refused = request({ failure: 'net::ERR_ABORTED' });
+		page.emit('response', answer(504, '', refused));
+		page.emit('requestfailed', refused);
+		expect(lines).toEqual([`[failed module] ${MODULE}: status 504 (in ${FILE})`]);
+	});
+
 	it('is named also when its frame is gone', () => {
 		expect(printed('requestfailed', request({ failure: 'net::ERR_ABORTED', gone: true }))).toEqual([
 			`[failed module] ${MODULE}: net::ERR_ABORTED (in a frame that is gone)`
