@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AppError, allauthParams, type Api } from '#lib/api/index.js';
-import { MOCK_PASSWORD, VERIFIED_EMAIL } from '#lib/mocks/fixtures.js';
+import { GRANTED_CLUB, MOCK_PASSWORD, VERIFIED_EMAIL } from '#lib/mocks/fixtures.js';
 import { cookieJarApi, useMockApi } from '#lib/mocks/node.js';
 import { RANKING_DEPTH as MOCK_DEPTH, RANKING_PAGE_SIZE } from '#lib/mocks/rankings.js';
 import { EVERYWHERE, RANKING_DEPTH } from './rankings.js';
-import { listRankings } from './services.js';
+import { listClubRankings, listRankings } from './services.js';
 
 useMockApi();
 
@@ -62,5 +62,52 @@ describe('listRankings', () => {
 			expect(page.areaTooSmall).toBe(true);
 			expect(page.entries).toEqual([]);
 		});
+	});
+});
+
+describe('listClubRankings', () => {
+	/** An api that notes the query of each read of the club's rankings, and gives `answer`. */
+	const answering = (answer: unknown) => {
+		const asked: unknown[] = [];
+		const GET = async (path: string, options: unknown) => {
+			asked.push([path, options]);
+			return { data: answer, response: new Response() };
+		};
+		return { asked, api: { open: { GET } } as unknown as Api };
+	};
+
+	it('asks for the format, and for an offset only after the first page', async () => {
+		const { asked, api } = answering({
+			rating_format: 'singles',
+			entries: [],
+			has_more: true,
+			demonstration: true,
+			as_of: null
+		});
+		const page = await listClubRankings('C-TEST-0001', 'singles', 0, { api });
+		expect(page).toEqual({ entries: [], hasMore: true, areaTooSmall: false, demonstration: true });
+		await listClubRankings('C-TEST-0001', 'doubles', 25, { api });
+		const path = '/api/v1/clubs/{code}/rankings';
+		expect(asked).toEqual([
+			[path, { params: { path: { code: 'C-TEST-0001' }, query: { rating_format: 'singles' } } }],
+			[
+				path,
+				{
+					params: {
+						path: { code: 'C-TEST-0001' },
+						query: { rating_format: 'doubles', offset: 25 }
+					}
+				}
+			]
+		]);
+	});
+
+	it("reads the club's ranked members, or throws an AppError", async () => {
+		await expect(listClubRankings(GRANTED_CLUB, 'doubles', 0, { api })).rejects.toBeInstanceOf(
+			AppError
+		);
+		await signIn();
+		const { entries } = await listClubRankings(GRANTED_CLUB, 'doubles', 0, { api });
+		expect(entries[0]).toMatchObject({ rank: 1, displayName: 'Oren Quill' });
 	});
 });

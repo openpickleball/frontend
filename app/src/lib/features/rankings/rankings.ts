@@ -3,6 +3,7 @@ import type { ReliabilityLevel } from '#lib/ui/reliability-meter/index.js';
 import type { AreaChoice } from './area.js';
 
 type RankingOut = OpenComponents['schemas']['RankingOut'];
+type ClubRankingOut = OpenComponents['schemas']['ClubRankingOut'];
 type RankingEntryOut = OpenComponents['schemas']['RankingEntryOut'];
 export type RankingParams = NonNullable<
 	OpenPaths['/api/v1/rankings']['get']['parameters']['query']
@@ -62,7 +63,9 @@ function toRankingEntry(dto: RankingEntryOut): RankingEntry {
 	};
 }
 
-export function toRankingPage(dto: RankingOut): RankingPage {
+export function toRankingPage(
+	dto: Pick<RankingOut, 'entries' | 'has_more' | 'area_too_small' | 'demonstration'>
+): RankingPage {
 	return {
 		entries: dto.entries.map(toRankingEntry),
 		hasMore: dto.has_more,
@@ -70,6 +73,10 @@ export function toRankingPage(dto: RankingOut): RankingPage {
 		demonstration: dto.demonstration
 	};
 }
+
+/** A club's ranking has no area, so none is ever too small. */
+export const toClubRankingPage = (dto: ClubRankingOut): RankingPage =>
+	toRankingPage({ ...dto, area_too_small: false });
 
 /**
  * The query for one page. The region and city go as they are, never trimmed or changed, and an
