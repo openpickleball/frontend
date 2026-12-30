@@ -12,7 +12,7 @@ import { session } from '#lib/features/auth/index.js';
 import { FormatPick, forgetKeptLists } from '#lib/features/players/index.js';
 import type { listClubRankings } from '#lib/features/rankings/index.js';
 import ClubPage from './club-page.svelte';
-import { deferred, noRankings, offline, refusal, throttled } from './clubs-testing.js';
+import { deferred, noMatches, noRankings, offline, refusal, throttled } from './clubs-testing.js';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), afterNavigate: vi.fn(), snapshot: vi.fn() }));
 vi.mock('$app/state', () => {
@@ -42,6 +42,7 @@ const open = () =>
 		code: 'C-TEST-0001',
 		pick,
 		rankings,
+		matches: noMatches,
 		members: async () => ({ items: [], count: 0 }),
 		deps: {
 			fetchClub: async () => ({

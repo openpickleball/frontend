@@ -8,7 +8,7 @@ import * as auth from '#lib/features/auth/index.js';
 import type { MySettings, Visibility } from '#lib/features/players/index.js';
 import * as services from '../services.js';
 import ClubPage from './club-page.svelte';
-import { conflict, deferred, noRankings, notFound, offline } from './clubs-testing.js';
+import { conflict, deferred, noMatches, noRankings, notFound, offline } from './clubs-testing.js';
 
 const { session } = auth;
 const account = vi.hoisted(() => ({ still: vi.fn(async () => true) }));
@@ -102,6 +102,7 @@ async function open(start: Partial<typeof held> = {}) {
 		code: CODE,
 		members,
 		rankings: noRankings,
+		matches: noMatches,
 		deps: {
 			fetchClub: async () => {
 				if (held.fails) throw offline();

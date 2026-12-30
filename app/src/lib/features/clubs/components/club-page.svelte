@@ -23,6 +23,7 @@
 	import { Button } from '#lib/ui/button/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { NotFound } from '#lib/ui/not-found/index.js';
+	import { ClubMatches, type KeptMatches } from '../club-matches.svelte.js';
 	import { ClubMembers, type KeptMembers } from '../club-members.svelte.js';
 	import { ClubRankings, type KeptRankings } from '../club-rankings.svelte.js';
 	import { ClubView, type ClubViewDeps } from '../club-view.svelte.js';
@@ -37,7 +38,8 @@
 		placeOf
 	} from '../copy.js';
 	import { Membership } from '../membership.svelte.js';
-	import type { clubMembers } from '../services.js';
+	import type { clubMatches, clubMembers } from '../services.js';
+	import ClubMatchesSection from './club-matches.svelte';
 	import ClubMembersSection from './club-members.svelte';
 	import ClubMembership from './club-membership.svelte';
 	import ClubRankingsSection from './club-rankings.svelte';
@@ -55,7 +57,8 @@
 		homeLink = true,
 		deps,
 		members,
-		rankings
+		rankings,
+		matches
 	}: {
 		/** As typed in the address. The backend decides what it accepts. */
 		code: string;
@@ -69,6 +72,8 @@
 		members?: typeof clubMembers;
 		/** The read of the rankings. The real one, unless a test gives its own. */
 		rankings?: typeof listClubRankings;
+		/** The read of the matches. The real one, unless a test gives its own. */
+		matches?: typeof clubMatches;
 	} = $props();
 
 	const view = untrack(() => new ClubView(deps));
@@ -87,16 +92,22 @@
 		document.getElementById(TITLE_ID)?.focus();
 	};
 
-	// The rankings and the members load beside the club. The page is for one club, so they are too.
+	// The rankings, the members and the matches load beside the club. The page is for one club, so they are too.
 	const ranked = untrack(() => new ClubRankings(code, rankings));
 	const list = untrack(() => new ClubMembers(code, members));
+	const played = untrack(() => new ClubMatches(code, matches));
 	onDestroy(() => {
 		ranked.cancel();
 		list.cancel();
+		played.cancel();
 	});
-	// Back and Forward show both lists as the player left them, with no read. The history entry keeps
+	// Back and Forward show the lists as the player left them, with no read. The history entry keeps
 	// only a key (`kept-lists.ts`), and a list with nothing under it loads as on a new visit.
-	type KeptLists = { members: KeptMembers | null; rankings: KeptRankings | null };
+	type KeptLists = {
+		members: KeptMembers | null;
+		rankings: KeptRankings | null;
+		matches: KeptMatches | null;
+	};
 	let key = newListKey();
 	let left: KeptLists | null = null;
 	/** Whom the lists on the page were read for. */
@@ -106,8 +117,12 @@
 	snapshot<string | null>({
 		id: 'club-members',
 		capture: () => {
-			const now: KeptLists = { members: list.kept, rankings: ranked.kept };
-			if (now.members === null && now.rankings === null) return null;
+			const now: KeptLists = {
+				members: list.kept,
+				rankings: ranked.kept,
+				matches: played.kept
+			};
+			if (Object.values(now).every((kept) => kept === null)) return null;
 			if (readFor === null || readFor !== listStamp()) return null;
 			keepList(key, readFor, now);
 			return key;
@@ -130,6 +145,8 @@
 			if (left?.rankings) ranked.restore(left.rankings);
 			if (left?.members) list.restore(left.members);
 			else void list.load();
+			if (left?.matches) played.restore(left.matches);
+			else void played.load();
 			left = null;
 		});
 	});
@@ -144,6 +161,7 @@
 		() =>
 			view.status === 'ready' &&
 			list.status !== 'loading' &&
+			played.status !== 'loading' &&
 			(ranked.feed.status === 'ready' || ranked.feed.status === 'error')
 	);
 
@@ -152,6 +170,7 @@
 			readFor = listStamp();
 			void list.reload();
 			ranked.changed();
+			// Not the matches: who is a member has no part in that list, so its rows are still right.
 		},
 		// Its dialog has to be gone first, or a screen reader doesn't hear the toast.
 		gone: async (said) => {
@@ -220,6 +239,7 @@
 		</div>
 		<ClubRankingsSection rankings={ranked} {pick} ownCode={view.ownCode} />
 		<ClubMembersSection {list} ownCode={view.ownCode} />
+		<ClubMatchesSection list={played} />
 		<!-- Not while it isn't known who the admins are: they get no report. -->
 		{#if view.admin === false && !club.taken_down && !view.noPlayer}
 			<ReportClub {club} />

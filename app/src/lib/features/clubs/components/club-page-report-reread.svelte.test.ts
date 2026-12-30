@@ -11,7 +11,7 @@ import { toast } from 'svelte-sonner';
 import { session } from '#lib/features/auth/index.js';
 import * as services from '../services.js';
 import ClubPage from './club-page.svelte';
-import { deferred, noRankings, offline } from './clubs-testing.js';
+import { deferred, noMatches, noRankings, offline } from './clubs-testing.js';
 import ReportClub from './report-club.svelte';
 
 vi.mock('#lib/features/auth/index.js', async (importOriginal) => {
@@ -91,6 +91,7 @@ describe('while the page reads the club again after Set as home club', () => {
 			code: CLUB.club,
 			members: async () => ({ items: [], count: 0 }),
 			rankings: noRankings,
+			matches: noMatches,
 			deps: {
 				// The new read has one more member, so the page shows when it is here.
 				fetchClub: async () => ({ ...CLUB, member_count: 12 + reads++ }),
