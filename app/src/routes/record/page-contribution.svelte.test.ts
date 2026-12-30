@@ -6,6 +6,7 @@ import { buildCode, type Match, type MatchCode, type PlayerCode } from '#lib/dom
 import { myCode } from '#lib/features/players/index.js';
 import { simpleView } from '#lib/features/simple-view/index.js';
 import { Toaster } from '#lib/ui/sonner/index.js';
+import { allGone } from '#lib/ui/sonner/testing.js';
 import { captured } from './record-capture-stub.test.svelte';
 import Page from './+page.svelte';
 
@@ -66,7 +67,7 @@ beforeEach(() => {
 });
 afterEach(async () => {
 	toast.dismiss();
-	await vi.waitFor(() => expect(shown()).toEqual([]));
+	await allGone();
 	await cleanup();
 	captured.props = null;
 	simpleView.chosen = false;

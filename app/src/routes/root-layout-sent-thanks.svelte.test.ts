@@ -9,6 +9,7 @@ import { session } from '#lib/features/auth/index.js';
 import { offlineQueue } from '#lib/features/offline/index.js';
 import type { SendOutcome } from '#lib/features/offline/send.js'; // eslint-disable-line boundaries/dependencies -- a type for the stand-in send
 import { myCode } from '#lib/features/players/index.js';
+import { allGone } from '#lib/ui/sonner/testing.js';
 import RootLayout from './+layout.svelte';
 
 const queue = vi.hoisted(() => ({ send: vi.fn() }));
@@ -80,7 +81,7 @@ beforeEach(() => {
 
 afterEach(async () => {
 	toast.dismiss();
-	await vi.waitFor(() => expect(titles()).toEqual([]));
+	await allGone();
 	await offlineQueue.forget();
 	await cleanup();
 	vi.restoreAllMocks();
