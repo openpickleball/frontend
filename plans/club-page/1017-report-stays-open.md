@@ -53,6 +53,8 @@ Not done on purpose: no change to `ClubView`, which rightly replaces the club, a
 - Criterion 5: `match-view-report-reread`, which puts a new copy of the same match in `matchCache` while the dialog is open.
 - Live drive, with the mocks and the home club's answer delayed by 2.5 seconds, in the standard and the Simple layout: the issue's steps leave the dialog open with its reason. Then a report sent before the new read lands gets its thanks. Then a move to another club shows no dialog.
 
+The case for a join and a leave was corrected after it was frozen. The user approved that on 2026-12-30. Its matcher, `toHaveTextContent`, compared the dialog's whole text with the club's name, so the case could never pass, with or without the fix. It is `toMatchTextContent` now. On `main` at 12b1e774 the corrected file has 4 cases that fail and 2 that pass, and this case fails because the dialog closed: expected `data-state="open"`, received `data-state="closed"`.
+
 Measured on `main` at 12b1e774 with a throwaway test, `pnpm exec vitest run src/lib/features/clubs/components/zz-probe.svelte.test.ts`, removed after:
 
 | Case | `main` | With the `$derived` |

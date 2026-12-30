@@ -155,7 +155,7 @@ it('keeps the dialog open for the same club after a join or a leave', async () =
 	const screen = await render(ReportClub, { club: before });
 	await pickReason();
 	await screen.rerender({ club: after });
-	await expect.element(dialog()).toHaveTextContent(after.name);
+	await expect.element(dialog()).toMatchTextContent(after.name);
 	await expectAsLeft();
 });
 
