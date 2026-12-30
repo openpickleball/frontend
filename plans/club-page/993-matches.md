@@ -79,6 +79,8 @@ Under `app/` unless said.
 - Join, aged 13 to 17: "You won't be in the club's list of members or its matches. You can show your clubs from age 18."
 - Join, not in player search: today's line about the members, then the new line.
 - Join, not known: "Your settings for clubs, player search and rankings decide whether other players see you in the club's list of members, its rankings and its matches."
+- A member who isn't listed, with clubs hidden: "You're a member. Your clubs are hidden, so you're not in the club's list of members."
+- A member who isn't listed, not in player search: "You're a member. You're not in player search, so you're not in the club's list of members."
 - Clubs, shown, for an adult: today's text, then "Your confirmed matches can be in clubs' lists of matches, also at clubs you're not in, if every player in them shows their clubs."
 - Clubs, hidden: "You're in no club's list of members, rankings or matches." It stays the same for every age, as today, because it is true for each.
 - Player search, for an adult: today's text, then "It doesn't change clubs' lists of matches."
@@ -101,7 +103,7 @@ Existing tests that have one of the changed texts typed in change with it: `memb
 - **Home has 0.3 KB left in its budget.** The row and the settings text may be in its download. If it goes over, make something smaller. Never raise the limit.
 - **The page jumps.** Matches is below the two other lists, so it is pushed down when they come. The report is below it. Measure as PR 7 did, with each list last and with none, one and five matches, and hold two rows while it loads unless the measure says otherwise.
 - **The limit is nearer.** Three reads for each visit. A test that opens a club many times in a minute can now get a 429 from the mock.
-- **Kept rows after a change.** The matches are kept under the page's new stamp after a join, which is right only because a membership has no part in the list. A change on Profile visibility changes the stamp from outside, so the rows are read again then.
+- **Kept rows after a change.** The matches are kept under the page's new stamp after a join, which is right only because a membership has no part in the list. A change on Profile visibility moves that stamp from outside. But a join after it gives the page the new stamp with no read of the matches, so the page's stamp alone can't tell that they are old. The matches have a stamp of their own for that (see "Found while building").
 - **The release order.** Production's backend doesn't have the operation until the release planned for January 2, 2027. The next app release already has to come after that one (PRs #1014 to #1016 and #1021). The Privacy Policy's words on a club's matches are in version 32 (#986) already, so nothing has to be noted on frontend#778.
 
 Left out on purpose: a link from the player's own row, the scoring rules of a match, a picker for the format, the club's Events, and Your clubs (PR 10).
@@ -136,3 +138,5 @@ Approved by Brad on 2026-12-30, at High tier, with the words at Join as above an
 - The fixtures have one match that the club lists (Larkspur Winter League, October 25), so a test that needs none, or more, changes the mock state.
 - The mocks drop a saved state with fewer matches than the fixtures have, so the e2e helper `setClubMatches` moves the fixture's match away from the club and doesn't delete it.
 - Home went 0.3 KB over its budget. The club's read now maps a match with `toPlayed` in `lib/domain/mappers.ts`, the part of `toMatch` that every list of matches sends, and no longer with a copy of it. That takes Home back under the limit, which stays as it is.
+- One stamp counted both the settings saves and the changes of clubs, and the matches depend only on the first. A save that landed while the page was open was forgotten after a join, so a later Back showed matches from before it. `ClubMatches` now takes a stamp of its own, `settingsStamp`, right before it asks for the first page (also on Try again) and when its rows come back, and its `kept` is null once that has moved. Show more doesn't take a new one, because the rows before it are still old. `listStamp` counts both, as before. The count of club changes is in `features/clubs/services.ts` and is subtracted there, so Home doesn't download it.
+- "You're not in the list" had two lists to mean once the page had Matches, so the note for a member who isn't listed names the list of members.

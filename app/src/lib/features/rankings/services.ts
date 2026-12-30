@@ -30,8 +30,8 @@ export async function listRankings(
 /**
  * One page of a club's ranking of its members, from `GET clubs/{code}/rankings`
  * (`list_club_rankings`, backend ADR 0175), best first, `offset` entries in. The backend decides who
- * is listed, with the same answer for everyone. It shares one limit with the list of members: 30 reads
- * a minute and 300 a day for each account. Throws an `AppError` on any failure.
+ * is listed, with the same answer for everyone. It shares one limit with the lists of members and
+ * matches: 30 reads a minute and 300 a day for each account. Throws an `AppError` on any failure.
  */
 export async function listClubRankings(
 	club: string,

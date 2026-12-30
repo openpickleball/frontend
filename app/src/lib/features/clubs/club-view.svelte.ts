@@ -49,7 +49,7 @@ export class ClubView {
 	admin = $state<boolean | null>(null);
 	/** The player's own OPEN Code. Null with no player, or while it isn't known. */
 	ownCode = $state<string | null>(null);
-	/** Who may see the player in a club's list of members and in its rankings. Null when that isn't known. */
+	/** Who may see the player in clubs' members, rankings and matches. Null when that isn't known. */
 	settings = $state.raw<MySettings | null>(null);
 	/** Null when none, undefined when it isn't known. It is asked for a member only. */
 	homeClub = $state.raw<HomeClub | null | undefined>(undefined);

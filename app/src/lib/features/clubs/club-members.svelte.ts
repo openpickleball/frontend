@@ -34,7 +34,7 @@ const NONE: Rows = { items: [], sent: 0, count: 0, hasMore: false };
  * The members of a club (frontend#993), a page at a time, in the backend's order, with a search by
  * name as the player types. Only the newest text gets an answer. The whole list is kept while a search
  * shows, so clearing the box reads nothing, except after a change, which drops it: an account has 30
- * of these reads a minute and 300 a day, together with the reads of clubs' rankings.
+ * of these reads a minute and 300 a day, together with the reads of clubs' rankings and matches.
  *
  * After a 429 nothing is sent until the wait is over, and nothing is sent by itself then. The text and
  * the names are in memory only.

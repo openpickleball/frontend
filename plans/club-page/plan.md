@@ -71,7 +71,7 @@ Checked on 2026-12-29 against the schema on the backend's `main`, which now diff
 | The setting for a player's clubs | On `main`: `club_visibility`. The app uses it, as "Clubs" on Profile visibility | backend#884 |
 | Picture | On `main`: `picture` of `get_club`, and `POST` and `DELETE clubs/{code}/picture` with its reports. The app uses them all. Not in the backend's latest release, v0.3.0, on 2026-12-29 | backend#885 |
 | Rankings | On `main`: `GET clubs/{code}/rankings`. The app uses it | backend#886, after #884 |
-| Matches | On `main`: `GET clubs/{code}/matches`, at most 5 at a time, on the limit of the members and the rankings (ADRs 0176 and 0177) | backend#887, after #884 |
+| Matches | On `main`: `GET clubs/{code}/matches`, at most 5 at a time, on the limit of the members and the rankings (ADRs 0176 and 0177). The app uses it | backend#887, after #884 |
 | Reports, and a club taken down | On `main`: `POST clubs/{code}/reports`, and `taken_down` for the club's admins. The app uses both. Not live on 2026-12-29 | backend#888 |
 
 The app never counts members, sorts ratings, filters a list by a setting or works out why somebody is missing.
@@ -137,7 +137,7 @@ The last pull request to merge says `Closes #993`. The others say `Refs #993`.
 - Each change is sent only after `stillSameAccount()`, because it needs no password and another tab can change the account. A press is sent once.
 - With no clear answer, the club is read again and decides. If that fails too, the page says that it can't tell, never that nothing happened.
 - After a change, the header, Members, Rankings and Your clubs are read again. Nothing is added or subtracted in the app.
-- **A hidden member.** Joining doesn't change the number or the list. So a member who isn't shown gets a line under the actions: "You're a member. Your clubs are hidden, so you're not in the list." Without it, Join looks like it failed. Only that player sees it.
+- **A hidden member.** Joining doesn't change the number or the list. So a member who isn't shown gets a line under the actions: "You're a member. Your clubs are hidden, so you're not in the club's list of members." Without it, Join looks like it failed. Only that player sees it.
 
 **Report this club (PR 3).** The same dialog and states as Report this organizer: one fixed reason, then sent, already open (409), can't be reported now (404) or a limit (429). Only an account with a player can report, so an account with no player profile doesn't get the button. A 404 can also mean that the club is gone. Say that a report changes nothing by itself and that the club's admins never learn who sent it. The button doesn't show for the club's own admins. That is a choice of this plan, not of backend#888.
 
