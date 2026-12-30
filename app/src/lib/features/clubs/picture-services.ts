@@ -62,7 +62,13 @@ async function changePicture(
 	);
 }
 
-/** `upload_club_picture`. A 503 is a clear answer: the storage failed, and nothing is kept. */
+/**
+ * Answers to an upload that are clear, though `isUnclear` takes them for a server fault: a file that
+ * is too large (413), and storage that failed (503). Nothing is kept after either.
+ */
+const CLEAR = new Set<number | null>([413, 503]);
+
+/** `upload_club_picture`. */
 export async function uploadClubPicture(
 	club: string,
 	file: Blob,
@@ -78,7 +84,7 @@ export async function uploadClubPicture(
 			);
 			return updated.picture;
 		},
-		(error) => isUnclear(error) && error.status !== 503,
+		(error) => isUnclear(error) && !CLEAR.has(error.status),
 		options
 	);
 }
