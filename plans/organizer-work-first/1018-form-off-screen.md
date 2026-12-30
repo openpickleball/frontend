@@ -1,6 +1,6 @@
 # Plan: Measure a place only after a real frame (issue #1018)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Low. Only e2e tests, a helper of theirs and a line in `app/AGENTS.md` change. No code of the app changes.
 
@@ -64,4 +64,11 @@ The first row is the number in the issue, to the last digit.
 
 480 runs of the same steps under load, with the scrolls logged, never failed, so repeating alone doesn't show it.
 
-A live drive shows the same with the spec's own `topOf`, before and after the change. The spec then passes with `--repeat-each=20` on a busy machine, and in WebKit.
+The spec's own `topOf` gives the same with the clock on: 3868.78125 with no frame drawn before the change. After it, also with `nextFrame`, it waits, and reads 71.78125 once frames are drawn again.
+
+The tooltip spec was measured the same way, with the clock on and the GPU process stopped before each dot got focus: Doubles and Singles at 320px and 1280px, and at 320px with 200% text, 45 dots in all.
+
+- The old wait ended for every dot with no frame drawn, after 17 to 32 ms. `nextFrame` twice waited for every dot, and ended after `kill -CONT`.
+- The old wait read a wrong place for 10 of the 45 dots, all at 320px. For 6 of them the spec would have failed with "the tooltip leaves the chart". After `nextFrame` none would.
+- The largest error was 15px, about the change in the tooltip's width: with 200% text, Doubles, dot 3, the box was at -15.36 from the chart's left edge, and at -0.36 once a frame was drawn. With 100% text it was up to 2px, past the 0.5px the spec allows: Singles, dot 4, was at -2, then 0.
+- No reading had the tooltip over a dot, before or after.

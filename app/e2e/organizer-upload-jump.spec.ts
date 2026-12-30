@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MANAGER_EMAIL, ORGANIZER_EMAIL, PLAYERS } from '../src/lib/mocks/fixtures';
-import { signInWithCode } from './helpers';
+import { nextFrame, signInWithCode } from './helpers';
 import { DURING, FILE, LEAGUE, UPLOAD, seedUpload, uploadedMatch } from './uploads';
 
 // The ways to an Event's upload form, which is below its matches, and the form's place on the
@@ -70,28 +70,24 @@ async function letMatchesLoad(page: Page) {
 }
 
 /**
- * Where an element's top is on the screen, once the page has stopped moving: the same in 3 frames.
- * `keepPlace` moves the page in a frame, so a reading before the browser has worked one out is a
- * place that nobody ever sees. The first call of a new `IntersectionObserver` comes only after such
- * a frame. `requestAnimationFrame` can't tell: Playwright's clock replaces it with a timer.
+ * Where an element's top is on the screen, once the page has stopped moving: the same after 3 frames
+ * in a row. `keepPlace` moves the page in a frame, so a place read before it is never on the screen.
  */
-const topOf = (page: Page, selector: string) =>
-	page.evaluate(async (selector) => {
-		const top = () => document.querySelector(selector)!.getBoundingClientRect().top;
-		let last = top();
-		for (let same = 0; same < 3;) {
-			await new Promise<void>((resolve) => {
-				const frame = new IntersectionObserver(() => {
-					frame.disconnect();
-					resolve();
-				});
-				frame.observe(document.documentElement);
-			});
-			same = top() === last ? same + 1 : 0;
-			last = top();
-		}
-		return last;
-	}, selector);
+async function topOf(page: Page, selector: string) {
+	const top = () =>
+		page.evaluate(
+			(selector) => document.querySelector(selector)!.getBoundingClientRect().top,
+			selector
+		);
+	let last = await top();
+	for (let same = 0; same < 3;) {
+		await nextFrame(page);
+		const now = await top();
+		same = now === last ? same + 1 : 0;
+		last = now;
+	}
+	return last;
+}
 const formTop = (page: Page) => topOf(page, '#upload-results');
 
 /** The form's section has focus, at the top of the room under the top bar. */
