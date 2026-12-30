@@ -30,7 +30,7 @@ The test measured the form before the browser had drawn a frame. The app was rig
 
 ## Order of work
 
-1. In `topOf`, wait for each frame with a new `IntersectionObserver` on the root element, and disconnect it at its first call. The browser makes that first call only after it has worked out a frame, after the `ResizeObserver` calls of the same frame, and Playwright's clock doesn't replace it. Keep the 3 equal readings. Say why in a comment.
+1. In `topOf`, wait for each frame with a new `IntersectionObserver` on the root element, and disconnect it at its first call. The browser makes that first call only after it has worked out a frame, after the `ResizeObserver` calls of the same frame, and Playwright's clock doesn't replace it. Keep the 3 equal readings: the page can change between a frame and that call, so one reading alone can still be too early. Say why in a comment.
 2. Add the item to `app/AGENTS.md`.
 
 ## Risks
