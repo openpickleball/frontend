@@ -154,40 +154,61 @@ test('a lost answer says so, and shows the picture that was saved', async ({ pag
 	await expect(image(section(page))).toBeVisible();
 });
 
-for (const scheme of ['light', 'dark'] as const) {
-	test(`the section and the crop have no axe violations (${scheme})`, async ({ page }) => {
-		await page.emulateMedia({ colorScheme: scheme });
-		await signInWithCode(page, WARDEN_EMAIL);
-		await editClub(page, { picture: { version: 'm1' } });
-		await page.goto(MANAGE);
-		await expect(image(section(page))).toBeVisible();
-		await expectNoAxeViolations(page);
-		await choose(page, 'Change picture');
-		await expectNoAxeViolations(page, { include: '[role="dialog"]', settle: 'finite' });
-	});
-
-	test(`a player reports the picture once (${scheme})`, async ({ page }) => {
-		await page.emulateMedia({ colorScheme: scheme });
-		await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-		await editClub(page, { picture: { version: 'm1' } });
-		await page.goto(CLUB);
-		await expect(image(page.getByRole('main'))).toBeVisible();
-		await expectNoAxeViolations(page);
-		const report = page.getByRole('button', { name: 'Report picture' });
-		const dialog = page.getByRole('dialog', { name: 'Report this picture' });
-		const send = async (reason: string) => {
-			await dialog.getByRole('radio', { name: reason }).click();
-			await dialog.getByRole('button', { name: 'Send report' }).click();
-		};
-		await report.click();
-		await expectNoAxeViolations(page, { include: '[role="dialog"]', settle: 'finite' });
-		await send("It shows a person who shouldn't be in it");
-		await expect(page.getByText('Thanks. OPEN Moderators will review this picture.')).toBeVisible();
-		await expect(dialog).toHaveCount(0);
-		await report.click();
-		await send('Something else');
-		await expect(dialog.getByRole('alert')).toHaveText(
-			"You already have an open report on this club's picture. OPEN Moderators will review it."
-		);
-	});
+/** Open `path` in one layout, with a picture on the club. */
+async function openWithPicture(page: Page, path: string, layout: 'standard' | 'simple') {
+	await editClub(page, { picture: { version: 'm1' } });
+	if (layout === 'simple') await page.evaluate(() => localStorage.setItem('simple-view', 'on'));
+	await page.goto(path);
+	await expect(image(page.getByRole('main'))).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Back to Home' })).toHaveCount(
+		layout === 'simple' ? 1 : 0
+	);
 }
+
+for (const layout of ['standard', 'simple'] as const) {
+	for (const scheme of ['light', 'dark'] as const) {
+		test(`the section and the crop have no axe violations (${layout}, ${scheme})`, async ({
+			page
+		}) => {
+			await page.emulateMedia({ colorScheme: scheme });
+			await signInWithCode(page, WARDEN_EMAIL);
+			await openWithPicture(page, MANAGE, layout);
+			await expect(image(section(page))).toBeVisible();
+			await expectNoAxeViolations(page);
+			await choose(page, 'Change picture');
+			await expectNoAxeViolations(page, { include: '[role="dialog"]', settle: 'finite' });
+		});
+
+		test(`the club's page and the report have no axe violations (${layout}, ${scheme})`, async ({
+			page
+		}) => {
+			await page.emulateMedia({ colorScheme: scheme });
+			await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+			await openWithPicture(page, CLUB, layout);
+			await expectNoAxeViolations(page);
+			await page.getByRole('button', { name: 'Report picture' }).click();
+			await expect(page.getByRole('dialog', { name: 'Report this picture' })).toBeVisible();
+			await expectNoAxeViolations(page, { include: '[role="dialog"]', settle: 'finite' });
+		});
+	}
+}
+
+test('a player reports the picture once', async ({ page }) => {
+	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+	await openWithPicture(page, CLUB, 'standard');
+	const report = page.getByRole('button', { name: 'Report picture' });
+	const dialog = page.getByRole('dialog', { name: 'Report this picture' });
+	const send = async (reason: string) => {
+		await dialog.getByRole('radio', { name: reason }).click();
+		await dialog.getByRole('button', { name: 'Send report' }).click();
+	};
+	await report.click();
+	await send("It shows a person who shouldn't be in it");
+	await expect(page.getByText('Thanks. OPEN Moderators will review this picture.')).toBeVisible();
+	await expect(dialog).toHaveCount(0);
+	await report.click();
+	await send('Something else');
+	await expect(dialog.getByRole('alert')).toHaveText(
+		"You already have an open report on this club's picture. OPEN Moderators will review it."
+	);
+});
