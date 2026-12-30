@@ -5,6 +5,7 @@ import { toast } from 'svelte-sonner';
 import { goto } from '$app/navigation';
 import { buildCode, type Match, type MatchCode } from '#lib/domain/index.js';
 import { Toaster } from '#lib/ui/sonner/index.js';
+import { allGone } from '#lib/ui/sonner/testing.js';
 import { captured } from './record-capture-stub.test.svelte';
 import Page from './+page.svelte';
 
@@ -41,7 +42,7 @@ async function open() {
 
 afterEach(async () => {
 	toast.dismiss();
-	await vi.waitFor(() => expect(toasts()).toEqual([]));
+	await allGone();
 	await cleanup();
 	captured.props = null;
 	vi.mocked(goto).mockClear();
