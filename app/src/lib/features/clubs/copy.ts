@@ -229,6 +229,8 @@ export const CLUB_LIMIT_TEXT =
 	"You're in 10 clubs, the most a player can be in. Leave one to join this one.";
 export const NOT_THROUGH = "That didn't go through. Try again.";
 export const UNSURE = "We can't tell if that worked. Reload the page to check.";
+/** The same, once the club's page is gone too. */
+export const UNSURE_GONE = "We can't tell if that worked.";
 export const joinNotAllowed = (club: string) => `You can't join ${club} right now.`;
 export const leaveClubNotAllowed = (club: string) => `You can't leave ${club} right now.`;
 export const homeClubNotAllowed = "You can't change your home club right now.";

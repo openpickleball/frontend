@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { toast } from 'svelte-sonner';
 	import { onDestroy, tick, untrack } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { snapshot } from '$app/navigation';
@@ -118,7 +119,11 @@
 			readFor = listStamp();
 			void list.reload();
 		},
-		gone: () => void focusTitle()
+		// Its dialog has to be gone first, or a screen reader doesn't hear the toast.
+		gone: async (said) => {
+			await focusTitle();
+			if (said) toast(said);
+		}
 	});
 
 	/** Try again goes while the page loads, so focus moves to the title, whichever one shows then. */

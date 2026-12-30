@@ -22,6 +22,7 @@ import {
 	replaceHomeText,
 	youJoined,
 	youLeft,
+	UNSURE_GONE,
 	type ConfirmText
 } from './copy.js';
 import * as services from './services.js';
@@ -33,8 +34,11 @@ export type MembershipCalls = Pick<typeof services, 'joinClub' | 'leaveClub' | '
 export type MembershipEvents = {
 	/** A change was made, or may have been: read the list of members again. */
 	changed: () => void;
-	/** The club is not found any more, so the page has given way to the not found page. */
-	gone: () => void;
+	/**
+	 * The club is not found any more, so the page has given way to the not found page. `said` is what
+	 * became of a change that was sent, or empty when there is nothing to say.
+	 */
+	gone: (said: string) => void;
 };
 
 /** What the dialog asks. It stays set while the dialog closes, so its text stays too. */
@@ -325,13 +329,16 @@ export class Membership {
 		}
 	}
 
-	/** Read the club again. It shows only for the account the page is for. Handles a club that is gone. */
-	async #readAgain(): Promise<'ready' | 'failed' | 'dropped'> {
+	/**
+	 * Read the club again. It shows only for the account the page is for. Handles a club that is gone:
+	 * `said` is what to say then, because the page has no place for it any more.
+	 */
+	async #readAgain(said = ''): Promise<'ready' | 'failed' | 'dropped'> {
 		const read = await this.#view.refresh(this.#account.stillSameAccount);
 		if (read === 'dropped' || !this.#account.current()) return 'dropped';
 		if (read !== 'not-found') return read;
 		this.open = false;
-		this.#events.gone();
+		this.#events.gone(said);
 		return 'dropped';
 	}
 
@@ -347,7 +354,7 @@ export class Membership {
 			if (!isUnclear(error)) return this.#refused(error, change);
 		}
 		if (!current()) return;
-		const read = await this.#readAgain();
+		const read = await this.#readAgain(answered ? change.said : UNSURE_GONE);
 		if (read === 'dropped') return;
 		this.#events.changed();
 		if (answered && (read === 'failed' || change.isDone() === null)) {

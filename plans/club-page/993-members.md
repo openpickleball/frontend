@@ -99,6 +99,7 @@ The first review found that a press acted on what the page had read earlier, whi
 - **A read that fails.** Set, replace and Remove send nothing and say why, and their button stays. Join and Leave ask with the words for "not known", once, and are then sent. The "not known" words for Leave already say that the home club may go, so Leave doesn't ask again after them. The "not known" words for Join don't promise a listing, so Join asks again when the player would be listed.
 - **A changed question** holds the dialog's button for one second, and its text is a polite live region. Cancel and Escape work meanwhile.
 - **The read after a change** shows only once `stillSameAccount()` has passed too.
+- **A club that is gone after a change** gives way to the not found page, which has no place for a message. So a toast says what happened ("You left {club}."), or "We can't tell if that worked." after no clear answer, with no word about why the club is gone. A refusal has no toast.
 - A short gap between the read and the change stays, because the API has no conditional update. A home club that OPEN took down is not in any answer, so the app can't ask before it replaces one.
 
 Also from that review: the search box stays on the page once it has shown, so clearing it never takes focus away. `load()` and `refresh()` share the step that shows a club. The dialog that deletes an account names the clubs. After every change focus falls back to the title when no button is left.
