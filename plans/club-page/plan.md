@@ -157,7 +157,7 @@ The last pull request to merge says `Closes #993`. The others say `Refs #993`.
 - **Match rows.** Nobody is "you" in this list. As in an organizer's list, a row names no winner and lists team A first. Unlike there, it is not a link, because only a match's players can open its page, and it shows the Event's name. It has no rating line, because the list is about no one player.
 - **Your own row** in Rankings and Members has the quiet "You".
 - **Share** is one button: the share menu, or a copy where there is none or it failed, as the invite for a friend does it.
-- **Layers.** The page is in `features/clubs`. Rankings and matches come from their own features, and the route puts them together, as `player-page.svelte` does. `features/organizer` still never imports `features/clubs`.
+- **Layers.** The page is in `features/clubs`. Its rankings are there too, in a section of the page that uses `features/rankings` (PR 7). PR 8 decides where the matches are put together with the page: there, or in the route, as `player-page.svelte` does. `features/organizer` still never imports `features/clubs`.
 
 ## Simple view
 

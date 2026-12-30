@@ -135,7 +135,8 @@ export async function setHomeClub(
 
 /**
  * `list_club_members`: a page of the players who show their clubs and are in player search, by name.
- * `q` finds the start of a word of the name. Throws an `AppError`: a 429 past 30 a minute or 300 a day.
+ * `q` finds the start of a word of the name. Throws an `AppError`: a 429 past 30 a minute or 300 a day,
+ * which the clubs' rankings count toward too (`listClubRankings`).
  */
 export async function clubMembers(
 	club: string,
