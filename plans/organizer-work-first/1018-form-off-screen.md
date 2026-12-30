@@ -1,6 +1,6 @@
 # Plan: Measure the upload form's place only after a real frame (issue #1018)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Low. Only an e2e test helper and a line in `app/AGENTS.md` change. No code of the app changes.
 

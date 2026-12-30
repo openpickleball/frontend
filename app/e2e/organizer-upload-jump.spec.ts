@@ -69,13 +69,24 @@ async function letMatchesLoad(page: Page) {
 	await page.evaluate(() => (window as unknown as Gate).letMatchesLoad!());
 }
 
-/** Where an element's top is on the screen, once the page has stopped moving. */
+/**
+ * Where an element's top is on the screen, once the page has stopped moving: the same in 3 frames.
+ * `keepPlace` moves the page in a frame, so a reading before the browser has worked one out is a
+ * place that nobody ever sees. The first call of a new `IntersectionObserver` comes only after such
+ * a frame. `requestAnimationFrame` can't tell: Playwright's clock replaces it with a timer.
+ */
 const topOf = (page: Page, selector: string) =>
 	page.evaluate(async (selector) => {
 		const top = () => document.querySelector(selector)!.getBoundingClientRect().top;
 		let last = top();
 		for (let same = 0; same < 3;) {
-			await new Promise((resolve) => requestAnimationFrame(resolve));
+			await new Promise<void>((resolve) => {
+				const frame = new IntersectionObserver(() => {
+					frame.disconnect();
+					resolve();
+				});
+				frame.observe(document.documentElement);
+			});
 			same = top() === last ? same + 1 : 0;
 			last = top();
 		}
