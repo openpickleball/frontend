@@ -509,13 +509,13 @@ export function exportedMemberships(
 		}));
 }
 
-const myClubOut = (player: MockPlayer, { code, name, city, region }: FixtureClub): MyClubOut => ({
-	club: code,
-	name,
-	city,
-	region,
-	picture: null,
-	home_club: code === player.homeClubCode
+const myClubOut = (player: MockPlayer, club: FixtureClub): MyClubOut => ({
+	club: club.code,
+	name: club.name,
+	city: club.city,
+	region: club.region,
+	picture: clubPictureOut(club),
+	home_club: club.code === player.homeClubCode
 });
 
 /** `list_my_memberships`: none for an account with no player. */
