@@ -198,7 +198,7 @@
 							{:else if areaNeedsPlace}
 								Turn on City and region above to appear in these.
 							{:else}
-								{withAdult(row.note, row.community, nameLocked)}
+								{withAdult(row.note, row.adult, nameLocked)}
 							{/if}
 						</FieldDescription>
 						{#if row.key === 'ranking' && nameLocked}

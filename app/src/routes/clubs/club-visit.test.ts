@@ -37,13 +37,17 @@ it.each([
 	['an unknown one', 'C-NONE-0000'],
 	['no code at all', 'hello']
 ])('welcomes a signed-out visitor at %s, and asks nothing about it', async (_, code) => {
-	expect(await visit(code)).toEqual({ welcome: true });
+	expect(await visit(code)).toEqual({ welcome: true, format: null });
 	expect(urls.filter((url) => url.includes(code) || url.includes('/clubs'))).toEqual([]);
 });
 
 it('gives any signed-in player the page', async () => {
 	mockStore.login(VERIFIED_EMAIL, MOCK_PASSWORD);
-	expect(await visit(GRANTED_CLUB)).toEqual({ welcome: false });
+	expect(await visit(GRANTED_CLUB)).toEqual({ welcome: false, format: null });
+	expect(await visit(`${GRANTED_CLUB}?format=singles`)).toEqual({
+		welcome: false,
+		format: 'singles'
+	});
 });
 
 it('sends a visitor to Sign in when that has something to say', async () => {

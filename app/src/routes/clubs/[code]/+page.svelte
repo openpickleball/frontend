@@ -3,8 +3,7 @@
 	import { page } from '$app/state';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { ProfileWelcome, keepNext, loginUrl, session } from '#lib/features/auth/index.js';
-	import { ClubPage } from '#lib/features/clubs/index.js';
-	import { simpleView } from '#lib/features/simple-view/index.js';
+	import SignedInPage from './signed-in-page.svelte';
 	import type { PageProps } from './$types';
 
 	let { params, data }: PageProps = $props();
@@ -24,7 +23,8 @@
 	});
 </script>
 
-<!-- `welcome` comes from the load, never from the live session, as on a player's page. -->
+<!-- `welcome` comes from the load, never from the live session, as on a player's page. The club's page is
+	not even made for a visitor: it reads the club, and it keeps its pick in the address. -->
 {#if data?.welcome}
 	<!-- As wide as the account pages. -->
 	<div class="mx-auto w-full max-w-md pt-4 lg:pt-12">
@@ -33,6 +33,6 @@
 {:else}
 	<!-- The page belongs to one club and one account, so another one gets a new page. -->
 	{#key `${account} ${params.code}`}
-		<ClubPage code={params.code} homeLink={!simpleView.active} />
+		<SignedInPage code={params.code} format={data?.format ?? null} />
 	{/key}
 {/if}

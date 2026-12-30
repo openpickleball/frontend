@@ -1,5 +1,13 @@
-import { CLUB_LIMIT_MESSAGE, clubMembers, joinClub, leaveClub, myMemberships } from '../clubs';
+import {
+	CLUB_LIMIT_MESSAGE,
+	clubMembers,
+	joinClub,
+	leaveClub,
+	myMemberships,
+	readableClub
+} from '../clubs';
 import { openHttp as http, csrfValid } from '../http';
+import { clubRankingPage, clubRankingQuery } from '../rankings';
 import {
 	csrfFailed,
 	ninjaError,
@@ -45,9 +53,10 @@ function wholeNumber(
 
 /**
  * Who is in a club (backend `apps/players/club_api.py`): join, leave, your own clubs and a club's list
- * of members. The rules are in `../clubs`. The list's limits are fixed windows for each account, and
- * they count every request, a refused text included, before anything else is looked at. A club's
- * rankings and matches share them in the backend, and the app has neither yet.
+ * of members. The rules are in `../clubs`. A club's rankings (`apps/ratings/club_api.py`) share the
+ * list's limits, which are fixed windows for each account and count every request, a refused one
+ * included, before anything else is looked at. A club's matches share them in the backend too, and the
+ * app doesn't have them yet.
  */
 export function createClubMemberHandlers(store: MockStore) {
 	const windows = new Map<string, { start: number; used: number }>();
@@ -133,6 +142,18 @@ export function createClubMemberHandlers(store: MockStore) {
 					.map((p) => ({ code: p.code, display_name: p.displayName })),
 				count: matched.length
 			});
+		}),
+
+		http.get('/api/v1/clubs/{code}/rankings', ({ request, cookies, params, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			const refused = overLimit(email);
+			if (refused) return response.untyped(refused);
+			const query = clubRankingQuery(new URL(request.url).searchParams);
+			if (!query.ok) return response.untyped(validationError(query.issues));
+			const club = readableClub(store, email, params.code);
+			if (!club) return response.untyped(notFound());
+			return response(200).json(clubRankingPage(store, club.code, query.value));
 		})
 	];
 }

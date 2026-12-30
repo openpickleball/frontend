@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Segmented } from '#lib/ui/segmented/index.js';
+	import { cn } from '#lib/ui/utils.js';
 	import type { FormatGroup, FormatPick } from './format-pick.svelte.js';
 
 	/**
@@ -10,12 +11,15 @@
 	let {
 		pick,
 		fixed = false,
-		fixedHint = 'Partners are for doubles'
+		fixedHint = 'Partners are for doubles',
+		class: className
 	}: {
 		pick: FormatPick;
 		fixed?: boolean;
 		/** Why Singles is off on a page with one format. */
 		fixedHint?: string;
+		/** Such as `mt-0` in a section, whose title has its own space under it. */
+		class?: string;
 	} = $props();
 
 	const uid = $props.id();
@@ -28,7 +32,7 @@
 </script>
 
 <!-- 8 below the title, like a group. The next section brings its own space. -->
-<div class="mt-8 grid justify-items-start gap-4" data-testid="format-picker">
+<div class={cn('mt-8 grid justify-items-start gap-4', className)} data-testid="format-picker">
 	<Segmented
 		name="{uid}-format"
 		label="Format"

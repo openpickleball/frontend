@@ -49,23 +49,25 @@ export const RANKING_ROWS: readonly {
 	label: string;
 	note: string;
 	/**
-	 * What turning it off does to community stats (ADR 0153, CS1 and CS2). Adults only. The charts
-	 * of ratings follow the main switch today. The chart by state is not shown yet.
+	 * For adults only, as nobody else is in a ranking or counted: that the main one covers the clubs'
+	 * rankings (backend ADR 0175), which have no area, and what turning it off does to community stats
+	 * (ADR 0153, CS1 and CS2). The charts of ratings follow the main switch today. The chart by state is
+	 * not shown yet.
 	 */
-	community: string;
+	adult: string;
 }[] = [
 	{
 		key: 'ranking',
 		label: 'Appear in rankings',
 		note: 'Rankings list players by rating, with their name and OPEN Code.',
-		community:
-			'While this is off, every community chart about players leaves you out, from its next update.'
+		adult:
+			"This covers your clubs' rankings too. While this is off, every community chart about players leaves you out, from its next update."
 	},
 	{
 		key: 'area_ranking',
 		label: 'Appear in rankings for my area',
 		note: 'Rankings for a region or city. They also need City and region shown.',
-		community: 'While this is off, the community chart by state will leave you out.'
+		adult: 'While this is off, the community chart by state will leave you out.'
 	}
 ];
 
@@ -91,9 +93,13 @@ export const CLUBS_FROM_18 = 'You can show your clubs from age 18.';
 /** What Clubs covers: each club the player is in and each club's member list (frontend#993). */
 const CLUBS_SHOWN =
 	"Your home club and every other club you're in. While you're in player search, you're also in each club's list of members.";
+/** The clubs' rankings need Clubs, Player search and Appear in rankings. Adults only, as below. */
+const CLUBS_RANKED =
+	"If you also appear in rankings, you can be in each club's rankings, with your rating.";
 
 /** Player search is the other half of a member list. Adults only, as nobody else is in one. */
-const SEARCH_CLUBS = "It also decides whether you're in your clubs' lists of members.";
+const SEARCH_CLUBS =
+	"It also decides whether you can be in your clubs' lists of members and their rankings.";
 
 /**
  * The settings the backend won't let a player aged 13 to 17 widen to signed-in players
@@ -151,7 +157,9 @@ export function privacyNote(
 			return locked ? PICTURE_FROM_18 : null;
 		case 'club':
 			if (locked) return CLUBS_FROM_18;
-			return shown ? CLUBS_SHOWN : "You're in no club's list of members.";
+			return shown
+				? withAdult(CLUBS_SHOWN, CLUBS_RANKED, nameLocked)
+				: "You're in no club's list of members or rankings.";
 		case 'gender_division':
 			if (locked) {
 				return "Man or woman. You can show it from age 18. While it is hidden, so are your mixed, men's and women's doubles ratings.";

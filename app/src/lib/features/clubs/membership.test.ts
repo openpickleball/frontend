@@ -37,6 +37,8 @@ let clubsFail: AppError | null;
 let settingsFail: boolean;
 /** Their own setting for clubs, as the backend has it. */
 let visible: Visibility;
+/** Whether they appear in rankings. */
+let ranking: Visibility;
 /** What was asked and sent, in order. */
 let log: string[];
 let account: { current: () => boolean; stillSameAccount: () => Promise<boolean> };
@@ -72,6 +74,7 @@ beforeEach(() => {
 	log = [];
 	held = { member: false, home: null, down: false, gone: false };
 	[readsFail, same, clubsFail, settingsFail, visible] = [false, true, null, false, 'signed_in'];
+	ranking = 'private';
 	session.apply({ status: 'signed_in', email: 'quill@example.com' });
 	account = {
 		current: () => same,
@@ -109,7 +112,10 @@ async function made(): Promise<{ view: ClubView; membership: Membership }> {
 		fetchSettings: async () => {
 			log.push('settings');
 			if (settingsFail) throw offline();
-			return { nameLocked: false, privacy: { club: visible, search: 'signed_in' } } as MySettings;
+			return {
+				nameLocked: false,
+				privacy: { club: visible, search: 'signed_in', ranking }
+			} as MySettings;
 		},
 		myClubs: async () => {
 			log.push('clubs');
@@ -415,7 +421,7 @@ it('forgets the last message when the next question opens, and says nothing afte
 describe('what changed elsewhere since the page was read', () => {
 	const LISTED = "Every signed-in player can see your name in the club's list of members.";
 	const UNKNOWN =
-		"Your settings for clubs and player search decide whether other players see you in the club's list of members.";
+		"Your settings for clubs, player search and rankings decide whether other players see you in the club's list of members and in its rankings.";
 	const ENDS_HOME = "It's your home club, so you'll have no home club.";
 	const line = (membership: Membership) => membership.ask?.text.means[0];
 
@@ -548,6 +554,60 @@ describe('what changed elsewhere since the page was read', () => {
 		await read();
 		await membership.confirm();
 		expect(calls.joinClub).toHaveBeenCalledOnce();
+	});
+
+	const RANKED = `${LISTED} If you're in OPEN's rankings, they can also see you in the club's rankings, with your rating.`;
+
+	it('Join asks again when the player would be in the rankings after all', async () => {
+		const { membership } = await made();
+		membership.join();
+		expect(line(membership)).toBe(LISTED);
+		ranking = 'signed_in';
+		await membership.confirm();
+		expect(calls.joinClub).not.toHaveBeenCalled();
+		expect([membership.open, line(membership), membership.held]).toEqual([true, RANKED, true]);
+		await read();
+		await membership.confirm();
+		expect(calls.joinClub).toHaveBeenCalledOnce();
+	});
+
+	it('Join asks again for the list and the rankings together', async () => {
+		[visible, ranking] = ['private', 'signed_in'];
+		const { membership } = await made();
+		membership.join();
+		visible = 'signed_in';
+		await membership.confirm();
+		expect(calls.joinClub).not.toHaveBeenCalled();
+		expect(line(membership)).toBe(RANKED);
+	});
+
+	it('Join asks nothing more when the player left rankings, or is in them but not in the list', async () => {
+		ranking = 'signed_in';
+		const first = await made();
+		first.membership.join();
+		expect(line(first.membership)).toBe(RANKED);
+		ranking = 'private';
+		await first.membership.confirm();
+		expect(calls.joinClub).toHaveBeenCalledOnce();
+
+		held.member = false;
+		visible = 'private';
+		const second = await made();
+		second.membership.join();
+		ranking = 'signed_in';
+		await second.membership.confirm();
+		expect(calls.joinClub).toHaveBeenCalledTimes(2);
+	});
+
+	it('Join asks again when settings that were not known say that the player would be ranked', async () => {
+		settingsFail = true;
+		const { membership } = await made();
+		membership.join();
+		expect(line(membership)).toBe(UNKNOWN);
+		[settingsFail, ranking] = [false, 'signed_in'];
+		await membership.confirm();
+		expect(calls.joinClub).not.toHaveBeenCalled();
+		expect(line(membership)).toBe(RANKED);
 	});
 
 	it('Join asks nothing more when it does less than the player agreed to', async () => {

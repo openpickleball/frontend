@@ -10,18 +10,21 @@
 	import { failedOnHold, watchSameAccount } from '#lib/features/auth/index.js';
 	import { keepScroll } from '#lib/features/matches/index.js';
 	import {
+		FormatPick,
 		ProfileHeader,
 		keepList,
 		listStamp,
 		newListKey,
 		recallList
 	} from '#lib/features/players/index.js';
+	import type { listClubRankings } from '#lib/features/rankings/index.js';
 	import { Alert, AlertAction, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { NotFound } from '#lib/ui/not-found/index.js';
 	import { ClubMembers, type KeptMembers } from '../club-members.svelte.js';
+	import { ClubRankings, type KeptRankings } from '../club-rankings.svelte.js';
 	import { ClubView, type ClubViewDeps } from '../club-view.svelte.js';
 	import {
 		CLUB,
@@ -37,6 +40,7 @@
 	import type { clubMembers } from '../services.js';
 	import ClubMembersSection from './club-members.svelte';
 	import ClubMembership from './club-membership.svelte';
+	import ClubRankingsSection from './club-rankings.svelte';
 	import ClubTakenDown from './club-taken-down.svelte';
 	import ReportClub from './report-club.svelte';
 	import ShareClub from './share-club.svelte';
@@ -47,23 +51,32 @@
 	 */
 	let {
 		code,
+		pick = new FormatPick(),
 		homeLink = true,
 		deps,
-		members
+		members,
+		rankings
 	}: {
 		/** As typed in the address. The backend decides what it accepts. */
 		code: string;
+		/** Singles or Doubles for the rankings, which the route keeps in the address. */
+		pick?: FormatPick;
 		/** "Back to home" on the not found page. Off where the layout shows one (Simple view). */
 		homeLink?: boolean;
 		/** The reads. The real ones, unless a test gives its own. */
 		deps?: Partial<ClubViewDeps>;
 		/** The read of the members. The real one, unless a test gives its own. */
 		members?: typeof clubMembers;
+		/** The read of the rankings. The real one, unless a test gives its own. */
+		rankings?: typeof listClubRankings;
 	} = $props();
 
 	const view = untrack(() => new ClubView(deps));
+	// A pick for the rankings replaces the address, and then `code` is sent again with the same text. An
+	// effect that reads the prop runs again for that. A derived value only tells about another club.
+	const wanted = $derived(code);
 	$effect(() => {
-		const current = code;
+		const current = wanted;
 		untrack(() => void view.load(current));
 		return () => view.cancel();
 	});
@@ -74,27 +87,34 @@
 		document.getElementById(TITLE_ID)?.focus();
 	};
 
-	// The members load beside the club. The page is for one club, so the list is too.
+	// The rankings and the members load beside the club. The page is for one club, so they are too.
+	const ranked = untrack(() => new ClubRankings(code, rankings));
 	const list = untrack(() => new ClubMembers(code, members));
-	onDestroy(() => list.cancel());
-	// Back and Forward show the list as the player left it, with no read. The history entry keeps only
-	// a key (`kept-lists.ts`), and with nothing under it the first page loads as on a new visit.
+	onDestroy(() => {
+		ranked.cancel();
+		list.cancel();
+	});
+	// Back and Forward show both lists as the player left them, with no read. The history entry keeps
+	// only a key (`kept-lists.ts`), and a list with nothing under it loads as on a new visit.
+	type KeptLists = { members: KeptMembers | null; rankings: KeptRankings | null };
 	let key = newListKey();
-	let left: KeptMembers | null = null;
-	/** Whom the list on the page was read for. */
+	let left: KeptLists | null = null;
+	/** Whom the lists on the page were read for. */
 	let readFor: string | null = null;
-	let opened = false;
+	/** The lists have had their first read, or came back from the history entry. */
+	let opened = $state(false);
 	snapshot<string | null>({
 		id: 'club-members',
 		capture: () => {
-			const now = list.kept;
-			if (now === null || readFor === null || readFor !== listStamp()) return null;
+			const now: KeptLists = { members: list.kept, rankings: ranked.kept };
+			if (now.members === null && now.rankings === null) return null;
+			if (readFor === null || readFor !== listStamp()) return null;
 			keepList(key, readFor, now);
 			return key;
 		},
 		restore: (value) => {
 			key = value ?? newListKey();
-			left = recallList<KeptMembers>(key, listStamp());
+			left = recallList<KeptLists>(key, listStamp());
 		},
 		reset: () => {
 			key = newListKey();
@@ -107,17 +127,31 @@
 		opened = true;
 		untrack(() => {
 			readFor = listStamp();
-			if (left) list.restore(left);
+			if (left?.rankings) ranked.restore(left.rankings);
+			if (left?.members) list.restore(left.members);
 			else void list.load();
 			left = null;
 		});
 	});
-	keepScroll('club', () => view.status === 'ready' && list.status !== 'loading');
+	// Once the effect above has opened the page, so a format that was kept is not read. From then on only
+	// a pick asks for a ranking: a navigation must not read one that failed again (frontend#993).
+	$effect(() => {
+		const format = pick.group;
+		if (opened) untrack(() => void ranked.show(format));
+	});
+	keepScroll(
+		'club',
+		() =>
+			view.status === 'ready' &&
+			list.status !== 'loading' &&
+			(ranked.feed.status === 'ready' || ranked.feed.status === 'error')
+	);
 
 	const membership = new Membership(view, watchSameAccount(), {
 		changed: () => {
 			readFor = listStamp();
 			void list.reload();
+			ranked.changed();
 		},
 		// Its dialog has to be gone first, or a screen reader doesn't hear the toast.
 		gone: async (said) => {
@@ -184,6 +218,7 @@
 				{/snippet}
 			</ClubMembership>
 		</div>
+		<ClubRankingsSection rankings={ranked} {pick} ownCode={view.ownCode} />
 		<ClubMembersSection {list} ownCode={view.ownCode} />
 		<!-- Not while it isn't known who the admins are: they get no report. -->
 		{#if view.admin === false && !club.taken_down && !view.noPlayer}
