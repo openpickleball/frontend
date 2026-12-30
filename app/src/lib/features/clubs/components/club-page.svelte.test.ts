@@ -10,7 +10,15 @@ import type { ClubViewDeps } from '../club-view.svelte.js';
 import { REPORT_REASONS } from '../copy.js';
 import * as services from '../services.js';
 import ClubPage from './club-page.svelte';
-import { conflict, deferred, notFound, offline, refusal, throttled } from './clubs-testing.js';
+import {
+	conflict,
+	deferred,
+	noRankings,
+	notFound,
+	offline,
+	refusal,
+	throttled
+} from './clubs-testing.js';
 
 vi.mock('../services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../services.js')>()),
@@ -71,7 +79,12 @@ async function open(deps: Partial<ClubViewDeps> = {}, club: Partial<services.Clu
 		myClubs: async () => [],
 		...deps
 	};
-	return render(ClubPage, { code: CLUB.club, deps: all, members: async () => MEMBERS });
+	return render(ClubPage, {
+		code: CLUB.club,
+		deps: all,
+		members: async () => MEMBERS,
+		rankings: noRankings
+	});
 }
 type Screen = Awaited<ReturnType<typeof open>>;
 const button = (screen: Screen, name: string) => screen.getByRole('button', { name, exact: true });
@@ -109,9 +122,10 @@ describe('the header', () => {
 		await expect.element(h1(screen, CLUB.name)).toBeVisible();
 		expect(screen.container.querySelector('[data-testid="player-place"]')).toBeNull();
 		const text = screen.container.innerText;
-		expect(text).not.toMatch(/ranking|match|picture|soon/i);
+		expect(text).not.toMatch(/match|picture|soon/i);
 		const titles = screen.getByRole('heading', { level: 2 }).elements();
 		expect(titles.map((title) => title.textContent)).toEqual([
+			'Rankings',
 			'Members',
 			'Something wrong with this club?'
 		]);

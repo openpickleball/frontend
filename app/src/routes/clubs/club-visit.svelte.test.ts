@@ -5,7 +5,7 @@ import { page } from 'vitest/browser';
 import { session } from '#lib/features/auth/index.js';
 
 const at = vi.hoisted(() => ({ url: new URL('http://localhost/clubs/C-JNPR-4CRG') }));
-vi.mock('$app/state', () => ({ page: at }));
+vi.mock('$app/state', () => ({ page: at, navigating: { to: null, type: null } }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}), afterNavigate: vi.fn() }));
 
 let made = 0;

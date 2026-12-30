@@ -1,5 +1,6 @@
 /** Made-up clubs and refusals for the component tests of this feature. */
 import { AppError, type AppErrorFields } from '#lib/api/index.js';
+import type { RankingPage } from '#lib/features/rankings/index.js';
 import type { ClubProfile } from '../services.js';
 
 export const OSIER: ClubProfile = {
@@ -20,6 +21,14 @@ export const BARE: ClubProfile = {
 	city: '',
 	region: ''
 };
+
+/** The read of a club's rankings, with nobody in them, for a test about something else. */
+export const noRankings = async (): Promise<RankingPage> => ({
+	entries: [],
+	hasMore: false,
+	areaTooSmall: false,
+	demonstration: true
+});
 
 export const refusal = (fields: Partial<AppErrorFields> = {}) =>
 	new AppError({

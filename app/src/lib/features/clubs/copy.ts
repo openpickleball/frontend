@@ -20,7 +20,8 @@ import {
 	type AppErrorKind
 } from '#lib/api/index.js';
 import type { ReportTexts } from '#lib/features/organizer-reports/index.js';
-import type { MySettings } from '#lib/features/players/index.js';
+import { FORMAT_LABELS, type MySettings } from '#lib/features/players/index.js';
+import { RANKING_DEPTH, type RankingFormat } from '#lib/features/rankings/index.js';
 import {
 	UnclearCreate,
 	type ClubProfile,
@@ -258,6 +259,21 @@ export function matchCountText(count: number): string {
 	if (count === 0) return 'No name in this list matches.';
 	return count === 1 ? '1 name matches.' : `${count} names match.`;
 }
+
+// A club's rankings.
+
+export const RANKINGS_TITLE = 'Rankings';
+/** The list's name for a screen reader. */
+export const rankingsLabel = (format: RankingFormat) => `${FORMAT_LABELS[format]} rankings`;
+export const RANKINGS_LOADING = 'Loading the rankings…';
+export const rankingsLoadFailed = (error: Refused) =>
+	readProblem(error, loadFailedText(error.kind, 'the rankings'));
+/** It never says why, or that anybody was left out. */
+export const rankingsEmpty = (format: RankingFormat) =>
+	`No ${FORMAT_LABELS[format]} rankings to show for this club.`;
+export const MORE_RANKED_FAILED = "More players didn't load.";
+/** Once the list ends there. */
+export const RANKINGS_DEPTH_NOTE = `Rankings list at most the top ${RANKING_DEPTH} players.`;
 
 // A club's admin page.
 
