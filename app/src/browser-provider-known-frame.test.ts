@@ -28,7 +28,7 @@ function commandWith(frames: object[]) {
 		elementHandle: async () => ({ contentFrame: async () => asked, dispose: async () => {} })
 	}));
 	const provider = browserProvider().providerFactory(project) as PlaywrightBrowserProvider;
-	const page = { frames: () => frames, locator, frameLocator: () => ({}) };
+	const page = { frames: () => frames, locator, frameLocator: () => ({}), on: () => {} };
 	provider.pages.set('session', page as unknown as Page);
 	const command = Object.assign({ testPath: THIS_FILE }, provider.getCommandsContext('session'));
 	return { command, locator, asked };

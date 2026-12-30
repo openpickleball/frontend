@@ -1,17 +1,22 @@
-import type { Frame } from '@playwright/test';
+import type { Frame, Page } from '@playwright/test';
 import { PlaywrightBrowserProvider, playwright } from '@vitest/browser-playwright';
+import { reportFailedModules } from './failed-modules.ts';
 
 /**
- * Vitest's Playwright provider, with one change. Vitest finds a test file's frame by its name, and
+ * Vitest's Playwright provider, with two changes. Vitest finds a test file's frame by its name, and
  * every file's frame has the same name. On a busy machine a file's first command could get the last
  * file's frame, or none, and fail with "Frame was detached". This one goes by the test file in the
  * frame's address, or asks the iframe in the page for its frame, as vitest-dev/vitest#11876 and
- * #11928 suggest. Drop this file once Vitest does that itself.
+ * #11928 suggest. Drop that change once Vitest does it itself.
  *
  * In watch mode, a rerun of the same file can still get its own old frame on a busy machine, as with
  * Vitest's own lookup.
+ *
+ * The other change prints each module that a page can't load (`failed-modules.ts`).
  */
 class FrameFromIframeProvider extends PlaywrightBrowserProvider {
+	override pages = new WatchedPages();
+
 	override getCommandsContext(sessionId: string) {
 		const context = super.getCommandsContext(sessionId);
 		const { page } = context;
@@ -32,6 +37,14 @@ class FrameFromIframeProvider extends PlaywrightBrowserProvider {
 			}
 		};
 		return context;
+	}
+}
+
+/** Vitest's open pages. It puts each one here before the page opens an address. */
+class WatchedPages extends Map<string, Page> {
+	override set(sessionId: string, page: Page) {
+		if (this.get(sessionId) !== page) reportFailedModules(page);
+		return super.set(sessionId, page);
 	}
 }
 
