@@ -1,6 +1,6 @@
 /** The picture on a club's page, and the report of it (frontend#993). Made-up clubs only. */
 import '../../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- the page needs the app styles
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from 'vitest-browser-svelte';
 import { toast } from 'svelte-sonner';
 import { session } from '#lib/features/auth/index.js';
@@ -11,11 +11,19 @@ import { PICTURE_REPORT_REASONS } from '../picture-copy.js';
 import * as pictures from '../picture-services.js';
 import * as services from '../services.js';
 import ClubPage from './club-page.svelte';
-import { conflict } from './clubs-testing.js';
+import { conflict, offline } from './clubs-testing.js';
 
+vi.mock('#lib/features/auth/index.js', async (importOriginal) => {
+	const real = await importOriginal<typeof import('#lib/features/auth/index.js')>();
+	return {
+		...real,
+		watchSameAccount: () => ({ ...real.watchSameAccount(), stillSameAccount: async () => true })
+	};
+});
 vi.mock('../services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../services.js')>()),
-	reportClub: vi.fn()
+	reportClub: vi.fn(),
+	joinClub: vi.fn()
 }));
 vi.mock('../picture-services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../picture-services.js')>()),
@@ -52,10 +60,11 @@ afterEach(async () => {
 
 async function open(
 	club: Partial<services.ClubPageData> = {},
-	ownCode: ClubViewDeps['ownCode'] = async () => 'P-MADE-UP'
+	ownCode: ClubViewDeps['ownCode'] = async () => 'P-MADE-UP',
+	read: () => Promise<Partial<services.ClubPageData>> = async () => ({})
 ) {
 	const deps: Partial<ClubViewDeps> = {
-		fetchClub: async () => ({ ...CLUB, ...club }),
+		fetchClub: async () => ({ ...CLUB, ...club, ...(await read()) }),
 		settledClubs: async () => {},
 		ownCode,
 		fetchSettings: async () => null,
@@ -160,6 +169,44 @@ it('stays after the club itself was reported', async () => {
 		.element(screen.getByText('You reported this club. OPEN Moderators will review it.'))
 		.toBeVisible();
 	await expect.element(reportPicture(screen)).toBeVisible();
+});
+
+describe('after a join', () => {
+	const NEWER = { small: `${MADE_UP_PICTURE}#newer`, large: '/made-up/newer-512.png' };
+	const src = (screen: Screen) => image(screen)?.getAttribute('src');
+
+	/** `then` is what the read of the club after the join does. */
+	async function join(then: () => Promise<Partial<services.ClubPageData>>) {
+		let reads = 0;
+		vi.mocked(services.joinClub).mockResolvedValueOnce({ ...CLUB, home_club: false });
+		const screen = await open({}, undefined, async () => (reads++ === 0 ? {} : then()));
+		await vi.waitFor(() => expect(src(screen)).toBe(MADE_UP_PICTURE));
+		await screen.getByRole('button', { name: `Join ${CLUB.name}` }).click();
+		await screen.getByRole('alertdialog').getByRole('button', { name: 'Join' }).click();
+		await expect.element(screen.getByRole('button', { name: `Leave ${CLUB.name}` })).toBeVisible();
+		return screen;
+	}
+
+	it('shows the picture that the club has then', async () => {
+		const screen = await join(async () => ({ is_member: true, picture: NEWER }));
+		expect(src(screen)).toBe(NEWER.small);
+		await expect.element(reportPicture(screen)).toBeVisible();
+	});
+
+	it('takes the picture and its report away when the club has none any more', async () => {
+		const screen = await join(async () => ({ is_member: true, picture: null }));
+		await expect.element(initials(screen)).toBeVisible();
+		expect(reportPicture(screen).elements()).toHaveLength(0);
+		await expect.element(reportClub(screen)).toBeVisible();
+	});
+
+	it('keeps the picture when the club can not be read again', async () => {
+		const screen = await join(async () => {
+			throw offline();
+		});
+		expect(src(screen)).toBe(MADE_UP_PICTURE);
+		await expect.element(reportPicture(screen)).toBeVisible();
+	});
 });
 
 it('has a label for every reason the backend takes', () => {
