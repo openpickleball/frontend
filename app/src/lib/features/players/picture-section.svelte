@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy, tick } from 'svelte';
+	import { onDestroy, tick, type Snippet } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
@@ -36,7 +36,8 @@
 		confirm,
 		addId,
 		hint,
-		cropTitle
+		cropTitle,
+		notice
 	}: {
 		title: string;
 		/** Whose picture it is, for the initials. */
@@ -61,6 +62,8 @@
 		hint?: string;
 		/** The crop dialog's title, when it isn't the player's own picture. */
 		cropTitle?: string;
+		/** What stopped the last change, in place of `error`, when it takes more than words. */
+		notice?: Snippet;
 	} = $props();
 
 	const ACCEPT = 'image/jpeg,image/png,image/webp';
@@ -233,7 +236,11 @@
 				<p class="max-w-md text-muted">{hint}</p>
 			{/if}
 
-			{#if problem && !cropping}
+			{#if notice && !cropping}
+				<div bind:this={message} tabindex="-1" class="max-w-md outline-none">
+					{@render notice()}
+				</div>
+			{:else if problem && !cropping}
 				<Alert bind:ref={message} tabindex={-1} variant="destructive" class="max-w-md outline-none">
 					<CircleAlertIcon aria-hidden="true" />
 					<AlertTitle>{problem}</AlertTitle>

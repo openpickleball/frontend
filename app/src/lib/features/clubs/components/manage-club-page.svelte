@@ -25,12 +25,13 @@
 		ORGANIZERS_TITLE,
 		placeOf
 	} from '../copy.js';
+	import ClubPicture from './club-picture.svelte';
 	import ClubTakenDown from './club-taken-down.svelte';
 	import EditClubDialog from './edit-club-dialog.svelte';
 
 	/**
-	 * A club's admin page, `/clubs/{code}/manage`: the profile with its edit, and the way to its
-	 * organizers and admins. The route mounts a new one for another club or account. Display only: the
+	 * A club's admin page, `/clubs/{code}/manage`: the profile with its edit, the picture, and the way
+	 * to its organizers and admins. The route mounts a new one for another club or account. Display only: the
 	 * backend decides who may change a club.
 	 */
 	let { code }: { code: string } = $props();
@@ -52,7 +53,8 @@
 {#if club?.taken_down}<ClubTakenDown />{/if}
 
 <div class="pt-4">
-	<h1 class="page-title wrap-anywhere">{club?.name ?? CLUB}</h1>
+	<!-- Focus goes here when what had it is gone, as after a removal of the picture. -->
+	<h1 tabindex="-1" class="page-title wrap-anywhere outline-none">{club?.name ?? CLUB}</h1>
 </div>
 
 {#if club === null}
@@ -84,6 +86,8 @@
 	</Section>
 
 	{#if !needsTwoFactor}
+		<ClubPicture {club} />
+
 		<Section title={ORGANIZERS_TITLE}>
 			{#snippet aside()}
 				<SectionLink href={resolve(ROUTES.clubOrganizers, { code: club.club })}>
