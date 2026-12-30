@@ -29,7 +29,7 @@ The match page passes `match.code` from a match object that a new read also repl
 - `app/src/lib/features/clubs/components/club-page-report-reread.svelte.test.ts`: new, for criteria 1 to 4.
 - `app/src/lib/features/matches/components/match-view-report-reread.svelte.test.ts`: new, for criterion 5.
 - `app/AGENTS.md`: one sentence in the item on a club's page.
-- `plans/club-page/plan.md`: a line that links this plan, if the other files there are linked the same way.
+- `plans/club-page/plan.md`: no change. It links a file only from the step that the file plans, and this is a fix after its step.
 
 ## Order of work
 
