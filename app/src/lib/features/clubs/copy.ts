@@ -223,13 +223,13 @@ export const replaceHomeText = (club: string, other: string): ConfirmText => ({
 	means: [`It replaces ${other}. You stay a member of both.`]
 });
 
-/** For a member's own eyes: why they aren't in the list. Null when they are, or it isn't known. */
+/** For a member's own eyes: why they aren't in the list of members. Null when they are, or it isn't known. */
 export function unlistedNote(settings: MySettings | null): string | null {
 	if (settings?.privacy.club === 'private') {
-		return "You're a member. Your clubs are hidden, so you're not in the list.";
+		return `You're a member. Your clubs are hidden, so you're not ${IN_THE_LIST}.`;
 	}
 	if (settings?.privacy.search === 'private') {
-		return "You're a member. You're not in player search, so you're not in the list.";
+		return `You're a member. You're not in player search, so you're not ${IN_THE_LIST}.`;
 	}
 	return null;
 }
