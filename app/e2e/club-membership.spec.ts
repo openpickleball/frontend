@@ -167,7 +167,7 @@ for (const [who, change, before, after] of [
 	[
 		'whose clubs are hidden',
 		{ club: 'private' },
-		"Your clubs are hidden, so you won't be in the club's list of members.",
+		"Your clubs are hidden, so you won't be in the club's list of members or its matches.",
 		"You're a member. Your clubs are hidden, so you're not in the list."
 	],
 	[
@@ -226,7 +226,7 @@ test('a player aged 13 to 17 can join, and reads that they are not listed', asyn
 	await open(page, `/clubs/${TARNWICK_CLUB}`);
 	await button(page, `Join ${OTHER_NAME}`).click();
 	await expect(dialog(page)).toContainText(
-		"You won't be in the club's list of members. You can show your clubs from age 18."
+		"You won't be in the club's list of members or its matches. You can show your clubs from age 18."
 	);
 	await dialog(page).getByRole('button', { name: 'Join' }).click();
 	await expect(button(page, `Leave ${OTHER_NAME}`)).toBeFocused();

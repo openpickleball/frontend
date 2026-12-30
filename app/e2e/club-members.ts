@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { CLUB_MEMBERS, GRANTED_CLUB, PLAYERS } from '../src/lib/mocks/fixtures';
+import { CLUB_MEMBERS, GRANTED_CLUB, LARKSPUR, PLAYERS } from '../src/lib/mocks/fixtures';
 import { buildCode } from '../src/lib/domain/codes';
 
 const tamsin = PLAYERS.find((p) => p.key === 'tamsin')!;
@@ -67,6 +67,46 @@ export const addRanked = (page: Page, count: number) =>
 			}),
 			GRANTED_CLUB,
 			oren.code
+		] as const
+	);
+
+/**
+ * The club's matches in the mock: exactly `count`, newest first from November 28, 2026, singles and
+ * doubles in turn. The first ends 11-1, the next 11-2 and on, so
+ * that each row can be told apart. All are of one Event when it has a name here.
+ */
+export const setClubMatches = (page: Page, count: number, eventName?: string) =>
+	page.evaluate(
+		([made, club, singles, doubles, organizer, eventName]) =>
+			window.__openMock!.edit((state) => {
+				const like = state.matches.find((m) => m.status === 'confirmed' && !m.hold)!;
+				// The others stay, at no club: the mocks drop a state with fewer matches than the fixtures.
+				const others = state.matches.map((m) =>
+					m.club?.code === club ? { ...m, club: undefined, event: undefined } : m
+				);
+				const added = made.map((code, i) => ({
+					...structuredClone(like),
+					code,
+					format: i % 2 === 0 ? ('singles' as const) : ('doubles' as const),
+					playedOn: new Date(Date.UTC(2026, 10, 28 - i)).toISOString().slice(0, 10),
+					teamA: i % 2 === 0 ? [singles[0]] : [doubles[0], doubles[1]],
+					teamB: i % 2 === 0 ? [singles[1]] : [doubles[2], doubles[3]],
+					games: [{ a: 11, b: i + 1 }],
+					event: eventName ? { code: 'E-SEED-0001', name: eventName, organizer } : undefined,
+					club: { code: club, name: 'Juniper Court Club' },
+					sentByApp: undefined
+				}));
+				state.matches = [...others, ...added];
+			}),
+		[
+			Array.from({ length: count }, (_, i) =>
+				buildCode('match', `CXBM${String(i + 1).padStart(7, '0')}`)
+			),
+			GRANTED_CLUB,
+			[tamsin.code, oren.code],
+			['tamsin', 'rosa', 'oren', 'idris'].map((key) => PLAYERS.find((p) => p.key === key)!.code),
+			LARKSPUR,
+			eventName
 		] as const
 	);
 
