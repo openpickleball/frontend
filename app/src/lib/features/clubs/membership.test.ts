@@ -345,6 +345,48 @@ describe('a refusal', () => {
 	});
 });
 
+describe('a club that goes down while a change is out', () => {
+	/** A member who is no admin: after this the club is not found for them. */
+	async function leaving(answer: () => void) {
+		held.member = true;
+		const page = await made();
+		page.membership.leave();
+		calls.leaveClub.mockImplementationOnce(async () => {
+			held.gone = true;
+			answer();
+		});
+		await page.membership.confirm();
+		return page;
+	}
+
+	it('passes on that the player left, because the page is gone', async () => {
+		const { view, membership } = await leaving(() => {});
+		expect([view.status, membership.open]).toEqual(['not-found', false]);
+		expect(gone.mock.calls).toEqual([['You left Osier Lane Club.']]);
+	});
+
+	it('passes on that it can not tell, with no advice to reload a page that is gone', async () => {
+		await leaving(() => {
+			throw offline();
+		});
+		expect(gone.mock.calls).toEqual([["We can't tell if that worked."]]);
+	});
+
+	it('has nothing to say after a refusal', async () => {
+		await leaving(() => {
+			throw notFound();
+		});
+		expect(gone.mock.calls).toEqual([['']]);
+	});
+
+	it('says nothing for another account', async () => {
+		const { view } = await leaving(() => {
+			vi.mocked(account.stillSameAccount).mockResolvedValue(false);
+		});
+		expect([view.status, gone.mock.calls]).toEqual(['ready', []]);
+	});
+});
+
 it('leaves a problem of the dialog behind when it is cancelled', async () => {
 	const { membership } = await made();
 	membership.join();

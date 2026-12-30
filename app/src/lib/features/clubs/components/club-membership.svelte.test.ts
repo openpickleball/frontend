@@ -3,6 +3,7 @@ import '../../../../routes/layout.css'; // eslint-disable-line boundaries/depend
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
+import { toast } from 'svelte-sonner';
 import * as auth from '#lib/features/auth/index.js';
 import type { MySettings, Visibility } from '#lib/features/players/index.js';
 import * as services from '../services.js';
@@ -24,6 +25,7 @@ vi.mock('../services.js', async (importOriginal) => ({
 	leaveClub: vi.fn(),
 	setHomeClub: vi.fn()
 }));
+vi.mock('svelte-sonner', () => ({ toast: vi.fn() }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), afterNavigate: vi.fn(), snapshot: vi.fn() }));
 const joinClub = vi.mocked(services.joinClub);
 const leaveClub = vi.mocked(services.leaveClub);
@@ -370,6 +372,49 @@ describe('when it does not work', () => {
 			.element(screen.getByRole('heading', { level: 1, name: "We couldn't find this page" }))
 			.toHaveFocus();
 		none(dialog(screen));
+	});
+
+	it.each([
+		['that they left', () => {}, 'You left Osier Lane Club.'],
+		[
+			'that it can not tell',
+			() => {
+				throw offline();
+			},
+			"We can't tell if that worked."
+		]
+	])('says %s when the club went down meanwhile', async (_, answer, text) => {
+		leaveClub.mockImplementationOnce(async () => {
+			held.gone = true;
+			answer();
+		});
+		// A screen reader hears a toast only once the dialog is gone.
+		const dialogs = vi.fn();
+		vi.mocked(toast).mockImplementation(() => {
+			dialogs(document.querySelectorAll('[role="alertdialog"]').length);
+			return 1;
+		});
+		const screen = await open({ member: true });
+		await leave(screen).click();
+		await dialog(screen).getByRole('button', { name: 'Leave' }).click();
+		await vi.waitFor(() => expect(vi.mocked(toast).mock.calls).toEqual([[text]]));
+		expect(dialogs).toHaveBeenCalledExactlyOnceWith(0);
+		await expect
+			.element(screen.getByRole('heading', { level: 1, name: "We couldn't find this page" }))
+			.toHaveFocus();
+	});
+
+	it('has no message for a refusal on a club that is gone', async () => {
+		setHomeClub.mockImplementationOnce(async () => {
+			held.gone = true;
+			throw notFound();
+		});
+		const screen = await open({ member: true });
+		await setHome(screen).click();
+		await expect
+			.element(screen.getByRole('heading', { level: 1, name: "We couldn't find this page" }))
+			.toHaveFocus();
+		expect(toast).not.toHaveBeenCalled();
 	});
 
 	it('sends nothing for another account', async () => {
