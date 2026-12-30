@@ -150,7 +150,7 @@ export async function clubMembers(
  * After which refusal the clubs are read again: a 404, and a 409 for a club that OPEN took down, so
  * the club's admin page says so. No other conflict says anything about them.
  */
-const readAgain = {
+export const readAgain = {
 	statusFor: (error: unknown) => (isAppError(error) && error.code === CLUB_TAKEN_DOWN ? 409 : 404),
 	refresh: loadClubs
 };
