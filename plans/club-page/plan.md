@@ -69,7 +69,7 @@ Checked on 2026-12-29 against the schema on the backend's `main`, which now diff
 | Join, leave, your own clubs and which is home | On `main`: `PUT` and `DELETE clubs/{code}/membership`, `GET me/clubs`. `home_club` on `PATCH me/player`. The app uses all of them | backend#884 |
 | Member list and search | On `main`: `GET clubs/{code}/members`. The app uses it | backend#884 |
 | The setting for a player's clubs | On `main`: `club_visibility`. The app uses it, as "Clubs" on Profile visibility | backend#884 |
-| Picture | On `main`: `picture` of `get_club`, and `POST` and `DELETE clubs/{code}/picture` with its reports | backend#885 |
+| Picture | On `main`: `picture` of `get_club`, and `POST` and `DELETE clubs/{code}/picture` with its reports. The app uses them all. Not in the backend's latest release, v0.3.0, on 2026-12-29 | backend#885 |
 | Rankings | On `main`: `GET clubs/{code}/rankings` | backend#886, after #884 |
 | Matches | On `main`: `GET clubs/{code}/matches` | backend#887, after #884 |
 | Reports, and a club taken down | On `main`: `POST clubs/{code}/reports`, and `taken_down` for the club's admins. The app uses both. Not live on 2026-12-29 | backend#888 |
@@ -103,7 +103,7 @@ The app has no feature switches, and a `v*` tag releases all of `main`. So each 
 - [x] **PR 6: Members.** The list, Show more, and the search. PRs 4, 5 and 6 are one pull request, planned in `993-members.md`.
 - [ ] **PR 7: Rankings.** From here on, the words at the setting and at Join also say that a member who is in OPEN's rankings shows in the club's rankings, with their rating.
 - [ ] **PR 8: Matches.** The words at the setting and at Join also say from here on that matches at a club can be listed on its page.
-- [ ] **PR 9: the picture.** Add, change and remove on `/manage`, the picture in the header, and Report picture. It reuses `PictureCropDialog`, `ProfilePictureSection`'s rules and `ReportPictureDialog`, taken apart where they are tied to a player.
+- [x] **PR 9: the picture.** Add, change and remove on `/manage`, the picture in the header, and Report picture. It reuses `PictureCropDialog`, `ProfilePictureSection`'s rules and `ReportPictureDialog`, taken apart where they are tied to a player.
 - [ ] **PR 10: your clubs.** A "Your clubs" section at the end of Home, only when you are in a club, with the home club marked. It never shows on another player's page or in the preview. Simple Home is a page of its own, so it needs its own links to the player's clubs (see Simple view).
 
 The last pull request to merge says `Closes #993`. The others say `Refs #993`.
