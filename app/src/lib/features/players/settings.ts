@@ -96,10 +96,19 @@ const CLUBS_SHOWN =
 /** The clubs' rankings need Clubs, Player search and Appear in rankings. Adults only, as below. */
 const CLUBS_RANKED =
 	"If you also appear in rankings, you can be in each club's rankings, with your rating.";
+/**
+ * A club's matches need only Clubs, of every player in the match, and no membership (backend ADR 0176).
+ * Adults only, as below.
+ */
+const CLUBS_MATCHES =
+	"Your confirmed matches can be in clubs' lists of matches, also at clubs you're not in, if every player in them shows their clubs.";
 
-/** Player search is the other half of a member list. Adults only, as nobody else is in one. */
+/**
+ * Player search is the other half of a member list, and has no part in a club's matches. Adults only,
+ * as nobody else is in any of them.
+ */
 const SEARCH_CLUBS =
-	"It also decides whether you can be in your clubs' lists of members and their rankings.";
+	"It also decides whether you can be in your clubs' lists of members and their rankings. It doesn't change clubs' lists of matches.";
 
 /**
  * The settings the backend won't let a player aged 13 to 17 widen to signed-in players
@@ -158,8 +167,8 @@ export function privacyNote(
 		case 'club':
 			if (locked) return CLUBS_FROM_18;
 			return shown
-				? withAdult(CLUBS_SHOWN, CLUBS_RANKED, nameLocked)
-				: "You're in no club's list of members or rankings.";
+				? withAdult(CLUBS_SHOWN, `${CLUBS_RANKED} ${CLUBS_MATCHES}`, nameLocked)
+				: "You're in no club's list of members, rankings or matches.";
 		case 'gender_division':
 			if (locked) {
 				return "Man or woman. You can show it from age 18. While it is hidden, so are your mixed, men's and women's doubles ratings.";

@@ -154,7 +154,7 @@ it('joins after a question, and shows what the backend has then', async () => {
 	await expect
 		.element(dialog(screen))
 		.toMatchTextContent(
-			"Every signed-in player can see your name in the club's list of members. Nobody at the club approves new members."
+			"Every signed-in player can see your name in the club's list of members. Matches you play at the club can also show here with your name, if every player in them shows their clubs. That's so whether you join or not. Nobody at the club approves new members."
 		);
 	await expect
 		.element(dialog(screen).getByRole('link', { name: 'Change who sees your clubs' }))
