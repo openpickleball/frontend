@@ -47,12 +47,12 @@ export class ClubPictureChange {
 	}
 
 	async upload(file: Blob): Promise<PictureOutcome> {
-		return this.#send(() => this.#deps.upload(this.#club, file));
+		return this.#send('upload', () => this.#deps.upload(this.#club, file));
 	}
 
 	/** True when the picture is gone. */
 	async remove(): Promise<boolean> {
-		return (await this.#send(() => this.#deps.remove(this.#club))) === 'saved';
+		return (await this.#send('removal', () => this.#deps.remove(this.#club))) === 'saved';
 	}
 
 	/** The page went away: nothing more is sent, and an answer that is still out changes nothing here. */
@@ -76,7 +76,7 @@ export class ClubPictureChange {
 		}
 	}
 
-	async #send(change: () => Promise<void>): Promise<PictureOutcome> {
+	async #send(kind: 'upload' | 'removal', change: () => Promise<void>): Promise<PictureOutcome> {
 		if (this.busy) return 'retry';
 		this.busy = true;
 		this.clear();
@@ -90,7 +90,7 @@ export class ClubPictureChange {
 			const error = toAppError(cause);
 			if (error.code === MFA_REQUIRED) this.needsTwoFactor = true;
 			else if (error.code === 'picture_upload_blocked') this.blocked = true;
-			else this.#error = pictureProblem(error);
+			else this.#error = pictureProblem(error, kind);
 			const over = error instanceof UnclearPictureChange || FINAL.has(error.status);
 			return over ? 'over' : 'retry';
 		} finally {

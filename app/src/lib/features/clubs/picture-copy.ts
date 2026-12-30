@@ -24,8 +24,8 @@ const NOT_STORED = "We couldn't save the picture. Try again later.";
 const UNCLEAR = "We can't tell if that worked. The club shows here as OPEN has it now.";
 const UNCLEAR_UNREAD = "We can't tell if that worked. Open this page again to check.";
 
-/** Why a change of the picture did not go through. */
-export function pictureProblem(error: AppError): string {
+/** Why an upload or a removal did not go through. Only an upload has a limit of its own, for a day. */
+export function pictureProblem(error: AppError, change: 'upload' | 'removal'): string {
 	if (error instanceof UnclearPictureChange) return error.read ? UNCLEAR : UNCLEAR_UNREAD;
 	if (error.code === CLUB_TAKEN_DOWN) return TAKEN_DOWN;
 	switch (error.status) {
@@ -33,6 +33,7 @@ export function pictureProblem(error: AppError): string {
 		case 422:
 			return PICTURE_UNUSABLE;
 		case 429:
+			if (change === 'removal') break;
 			return pictureThrottled(waitText(error.retryAfter ?? null));
 		case 503:
 			return NOT_STORED;
