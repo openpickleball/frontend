@@ -167,6 +167,7 @@
 			titleId={TITLE_ID}
 			place={placeOf(club)}
 			detail={view.memberCount === null ? '' : memberCountText(view.memberCount)}
+			picture={club.picture}
 		/>
 		<p class="mt-4 max-w-md text-muted">{CLUB_UNVERIFIED}</p>
 		<div class="@container mt-4">
