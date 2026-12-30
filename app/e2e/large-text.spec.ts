@@ -1408,56 +1408,66 @@ for (const scheme of ['light', 'dark'] as const) {
 	});
 }
 
+/** A long-named club with a picture, in one layout and theme, at 200% text. */
+async function startClubPicture(page: Page, layout: 'standard' | 'simple') {
+	const picture = { version: 'm1' };
+	await page.evaluate(
+		(clubs) => {
+			window.__openMock!.edit((state) => (state.clubs = clubs));
+		},
+		CLUBS.map((club) => ({ ...club, name: LONG_NAME, picture }))
+	);
+	if (layout === 'simple') {
+		await page.evaluate(() => localStorage.setItem('simple-view', 'on'));
+	}
+}
+
+/** The dialog stays on the screen, scrolls inside, and its button can be reached. */
+async function expectPictureDialogFits(page: Page, title: string, action: string) {
+	const dialog = page.getByRole('dialog', { name: title });
+	await expect(dialog).toBeVisible();
+	await expectFits(page, title);
+	const over = await dialog.evaluate((one) => one.scrollWidth - one.clientWidth);
+	expect(over, `${title} scrolls sideways inside`).toBeLessThanOrEqual(0);
+	const last = dialog.getByRole('button', { name: action });
+	await last.scrollIntoViewIfNeeded();
+	await expect(last).toBeInViewport({ ratio: 1 });
+}
+
 for (const layout of ['standard', 'simple'] as const) {
 	for (const scheme of ['light', 'dark'] as const) {
 		for (const width of [320, 390]) {
-			test(`a club's picture, its crop and its report fit at 200% text: ${layout}, ${scheme}, ${width}px`, async ({
+			const how = `${layout}, ${scheme}, ${width}px`;
+
+			test(`a club's page with a picture and its report fit at 200% text: ${how}`, async ({
 				page
 			}) => {
 				await page.setViewportSize({ width, height: 640 });
 				await page.emulateMedia({ colorScheme: scheme });
-				const picture = { version: 'm1' };
-				const clubs = CLUBS.map((club) => ({ ...club, name: LONG_NAME, picture }));
-				const start = async () => {
-					await page.evaluate((clubs) => {
-						window.__openMock!.edit((state) => (state.clubs = clubs));
-					}, clubs);
-					if (layout === 'simple') {
-						await page.evaluate(() => localStorage.setItem('simple-view', 'on'));
-					}
-				};
-				/** The dialog stays on the screen, scrolls inside, and its button can be reached. */
-				const expectDialogFits = async (title: string, action: string) => {
-					const dialog = page.getByRole('dialog', { name: title });
-					await expect(dialog).toBeVisible();
-					await expectFits(page, title);
-					const over = await dialog.evaluate((one) => one.scrollWidth - one.clientWidth);
-					expect(over, `${title} scrolls sideways inside`).toBeLessThanOrEqual(0);
-					const last = dialog.getByRole('button', { name: action });
-					await last.scrollIntoViewIfNeeded();
-					await expect(last).toBeInViewport({ ratio: 1 });
-				};
 				await largeText(page);
-
 				await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-				await start();
+				await startClubPicture(page, layout);
 				await page.goto(`/clubs/${GRANTED_CLUB}`);
 				const report = page.getByRole('button', { name: 'Report picture' });
 				await expect(report).toBeVisible();
 				await expectFits(page, "a club's page with a picture");
 				await report.press('Enter');
-				await expectDialogFits('Report this picture', 'Send report');
+				await expectPictureDialogFits(page, 'Report this picture', 'Send report');
+			});
 
-				await page.context().clearCookies();
-				await page.evaluate(() => sessionStorage.clear());
+			test(`a club's admin page with a picture and its crop fit at 200% text: ${how}`, async ({
+				page
+			}) => {
+				await page.setViewportSize({ width, height: 640 });
+				await page.emulateMedia({ colorScheme: scheme });
+				await largeText(page);
 				await signInWithCode(page, WARDEN_EMAIL);
-				await start();
+				await startClubPicture(page, layout);
 				await page.goto(`/clubs/${GRANTED_CLUB}/manage`);
-				const change = page.getByRole('button', { name: 'Change picture' });
-				await expect(change).toBeVisible();
+				await expect(page.getByRole('button', { name: 'Change picture' })).toBeVisible();
 				await expectFits(page, "a club's admin page with a picture");
 				await page.locator('input[type="file"]').setInputFiles('static/icons/icon-512.png');
-				await expectDialogFits('Crop the picture', 'Save');
+				await expectPictureDialogFits(page, 'Crop the picture', 'Save');
 			});
 		}
 	}
