@@ -56,7 +56,8 @@
 	async function changeHome() {
 		await membership.home();
 		await tick();
-		if (!membership.open && document.activeElement === document.body) (home ?? first)?.focus();
+		if (membership.open || document.activeElement !== document.body) return;
+		(home ?? first ?? document.getElementById(titleId))?.focus();
 	}
 </script>
 

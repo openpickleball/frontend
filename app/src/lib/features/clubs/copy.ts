@@ -162,13 +162,16 @@ export const JOIN_NEEDS_PROFILE = 'Finish your player profile to join';
 export const CHANGE_WHO_SEES = 'Change who sees your clubs';
 
 const IN_THE_LIST = "in the club's list of members";
+/** A member with these settings is in the club's list. */
+export const isListed = ({ privacy }: MySettings): boolean =>
+	privacy.club === 'signed_in' && privacy.search === 'signed_in';
 /** Who will see the player: from their own settings, or what it depends on when those are unknown. */
 function whoSees(settings: MySettings | null): string {
 	if (settings === null) {
 		return `Your settings for clubs and player search decide whether other players see you ${IN_THE_LIST}.`;
 	}
-	const { club, search } = settings.privacy;
-	if (club === 'signed_in' && search === 'signed_in') {
+	const { club } = settings.privacy;
+	if (isListed(settings)) {
 		return "Every signed-in player can see your name in the club's list of members.";
 	}
 	if (settings.nameLocked) {
@@ -184,13 +187,16 @@ export const joinText = (club: string, settings: MySettings | null): ConfirmText
 });
 
 const HOME_CLUB_ENDS = "It's your home club, so you'll have no home club.";
-/** `isHome` is null when the app doesn't know the home club. */
-export const leaveClubText = (club: string, isHome: boolean | null): ConfirmText => ({
+/**
+ * `isHome` is null when the app doesn't know the home club. `down` is for a club that OPEN took down,
+ * which nobody can join.
+ */
+export const leaveClubText = (club: string, isHome: boolean | null, down = false): ConfirmText => ({
 	title: `Leave ${club}?`,
 	means: [
 		...(isHome === null ? ["If it's your home club, you'll have no home club."] : []),
 		...(isHome ? [HOME_CLUB_ENDS] : []),
-		'You can join again at any time.'
+		...(down ? [] : ['You can join again at any time.'])
 	]
 });
 export const replaceHomeText = (club: string, other: string): ConfirmText => ({
@@ -210,8 +216,14 @@ export function unlistedNote(settings: MySettings | null): string | null {
 }
 
 export const youJoined = (club: string) => `You joined ${club}.`;
+export const youLeft = (club: string) => `You left ${club}.`;
 export const homeClubSet = (club: string) => `${club} is your home club.`;
 export const HOME_CLUB_REMOVED = 'You have no home club now.';
+/** The player left in another tab or on another device. */
+export const notMember = (club: string) => `You're not a member of ${club} any more.`;
+/** The club could not be read again, with nothing changed. */
+export const clubNotRead = (error: Refused) =>
+	readProblem(error, loadFailedText(error.kind, 'this club'));
 /** The backend's limit (`CLUBS_PER_PLAYER`), which it enforces. */
 export const CLUB_LIMIT_TEXT =
 	"You're in 10 clubs, the most a player can be in. Leave one to join this one.";
@@ -335,8 +347,9 @@ export const removeText = (admin: string, club: string): ConfirmText => ({
 		'They can only come back with a new invite.'
 	]
 });
+/** About the role only: an admin who gives it up can still be a member of the club. */
 export const leaveText = (club: string): ConfirmText => ({
-	title: `Leave ${club}?`,
+	title: `Stop being an admin of ${club}?`,
 	means: [
 		`You can't manage ${club} any more. Invites you sent stop working.`,
 		'Only another admin can undo this, with a new invite.'
@@ -344,13 +357,13 @@ export const leaveText = (club: string): ConfirmText => ({
 });
 export const adminGone = (admin: string, club: string) =>
 	`${admin} is no longer an admin of ${club}.`;
-export const youLeft = (club: string) => `You left ${club}.`;
+export const youLeftAdmins = (club: string) => `You're no longer an admin of ${club}.`;
 export const lastAdmin = (club: string) =>
 	`${club} must keep an admin with two-factor sign-in. Invite another admin, or ask one to turn on two-factor sign-in first.`;
 export const removeNotAllowed = (admin: string, club: string) =>
 	`You can't remove ${admin} right now. You may not be an admin of ${club} any more.`;
 export const leaveNotAllowed = (club: string) =>
-	`You can't leave ${club} right now. You may not be an admin any more.`;
+	`You can't stop being an admin of ${club} right now. You may not be one any more.`;
 
 // The page a club's invite email links to.
 

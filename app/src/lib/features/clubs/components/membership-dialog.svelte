@@ -32,6 +32,7 @@
 	bind:open={membership.open}
 	bind:problem={membership.dialogProblem}
 	busy={membership.busy}
+	held={membership.held}
 	action={ask ? ACTIONS[ask.kind] : ''}
 	actionVariant={ask?.kind === 'leave' ? 'destructive-solid' : 'default'}
 	onconfirm={() => void membership.confirm()}
@@ -42,7 +43,8 @@
 		{#if ask}
 			<AlertDialogHeader>
 				<AlertDialogTitle>{ask.text.title}</AlertDialogTitle>
-				<AlertDialogDescription class="grid gap-2">
+				<!-- The question can change while it is open, and a screen reader hears it then. -->
+				<AlertDialogDescription class="grid gap-2" aria-live="polite" aria-atomic="true">
 					{#each ask.text.means as line (line)}
 						<span>{`${line} `}</span>
 					{/each}

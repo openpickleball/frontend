@@ -21,6 +21,7 @@
 	let {
 		open = $bindable(false),
 		busy = false,
+		held = false,
 		problem = $bindable(''),
 		action,
 		actionVariant,
@@ -32,6 +33,8 @@
 		open?: boolean;
 		/** The action is out: no way out, and the action button shows a spinner. */
 		busy?: boolean;
+		/** The action waits, such as while a question that changed is read. The way out stays open. */
+		held?: boolean;
 		/** What went wrong, shown under the text. Cleared each time the dialog opens. */
 		problem?: string;
 		/** The action button's text. */
@@ -86,7 +89,7 @@
 			<AlertDialogCancel aria-disabled={busy}>Cancel</AlertDialogCancel>
 			<AlertDialogAction
 				variant={actionVariant}
-				aria-disabled={busy}
+				aria-disabled={busy || held}
 				aria-busy={busy}
 				onclick={onconfirm}
 			>

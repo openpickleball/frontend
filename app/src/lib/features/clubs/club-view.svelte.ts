@@ -37,7 +37,7 @@ export type HomeClub = Pick<MyClub, 'club' | 'name'>;
 export class ClubView {
 	status = $state<'loading' | 'ready' | 'not-found' | 'error'>('loading');
 	club = $state.raw<ClubPageData | null>(null);
-	/** Why the read of the club failed. */
+	/** Why the last read of the club failed. */
 	error = $state.raw<AppError | null>(null);
 	/** The account is known to have no player. False while that isn't known. */
 	noPlayer = $state(false);
@@ -111,37 +111,53 @@ export class ClubView {
 		this.noPlayer = own === null;
 		const unknown = session.clubs === null || session.clubsFailed;
 		this.admin = unknown ? null : session.isAdminOfClub(club.club);
-		// The admin page shows the club from `session.clubs`, which may be from before OPEN took it down.
-		// Nothing else is passed on: an edit can have landed there since this read was answered.
-		noteTakenDown(club.club, club.taken_down);
 		this.status = 'ready';
 		return true;
 	}
 
 	/**
 	 * Read the club, the settings and the home club again after a change, with the page as it is until
-	 * they are here. `failed` when the club could not be read, and then nothing changed.
+	 * they are here. Nothing shows before `mayShow` says so, which asks who is signed in now: another
+	 * tab can have changed that after the reads were sent. `failed` when the club could not be read or
+	 * that could not be asked: then nothing changed, and `error` says why.
 	 */
-	async refresh(): Promise<'ready' | 'not-found' | 'failed' | 'dropped'> {
+	async refresh(
+		mayShow: () => Promise<boolean> = async () => true
+	): Promise<'ready' | 'not-found' | 'failed' | 'dropped'> {
 		if (this.#code === null) return 'dropped';
 		const current = this.#begin();
 		const settings = this.#deps.fetchSettings(true).catch(() => null);
-		let club: ClubPageData | null;
+		this.error = null;
 		try {
-			club = await this.#deps.fetchClub(this.#code);
-		} catch {
-			return current() ? 'failed' : 'dropped';
+			const club = await this.#deps.fetchClub(this.#code);
+			if (!current()) return 'dropped';
+			const [chosen, homeClub] = await Promise.all([settings, club && this.#homeClub(club)]);
+			if (!current() || !(await mayShow()) || !current()) return 'dropped';
+			if (club) {
+				this.#show(club, chosen, homeClub);
+				return 'ready';
+			}
+		} catch (error) {
+			if (!current()) return 'dropped';
+			this.error = toAppError(error);
+			return 'failed';
 		}
-		if (!current()) return 'dropped';
-		if (club === null) {
-			this.club = null;
-			this.status = 'not-found';
-			return 'not-found';
-		}
-		const [chosen, homeClub] = await Promise.all([settings, this.#homeClub(club)]);
-		if (!current()) return 'dropped';
-		this.#show(club, chosen, homeClub);
-		return 'ready';
+		this.club = null;
+		this.status = 'not-found';
+		return 'not-found';
+	}
+
+	/** The settings as they are now, for a change that depends on them. Null when they aren't known. */
+	async settingsNow(): Promise<MySettings | null> {
+		return this.#deps.fetchSettings(true).catch(() => null);
+	}
+
+	/**
+	 * The clubs the player is in now, for a change that depends on them. Like the settings, they show
+	 * nowhere: they can be another account's, so ask who is signed in before anything is made of them.
+	 */
+	async clubsNow(): Promise<MyClub[]> {
+		return this.#deps.myClubs();
 	}
 
 	/**
@@ -176,6 +192,9 @@ export class ClubView {
 		this.memberCount = club.member_count;
 		this.settings = settings;
 		this.homeClub = homeClub;
+		// The admin page shows the club from `session.clubs`, which may be from before OPEN took it down.
+		// Nothing else is passed on: an edit can have landed there since this read was answered.
+		noteTakenDown(club.club, club.taken_down);
 	}
 
 	/** A member's home club. A club that is down can't be one, so nothing is asked for it. */

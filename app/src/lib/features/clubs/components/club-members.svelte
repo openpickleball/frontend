@@ -44,10 +44,6 @@
 	let section = $state<HTMLElement | null>(null);
 	let retrying = $state(false);
 	const busy = $derived(list.moreStatus === 'loading');
-	/** Nothing to search in a list with nobody, or before there is a list. */
-	const searchable = $derived(
-		list.text !== '' || (list.status === 'ready' && list.items.length > 0)
-	);
 	const note = $derived.by(() => {
 		if (list.pending) return SEARCHING;
 		return list.found === null ? '' : matchCountText(list.found);
@@ -80,7 +76,7 @@
 	class="wrap-anywhere outline-none"
 	data-testid="club-members"
 >
-	{#if searchable}
+	{#if list.searchable}
 		<Field class="max-w-md">
 			<FieldLabel for={searchId}>{MEMBERS_SEARCH_LABEL}</FieldLabel>
 			<Input

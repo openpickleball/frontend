@@ -22,12 +22,19 @@ export type KeptMembers = {
 	all: Rows | null;
 };
 
+/** What to search for. Empty under the shortest text the backend takes, in characters as it counts. */
+function wantedOf(text: string): string {
+	const trimmed = text.trim();
+	return [...trimmed].length < MIN_SEARCH_LENGTH ? '' : trimmed;
+}
+
 const NONE: Rows = { items: [], sent: 0, count: 0, hasMore: false };
 
 /**
  * The members of a club (frontend#993), a page at a time, in the backend's order, with a search by
  * name as the player types. Only the newest text gets an answer. The whole list is kept while a search
- * shows, so clearing the box reads nothing: an account has 300 of these reads a day.
+ * shows, so clearing the box reads nothing, except after a change, which drops it: an account has 300
+ * of these reads a day.
  *
  * After a 429 nothing is sent until the wait is over, and nothing is sent by itself then. The text and
  * the names are in memory only.
@@ -38,7 +45,9 @@ export class ClubMembers {
 	text = $state('');
 	/** Why there is no list. Empty unless `status` is `error`. */
 	message = $state('');
-	/** A search for the text is waiting or out. The rows are still the ones from before it. */
+	/** There was something to search in. True from then on, so the box never goes from under the focus. */
+	searchable = $state(false);
+	/** The list for the text is waiting or out. The rows are still the ones from before it. */
 	pending = $state(false);
 	/** `loading` while `more()` is out, `error` when it failed. */
 	moreStatus = $state<'idle' | 'loading' | 'error'>('idle');
@@ -102,14 +111,17 @@ export class ClubMembers {
 	/** The text in the box changed. */
 	query(text: string): void {
 		this.text = text;
-		const trimmed = text.trim();
-		const wanted = trimmed.length < MIN_SEARCH_LENGTH ? '' : trimmed;
+		const wanted = wantedOf(text);
 		if (wanted === this.#wanted) return;
 		this.#wanted = wanted;
 		this.#stop();
 		if (wanted === '') {
 			if (this.#all) this.#show(this.#all);
-			else void this.#first();
+			else {
+				// A change dropped it, or it never came. What the old search found is not said meanwhile.
+				this.pending = true;
+				void this.#first();
+			}
 			return;
 		}
 		this.#asking = true;
@@ -157,8 +169,7 @@ export class ClubMembers {
 	restore(kept: KeptMembers): void {
 		this.#stop();
 		this.text = kept.text;
-		const trimmed = kept.text.trim();
-		this.#wanted = trimmed.length < MIN_SEARCH_LENGTH ? '' : trimmed;
+		this.#wanted = wantedOf(kept.text);
 		this.#all = kept.all;
 		this.#show(kept.rows);
 	}
@@ -167,6 +178,7 @@ export class ClubMembers {
 		this.#rows = rows;
 		this.#shown = this.#wanted;
 		if (this.#wanted === '') this.#all = rows;
+		if (rows.items.length > 0 || this.text !== '') this.searchable = true;
 		this.message = '';
 		this.status = 'ready';
 	}

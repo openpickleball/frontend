@@ -112,10 +112,12 @@ export function createClubMemberHandlers(store: MockStore) {
 			const query = new URL(request.url).searchParams;
 			const found: FieldIssue[] = [];
 			const q = query.get('q')?.trim() ?? null;
-			if (q !== null && (q.length < 3 || q.length > 64)) {
+			// Characters, as the backend counts them, not UTF-16 units.
+			const length = [...(q ?? '')].length;
+			if (q !== null && (length < 3 || length > 64)) {
 				found.push({
 					field: 'query.q',
-					code: q.length < 3 ? 'too_short' : 'too_long',
+					code: length < 3 ? 'too_short' : 'too_long',
 					message: 'Enter 3 to 64 characters to search.'
 				});
 			}
