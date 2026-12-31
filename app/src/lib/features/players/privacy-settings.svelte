@@ -12,7 +12,7 @@
 		lockedOff,
 		privacyNote,
 		privacyRows,
-		withCommunity
+		withAdult
 	} from './settings.js';
 	import type { Privacy, PrivacyKey } from './types.js';
 
@@ -198,7 +198,7 @@
 							{:else if areaNeedsPlace}
 								Turn on City and region above to appear in these.
 							{:else}
-								{withCommunity(row.note, row.community, nameLocked)}
+								{withAdult(row.note, row.adult, nameLocked)}
 							{/if}
 						</FieldDescription>
 						{#if row.key === 'ranking' && nameLocked}

@@ -4,12 +4,14 @@ import {
 	clubAdmins,
 	clubInviteThrottled,
 	clubOrganizers,
+	clubReportThrottled,
 	createClub,
 	grantClubOrganizer,
 	inviteClubAdmin,
 	myClubs,
 	removeClubAdmin,
 	removeClubOrganizer,
+	reportClub,
 	updateClub,
 	type ClubRefusal
 } from '../clubs';
@@ -29,6 +31,7 @@ import {
 	clubCreateIssues,
 	clubInviteIssues,
 	clubOrganizerGrantIssues,
+	clubReportIssues,
 	clubUpdateIssues,
 	organizerInviteAcceptIssues
 } from '../validation';
@@ -38,22 +41,24 @@ type Schemas = components['schemas'];
 /** Fixed texts, as `apps/clubs/club_self_service.py` has them. */
 const ADDRESS_NOT_VERIFIED = 'Verify your email address before creating a club.';
 const INVITE_SENT = 'If the address can be invited, an invite email is on its way.';
-const CONFLICTS: Record<Exclude<ClubRefusal, 'not_found'>, string> = {
+const CONFLICTS: Record<Exclude<ClubRefusal, 'not_found' | 'club_limit'>, string> = {
 	create_limit: 'This account is already an admin of as many clubs as it may create.',
 	open_invites_limit:
 		'This club has too many open invites. Wait until some are accepted or expire.',
 	last_admin: 'A club must keep at least one admin with two-factor authentication.',
 	already_admin: 'You are already an admin of this club.',
 	already_granted: 'This club already allows that organizer.',
+	club_taken_down: 'OPEN moderators took this club down, so it cannot be changed.',
+	report_open: 'You already have an open report on this club.',
 	name_locked: "This club's name is in use and cannot be changed here. Ask OPEN staff to rename it."
 };
 
-const refusal = (kind: ClubRefusal): Response =>
+const refusal = (kind: Exclude<ClubRefusal, 'club_limit'>): Response =>
 	kind === 'not_found' ? notFound() : ninjaError(409, kind, CONFLICTS[kind]);
 
 /**
  * Club self-service (backend `apps/clubs/club_api.py`): your clubs, a new one, its profile,
- * admins, invites and the organizers it allows. `get_club` is in `handlers/events.ts`. Placed
+ * admins, invites, the organizers it allows, and a player's report of it. `get_club` is in `handlers/events.ts`. Placed
  * after the OPEN handlers in `createHandlers`, so the `mfa_required` and agreements gates in
  * `open.ts` run first. The rules are in `../clubs`.
  */
@@ -138,6 +143,22 @@ export function createClubHandlers(store: MockStore) {
 			const result = inviteClubAdmin(store, email, params.code, to);
 			if (!result.ok) return response.untyped(refusal(result.kind));
 			return response(202).json({ message: INVITE_SENT });
+		}),
+
+		// `report_club`: the limit of a day counts every request and comes first. Any account with a
+		// player, and no two-factor needed.
+		http.post('/api/v1/clubs/{code}/reports', async ({ request, cookies, params, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			if (clubReportThrottled(store, email)) return response.untyped(throttledForADay());
+			const body = await readJson(request);
+			const shape = clubReportIssues(body);
+			if (shape.length > 0) return response.untyped(validationError(shape));
+			const { reason } = body as Schemas['ClubReportIn'];
+			const result = reportClub(store, email, params.code, reason);
+			if (!result.ok) return response.untyped(refusal(result.kind));
+			const { club, createdAt } = result.value;
+			return response(201).json({ club, reason, created_at: createdAt });
 		}),
 
 		http.get('/api/v1/clubs/{code}/admins', ({ request, cookies, params, response }) => {

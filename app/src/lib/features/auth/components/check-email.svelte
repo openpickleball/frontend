@@ -10,21 +10,22 @@
 		CardHeader,
 		CardTitle
 	} from '#lib/ui/card/index.js';
-	import { INVITE_IN_EMAIL, PROFILE_AFTER_EMAIL } from '../forms.js';
+	import { INVITE_IN_EMAIL, PAGE_AFTER_EMAIL } from '../forms.js';
+	import type { SharedPage } from '../guard.js';
 	import { session } from '../session.svelte.js';
 
 	let {
 		loginHref,
 		invited = false,
-		toProfile = false,
+		toPage = null,
 		provider = false
 	}: {
 		/** Where Go to sign in goes. */
 		loginHref: string;
 		/** The player is on the way to an organizer's or a club's invite. */
 		invited?: boolean;
-		/** The player is on the way to a player's profile. */
-		toProfile?: boolean;
+		/** The player is on the way to a player's profile or a club's page. */
+		toPage?: SharedPage | null;
 		/**
 		 * The page a provider sends the player back to. Only leaves out Start over: the provider's
 		 * account keeps the address it was given. The words are the same either way, because Create
@@ -67,7 +68,7 @@
 			at most once every 3 minutes.
 		</p>
 		{#if invited}<p class="text-sm">{INVITE_IN_EMAIL}</p>{/if}
-		{#if toProfile}<p class="text-sm">{PROFILE_AFTER_EMAIL}</p>{/if}
+		{#if toPage}<p class="text-sm">{PAGE_AFTER_EMAIL[toPage]}</p>{/if}
 	</CardContent>
 	<CardFooter>
 		<!-- The sign-in page keeps the pending notice above its form, so nothing is cleared here. -->

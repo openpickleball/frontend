@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { session } from '#lib/features/auth/index.js';
 import { OSIER } from './clubs-testing.js';
-import ClubPage from './club-page.svelte';
+import ManageClubPage from './manage-club-page.svelte';
 
 const json = (body: unknown, status = 200) =>
 	new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -69,7 +69,7 @@ it.each([
 	['a locked name', 409]
 ])('gives up the club without an error after %s', async (_, status) => {
 	answer = status;
-	const screen = await render(ClubPage, { code: OSIER.club });
+	const screen = await render(ManageClubPage, { code: OSIER.club });
 	await screen.getByRole('button', { name: 'Edit' }).click();
 	const dialog = screen.getByRole('dialog');
 	await dialog.getByRole('textbox', { name: 'City (optional)' }).fill('Saltmere');

@@ -1,11 +1,13 @@
 import type { components } from '../api/generated/open';
 import { buildCode } from '../domain/codes';
+import { clubVisibility, homeClubIssues, homeClubOf, setHomeClub } from './clubs';
 import { counterCode } from './codes';
 import { now } from './clock';
 import { PERCENTILES, PLAYERS, STATS, type RatingsByFormat, type StatsByFormat } from './fixtures';
 import {
 	AGE_REFUSAL,
 	ageGroup,
+	clubSettingIssues,
 	displayNameFor,
 	emailNullIssues,
 	isFutureMonth,
@@ -79,6 +81,7 @@ function startingPrivacy(minor: boolean, nameLocked: boolean): PrivacyOut {
 		city_region_visibility: visibility,
 		stats_visibility: visibility,
 		home_club_visibility: visibility,
+		club_visibility: visibility,
 		gender_division_visibility: visibility,
 		age_group_visibility: visibility,
 		search_visibility: visibility,
@@ -187,6 +190,11 @@ function detailsOf(stored: StoredSignupDetails): SignupDetails {
 	};
 }
 
+function homeClubOut(store: MockStore, player: MockPlayer): Schemas['HomeClubOut'] | null {
+	const club = homeClubOf(store, player);
+	return club && { code: club.code, name: club.name };
+}
+
 export function myPlayerOut(store: MockStore, player: MockPlayer): MyPlayerOut {
 	return {
 		code: player.code,
@@ -201,9 +209,14 @@ export function myPlayerOut(store: MockStore, player: MockPlayer): MyPlayerOut {
 		region: player.region,
 		estimated_rating: player.estimatedRating ?? null,
 		estimated_rating_given_at: player.estimatedRatingGivenAt ?? null,
-		privacy: { ...player.privacy },
+		// One setting with two names, always with the same value.
+		privacy: {
+			...player.privacy,
+			club_visibility: clubVisibility(player),
+			home_club_visibility: clubVisibility(player)
+		},
 		name_format_locked: isNameFormatLocked(player.birthYear, player.birthMonth),
-		home_club: null,
+		home_club: homeClubOut(store, player),
 		recorded_match_emails: player.recordedMatchEmails ?? true,
 		rating_change_emails: player.ratingChangeEmails ?? true,
 		// The player always sees their own picture.
@@ -353,9 +366,28 @@ export function createMyPlayer(
 	return { ok: true, player: made.player, created: true };
 }
 
+/** The privacy changes with only the new name of the Clubs setting, and the name that was sent. */
+function oneClubSetting(sent: PlayerUpdateIn['privacy']): {
+	privacy: PlayerUpdateIn['privacy'];
+	clubName: string;
+} {
+	if (!sent || !('home_club_visibility' in sent) || 'club_visibility' in sent) {
+		return { privacy: sent, clubName: 'club_visibility' };
+	}
+	const { home_club_visibility: value, ...rest } = sent;
+	return { privacy: { ...rest, club_visibility: value }, clubName: 'home_club_visibility' };
+}
+
+/** `_privacy_error`: a refusal of the Clubs setting names it as the caller did. */
+const namedAsSent = (found: FieldIssue, clubName: string): FieldIssue =>
+	found.field === 'body.privacy.club_visibility'
+		? { ...found, field: `body.privacy.${clubName}` }
+		: found;
+
 /**
- * `update_my_player` after the body passed the schema: only the fields sent change, and
- * a refused profile or privacy change changes nothing. Returns the model's issues.
+ * `update_my_player` after the body passed the schema: only the fields sent change, and a refused
+ * profile or privacy change changes nothing. Returns the issues in the backend's order: two values
+ * for the Clubs setting, an unknown home club, the limit of clubs, the profile, then the privacy.
  */
 export function updateMyPlayer(
 	store: MockStore,
@@ -363,12 +395,19 @@ export function updateMyPlayer(
 	body: PlayerUpdateIn
 ): FieldIssue[] {
 	const {
-		privacy,
+		privacy: sentPrivacy,
+		home_club: homeClub,
 		recorded_match_emails: recordedMatchEmails,
 		rating_change_emails: ratingChangeEmails,
 		estimated_rating: estimate,
 		...profile
 	} = body;
+	const twoValues = clubSettingIssues(sentPrivacy);
+	if (twoValues.length > 0) return twoValues;
+	const clubIssues = homeClubIssues(store, homeClub);
+	if (clubIssues.length === 0) clubIssues.push(...setHomeClub(store, player, homeClub, false));
+	if (clubIssues.length > 0) return clubIssues;
+	const { privacy, clubName } = oneClubSetting(sentPrivacy);
 	const { issues, clean } = profileIssues(profile);
 	issues.push(...emailNullIssues(body));
 	if (issues.length > 0) return issues;
@@ -379,12 +418,12 @@ export function updateMyPlayer(
 	);
 	if (formatIssues.length > 0) return formatIssues;
 	const widenIssues = widenBefore18Issues(
-		player.privacy,
+		{ ...player.privacy, club_visibility: clubVisibility(player) },
 		isNameFormatLocked(player.birthYear, player.birthMonth),
 		privacy
-	);
+	).map((found) => namedAsSent(found, clubName));
 	if (widenIssues.length > 0) return widenIssues;
-	const privacyIssues = privacyNullIssues(privacy);
+	const privacyIssues = privacyNullIssues(privacy).map((found) => namedAsSent(found, clubName));
 	if (privacyIssues.length > 0) return privacyIssues;
 	if (clean.city != null) player.city = clean.city;
 	if (clean.region != null) player.region = clean.region;
@@ -395,7 +434,9 @@ export function updateMyPlayer(
 		player.estimatedRating = null;
 		player.estimatedRatingGivenAt = null;
 	}
+	setHomeClub(store, player, homeClub, true);
 	if (privacy) Object.assign(player.privacy, privacy);
+	if (privacy?.club_visibility) player.privacy.home_club_visibility = privacy.club_visibility;
 	// `_rebuild_display_name`: a player with no stored names keeps the display name.
 	if (privacy?.name_format && player.firstName && player.lastName) {
 		player.displayName = displayNameFor(
@@ -427,6 +468,8 @@ export function publicProfile(
 	) =>
 		viewer?.active === true &&
 		(viewer.email === player.accountEmail || player.privacy[setting] === 'signed_in');
+	const own = viewer?.email === player.accountEmail;
+	const clubsShown = viewer?.active === true && (own || clubVisibility(player) === 'signed_in');
 	const shown = visible('city_region_visibility');
 	const ageShown = birthYear !== null && birthMonth !== null && visible('age_group_visibility');
 	return {
@@ -434,7 +477,7 @@ export function publicProfile(
 		display_name: player.displayName,
 		city: shown ? player.city || null : null,
 		region: shown ? player.region || null : null,
-		home_club: null,
+		home_club: clubsShown ? homeClubOut(store, player) : null,
 		// The age and the age group share one setting (ADR 0132). The app never shows the group.
 		gender_division: visible('gender_division_visibility') ? player.genderDivision : null,
 		age: ageShown ? shownAge(birthYear, birthMonth) : null,

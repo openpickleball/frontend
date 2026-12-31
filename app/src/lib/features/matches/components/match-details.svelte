@@ -57,7 +57,8 @@
 				<dd class="mt-0.5">{match.scoreCap}</dd>
 			</div>
 		{/if}
-		<!-- Names only: players have no Event or Club page, and the organizer is never named.
+		<!-- Names only: players have no Event page, a Club's name isn't linked to its page, and the
+		     organizer is never named.
 		     Each fills its line on a phone, so one without the other leaves no empty cell. -->
 		{#if match.event}
 			<div class="col-span-2 lg:col-span-1">

@@ -3,12 +3,14 @@
  * so they are easy to test. The layout load applies them.
  */
 
-import { ROUTES, parsePlayerCode } from '#lib/domain/index.js';
+import { ROUTES, parseClubCode, parsePlayerCode, type Result } from '#lib/domain/index.js';
 
 export const LOGIN_PATH = ROUTES.login;
 
 /** The club pages. There is no page at this address itself: Organize lists a player's clubs. */
 const CLUBS_PATH = '/clubs';
+/** What comes before a club's code. */
+const CLUB_PATH = `${CLUBS_PATH}/`;
 
 const GUARDED_BASES: readonly string[] = [
 	ROUTES.record,
@@ -94,11 +96,30 @@ export function isSignedOutOnlyPath(pathname: string): boolean {
 }
 
 /**
+ * A club's own page, `/clubs/{code}`, whatever the code: its load welcomes a signed-out visitor
+ * (frontend#993). Only Create a club has one part after `/clubs/` too. The part is decoded as SvelteKit
+ * does it before it picks the page, so no other spelling of that address gets through.
+ */
+function isClubPage(pathname: string): boolean {
+	if (!pathname.startsWith(CLUB_PATH)) return false;
+	const part = pathname.slice(CLUB_PATH.length).replace(/\/$/, '');
+	if (part === '' || part.includes('/')) return false;
+	try {
+		return CLUB_PATH + decodeURI(part) !== ROUTES.clubNew;
+	} catch {
+		return false;
+	}
+}
+
+/**
  * Does this page need a signed-in player? Home, record, matches, ratings, profile, settings, how community stats work, Community, Simple view, organizer, the
- * clubs, the data export link, the signed-in devices page and the link pages do.
+ * clubs but a club's own page, the data export link, the signed-in devices page and the link pages do.
  */
 export function isGuardedPath(pathname: string): boolean {
-	return pathname === ROUTES.home || GUARDED_BASES.some((base) => under(pathname, base));
+	return (
+		pathname === ROUTES.home ||
+		(GUARDED_BASES.some((base) => under(pathname, base)) && !isClubPage(pathname))
+	);
 }
 
 /** The backend's own page where Log in with OPEN starts (its ADR 0115). Not a page of the app. */
@@ -169,32 +190,55 @@ export function keepAuthorizeNext(path: string, search: Pick<URLSearchParams, 'g
 	return withNext(path, keptNext(search));
 }
 
-const PROFILE_PATH = ROUTES.player.replace('[code]', '');
-
 /**
- * `next`, only if it is a player's profile, `/players/{code}`, with a code that reads as one. The
- * address is built again from the code, so nothing else in `next` is carried: no query, no hash and
- * no other spelling. One slash at the end is the same page: SvelteKit opens it, but a load's redirect
- * to Sign in still has it. Null for everything else, the pages under a profile included.
+ * `next`, only if it is `base` and a code that reads as one. The address is built again from the code,
+ * so nothing else in `next` is carried: no query, no hash and no other spelling. One slash at the end is
+ * the same page: SvelteKit opens it, but a load's redirect to Sign in still has it. Null for everything
+ * else, the pages under it included.
  */
-export function profileNext(raw: string | null | undefined): string | null {
+function pageNext(
+	raw: string | null | undefined,
+	base: string,
+	parse: (code: string) => Result<string, unknown>
+): string | null {
 	const path = safeNext(raw)?.split(/[?#]/, 1)[0];
-	if (!path?.startsWith(PROFILE_PATH)) return null;
-	const code = parsePlayerCode(path.slice(PROFILE_PATH.length).replace(/\/$/, ''));
-	return code.ok ? PROFILE_PATH + code.value : null;
+	if (!path?.startsWith(base)) return null;
+	const code = parse(path.slice(base.length).replace(/\/$/, ''));
+	return code.ok ? base + code.value : null;
+}
+
+/** `next`, only if it is a player's profile, `/players/{code}`. */
+export const profileNext = (raw: string | null | undefined): string | null =>
+	pageNext(raw, ROUTES.player.replace('[code]', ''), parsePlayerCode);
+
+/** `next`, only if it is a club's page, `/clubs/{code}`. */
+export const clubNext = (raw: string | null | undefined): string | null =>
+	pageNext(raw, CLUB_PATH, parseClubCode);
+
+/** The kinds of page that players share, and that welcome a signed-out visitor. */
+export type SharedPage = 'player' | 'club';
+
+/** Which kind of shared page `next` leads to, or null. */
+export function sharedPage(raw: string | null | undefined): SharedPage | null {
+	if (profileNext(raw)) return 'player';
+	return clubNext(raw) ? 'club' : null;
 }
 
 /**
- * The links between Sign in and Create account: `keepAuthorizeNext`, and a player's profile too
- * (frontend#896), so a new player reaches the profile whose link they opened. Only these links carry
- * a profile. A sign out never does. `profile: false` leaves it out.
+ * The links between Sign in and Create account: `keepAuthorizeNext`, and a player's profile
+ * (frontend#896) or a club's page (frontend#993) too, so a new player reaches the page whose link they
+ * opened. Only these links carry one. A sign out never does. `shared: false` leaves it out.
  */
 export function keepNext(
 	path: string,
 	search: Pick<URLSearchParams, 'get'>,
-	{ profile = true }: { profile?: boolean } = {}
+	{ shared = true }: { shared?: boolean } = {}
 ): string {
-	return withNext(path, keptNext(search) ?? (profile ? profileNext(search.get('next')) : null));
+	const next = search.get('next');
+	return withNext(
+		path,
+		keptNext(search) ?? (shared ? (profileNext(next) ?? clubNext(next)) : null)
+	);
 }
 
 function keptNext(search: Pick<URLSearchParams, 'get'>): string | null {

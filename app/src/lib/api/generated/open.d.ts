@@ -26,7 +26,8 @@ export interface paths {
 		 *     password) or `auth/2fa/reauthenticate` (a two-factor code); without a
 		 *     recent one you get 403 with code `reauthentication_required`. Your
 		 *     email address, name, birth year and month, gender division, city and
-		 *     region, home club, estimated rating, privacy settings, sessions, two-factor methods,
+		 *     region, clubs, estimated rating, privacy settings, sessions, two-factor
+		 *     methods,
 		 *     organizer memberships, and club roles go. Matches you played stay in
 		 *     the ledger, with your player shown as "Deleted player" with no code, so
 		 *     other players' ratings do not change. Every session of the Account
@@ -95,8 +96,9 @@ export interface paths {
 		 * List My Clubs
 		 * @description The Clubs you are an admin of.
 		 *
-		 *     Each with what `get_club` returns: its OPEN Code, name, city, and
-		 *     region. Ordered by OPEN Code. Empty when you are an admin of none.
+		 *     Each with its public profile: its OPEN Code, name, city, region,
+		 *     and picture, and whether OPEN moderators took it down (`taken_down`).
+		 *     Ordered by OPEN Code. Empty when you are an admin of none.
 		 *     No other admin is listed. No MFA is needed to read the list; every
 		 *     admin action on a Club needs MFA. Being a Club admin gives no
 		 *     authority to record matches.
@@ -136,7 +138,8 @@ export interface paths {
 		 *     Sign in with the invited address, verified, and have a player
 		 *     profile. A key that is unknown, malformed, expired, already used, or
 		 *     for another address, an unverified address, an Account with no
-		 *     player, and anyone else refused get the same 404. 409 when you are
+		 *     player, a Club OPEN moderators took down, and anyone else refused get
+		 *     the same 404. 409 when you are
 		 *     already an admin; the invite is used up then too.
 		 */
 		post: operations['accept_club_invite'];
@@ -155,9 +158,12 @@ export interface paths {
 		};
 		/**
 		 * Get Club
-		 * @description A Club's public profile: its OPEN Code, name, city, and region.
+		 * @description A Club's public profile: its OPEN Code, name, city, region, and
+		 *     picture, how many members its list has, and whether you are one.
 		 *
-		 *     For any signed-in Account. An unknown code gets 404.
+		 *     For any signed-in Account. An unknown code gets 404, and so does a
+		 *     Club OPEN moderators took down, except for its own admins, who read it
+		 *     with `taken_down` true.
 		 */
 		get: operations['get_club'];
 		put?: never;
@@ -172,7 +178,9 @@ export interface paths {
 		 *     A field left out or null is not changed. Anyone else, and an unknown
 		 *     code, gets the same 404. 409 for a new name once the Club's name is
 		 *     in use on OPEN, with one fixed text whatever the reason: OPEN staff
-		 *     rename it then. The city and region may still change.
+		 *     rename it then. 409 too for a new name once OPEN moderators set it. The
+		 *     city and region may still change. 409 `club_taken_down` for any change
+		 *     while OPEN moderators have the Club taken down.
 		 */
 		patch: operations['update_club'];
 		trace?: never;
@@ -258,8 +266,8 @@ export interface paths {
 		 *     confirm a match, and it does not cover a match with an Event, which
 		 *     needs the Club's grant to that Event's Organizer. Only an application
 		 *     OPEN approved to submit matches directly can be granted; any other
-		 *     client_id gets the same 422. 409 when the Club already grants it. The
-		 *     Club's other admins are told by email.
+		 *     client_id gets the same 422. 409 when the Club already grants it, or
+		 *     OPEN moderators took the Club down. The Club's other admins are told by email.
 		 *
 		 *     A two-factor step older than a few minutes gets 403
 		 *     `reauthentication_required`: confirm your two-factor method again
@@ -320,7 +328,8 @@ export interface paths {
 		 *     For any signed-in Account. Lists the Events of verified organizers
 		 *     that the Club allows to name it and that still have a member. An
 		 *     Event's organizer is not shown.
-		 *     An unknown code gets 404.
+		 *     An unknown code gets 404, and so does a Club OPEN moderators took down,
+		 *     except for its own admins.
 		 */
 		get: operations['list_club_events'];
 		put?: never;
@@ -350,7 +359,8 @@ export interface paths {
 		 *     with a link that works once goes to any address that is not an
 		 *     admin's, replacing an earlier invite to it. The invitee accepts
 		 *     while signed in with that address (`accept_club_invite`). 409 when
-		 *     the Club has too many open invites. Limited per Account to a number
+		 *     the Club has too many open invites, or OPEN moderators took it down.
+		 *     Limited per Account to a number
 		 *     of invites a day; past that the answer is 429 with a Retry-After
 		 *     header.
 		 *
@@ -361,6 +371,132 @@ export interface paths {
 		 */
 		post: operations['invite_club_admin'];
 		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/clubs/{code}/matches': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * List Club Matches
+		 * @description The matches played at a Club, newest first.
+		 *
+		 *     For any signed-in Account, with the same answer for everyone, a Club
+		 *     admin and the match's own players included. It lists the confirmed
+		 *     matches that name the Club, and those that name no Club and were played
+		 *     in an event at this one. An event counts only while the Club's list of
+		 *     events (`GET /api/v1/clubs/{code}/events`) shows it: when the event
+		 *     leaves that list, its matches that do not name the Club leave this one.
+		 *     A match that names another Club is in that Club's list only, even when
+		 *     its event is at this Club.
+		 *
+		 *     In every match listed, each player shows their Clubs
+		 *     (`privacy.club_visibility` is `signed_in`), has an active Account, and is
+		 *     18 or older today. One player who does not takes the whole match out. A
+		 *     match on hold as a possible repeat is left out too, and of a corrected
+		 *     match only the correction is listed.
+		 *
+		 *     The players need not be members of the Club, and
+		 *     `privacy.search_visibility` does not matter here. `count` counts only the
+		 *     matches listed. A Club with nothing to list gets an empty page.
+		 *
+		 *     A row has the event's name and nothing else about the event. The order is
+		 *     the date played, then the time OPEN recorded the match, both newest
+		 *     first.
+		 *
+		 *     An unknown code gets 404, and so does a Club OPEN moderators took down,
+		 *     except for its own admins. This operation, the Club's member list
+		 *     (`GET /api/v1/clubs/{code}/members`), and its ranking
+		 *     (`GET /api/v1/clubs/{code}/rankings`) share one limit per Account, 30
+		 *     requests a minute and 300 a day together. Past that the answer is 429
+		 *     with a Retry-After header. Not stored by clients: the answer is sent with
+		 *     `Cache-Control: no-store`.
+		 */
+		get: operations['list_club_matches'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/clubs/{code}/members': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * List Club Members
+		 * @description A Club's members: each one's OPEN Code and display name, by name and
+		 *     then OPEN Code.
+		 *
+		 *     For any signed-in Account, with the same answer for everyone, a Club
+		 *     admin included. It lists the members whose `privacy.club_visibility` and
+		 *     `privacy.search_visibility` are both `signed_in` and whose Account is
+		 *     active, and `count` counts the same players. Every member said so
+		 *     themselves: OPEN does not check it.
+		 *
+		 *     An unknown code gets 404, and so does a Club OPEN moderators took down,
+		 *     except for its own admins. Limited per Account to 30 requests a minute and
+		 *     300 a day, with or without `q`, counted together with requests for a
+		 *     Club's ranking (`GET /api/v1/clubs/{code}/rankings`) and its matches
+		 *     (`GET /api/v1/clubs/{code}/matches`); past that the answer is 429 with a
+		 *     Retry-After header.
+		 */
+		get: operations['list_club_members'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/clubs/{code}/membership': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		/**
+		 * Join Club
+		 * @description Join a Club.
+		 *
+		 *     Your own word that you belong to it: nobody approves it. It gives no
+		 *     right over any match and does not make you an admin of the Club. A player
+		 *     can be in at most 10 Clubs, 409 `club_limit` past that. Joining a Club
+		 *     you are in already changes nothing and gets the same answer. 404 for an
+		 *     unknown Club, one that OPEN moderators took down, and an Account with no
+		 *     player.
+		 *
+		 *     Other players see you in the Club's member list only while your
+		 *     `privacy.club_visibility` and `privacy.search_visibility` are both
+		 *     `signed_in`. While `privacy.ranking_visibility` is `signed_in` too, they
+		 *     also see you in the Club's ranking once you have an established rating.
+		 *     The matches a Club lists do not depend on joining it (`list_club_matches`).
+		 */
+		put: operations['join_club'];
+		post?: never;
+		/**
+		 * Leave Club
+		 * @description Leave a Club.
+		 *
+		 *     Always 204 for a well-formed OPEN Code, whether or not you were in the
+		 *     Club, so a repeat is safe. Leaving your home club clears it too. Works
+		 *     for a Club that OPEN moderators took down. 404 only for a malformed code.
+		 */
+		delete: operations['leave_club'];
 		options?: never;
 		head?: never;
 		patch?: never;
@@ -391,7 +527,7 @@ export interface paths {
 		 *     The grant is consent, not trust: only a verified Organizer's matches
 		 *     count, and this changes nothing about verification. An unknown or
 		 *     malformed Organizer code gets the same 404 as an unknown Club. 409
-		 *     when the Club already allows it.
+		 *     when the Club already allows it, or OPEN moderators took it down.
 		 *
 		 *     A two-factor step older than a few minutes gets 403
 		 *     `reauthentication_required`: confirm your two-factor method again
@@ -421,8 +557,11 @@ export interface paths {
 		 *     MFA.
 		 *
 		 *     Events and matches already recorded keep the Club; a new Event or
-		 *     match naming it is refused from then on. An Organizer the Club does
-		 *     not allow gets the same 404 as an unknown code.
+		 *     match naming it is refused from then on. The Organizer's Events leave
+		 *     the Club's list of events (`list_club_events`), and with them their
+		 *     matches that do not name the Club themselves leave its list of matches
+		 *     (`list_club_matches`). Allow the Organizer again and both are back. An
+		 *     Organizer the Club does not allow gets the same 404 as an unknown code.
 		 *
 		 *     A two-factor step older than a few minutes gets 403
 		 *     `reauthentication_required`: confirm your two-factor method again
@@ -430,6 +569,175 @@ export interface paths {
 		 *     `auth/webauthn/reauthenticate` with a passkey), then retry.
 		 */
 		delete: operations['remove_club_organizer_grant'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/clubs/{code}/picture': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Upload Club Picture
+		 * @description Set the Club's picture, replacing any. For a Club admin with MFA.
+		 *
+		 *     Use the Club's logo or a photo of the place, not a photo of people:
+		 *     every signed-in Account can see it. ``file`` is a JPEG, PNG, or WebP
+		 *     picture of one frame, at most 5 MiB and 25 megapixels; anything else
+		 *     gets 422, and a larger body 413. OPEN stores it as two square WebP sizes
+		 *     with no metadata (no location or camera details), never the file as
+		 *     sent.
+		 *
+		 *     Anyone else, and an unknown code, gets the same 404. 409
+		 *     `club_taken_down` while OPEN moderators have the Club taken down, and 409
+		 *     `picture_upload_blocked` after they blocked its uploads. 503 when the
+		 *     picture storage fails; nothing is kept then. Limited per Account to a few
+		 *     uploads a day; past that the answer is 429 with a Retry-After header.
+		 */
+		post: operations['upload_club_picture'];
+		/**
+		 * Delete Club Picture
+		 * @description Remove the Club's picture. For a Club admin with MFA.
+		 *
+		 *     204 whether or not there was one. Works too while OPEN moderators have
+		 *     the Club taken down. The stored picture is deleted. Anyone else, and an
+		 *     unknown code, gets the same 404.
+		 */
+		delete: operations['delete_club_picture'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/clubs/{code}/picture/reports': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Report Club Picture Operation
+		 * @description Report a Club's picture to OPEN Moderators.
+		 *
+		 *     For a signed-in Account with a Player, about a picture it can see now.
+		 *     The same 404 answers an unknown Club, one OPEN moderators took down (but
+		 *     for its own admins), one with no picture, and an Account with no Player.
+		 *     409 while the Account's earlier report on this Club's picture is open.
+		 *     Limited per Account to a few reports a day; past that the answer is 429
+		 *     with a Retry-After header. The Club's admins never learn that its picture
+		 *     was reported, or by whom.
+		 */
+		post: operations['report_club_picture'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/clubs/{code}/picture/{version}/{size}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get Club Picture
+		 * @description One size of a Club's picture, as WebP.
+		 *
+		 *     Use the addresses in a Club's ``picture``. For any signed-in Account that
+		 *     can read the Club. The same 404 answers an unknown Club, one OPEN
+		 *     moderators took down (but for its own admins), and a version that is not
+		 *     the current picture's (replaced or removed). The answer may be kept only
+		 *     by the viewer's own browser, which must check it again each time: send its
+		 *     ETag back in ``If-None-Match`` to get 304. 503 when the picture storage
+		 *     fails.
+		 */
+		get: operations['get_club_picture'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/clubs/{code}/rankings': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * List Club Rankings
+		 * @description A Club's members by their rating in one official rating, best first.
+		 *
+		 *     For any signed-in Account, with the same answer for everyone, a Club
+		 *     admin included. It lists the members whose `privacy.ranking_visibility`,
+		 *     `privacy.club_visibility`, and `privacy.search_visibility` are all
+		 *     `signed_in`, whose Account is active, and whose rating the engine labels
+		 *     established. So it holds only players who are in the Club's member list
+		 *     too, and no player aged 13 to 17. `privacy.area_ranking_visibility` does
+		 *     not matter here. A Club with nobody to list gets an empty `entries`.
+		 *
+		 *     Only `singles` and `doubles` have rankings: `mixed_doubles`,
+		 *     `doubles_men`, and `doubles_women` get 422. The order is rating, then
+		 *     reliability, then OPEN Code. Exactly equal ratings share a `rank`, and
+		 *     ranks count only the players listed. There is no total count.
+		 *
+		 *     Each entry says in `provisional` whether its rating holds live updates
+		 *     not yet replayed. The OPEN standard requires any app that shows an OPEN
+		 *     rating to show its reliability next to it. No OPEN rating is live yet, so
+		 *     every rating carries `demonstration: true` and can change.
+		 *
+		 *     An unknown code gets 404, and so does a Club OPEN moderators took down,
+		 *     except for its own admins. This operation, the Club's member list
+		 *     (`GET /api/v1/clubs/{code}/members`), and its matches
+		 *     (`GET /api/v1/clubs/{code}/matches`) share one limit per Account, 30
+		 *     requests a minute and 300 a day together. Past that the answer is 429
+		 *     with a Retry-After header. Not stored by clients: the answer is sent with
+		 *     `Cache-Control: no-store`.
+		 */
+		get: operations['list_club_rankings'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/clubs/{code}/reports': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Report Club Operation
+		 * @description Report a Club to OPEN Moderators.
+		 *
+		 *     For a signed-in Account with a Player. 404 for an unknown Club, a Club
+		 *     OPEN moderators took down, and an Account with no Player; 409 while the
+		 *     Account's earlier report on it is open. Limited per Account to a few
+		 *     reports a day; past that the answer is 429 with a Retry-After header.
+		 *     The Club's admins never learn that it was reported, or by whom.
+		 */
+		post: operations['report_club'];
+		delete?: never;
 		options?: never;
 		head?: never;
 		patch?: never;
@@ -768,8 +1076,10 @@ export interface paths {
 		 *     two-factor authentication, who plays neither in the match nor in the
 		 *     correction, once the organizer's trial has ended and for a match not
 		 *     recorded during it. The correction also
-		 *     needs the consent of every Club the match names to your organizer;
-		 *     without it you get 404 as well. The disputed match is voided and the
+		 *     needs the consent of every Club the match names to your organizer; without
+		 *     it you get 404 as well. A Club that is not available now, because an OPEN
+		 *     moderator took its page down, gives no consent. The disputed match is
+		 *     voided and the
 		 *     correction, given as for a new match, is created confirmed and returned.
 		 *     A player of the disputed match the correction leaves out, whose
 		 *     account is active, gets the void notice: an email and an in-app
@@ -875,8 +1185,10 @@ export interface paths {
 		 *     leaves out, its location, its labels, and its order come from the
 		 *     voided match, as for ``correct_disputed_match``. A player of the voided
 		 *     match the correction leaves out, whose account is active, gets the
-		 *     void notice. The correction also needs the consent of every club the
-		 *     match names to your organizer; without it you get 404 as well. The
+		 *     void notice. The correction also needs the consent of every club the match
+		 *     names to your organizer; without it you get 404 as well. A Club that is not
+		 *     available now, because an OPEN moderator took its page down, gives no
+		 *     consent. The
 		 *     reason is required and is kept in the match's audit log, which cannot
 		 *     be erased, so do not name a player in it.
 		 *
@@ -914,8 +1226,10 @@ export interface paths {
 		 *     the match again as a new confirmed match, with the same players,
 		 *     scores, and event, and returns the new match: a voided match never
 		 *     changes, so the old one stays voided. ``restored`` also needs the
-		 *     consent of every club the match names to your organizer; without it
-		 *     you get 404 as well, and the dispute stays open. ``upheld`` does not
+		 *     consent of every club the match names to your organizer; without it you get
+		 *     404 as well, and the dispute stays open. A Club that is not available now,
+		 *     because an OPEN moderator took its page down, gives no consent. ``upheld``
+		 *     does not
 		 *     need it. The reason is required and is kept in the match's audit log,
 		 *     which cannot be erased, so do not name a player in it.
 		 *
@@ -1047,6 +1361,29 @@ export interface paths {
 		 *     nothing else. Needs a token the player issued, with `profile:read`.
 		 */
 		get: operations['get_linked_player'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/me/clubs': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * List My Memberships
+		 * @description The Clubs you are in, your home club first, then by name.
+		 *
+		 *     Only for you. Empty with no player. The Clubs you manage are in
+		 *     `list_my_clubs`.
+		 */
+		get: operations['list_my_memberships'];
 		put?: never;
 		post?: never;
 		delete?: never;
@@ -2295,8 +2632,13 @@ export interface paths {
 		 *     at signup: ``privacy.name_format`` chooses "First Last" or "First L."
 		 *     and rebuilds the display name, and ``full`` is refused while the
 		 *     player is 13 to 17 (``name_format_locked``, ADR 0062). ``home_club``
-		 *     takes a Club OPEN Code, or null to remove it; an unknown or malformed
-		 *     code gets a 422. ``recorded_match_emails`` takes only true or false, at
+		 *     takes a Club OPEN Code, or null to remove it; an unknown or malformed code
+		 *     gets a 422, and so does a Club that is not available now, because an OPEN
+		 *     moderator took its page down. While the player's own Club is not available,
+		 *     ``home_club`` reads as null and the choice is kept: it comes back with the
+		 *     Club, unless another home club or null is sent, so send ``home_club`` only
+		 *     when the player changed it. ``recorded_match_emails`` takes only true or
+		 *     false, at
 		 *     any age, and turns off one email, never an in-app notification (issue
 		 *     #303). ``rating_change_emails`` works the same way for the daily rating
 		 *     change email (issue #58). ``estimated_rating`` takes only null, which
@@ -2325,21 +2667,20 @@ export interface paths {
 		 *     ``file`` is a JPEG, PNG, or WebP picture of one frame, at most 5 MiB
 		 *     and 25 megapixels; anything else gets 422, and a larger body 413.
 		 *     OPEN stores it as two square WebP sizes with no metadata (no location
-		 *     or camera details), never the file as sent. 403 while pictures are
-		 *     off, while the player is 13 to 17 or their birth year and month are
-		 *     not known, and after a moderator blocked uploads
-		 *     (``picture_upload_allowed`` is false then). 404 when the Account has
-		 *     no Player. 503 when the picture storage fails; nothing is kept then.
-		 *     Limited per Account to a few uploads a day; past that the answer is
-		 *     429 with a Retry-After header.
+		 *     or camera details), never the file as sent. 403 while the player
+		 *     is 13 to 17 or their birth year and month are not known, and after a
+		 *     moderator blocked uploads (``picture_upload_allowed`` is false then).
+		 *     404 when the Account has no Player. 503 when the picture storage
+		 *     fails; nothing is kept then. Limited per Account to a few uploads a
+		 *     day; past that the answer is 429 with a Retry-After header.
 		 */
 		post: operations['upload_my_player_picture'];
 		/**
 		 * Delete My Player Picture
 		 * @description Remove the signed-in Account's own profile picture.
 		 *
-		 *     204 whether or not there was one. Works while pictures are off too.
-		 *     The stored picture is deleted. 404 when the Account has no Player.
+		 *     204 whether or not there was one. The stored picture is deleted. 404
+		 *     when the Account has no Player.
 		 */
 		delete: operations['delete_my_player_picture'];
 		options?: never;
@@ -2480,8 +2821,10 @@ export interface paths {
 		 * @description Create an Event for a verified Organizer the Account is a member of.
 		 *
 		 *     The Account needs two-factor authentication. 403 for any other
-		 *     Organizer, an unknown one included, and for a member without it. A Club must have
-		 *     granted the Organizer a Club Organizer Grant (422 on ``club``).
+		 *     Organizer, an unknown one included, and for a member without it. A Club
+		 *     must have granted the Organizer a Club Organizer Grant and be available
+		 *     now: a Club whose page an OPEN moderator took down is refused (422 on
+		 *     ``club``).
 		 */
 		post: operations['create_organizer_event'];
 		delete?: never;
@@ -2963,7 +3306,9 @@ export interface paths {
 		 *     matches. For a member with MFA, admin or match manager.
 		 *
 		 *     Each with its OPEN Code, name, city, region, and when it allowed the
-		 *     Organizer, ordered by Club code. A Club decides this; the Organizer
+		 *     Organizer, ordered by Club code. A Club that is not available now, because
+		 *     an OPEN moderator took its page down, is left out until its page is back;
+		 *     its grant is kept. A Club decides this; the Organizer
 		 *     cannot add or remove one. Without MFA the answer is 403. Anyone else, a
 		 *     member on a New Member Hold included, gets the same 404 as an unknown
 		 *     code.
@@ -3510,8 +3855,10 @@ export interface paths {
 		};
 		/**
 		 * List Partner Clubs
-		 * @description The Clubs that let your application name them on your direct
-		 *     matches, by OPEN Code and name, ordered by OPEN Code.
+		 * @description The Clubs that let your application name them on your direct matches, by
+		 *     OPEN Code and name, ordered by OPEN Code. A Club that is not available now,
+		 *     because an OPEN moderator took its page down, is left out until its page is
+		 *     back; its grant is kept.
 		 *
 		 *     A Club's admin grants your application from the Club's side, with
 		 *     your client_id. A grant takes effect only while your application is
@@ -3559,7 +3906,10 @@ export interface paths {
 		 *     the Event's Organizer is in its trial period. An application approved
 		 *     to submit matches directly may leave out `event` and label the match
 		 *     with `match_type` instead. Such a match may name a `club` only while
-		 *     that Club grants your application: a Club admin adds the grant. It is
+		 *     that Club grants your application: a Club admin adds the grant. A Club that
+		 *     is not available now, because an OPEN moderator took its page down, is
+		 *     refused as if it had not granted you, and its grant works again once its
+		 *     page is back. It is
 		 *     `confirmed`, or, while your application is in its trial period,
 		 *     `pending` until a player on each team confirms it or an OPEN
 		 *     moderator releases it. After your trial period it is still `pending`
@@ -3601,8 +3951,9 @@ export interface paths {
 		 *     Club (422), then the match itself (403, 422, or 409). With no Event,
 		 *     the Event step is skipped, and the authority check is your
 		 *     application's approval to submit directly and, when the match names
-		 *     a `club`, that Club's grant to your application. Without either, it
-		 *     is the same 403, also for a Club code that does not exist. A
+		 *     a `club`, that Club's grant to your application. Without either, it is the
+		 *     same 403, also for a Club code that does not exist and for a Club that is
+		 *     not available now, because an OPEN moderator took its page down. A
 		 *     platform player ID then finds only a player who linked it through Log
 		 *     in with OPEN. A repeated `external_id` is a 409 that names the earlier
 		 *     match. A match sent again more than 30 days after it was played (UTC)
@@ -3699,7 +4050,8 @@ export interface paths {
 		 *
 		 *     A pass is advisory. The Ledger, the Organizer's verification and
 		 *     grants, your approval to submit directly, a Club's grant to your
-		 *     application, platform player links, Event dates, and players can
+		 *     application, whether a Club is available, platform player links, Event
+		 *     dates, and players can
 		 *     change between the check and the submission, and another submission
 		 *     can land first, so the submission's own answer is the one that counts.
 		 *     The check counts once against your application's rate limit, like a
@@ -3798,7 +4150,9 @@ export interface paths {
 		 *     does a correction of a match whose Club, or whose Event's Club, has
 		 *     since removed its grant to the Organizer, and, for a match with no
 		 *     Event, of a match whose Club has since removed its grant to your
-		 *     application.
+		 *     application. A Club that is not available now, because an OPEN moderator
+		 *     took its page down, counts as one that removed its grant, until its page is
+		 *     back.
 		 */
 		patch: operations['update_partner_match'];
 		trace?: never;
@@ -3833,9 +4187,10 @@ export interface paths {
 		 *     has not confirmed. When that report has the same scores, it is your
 		 *     match told again: it never holds yours, and a vouch is a 409. A match
 		 *     with an Event, another application's
-		 *     match, a match after your approval to submit directly ends, a match
-		 *     whose Club has since removed its grant to your application (its
-		 *     players still may), and an unknown code all get the same 404.
+		 *     match, a match after your approval to submit directly ends, a match whose
+		 *     Club has since removed its grant to your application, or is not available
+		 *     now because an OPEN moderator took its page down (its players still may),
+		 *     and an unknown code all get the same 404.
 		 */
 		post: operations['vouch_for_partner_match'];
 		delete?: never;
@@ -4420,9 +4775,9 @@ export interface paths {
 		 *     The same 404 answers an unknown player, one with no picture or one
 		 *     hidden from the Account, the Account's own picture, and an Account
 		 *     with no Player. 409 while the Account's earlier report on this
-		 *     player's picture is open. 403 while pictures are off. Limited per
-		 *     Account to a few reports a day; past that the answer is 429 with a
-		 *     Retry-After header. The player never learns who reported them.
+		 *     player's picture is open. Limited per Account to a few reports a day;
+		 *     past that the answer is 429 with a Retry-After header. The player
+		 *     never learns who reported them.
 		 */
 		post: operations['report_player_picture'];
 		delete?: never;
@@ -4445,10 +4800,10 @@ export interface paths {
 		 *     Use the URLs in a profile's ``picture``. The same 404 answers an
 		 *     unknown player, a version that is not the current picture's (replaced
 		 *     or removed), a picture the player's privacy settings hide from the
-		 *     viewer, an inactive player, and pictures being off. The answer may be
-		 *     kept only by the viewer's own browser, which must check it again each
-		 *     time: send its ETag back in ``If-None-Match`` to get 304. 503 when
-		 *     the picture storage fails.
+		 *     viewer, and an inactive player. The answer may be kept only by the
+		 *     viewer's own browser, which must check it again each time: send its
+		 *     ETag back in ``If-None-Match`` to get 304. 503 when the picture
+		 *     storage fails.
 		 */
 		get: operations['get_player_picture'];
 		put?: never;
@@ -5335,6 +5690,78 @@ export interface components {
 			message: string;
 		};
 		/**
+		 * ClubMatchOut
+		 * @description A match played at a Club, the same for everyone who may see it.
+		 */
+		ClubMatchOut: {
+			best_of: components['schemas']['BestOf'];
+			/** Code */
+			code: string;
+			/**
+			 * Event Name
+			 * @description The name of the match's event, null for a match with none.
+			 */
+			event_name: string | null;
+			format: components['schemas']['MatchFormat'];
+			game_target: components['schemas']['GameTarget'];
+			/** Games */
+			games: components['schemas']['GameOut'][];
+			/**
+			 * Played On
+			 * Format: date
+			 */
+			played_on: string;
+			/** Score Cap */
+			score_cap: number | null;
+			scoring_type: components['schemas']['ScoringType'];
+			/** Team A */
+			team_a: components['schemas']['ParticipantOut'][];
+			/** Team B */
+			team_b: components['schemas']['ParticipantOut'][];
+			win_by: components['schemas']['WinBy'];
+		};
+		/**
+		 * ClubMemberOut
+		 * @description A member of a Club, as every signed-in Account sees one (#884).
+		 */
+		ClubMemberOut: {
+			/** Code */
+			code: string;
+			/** Display Name */
+			display_name: string;
+		};
+		/**
+		 * ClubMembersOut
+		 * @description One page of a Club's members, and how many the list has in all.
+		 */
+		ClubMembersOut: {
+			/** Count */
+			count: number;
+			/** Items */
+			items: components['schemas']['ClubMemberOut'][];
+		};
+		/**
+		 * ClubMembersQuery
+		 * @description The search text, and which page of members to return.
+		 */
+		ClubMembersQuery: {
+			/**
+			 * Limit
+			 * @default 20
+			 */
+			limit: number;
+			/**
+			 * Offset
+			 * @default 0
+			 */
+			offset: number;
+			/**
+			 * Q
+			 * @description Only members with a word in their display name that starts with this, 3 to 64 characters after leading and trailing spaces are removed, matched as in player search.
+			 */
+			q?: string | null;
+		};
+		/**
 		 * ClubOrganizerGrantIn
 		 * @description The Organizer to allow, by its OPEN Code, in any case, with or
 		 *     without hyphens. An unknown or malformed code gets the same 404 as an
@@ -5361,9 +5788,9 @@ export interface components {
 		};
 		/**
 		 * ClubOut
-		 * @description A Club's public profile: its OPEN Code (``club``), name, city, and
-		 *     region. Any signed-in Account may read it. Never a row id or an
-		 *     admin.
+		 * @description A Club's public profile: its OPEN Code (``club``), name, city,
+		 *     region, and picture. Any signed-in Account may read it, and only its own
+		 *     admins a taken-down one. Never a row id or an admin.
 		 */
 		ClubOut: {
 			/** City */
@@ -5372,9 +5799,183 @@ export interface components {
 			club: string;
 			/** Name */
 			name: string;
+			/** @description The club's picture; null when it has none. */
+			picture: components['schemas']['ClubPictureOut'] | null;
 			/** Region */
 			region: string;
+			/**
+			 * Taken Down
+			 * @description Whether OPEN moderators took the club down. Only its own admins ever see true: for anyone else a taken-down club is not found.
+			 */
+			taken_down: boolean;
 		};
+		/**
+		 * ClubPageOut
+		 * @description A Club's page: its public profile, how many members its list has, and
+		 *     whether the viewer is one (#884).
+		 */
+		ClubPageOut: {
+			/** City */
+			city: string;
+			/** Club */
+			club: string;
+			/**
+			 * Is Member
+			 * @description Whether you, the signed-in player, are in this club, whatever your privacy settings.
+			 */
+			is_member: boolean;
+			/**
+			 * Member Count
+			 * @description How many players the club's member list has, the same for every viewer.
+			 */
+			member_count: number;
+			/** Name */
+			name: string;
+			/** @description The club's picture; null when it has none. */
+			picture: components['schemas']['ClubPictureOut'] | null;
+			/** Region */
+			region: string;
+			/**
+			 * Taken Down
+			 * @description Whether OPEN moderators took the club down. Only its own admins ever see true: for anyone else a taken-down club is not found.
+			 */
+			taken_down: boolean;
+		};
+		/**
+		 * ClubPictureOut
+		 * @description A Club's picture: the addresses of its two sizes, square WebP.
+		 *
+		 *     Each is an API route that needs sign-in and changes with every new
+		 *     picture. It answers 404 once the picture is replaced or removed.
+		 */
+		ClubPictureOut: {
+			/**
+			 * Large
+			 * @description The 512 pixel picture.
+			 */
+			large: string;
+			/**
+			 * Small
+			 * @description The 128 pixel picture.
+			 */
+			small: string;
+		};
+		/**
+		 * ClubPictureReportIn
+		 * @description A report of a Club's picture to OPEN Moderators.
+		 *
+		 *     ``reason`` is one of the listed reasons. ``shows_a_person`` is for a
+		 *     picture with somebody in it who should not be. There is no free text.
+		 */
+		ClubPictureReportIn: {
+			reason: components['schemas']['ClubPictureReportReason'];
+		};
+		/**
+		 * ClubPictureReportOut
+		 * @description The report just made: the Club's OPEN Code, the reason, and when it
+		 *     was made. It never names the reporter.
+		 */
+		ClubPictureReportOut: {
+			/** Club */
+			club: string;
+			/**
+			 * Created At
+			 * Format: date-time
+			 */
+			created_at: string;
+			reason: components['schemas']['ClubPictureReportReason'];
+		};
+		/**
+		 * ClubPictureReportReason
+		 * @description Why an Account reports a Club's picture to OPEN Moderators (#885).
+		 *
+		 *     No free text: a report holds one of these and nothing the reporter
+		 *     wrote. ``SHOWS_A_PERSON`` is how somebody in a photo asks for its
+		 *     removal.
+		 * @enum {string}
+		 */
+		ClubPictureReportReason:
+			'sexual_content' | 'violence_or_hate' | 'not_this_club' | 'shows_a_person' | 'other';
+		/**
+		 * ClubRankingOut
+		 * @description One page of a Club's ranking: the established ratings of its members
+		 *     in one rating format, best first. There is no total count.
+		 */
+		ClubRankingOut: {
+			/**
+			 * As Of
+			 * @description The date the latest replay of the ledger rated as of; null before any replay. Ratings are provisional between replays of the ledger: each entry's provisional says whether its rating holds live updates not yet replayed, and a page can shift while live updates and replays land. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. No OPEN rating is live yet, so every rating carries demonstration: true and can change.
+			 */
+			as_of: string | null;
+			/**
+			 * Demonstration
+			 * @description Always true: no OPEN rating is live yet. Where you show these numbers, say that they are not final and can change.
+			 * @constant
+			 */
+			demonstration: true;
+			/** Entries */
+			entries: components['schemas']['RankingEntryOut'][];
+			/**
+			 * Has More
+			 * @description True when more entries follow this page within the ranking's depth.
+			 */
+			has_more: boolean;
+			/** @description The official rating ranked: singles or doubles. */
+			rating_format: components['schemas']['OfficialRatingFormat'];
+		};
+		/**
+		 * ClubRankingQuery
+		 * @description Which rating to rank, and which page: what every ranking takes.
+		 */
+		ClubRankingQuery: {
+			/**
+			 * Limit
+			 * @description How many entries to return: 1 to the page size (25 by default), which is also what leaving it out gives.
+			 */
+			limit?: number | null;
+			/**
+			 * Offset
+			 * @description How many entries to skip. offset plus limit may not pass the ranking's depth (100 by default): no ranking lists more.
+			 * @default 0
+			 */
+			offset: number;
+			/** @description The official rating to rank: singles or doubles. Only the two official OPEN ratings have rankings; mixed, men's, and women's doubles are category stats and have none. Ratings in different formats are not compared. */
+			rating_format: components['schemas']['OfficialRatingFormat'];
+		};
+		/**
+		 * ClubReportIn
+		 * @description A report of a Club to OPEN Moderators.
+		 *
+		 *     ``reason`` is one of the listed reasons. There is no free text.
+		 */
+		ClubReportIn: {
+			reason: components['schemas']['ClubReportReason'];
+		};
+		/**
+		 * ClubReportOut
+		 * @description The report just made: the Club's OPEN Code, the reason, and when it
+		 *     was made. It never names the reporter.
+		 */
+		ClubReportOut: {
+			/** Club */
+			club: string;
+			/**
+			 * Created At
+			 * Format: date-time
+			 */
+			created_at: string;
+			reason: components['schemas']['ClubReportReason'];
+		};
+		/**
+		 * ClubReportReason
+		 * @description Why an Account reports a Club to OPEN Moderators (#888).
+		 *
+		 *     No free text: a report holds one of these and nothing the reporter
+		 *     wrote.
+		 * @enum {string}
+		 */
+		ClubReportReason:
+			'pretends_to_be_another_club' | 'duplicate' | 'offensive_name' | 'not_a_real_club' | 'other';
 		/**
 		 * ClubRoleKind
 		 * @description A role an Account holds at a Club. A Club has only admins (ADR 0021).
@@ -5586,6 +6187,12 @@ export interface components {
 			agreements: components['schemas']['ExportAgreementOut'][];
 			/** Audit Events */
 			audit_events: components['schemas']['ExportAuditEventOut'][];
+			/** Club Memberships */
+			club_memberships: components['schemas']['ExportClubMembershipOut'][];
+			/** Club Picture Reports */
+			club_picture_reports: components['schemas']['ExportClubPictureReportOut'][];
+			/** Club Reports */
+			club_reports: components['schemas']['ExportClubReportOut'][];
 			/** Club Roles */
 			club_roles: components['schemas']['ExportClubRoleOut'][];
 			/** Confirmations */
@@ -5771,8 +6378,9 @@ export interface components {
 		 *     member of.
 		 *
 		 *     ``organizer`` and ``club`` are OPEN Codes, in any case, with or
-		 *     without hyphens. The Club, when named, must have granted the
-		 *     Organizer a Club Organizer Grant (ADR 0021). ``end_date`` cannot be
+		 *     without hyphens. The Club, when named, must have granted the Organizer a
+		 *     Club Organizer Grant (ADR 0021) and be available now: a Club whose page an
+		 *     OPEN moderator took down is refused. ``end_date`` cannot be
 		 *     more than 30 days ago, by the UTC date.
 		 */
 		EventCreateIn: {
@@ -6039,6 +6647,64 @@ export interface components {
 			 * @description The target's model, as app.model.
 			 */
 			target_type: string;
+		};
+		/**
+		 * ExportClubMembershipOut
+		 * @description One Club the player is in (#884), a Club that OPEN moderators took down
+		 *     included.
+		 */
+		ExportClubMembershipOut: {
+			/**
+			 * Club
+			 * @description The Club's OPEN Code.
+			 */
+			club: string;
+			/**
+			 * Joined At
+			 * Format: date-time
+			 * @description When the player joined. For a home club chosen before OPEN had Club memberships, when OPEN added them.
+			 */
+			joined_at: string;
+			/** Name */
+			name: string;
+		};
+		/**
+		 * ExportClubPictureReportOut
+		 * @description A Club Picture Report the Account filed (#885).
+		 */
+		ExportClubPictureReportOut: {
+			/** Closed At */
+			closed_at: string | null;
+			/**
+			 * Club
+			 * @description The Club's OPEN Code.
+			 */
+			club: string;
+			/**
+			 * Created At
+			 * Format: date-time
+			 */
+			created_at: string;
+			reason: components['schemas']['ClubPictureReportReason'];
+		};
+		/**
+		 * ExportClubReportOut
+		 * @description A Club Report the Account filed (#888).
+		 */
+		ExportClubReportOut: {
+			/** Closed At */
+			closed_at: string | null;
+			/**
+			 * Club
+			 * @description The Club's OPEN Code.
+			 */
+			club: string;
+			/**
+			 * Created At
+			 * Format: date-time
+			 */
+			created_at: string;
+			reason: components['schemas']['ClubReportReason'];
 		};
 		/**
 		 * ExportClubRoleOut
@@ -7250,7 +7916,7 @@ export interface components {
 		Input: {
 			/**
 			 * Limit
-			 * @default 20
+			 * @default 5
 			 */
 			limit: number;
 			/**
@@ -8039,7 +8705,10 @@ export interface components {
 		 *     ``tournament``, ``league``, or ``rec_verified``. With an Event,
 		 *     ``match_type`` is refused and the Event's kind sets it. ``club`` is a
 		 *     Club's OPEN Code; with no Event, the Club must grant the application
-		 *     (#556). A missing scoring type means side-out, a missing game target 11, a
+		 *     (#556). A Club that is not available now, because an OPEN moderator took
+		 *     its page down, is refused: with an Event as unknown (422
+		 *     ``unknown_club``), with no Event with 403 ``forbidden`` (#888).
+		 *     A missing scoring type means side-out, a missing game target 11, a
 		 *     missing win-by 2, a missing score cap none (#564), and a missing
 		 *     best-of is inferred from the games. Each team is a list of
 		 *     player references; each game the points each team won. The field
@@ -8305,6 +8974,30 @@ export interface components {
 			year: number;
 		};
 		/**
+		 * MyClubOut
+		 * @description One of the player's own Clubs (#884), for the player alone.
+		 */
+		MyClubOut: {
+			/** City */
+			city: string;
+			/**
+			 * Club
+			 * @description The Club's OPEN Code.
+			 */
+			club: string;
+			/**
+			 * Home Club
+			 * @description Whether it is the player's home club.
+			 */
+			home_club: boolean;
+			/** Name */
+			name: string;
+			/** @description The Club's picture; null when it has none. */
+			picture: components['schemas']['ClubPictureOut'] | null;
+			/** Region */
+			region: string;
+		};
+		/**
 		 * MyDecision
 		 * @description The viewer's own latest decision on a match.
 		 * @enum {string}
@@ -8473,8 +9166,9 @@ export interface components {
 		 *     required (issue #215). ``first_name`` and ``last_name`` are the names
 		 *     given at signup, ``""`` only for a Player stored before them whose
 		 *     stored name did not split (ADR 0062). A client that needs the full
-		 *     name joins the two (ADR 0119). ``home_club`` is null when the player
-		 *     has none (issue #157).
+		 *     name joins the two (ADR 0119). ``home_club`` is null when the player has
+		 *     none (issue #157), and while OPEN moderators have the Club taken down
+		 *     (#888): the choice is kept.
 		 */
 		MyPlayerOut: {
 			/** Birth Month */
@@ -8501,25 +9195,26 @@ export interface components {
 			first_name: string;
 			/** Gender Division */
 			gender_division: string;
+			/** @description The Club the player says they play at. Null when they have none, and while the Club is not available, because an OPEN moderator took its page down. OPEN keeps the choice then, and it comes back with the Club, unless the player sends another home club or null. So send home_club in an update only when the player changed it. The player's data export always holds the kept choice. */
 			home_club: components['schemas']['HomeClubOut'] | null;
 			/** Last Name */
 			last_name: string;
 			/**
 			 * Name Format Locked
-			 * @description True while the player is 13 to 17: privacy.name_format cannot be changed to full, and privacy.city_region_visibility, privacy.search_visibility, privacy.ranking_visibility, privacy.gender_division_visibility, and privacy.picture_visibility cannot be changed to signed_in. Judged at the time of the request, so the app never works out an age.
+			 * @description True while the player is 13 to 17: privacy.name_format cannot be changed to full, and privacy.city_region_visibility, privacy.search_visibility, privacy.ranking_visibility, privacy.gender_division_visibility, privacy.picture_visibility, and privacy.club_visibility cannot be changed to signed_in. Judged at the time of the request, so the app never works out an age.
 			 */
 			name_format_locked: boolean;
-			/** @description The player's own profile picture; null when they have none or pictures are off. */
+			/** @description The player's own profile picture; null when they have none. */
 			picture: components['schemas']['PlayerPictureOut'] | null;
 			/**
 			 * Picture Upload Allowed
-			 * @description Whether the player may upload a profile picture now (POST /api/v1/me/player/picture): false while pictures are off, while the player is 13 to 17 or their birth year and month are not known, and after a moderator blocked uploads. Judged at the time of the request, so the app never works out an age.
+			 * @description Whether the player may upload a profile picture now (POST /api/v1/me/player/picture): false while the player is 13 to 17 or their birth year and month are not known, and after a moderator blocked uploads. Judged at the time of the request, so the app never works out an age.
 			 */
 			picture_upload_allowed: boolean;
 			privacy: components['schemas']['PrivacyOut'];
 			/**
 			 * Rating Change Emails
-			 * @description Whether OPEN emails the player when their singles or doubles rating changes after a match. The email is a summary, sent at most once a day. On for every player until they turn it off, at any age. It covers this one email. OPEN starts sending it only after its Privacy Policy lists it. Only true or false is accepted. No other player and no partner application sees it.
+			 * @description Whether OPEN emails the player when their singles or doubles rating changes after a match. The email is a summary, sent at most once a day. On for every player until they turn it off, at any age. It covers this one email. Only true or false is accepted. No other player and no partner application sees it.
 			 */
 			rating_change_emails: boolean;
 			/**
@@ -8984,8 +9679,9 @@ export interface components {
 		 *     are ``OrganizerVerificationRequestIn``'s, so the app can send it back
 		 *     with ``update_organizer_verification_request``. ``website`` is empty
 		 *     when there is none, and ``clubs`` holds the OPEN Codes of the named
-		 *     Clubs that exist now, in the order given (a Club deleted since is
-		 *     left out, so the form sent back unchanged passes the Club check).
+		 *     Clubs that exist and are available now, in the order given (a Club deleted
+		 *     since, or one whose page an OPEN moderator took down, is left out, so the
+		 *     form sent back unchanged passes the Club check).
 		 *     ``events_per_month``, ``matches_per_month``, and ``submission_method``
 		 *     are null only on a request stored without them (none made through
 		 *     this API).
@@ -9116,6 +9812,13 @@ export interface components {
 			count: number;
 			/** Items */
 			items: components['schemas']['ClubEventOut'][];
+		};
+		/** PagedClubMatchOut */
+		PagedClubMatchOut: {
+			/** Count */
+			count: number;
+			/** Items */
+			items: components['schemas']['ClubMatchOut'][];
 		};
 		/** PagedEventMatchOut */
 		PagedEventMatchOut: {
@@ -9422,8 +10125,8 @@ export interface components {
 		 * PartnerClubOut
 		 * @description A Club that lets your application name it on your direct matches
 		 *     (#654), by OPEN Code and name. ``granted_at`` is when the Club's admin
-		 *     granted it. The grant works only while your application is approved
-		 *     to submit directly.
+		 *     granted it. The grant works only while your application is approved to
+		 *     submit directly and the Club is available.
 		 */
 		PartnerClubOut: {
 			/**
@@ -10076,7 +10779,7 @@ export interface components {
 			gender_division?: string | null;
 			/**
 			 * Home Club
-			 * @description The OPEN Code of the Club the player plays at, or null for none. An unknown or malformed code is refused with a 422 on home_club.
+			 * @description The OPEN Code of the Club the player plays at, or null for none. An unknown or malformed code is refused with a 422 on home_club, and so is a Club that is not available now, because an OPEN moderator took its page down.
 			 */
 			home_club?: string | null;
 			/** Last Name */
@@ -10322,8 +11025,9 @@ export interface components {
 		 *     ``city`` and ``region`` are null when the player's
 		 *     ``city_region_visibility`` hides them from the viewer, and when they
 		 *     are empty, so the answer never tells the two apart. ``home_club`` is
-		 *     null when the player's ``home_club_visibility`` hides it from the
-		 *     viewer, and when the player has none, alike (issue #157).
+		 *     null when the player's ``club_visibility`` hides it from the
+		 *     viewer, when the player has none, and while OPEN moderators have the Club
+		 *     taken down (#888), alike (issue #157).
 		 *     ``gender_division``, ``age``, and ``age_group`` are null when their
 		 *     settings hide them from the viewer, and when the birth year and month
 		 *     or the gender division were removed, alike; ``age`` and ``age_group``
@@ -10351,7 +11055,7 @@ export interface components {
 			 * @description The player's gender division, mens or womens, while their privacy settings let the viewer see it; null otherwise and when it is not known.
 			 */
 			gender_division: string | null;
-			/** @description The Club the player says they play at, while their privacy settings let the viewer see it; null otherwise and when they have none. The player's match history still names each match's Club. */
+			/** @description The Club the player says they play at, while their privacy settings let the viewer see it; null otherwise, when they have none, and while the Club is not available, because an OPEN moderator took its page down. The player's match history still names each match's Club. */
 			home_club: components['schemas']['HomeClubOut'] | null;
 			/** @description The player's profile picture, while their privacy settings let the viewer see it; null otherwise and when they have none. */
 			picture: components['schemas']['PlayerPictureOut'] | null;
@@ -10590,13 +11294,13 @@ export interface components {
 			estimated_rating?: null;
 			/**
 			 * Home Club
-			 * @description The OPEN Code of the Club the player plays at, or null for none. An unknown or malformed code is refused with a 422 on home_club.
+			 * @description The OPEN Code of the Club the player plays at, or null for none. An unknown or malformed code is refused with a 422 on home_club, and so is a Club that is not available now, because an OPEN moderator took its page down.
 			 */
 			home_club?: string | null;
 			privacy?: components['schemas']['PrivacyIn'] | null;
 			/**
 			 * Rating Change Emails
-			 * @description Whether OPEN emails the player when their singles or doubles rating changes after a match. The email is a summary, sent at most once a day. On for every player until they turn it off, at any age. It covers this one email. OPEN starts sending it only after its Privacy Policy lists it. Only true or false is accepted. No other player and no partner application sees it.
+			 * @description Whether OPEN emails the player when their singles or doubles rating changes after a match. The email is a summary, sent at most once a day. On for every player until they turn it off, at any age. It covers this one email. Only true or false is accepted. No other player and no partner application sees it.
 			 */
 			rating_change_emails?: boolean | null;
 			/**
@@ -10779,21 +11483,26 @@ export interface components {
 		PrivacyIn: {
 			/** @description Who may see the player's age and age group on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. Neither is shown to anyone before 18, whatever this setting. It also decides the ratings_by_age chart (GET /api/v1/insights/community): private leaves the player out of it from its next release, and ends the player's own standing in their age group (GET /api/v1/me/insights/group-standing) at once. It does not cover a partner application the player allowed to see their age through Log in with OPEN. */
 			age_group_visibility?: components['schemas']['Visibility'] | null;
-			/** @description Whether the player appears in rankings filtered by region or city: signed_in to be listed, private to be left out of them while staying in the rankings with no area. Has no effect while ranking_visibility is private, and the player is never in an area ranking while city_region_visibility is private. It covers rankings only: a player search by region or city follows search_visibility and city_region_visibility instead. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. */
+			/** @description Whether the player appears in rankings filtered by region or city: signed_in to be listed, private to be left out of them while staying in the rankings with no area and in the rankings of their Clubs. Has no effect while ranking_visibility is private, and the player is never in an area ranking while city_region_visibility is private. It covers rankings only: a player search by region or city follows search_visibility and city_region_visibility instead. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. */
 			area_ranking_visibility?: components['schemas']['Visibility'] | null;
 			/** @description Who may see the player's city and region on their profile and in player search results: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. At private the player is also in no ranking with a region or city, and no search by region or city finds them, their own included. */
 			city_region_visibility?: components['schemas']['Visibility'] | null;
+			/** @description Who may see which Clubs the player belongs to: signed_in for any signed-in player, private for only the player. It covers the home club on the player's profile, and whether a Club's member list and member count include the player. They include only a player whose search_visibility is signed_in too. A Club's ranking (GET /api/v1/clubs/{code}/rankings) needs both of these and ranking_visibility. It also decides whether a Club lists the player's matches there (GET /api/v1/clubs/{code}/matches), those of events at the Club included, whatever search_visibility says and whether or not the player is a member: private takes the whole match out of the Club's list. A player who joined OPEN at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). The player's match history still names each match's Club. */
+			club_visibility?: components['schemas']['Visibility'] | null;
 			/** @description Who may see the player's gender division on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. Private also hides the player's mixed, men's, and women's doubles category stats, and their rows in the rating history, from other players (ADR 0097). Private does not stop another player from working the division out from a doubles match when another player in it shows theirs: a player's match list shows the rating change of each match, which can give away whether the match was mixed, men's, or women's doubles (ADR 0156). Rankings exist only for singles and doubles, and follow their own settings. It also decides the ratings_by_division chart (GET /api/v1/insights/community): private leaves the player out of it from its next release, and ends the player's own standing in their division (GET /api/v1/me/insights/group-standing) at once. It does not cover a partner application the player allowed to see their gender division through Log in with OPEN. */
 			gender_division_visibility?: components['schemas']['Visibility'] | null;
-			/** @description Who may see the player's home club. It covers the home club only: the player's match history still names each match's Club. */
+			/**
+			 * @deprecated
+			 * @description Deprecated: the earlier name of club_visibility, with the same value always. Use club_visibility. A request that sends both with different values is refused with a 422.
+			 */
 			home_club_visibility?: components['schemas']['Visibility'] | null;
 			/** @description How the display name shows the last name: full ("First Last") or first_last_initial ("First L."), built from the first and last name given at signup. An adult starts with full, a player aged 13 to 17 with first_last_initial. Changing it rebuilds the display name. Only the player can change it, and not to full while name_format_locked is true (the player is 13 to 17). Nothing changes it at 18. Sending the stored value is always accepted. */
 			name_format?: components['schemas']['NameFormat'] | null;
 			/** @description Who sees the player's profile picture: signed_in for every signed-in player, private for only the player. An adult starts with signed_in, a player aged 13 to 17 with private. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. */
 			picture_visibility?: components['schemas']['Visibility'] | null;
-			/** @description Whether the player appears in any ranking (GET /api/v1/rankings): signed_in to be listed for signed-in players when their rating qualifies, private to be left out of every ranking, whatever area_ranking_visibility says. Rankings exist only for the two official OPEN ratings, singles and doubles. It also decides the community stats: private leaves the player out of every community chart about players, such as the rating spread (GET /api/v1/insights/community), from its next release, and ends the player's own standing in their age group and division (GET /api/v1/me/insights/group-standing) at once. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. Not to signed_in while name_format_locked is true (the player is 13 to 17), so a player aged 13 to 17 is in no ranking. Changing it to private and sending the stored value are always accepted. */
+			/** @description Whether the player appears in any ranking (GET /api/v1/rankings, and GET /api/v1/clubs/{code}/rankings for a Club's members, which needs club_visibility and search_visibility at signed_in too): signed_in to be listed for signed-in players when their rating qualifies, private to be left out of every ranking, whatever area_ranking_visibility says. Rankings exist only for the two official OPEN ratings, singles and doubles. It also decides the community stats: private leaves the player out of every community chart about players, such as the rating spread (GET /api/v1/insights/community), from its next release, and ends the player's own standing in their age group and division (GET /api/v1/me/insights/group-standing) at once. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. Not to signed_in while name_format_locked is true (the player is 13 to 17), so a player aged 13 to 17 is in no ranking. Changing it to private and sending the stored value are always accepted. */
 			ranking_visibility?: components['schemas']['Visibility'] | null;
-			/** @description Whether the player appears in player search: signed_in to be found by any signed-in player, by name or, while city_region_visibility is signed_in too, by region and city; private to be left out of every search, the player's own included. It hides nothing else: the display name still shows where it always does, and the player can still be named in a match by OPEN Code. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. */
+			/** @description Whether the player appears in player search: signed_in to be found by any signed-in player, by name or, while city_region_visibility is signed_in too, by region and city; private to be left out of every search, the player's own included, and of every Club's member list, member count, and ranking. It hides nothing else: the display name still shows where it always does, the player can still be named in a match by OPEN Code, and a Club can still list a match they played there (GET /api/v1/clubs/{code}/matches). An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. */
 			search_visibility?: components['schemas']['Visibility'] | null;
 			stats_visibility?: components['schemas']['Visibility'] | null;
 		};
@@ -10804,21 +11513,26 @@ export interface components {
 		PrivacyOut: {
 			/** @description Who may see the player's age and age group on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. Neither is shown to anyone before 18, whatever this setting. It also decides the ratings_by_age chart (GET /api/v1/insights/community): private leaves the player out of it from its next release, and ends the player's own standing in their age group (GET /api/v1/me/insights/group-standing) at once. It does not cover a partner application the player allowed to see their age through Log in with OPEN. */
 			age_group_visibility: components['schemas']['Visibility'];
-			/** @description Whether the player appears in rankings filtered by region or city: signed_in to be listed, private to be left out of them while staying in the rankings with no area. Has no effect while ranking_visibility is private, and the player is never in an area ranking while city_region_visibility is private. It covers rankings only: a player search by region or city follows search_visibility and city_region_visibility instead. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. */
+			/** @description Whether the player appears in rankings filtered by region or city: signed_in to be listed, private to be left out of them while staying in the rankings with no area and in the rankings of their Clubs. Has no effect while ranking_visibility is private, and the player is never in an area ranking while city_region_visibility is private. It covers rankings only: a player search by region or city follows search_visibility and city_region_visibility instead. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. */
 			area_ranking_visibility: components['schemas']['Visibility'];
 			/** @description Who may see the player's city and region on their profile and in player search results: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. At private the player is also in no ranking with a region or city, and no search by region or city finds them, their own included. */
 			city_region_visibility: components['schemas']['Visibility'];
+			/** @description Who may see which Clubs the player belongs to: signed_in for any signed-in player, private for only the player. It covers the home club on the player's profile, and whether a Club's member list and member count include the player. They include only a player whose search_visibility is signed_in too. A Club's ranking (GET /api/v1/clubs/{code}/rankings) needs both of these and ranking_visibility. It also decides whether a Club lists the player's matches there (GET /api/v1/clubs/{code}/matches), those of events at the Club included, whatever search_visibility says and whether or not the player is a member: private takes the whole match out of the Club's list. A player who joined OPEN at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). The player's match history still names each match's Club. */
+			club_visibility: components['schemas']['Visibility'];
 			/** @description Who may see the player's gender division on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. Private also hides the player's mixed, men's, and women's doubles category stats, and their rows in the rating history, from other players (ADR 0097). Private does not stop another player from working the division out from a doubles match when another player in it shows theirs: a player's match list shows the rating change of each match, which can give away whether the match was mixed, men's, or women's doubles (ADR 0156). Rankings exist only for singles and doubles, and follow their own settings. It also decides the ratings_by_division chart (GET /api/v1/insights/community): private leaves the player out of it from its next release, and ends the player's own standing in their division (GET /api/v1/me/insights/group-standing) at once. It does not cover a partner application the player allowed to see their gender division through Log in with OPEN. */
 			gender_division_visibility: components['schemas']['Visibility'];
-			/** @description Who may see the player's home club. It covers the home club only: the player's match history still names each match's Club. */
+			/**
+			 * @deprecated
+			 * @description Deprecated: the earlier name of club_visibility, with the same value always. Use club_visibility. A request that sends both with different values is refused with a 422.
+			 */
 			home_club_visibility: components['schemas']['Visibility'];
 			/** @description How the display name shows the last name: full ("First Last") or first_last_initial ("First L."), built from the first and last name given at signup. An adult starts with full, a player aged 13 to 17 with first_last_initial. Changing it rebuilds the display name. Only the player can change it, and not to full while name_format_locked is true (the player is 13 to 17). Nothing changes it at 18. Sending the stored value is always accepted. */
 			name_format: components['schemas']['NameFormat'];
 			/** @description Who sees the player's profile picture: signed_in for every signed-in player, private for only the player. An adult starts with signed_in, a player aged 13 to 17 with private. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. */
 			picture_visibility: components['schemas']['Visibility'];
-			/** @description Whether the player appears in any ranking (GET /api/v1/rankings): signed_in to be listed for signed-in players when their rating qualifies, private to be left out of every ranking, whatever area_ranking_visibility says. Rankings exist only for the two official OPEN ratings, singles and doubles. It also decides the community stats: private leaves the player out of every community chart about players, such as the rating spread (GET /api/v1/insights/community), from its next release, and ends the player's own standing in their age group and division (GET /api/v1/me/insights/group-standing) at once. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. Not to signed_in while name_format_locked is true (the player is 13 to 17), so a player aged 13 to 17 is in no ranking. Changing it to private and sending the stored value are always accepted. */
+			/** @description Whether the player appears in any ranking (GET /api/v1/rankings, and GET /api/v1/clubs/{code}/rankings for a Club's members, which needs club_visibility and search_visibility at signed_in too): signed_in to be listed for signed-in players when their rating qualifies, private to be left out of every ranking, whatever area_ranking_visibility says. Rankings exist only for the two official OPEN ratings, singles and doubles. It also decides the community stats: private leaves the player out of every community chart about players, such as the rating spread (GET /api/v1/insights/community), from its next release, and ends the player's own standing in their age group and division (GET /api/v1/me/insights/group-standing) at once. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. Not to signed_in while name_format_locked is true (the player is 13 to 17), so a player aged 13 to 17 is in no ranking. Changing it to private and sending the stored value are always accepted. */
 			ranking_visibility: components['schemas']['Visibility'];
-			/** @description Whether the player appears in player search: signed_in to be found by any signed-in player, by name or, while city_region_visibility is signed_in too, by region and city; private to be left out of every search, the player's own included. It hides nothing else: the display name still shows where it always does, and the player can still be named in a match by OPEN Code. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. */
+			/** @description Whether the player appears in player search: signed_in to be found by any signed-in player, by name or, while city_region_visibility is signed_in too, by region and city; private to be left out of every search, the player's own included, and of every Club's member list, member count, and ranking. It hides nothing else: the display name still shows where it always does, the player can still be named in a match by OPEN Code, and a Club can still list a match they played there (GET /api/v1/clubs/{code}/matches). An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. */
 			search_visibility: components['schemas']['Visibility'];
 			stats_visibility: components['schemas']['Visibility'];
 		};
@@ -12996,7 +13710,7 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content: {
-					'application/json': components['schemas']['ClubOut'];
+					'application/json': components['schemas']['ClubPageOut'];
 				};
 			};
 			/** @description The request is not authenticated. */
@@ -13100,7 +13814,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict. Code `name_locked`: the name cannot change now (a verified Organizer, or a Club that an Event, a match, or a player names). */
+			/** @description Conflict. Code `name_locked`: the name cannot change now (a verified Organizer, or a Club that an Event or a match names, or whose name OPEN moderators set). Code `club_taken_down`: OPEN moderators took this Club down. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -13402,7 +14116,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict. Code `already_granted`: the Club already allows this Organizer, the Organizer already owns or granted this partner application, or the Club already grants this partner application. */
+			/** @description Conflict. Code `already_granted`: the Club already allows this Organizer, the Organizer already owns or granted this partner application, or the Club already grants this partner application. Code `club_taken_down`: OPEN moderators took this Club down. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -13627,8 +14341,303 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict. Code `open_invites_limit`: there are too many open invites. */
+			/** @description Conflict. Code `open_invites_limit`: there are too many open invites. Code `club_taken_down`: OPEN moderators took this Club down. */
 			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	list_club_matches: {
+		parameters: {
+			query?: {
+				limit?: number;
+				offset?: number;
+			};
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a club. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PagedClubMatchOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload or its preview a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	list_club_members: {
+		parameters: {
+			query?: {
+				/** @description Only members with a word in their display name that starts with this, 3 to 64 characters after leading and trailing spaces are removed, matched as in player search. */
+				q?: string | null;
+				limit?: number;
+				offset?: number;
+			};
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a club. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ClubMembersOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload or its preview a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	join_club: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a club. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MyClubOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload or its preview a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Conflict. Code `club_limit`: you are already in as many Clubs as a player may be in. */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	leave_club: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a club. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description No Content */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload or its preview a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
 				headers: {
 					[name: string]: unknown;
 				};
@@ -13780,7 +14789,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict. Code `already_granted`: the Club already allows this Organizer, the Organizer already owns or granted this partner application, or the Club already grants this partner application. */
+			/** @description Conflict. Code `already_granted`: the Club already allows this Organizer, the Organizer already owns or granted this partner application, or the Club already grants this partner application. Code `club_taken_down`: OPEN moderators took this Club down. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -13852,6 +14861,512 @@ export interface operations {
 			};
 			/** @description Not Found */
 			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	upload_club_picture: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a club. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'multipart/form-data': {
+					/**
+					 * File
+					 * Format: binary
+					 */
+					file: string;
+				};
+			};
+		};
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ClubOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Forbidden. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload or its preview a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Conflict. Code `club_taken_down`: OPEN moderators took this Club down. Code `picture_upload_blocked`: OPEN moderators do not let this Club upload a picture. */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Content Too Large */
+			413: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Service Unavailable */
+			503: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	delete_club_picture: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a club. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description No Content */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Forbidden. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload or its preview a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	report_club_picture: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a club. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ClubPictureReportIn'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ClubPictureReportOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload or its preview a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Conflict. Code `picture_report_exists`: your earlier report on this player's or Club's picture is open. */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	get_club_picture: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a club. Any case, with or without hyphens and the prefix. */
+				code: string;
+				version: string;
+				size: '128' | '512';
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description The picture, a square WebP image. */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'image/webp': string;
+				};
+			};
+			/** @description Not Modified */
+			304: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload or its preview a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Service Unavailable */
+			503: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	list_club_rankings: {
+		parameters: {
+			query: {
+				/** @description The official rating to rank: singles or doubles. Only the two official OPEN ratings have rankings; mixed, men's, and women's doubles are category stats and have none. Ratings in different formats are not compared. */
+				rating_format: 'singles' | 'doubles';
+				/** @description How many entries to return: 1 to the page size (25 by default), which is also what leaving it out gives. */
+				limit?: number | null;
+				/** @description How many entries to skip. offset plus limit may not pass the ranking's depth (100 by default): no ranking lists more. */
+				offset?: number;
+			};
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a club. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ClubRankingOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload or its preview a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	report_club: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a club. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ClubReportIn'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ClubReportOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload or its preview a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Conflict. Code `report_open`: your earlier report on this Organizer or Club is open. */
+			409: {
 				headers: {
 					[name: string]: unknown;
 				};
@@ -15092,6 +16607,55 @@ export interface operations {
 				headers: {
 					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
 					'WWW-Authenticate'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	list_my_memberships: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MyClubOut'][];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload or its preview a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
 					[name: string]: unknown;
 				};
 				content: {
@@ -19361,7 +20925,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict. Code `name_locked`: the name cannot change now (a verified Organizer, or a Club that an Event, a match, or a player names). */
+			/** @description Conflict. Code `name_locked`: the name cannot change now (a verified Organizer, or a Club that an Event or a match names, or whose name OPEN moderators set). */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -21142,7 +22706,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict. Code `report_open`: your earlier report on this Organizer is open. */
+			/** @description Conflict. Code `report_open`: your earlier report on this Organizer or Club is open. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -21351,7 +22915,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Code `forbidden`: your application may not submit a match for this Event, or with this Club, or, with no Event, is not approved to submit matches directly or names a Club that has not granted your application. The message never says which rule refused it. Code `insufficient_scope`: the access token is valid but does not hold every scope the operation lists. `WWW-Authenticate` names them. */
+			/** @description Code `forbidden`: your application may not submit a match for this Event, or with this Club, or, with no Event, is not approved to submit matches directly or names a Club that has not granted your application or is not available now, because an OPEN moderator took its page down. A match for an Event whose own Club is not available gets it too. The message never says which rule refused it. Code `insufficient_scope`: the access token is valid but does not hold every scope the operation lists. `WWW-Authenticate` names them. */
 			403: {
 				headers: {
 					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
@@ -23031,7 +24595,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Forbidden. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload or its preview a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload or its preview a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
 			403: {
 				headers: {
 					[name: string]: unknown;
@@ -23049,7 +24613,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict. Code `picture_report_exists`: your earlier report on this player's picture is open. */
+			/** @description Conflict. Code `picture_report_exists`: your earlier report on this player's or Club's picture is open. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -23668,14 +25232,14 @@ export interface operations {
 			query: {
 				/** @description The official rating to rank: singles or doubles. Only the two official OPEN ratings have rankings; mixed, men's, and women's doubles are category stats and have none. Ratings in different formats are not compared. */
 				rating_format: 'singles' | 'doubles';
-				/** @description Only players whose region is this, ignoring case and spaces at each end, and who show their city and region to signed-in players. Leave it out for the ranking with no area. */
-				region?: string | null;
-				/** @description Only players whose city is this too, matched like the region. Needs region. */
-				city?: string | null;
 				/** @description How many entries to return: 1 to the page size (25 by default), which is also what leaving it out gives. */
 				limit?: number | null;
 				/** @description How many entries to skip. offset plus limit may not pass the ranking's depth (100 by default): no ranking lists more. */
 				offset?: number;
+				/** @description Only players whose region is this, ignoring case and spaces at each end, and who show their city and region to signed-in players. Leave it out for the ranking with no area. */
+				region?: string | null;
+				/** @description Only players whose city is this too, matched like the region. Needs region. */
+				city?: string | null;
 			};
 			header?: never;
 			path?: never;

@@ -51,7 +51,7 @@
 
 <Trail
 	items={organizerTrail(
-		{ label: CLUB, href: resolve(ROUTES.club, { code: club?.club ?? code }) },
+		{ label: CLUB, href: resolve(ROUTES.clubManage, { code: club?.club ?? code }) },
 		{ label: title }
 	)}
 />

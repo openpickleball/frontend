@@ -28,6 +28,7 @@ import {
 	notFound,
 	offline,
 	refusal,
+	takenDown,
 	throttled
 } from './clubs-testing.js';
 
@@ -177,6 +178,7 @@ describe('an invite', () => {
 	it.each([
 		['the limit of open invites', conflict('open_invites_limit'), tooManyInvites(NAME)],
 		['the limit of a day', throttled(), 'Too many requests. Try again in a minute.'],
+		['a club taken down', takenDown(), takenDown().message],
 		['a 404', notFound(), inviteNotAllowed(NAME)],
 		['a lost answer', offline(), "Can't reach OPEN."]
 	])('says what stopped it: %s', async (_, error, text) => {
@@ -272,14 +274,14 @@ describe('leaving', () => {
 		await confirmed('Leave, Isolde Fernhollow');
 		await vi.waitFor(() => expect(order).toEqual(['goto', 'read']));
 		expect(goto).toHaveBeenCalledWith(to, { replaceState: true });
-		expect(toast).toHaveBeenCalledWith(`You left ${NAME}.`);
+		expect(toast).toHaveBeenCalledWith(`You're no longer an admin of ${NAME}.`);
 		expect(remove).toHaveBeenCalledExactlyOnceWith(OSIER.club, 'P-ME00-0001');
 	});
 
 	it('says it in the second person', async () => {
 		const screen = await ready();
 		await screen.getByRole('button', { name: 'Leave, Isolde Fernhollow' }).click();
-		await expect.element(dialog(screen)).toHaveAccessibleName(`Leave ${NAME}?`);
+		await expect.element(dialog(screen)).toHaveAccessibleName(`Stop being an admin of ${NAME}?`);
 		await expect
 			.element(dialog(screen))
 			.toHaveAccessibleDescription(

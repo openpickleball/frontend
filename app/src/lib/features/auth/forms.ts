@@ -126,13 +126,21 @@ export function parseMfaCode(raw: string, kind: CodeKind): CodeParse {
 	return { success: true, data: { code } };
 }
 
-/** What every new account hears first. Change it when the reset is done (see `site/AGENTS.md`). */
-export const PILOT_NOTICE =
-	"We'll erase all accounts and matches before OPEN's pilot opens, so you'll need to sign up again then.";
+/**
+ * What a new player reads before they make an account. It agrees with the pilot notice (`PILOT.md`
+ * in the organization's `.github` repository) and the Privacy Policy.
+ */
+export const MATCHES_ARE_PERMANENT = 'Matches are permanent, even if you delete your account.';
 
-/** For a player who must verify their email on the way to a player's profile (frontend#896). */
-export const PROFILE_AFTER_EMAIL =
-	"To see the player's profile, come back to this page to sign in. You can also open their link again.";
+/**
+ * For a player who must verify their email on the way to a player's profile (frontend#896) or a club's
+ * page (frontend#993).
+ */
+export const PAGE_AFTER_EMAIL = {
+	player:
+		"To see the player's profile, come back to this page to sign in. You can also open their link again.",
+	club: 'To see the club, come back to this page to sign in. You can also open its link again.'
+};
 
 /** For a player who must verify their email on the way to an organizer's or a club's invite. */
 export const INVITE_IN_EMAIL =

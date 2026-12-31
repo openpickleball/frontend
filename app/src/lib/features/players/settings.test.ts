@@ -8,7 +8,7 @@ describe('PRIVACY_ROWS', () => {
 		expect(keys).toEqual([
 			'picture',
 			'stats',
-			'home_club',
+			'club',
 			'city_region',
 			'gender_division',
 			'age_group',
@@ -20,6 +20,7 @@ describe('PRIVACY_ROWS', () => {
 			'Player search'
 		]);
 		expect(PRIVACY_ROWS[0]).toEqual({ key: 'picture', label: 'Profile picture' });
+		expect(PRIVACY_ROWS[2]).toEqual({ key: 'club', label: 'Clubs' });
 	});
 });
 
@@ -28,7 +29,7 @@ describe('privacyRows', () => {
 		expect(privacyRows(true)).toEqual(PRIVACY_ROWS);
 		expect(privacyRows(false).map((row) => row.key)).toEqual([
 			'stats',
-			'home_club',
+			'club',
 			'city_region',
 			'gender_division',
 			'age_group',
@@ -38,8 +39,16 @@ describe('privacyRows', () => {
 });
 
 describe('lockedOff', () => {
-	it('locks the five settings the backend locks before 18, only while they are off', () => {
-		for (const key of ['search', 'city_region', 'gender_division', 'ranking', 'picture'] as const) {
+	it('locks the six settings the backend locks before 18, only while they are off', () => {
+		const locked = [
+			'search',
+			'city_region',
+			'gender_division',
+			'ranking',
+			'picture',
+			'club'
+		] as const;
+		for (const key of locked) {
 			expect(lockedOff(key, false, true)).toBe(true);
 			// Narrowing always works, and an adult is never locked.
 			expect(lockedOff(key, true, true)).toBe(false);
@@ -48,7 +57,7 @@ describe('lockedOff', () => {
 	});
 
 	it('leaves every other setting free', () => {
-		for (const key of ['stats', 'home_club', 'age_group', 'area_ranking'] as const) {
+		for (const key of ['stats', 'age_group', 'area_ranking'] as const) {
 			expect(lockedOff(key, false, true)).toBe(false);
 		}
 	});
@@ -119,12 +128,37 @@ describe('privacyNote', () => {
 	});
 
 	it('says a player can still be added by code, and that the profile opens by code when in search', () => {
-		expect(privacyNote('search', true, false)).toBe(
+		expect(privacyNote('search', true, false)).toContain(
 			'Other players can still add you to a match by your OPEN Code, and your profile still opens by code.'
 		);
-		expect(privacyNote('search', false, false)).toBe(
+		expect(privacyNote('search', false, false)).toContain(
 			'Other players can still add you to a match by your OPEN Code.'
 		);
+	});
+
+	it('says that player search also decides on the member lists and rankings of clubs and not on their matches, to an adult only', () => {
+		const line =
+			"It also decides whether you can be in your clubs' lists of members and their rankings. It doesn't change clubs' lists of matches.";
+		expect(privacyNote('search', true, false)).toContain(line);
+		expect(privacyNote('search', false, false)).toContain(line);
+		expect(privacyNote('search', true, true)).not.toContain(line);
+		expect(privacyNote('search', false, true)).not.toContain(line);
+		expect(privacyNote('search', true, true)).not.toMatch(/lists of matches/);
+	});
+
+	it('says that Clubs covers every club, the member lists and, to an adult, their rankings and matches', () => {
+		const SHOWN =
+			"Your home club and every other club you're in. While you're in player search, you're also in each club's list of members.";
+		const RANKED =
+			"If you also appear in rankings, you can be in each club's rankings, with your rating.";
+		const MATCHES =
+			"Your confirmed matches can be in clubs' lists of matches, also at clubs you're not in, if every player in them shows their clubs.";
+		expect(privacyNote('club', true, false)).toBe(`${SHOWN} ${RANKED} ${MATCHES}`);
+		expect(privacyNote('club', true, true)).toBe(SHOWN);
+		expect(privacyNote('club', false, false)).toBe(
+			"You're in no club's list of members, rankings or matches."
+		);
+		expect(privacyNote('club', false, true)).toBe('You can show your clubs from age 18.');
 	});
 
 	it('says a player aged 13 to 17 stays out of search until 18', () => {
@@ -133,10 +167,8 @@ describe('privacyNote', () => {
 		);
 	});
 
-	it('has no note for the other settings', () => {
-		for (const key of ['stats', 'home_club'] as const) {
-			expect(privacyNote(key, true, false)).toBeNull();
-		}
+	it('has no note for the stats', () => {
+		expect(privacyNote('stats', true, false)).toBeNull();
 	});
 });
 

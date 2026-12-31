@@ -63,7 +63,7 @@ test('a player creates a club from Settings by keyboard, then has Organize', asy
 	await page.keyboard.type('Tarnwick');
 	await page.keyboard.press('Enter');
 
-	await expect(page).toHaveURL(/\/clubs\/C-[A-Z0-9-]+$/);
+	await expect(page).toHaveURL(/\/clubs\/C-[A-Z0-9-]+\/manage$/);
 	await expect(heading(page, 'Osier Lane Club')).toBeVisible();
 	await expect(page.getByText('Turn on two-factor sign-in to manage this club.')).toBeVisible();
 	await expect(link(page, 'Set up two-factor')).toBeVisible();
@@ -82,7 +82,7 @@ test('Organize has both parts for an organizer who is a club admin too', async (
 	await openFromNav(page, 'Organize');
 	await expect(page.getByRole('heading', { name: 'Events', exact: true })).toBeVisible();
 	await page.getByRole('link', { name: new RegExp(`^${GRANTED}`) }).click();
-	await expect(page).toHaveURL(`/clubs/${GRANTED_CLUB}`);
+	await expect(page).toHaveURL(`/clubs/${GRANTED_CLUB}/manage`);
 	await expectNavCurrent(page, 'Organize');
 });
 
@@ -101,7 +101,7 @@ test('the message of a failed create is clear of the tab bar at 320px', async ({
 
 test('a name in use stays, and the city can still change', async ({ page }) => {
 	await signInWithCode(page, WARDEN_EMAIL);
-	await page.goto(`/clubs/${GRANTED_CLUB}`);
+	await page.goto(`/clubs/${GRANTED_CLUB}/manage`);
 	await button(page, 'Edit').click();
 	const dialog = page.getByRole('dialog');
 	await dialog.getByLabel('Club name').fill('Osier Lane Club');
@@ -122,7 +122,7 @@ test('a name in use stays, and the city can still change', async ({ page }) => {
 
 test('an admin allows an organizer with a code step, and stops one', async ({ page }) => {
 	await signInWithCode(page, WARDEN_EMAIL);
-	await page.goto(`/clubs/${GRANTED_CLUB}`);
+	await page.goto(`/clubs/${GRANTED_CLUB}/manage`);
 	await link(page, 'Manage organizers').click();
 	await expect(organizers(page)).toHaveCount(1);
 	await expect(organizers(page)).toContainText(LARKSPUR);
@@ -187,7 +187,7 @@ test('an admin invites, is the last who can stay, then leaves to Organize', asyn
 	await leave.click();
 	await confirm(page).getByRole('button', { name: 'Leave', exact: true }).click();
 	await expect(page).toHaveURL('/organizer');
-	await expect(page.getByText(`You left ${TARNWICK}.`)).toBeVisible();
+	await expect(page.getByText(`You're no longer an admin of ${TARNWICK}.`)).toBeVisible();
 	await expect(page.getByRole('link', { name: new RegExp(`^${GRANTED}`) })).toBeVisible();
 	await expect(page.getByRole('link', { name: new RegExp(`^${TARNWICK}`) })).toHaveCount(0);
 });
@@ -201,8 +201,8 @@ test('an admin without two-factor gets the link to set it up and no list, and no
 		if (pathname.startsWith('/api/v1/clubs/')) lists.push(pathname);
 	});
 	await signIn(page, CARETAKER_EMAIL, MOCK_PASSWORD);
-	// The club's page shows the link only once the two-factor state is known.
-	await page.goto(`/clubs/${GRANTED_CLUB}`);
+	// The club's admin page shows the link only once the two-factor state is known.
+	await page.goto(`/clubs/${GRANTED_CLUB}/manage`);
 	await expect(link(page, 'Set up two-factor')).toBeVisible();
 	const setUpInPlaceOfTheList = async (title: string) => {
 		await expect(heading(page, title)).toBeVisible();
@@ -223,13 +223,15 @@ test('an admin without two-factor gets the link to set it up and no list, and no
 	await setUpInPlaceOfTheList('Organizers');
 });
 
-test('someone who is no admin of the club gets not found', async ({ page }) => {
+test('someone who is no admin of the club gets not found at its admin pages', async ({ page }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-	await page.goto(`/clubs/${GRANTED_CLUB}`);
-	await expect(
-		page.getByRole('heading', { level: 1, name: "We couldn't find this page" })
-	).toBeVisible();
-	await expect(page.getByText(GRANTED)).toHaveCount(0);
+	for (const under of ['manage', 'admins', 'organizers']) {
+		const path = `/clubs/${GRANTED_CLUB}/${under}`;
+		await page.goto(path);
+		await expect(heading(page, "We couldn't find this page")).toBeVisible();
+		await expect(page).toHaveURL(path);
+		await expect(page.getByText(GRANTED)).toHaveCount(0);
+	}
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {
@@ -240,7 +242,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 		const pages = {
 			'/organizer': page.getByRole('link', { name: 'Create a club' }),
 			'/clubs/new': button(page, 'Create club'),
-			[`/clubs/${GRANTED_CLUB}`]: button(page, 'Edit'),
+			[`/clubs/${GRANTED_CLUB}/manage`]: button(page, 'Edit'),
 			[`/clubs/${GRANTED_CLUB}/admins`]: button(page, 'Send invite'),
 			[`/clubs/${GRANTED_CLUB}/organizers`]: button(page, 'Allow organizer'),
 			[`/clubs/invites/${MOCK_KEYS.clubInvite}`]: button(page, 'Accept invite')

@@ -39,15 +39,20 @@ export function reportPictureNote(name: string): string {
 /** What the dialog's alert says when a report did not go through, and whether to offer Sign in. */
 export type ReportPictureProblem = { text: string; signIn: boolean };
 
+const ALREADY_REPORTED = 'You already reported this picture. OPEN Moderators will review it.';
 const FALLBACK = "We couldn't send the report. Try again.";
 const REPORT_FORBIDDEN = "You can't report pictures right now.";
 
-export function reportPictureProblem(cause: unknown): ReportPictureProblem {
+/** `alreadyReported` is what a 409 says: a report of the same picture is open. */
+export function reportPictureProblem(
+	cause: unknown,
+	alreadyReported = ALREADY_REPORTED
+): ReportPictureProblem {
 	const plain = (text: string): ReportPictureProblem => ({ text, signIn: false });
 	if (!isAppError(cause)) return plain(FALLBACK);
 	switch (cause.kind) {
 		case 'conflict':
-			return plain('You already reported this picture. OPEN Moderators will review it.');
+			return plain(alreadyReported);
 		case 'not_found':
 			return plain("This picture isn't shown anymore.");
 		case 'throttled':

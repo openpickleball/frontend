@@ -1,22 +1,35 @@
 /**
- * Every string the club pages show (frontend#518): `/clubs/new`, `/clubs/[code]` and the pages under
- * it, the Clubs section of Organize, and a club's invite. `club` is the club's name, `code` an
+ * The strings the club pages show (frontend#518): `/clubs/new`, a club's page at `/clubs/[code]`
+ * and the admin pages under it, the Clubs section of Organize, and a club's invite. Those about a club's
+ * picture are in `picture-copy.ts`. `club` is the club's name, `code` an
  * organizer's OPEN Code and `admin` what an admin is called: their name, or their OPEN Code. A few
  * short labels, such as Cancel and Save, are in the components.
  *
  * What the copy must not do. It never says or hints whether an invited address has an account, is an
- * admin or was invited before. It never says why a name is locked: the reason could be a player's
- * choice of home club. It never says that a club or an organizer is verified by a grant, or that a
- * club admin can record or confirm a match.
+ * admin or was invited before. It never says why a name is locked, because the backend doesn't. It never says that a club or an organizer is verified by a grant, or that a
+ * club admin can record or confirm a match. On a club's page it never says or hints that a member is
+ * missing from the list or the rankings, that the club checked its members, or that a member may record
+ * or confirm a match, and it calls no rating there official. It never says or hints that a match was
+ * left out of the club's list, or that a setting is why the list is short: `MATCHES_RULE` says only the
+ * rule, at every club.
  */
 import {
 	AGREEMENTS_REQUIRED,
+	AGREEMENTS_REQUIRED_MESSAGE,
 	loadFailedText,
 	waitText,
 	type AppError,
 	type AppErrorKind
 } from '#lib/api/index.js';
-import { UnclearCreate, type ClubProfile, type CreateFound } from './services.js';
+import type { ReportTexts } from '#lib/features/organizer-reports/index.js';
+import { FORMAT_LABELS, type MySettings } from '#lib/features/players/index.js';
+import { RANKING_DEPTH, type RankingFormat } from '#lib/features/rankings/index.js';
+import {
+	UnclearCreate,
+	type ClubProfile,
+	type ClubReportReason,
+	type CreateFound
+} from './services.js';
 
 export const TRY_AGAIN = 'Try again';
 
@@ -24,7 +37,16 @@ export const TRY_AGAIN = 'Try again';
 export const placeOf = ({ city, region }: Pick<ClubProfile, 'city' | 'region'>): string =>
 	[city, region].filter(Boolean).join(', ');
 
-const tooManyRequests = (error: AppError) =>
+/** What the text about a failed read needs to know. */
+type Refused = Pick<AppError, 'kind'> & Partial<Pick<AppError, 'code' | 'retryAfter'>>;
+
+/** Why a read failed: the wait after a 429, a hold's own text, or `otherwise`. */
+const readProblem = (error: Refused, otherwise: string): string => {
+	if (error.kind === 'throttled') return tooManyRequests(error);
+	return error.code === AGREEMENTS_REQUIRED ? AGREEMENTS_REQUIRED_MESSAGE : otherwise;
+};
+
+const tooManyRequests = (error: Partial<Pick<AppError, 'retryAfter'>>) =>
 	`Too many requests. Try again ${waitText(error.retryAfter ?? null)}.`;
 
 /** Why a read or a change did not go through. `notAllowed` is for a plain 403 or a 404. */
@@ -93,10 +115,203 @@ export function createProblem(error: AppError): string {
 	return clubProblem(error, error.kind === 'not_found' ? NOT_SAVED : CREATE_EMAIL_UNVERIFIED);
 }
 
-// A club's page.
+// A club's page for every signed-in player. It never says why a club was taken down, or that anybody
+// reported it.
 
 export const CLUB = 'Club';
 export const CLUB_LOADING = 'Loading the club…';
+export const clubLoadFailed = (kind: AppErrorKind | null) => loadFailedText(kind, 'this club');
+export const CLUB_UNVERIFIED = "OPEN hasn't verified this club.";
+export const MANAGE_CLUB = 'Manage club';
+/** For its admins, here and on the admin page. Nobody else gets a taken down club. */
+export const CLUB_TAKEN_DOWN = "OPEN took this club's page down. Only its admins can see it.";
+/** Goes with the link. The club's name stays out: anyone can type any name. */
+export const SHARE_CLUB_TEXT = 'A pickleball club on OPEN';
+/** Always the live app, never the page's own origin. */
+export const clubLink = (code: string) => `https://app.openpb.org/clubs/${code}`;
+
+/** In the order the dialog lists them. */
+export const REPORT_REASONS: readonly { value: ClubReportReason; label: string }[] = [
+	{ value: 'pretends_to_be_another_club', label: 'It pretends to be another club' },
+	{ value: 'duplicate', label: "It's a duplicate of another club" },
+	{ value: 'offensive_name', label: 'Its name is offensive' },
+	{ value: 'not_a_real_club', label: "It isn't a real club" },
+	{ value: 'other', label: 'Something else' }
+];
+export const REPORT_CLUB: ReportTexts<ClubReportReason> = {
+	title: 'Something wrong with this club?',
+	text: "You can report it to OPEN Moderators, for example if its name is offensive or it isn't a real club.",
+	button: 'Report this club',
+	dialogTitle: 'Report this club',
+	reasons: REPORT_REASONS,
+	note: "The club's admins never learn that it was reported. A report doesn't change anything by itself. OPEN Moderators review it and decide what to do.",
+	states: {
+		sent: 'You reported this club. OPEN Moderators will review it.',
+		exists: 'You already have an open report on this club. OPEN Moderators will review it.',
+		unavailable: "This club can't be reported now."
+	}
+};
+
+// Joining a club, leaving it, and the home club.
+
+/** What a confirm asks, and what will change. */
+export type ConfirmText = { title: string; means: string[] };
+
+export const JOIN = 'Join';
+export const LEAVE = 'Leave';
+export const SET_HOME_CLUB = 'Set as home club';
+export const REMOVE_HOME_CLUB = 'Remove as home club';
+/** In place of Join, for an account with no player. */
+export const JOIN_NEEDS_PROFILE = 'Finish your player profile to join';
+export const CHANGE_WHO_SEES = 'Change who sees your clubs';
+
+const IN_THE_LIST = "in the club's list of members";
+/** A member with these settings is in the club's list. */
+export const isListed = ({ privacy }: MySettings): boolean =>
+	privacy.club === 'signed_in' && privacy.search === 'signed_in';
+/** A listed member with these settings can be in the club's rankings, once their rating is settled. */
+export const isRanked = (settings: MySettings): boolean =>
+	isListed(settings) && settings.privacy.ranking === 'signed_in';
+/**
+ * The player's matches at a club can be in its list, for an adult. Player search and being a member have
+ * no part in it (backend ADR 0176).
+ */
+export const isInMatches = ({ nameLocked, privacy }: MySettings): boolean =>
+	!nameLocked && privacy.club === 'signed_in';
+const IN_THE_MATCHES =
+	"Matches you play at the club can also show here with your name, if every player in them shows their clubs. That's so whether you join or not.";
+/** Who will see the player: from their own settings, or what it depends on when those are unknown. */
+function whoSees(settings: MySettings | null): string[] {
+	if (settings === null) {
+		return [
+			`Your settings for clubs, player search and rankings decide whether other players see you ${IN_THE_LIST}, its rankings and its matches.`
+		];
+	}
+	const matches = isInMatches(settings) ? [IN_THE_MATCHES] : [];
+	if (isListed(settings)) {
+		const listed = "Every signed-in player can see your name in the club's list of members.";
+		const ranked = `${listed} If you're in OPEN's rankings, they can also see you in the club's rankings, with your rating.`;
+		return [isRanked(settings) ? ranked : listed, ...matches];
+	}
+	if (settings.nameLocked) {
+		return [`You won't be ${IN_THE_LIST} or its matches. You can show your clubs from age 18.`];
+	}
+	return settings.privacy.club === 'private'
+		? [`Your clubs are hidden, so you won't be ${IN_THE_LIST} or its matches.`]
+		: [`You're not in player search, so you won't be ${IN_THE_LIST}.`, ...matches];
+}
+export const joinText = (club: string, settings: MySettings | null): ConfirmText => ({
+	title: `Join ${club}?`,
+	means: [...whoSees(settings), 'Nobody at the club approves new members.']
+});
+
+const HOME_CLUB_ENDS = "It's your home club, so you'll have no home club.";
+/**
+ * `isHome` is null when the app doesn't know the home club. `down` is for a club that OPEN took down,
+ * which nobody can join.
+ */
+export const leaveClubText = (club: string, isHome: boolean | null, down = false): ConfirmText => ({
+	title: `Leave ${club}?`,
+	means: [
+		...(isHome === null ? ["If it's your home club, you'll have no home club."] : []),
+		...(isHome ? [HOME_CLUB_ENDS] : []),
+		...(down ? [] : ['You can join again at any time.'])
+	]
+});
+export const replaceHomeText = (club: string, other: string): ConfirmText => ({
+	title: `Make ${club} your home club?`,
+	means: [`It replaces ${other}. You stay a member of both.`]
+});
+
+/** For a member's own eyes: why they aren't in the list of members. Null when they are, or it isn't known. */
+export function unlistedNote(settings: MySettings | null): string | null {
+	if (settings?.privacy.club === 'private') {
+		return `You're a member. Your clubs are hidden, so you're not ${IN_THE_LIST}.`;
+	}
+	if (settings?.privacy.search === 'private') {
+		return `You're a member. You're not in player search, so you're not ${IN_THE_LIST}.`;
+	}
+	return null;
+}
+
+export const youJoined = (club: string) => `You joined ${club}.`;
+export const youLeft = (club: string) => `You left ${club}.`;
+export const homeClubSet = (club: string) => `${club} is your home club.`;
+export const HOME_CLUB_REMOVED = 'You have no home club now.';
+/** The player left in another tab or on another device. */
+export const notMember = (club: string) => `You're not a member of ${club} any more.`;
+/** The club could not be read again, with nothing changed. */
+export const clubNotRead = (error: Refused) =>
+	readProblem(error, loadFailedText(error.kind, 'this club'));
+/** The backend's limit (`CLUBS_PER_PLAYER`), which it enforces. */
+export const CLUB_LIMIT_TEXT =
+	"You're in 10 clubs, the most a player can be in. Leave one to join this one.";
+export const NOT_THROUGH = "That didn't go through. Try again.";
+export const UNSURE = "We can't tell if that worked. Reload the page to check.";
+/** The same, once the club's page is gone too. */
+export const UNSURE_GONE = "We can't tell if that worked.";
+export const joinNotAllowed = (club: string) => `You can't join ${club} right now.`;
+export const leaveClubNotAllowed = (club: string) => `You can't leave ${club} right now.`;
+export const homeClubNotAllowed = "You can't change your home club right now.";
+
+// A club's members.
+
+export const MEMBERS_TITLE = 'Members';
+/**
+ * "12 members", in the header. Nothing for none: a member who isn't in the list would read that there
+ * are 0 beside "You're a member."
+ */
+export const memberCountText = (count: number) =>
+	count === 0 ? '' : `${count} ${count === 1 ? 'member' : 'members'}`;
+export const MEMBERS_LOADING = 'Loading the members…';
+export const membersLoadFailed = (error: Refused) =>
+	readProblem(error, loadFailedText(error.kind, 'the members'));
+export const MEMBERS_EMPTY = 'No members to show.';
+export const MEMBERS_SEARCH_LABEL = 'Search members by name';
+export const SEARCHING = 'Searching…';
+export const SHOW_MORE = 'Show more';
+export const MORE_FAILED = "More members didn't load.";
+/** The answer to a search, once per answer. */
+export function matchCountText(count: number): string {
+	if (count === 0) return 'No name in this list matches.';
+	return count === 1 ? '1 name matches.' : `${count} names match.`;
+}
+
+// A club's rankings.
+
+export const RANKINGS_TITLE = 'Rankings';
+/** The list's name for a screen reader. */
+export const rankingsLabel = (format: RankingFormat) => `${FORMAT_LABELS[format]} rankings`;
+export const RANKINGS_LOADING = 'Loading the rankings…';
+export const rankingsLoadFailed = (error: Refused) =>
+	readProblem(error, loadFailedText(error.kind, 'the rankings'));
+/** It never says why, or that anybody was left out. */
+export const rankingsEmpty = (format: RankingFormat) =>
+	`No ${FORMAT_LABELS[format]} rankings to show for this club.`;
+export const MORE_RANKED_FAILED = "More players didn't load.";
+/** Once the list ends there. */
+export const RANKINGS_DEPTH_NOTE = `Rankings list at most the top ${RANKING_DEPTH} players.`;
+
+// A club's matches.
+
+export const MATCHES_TITLE = 'Matches';
+/** The list's name for a screen reader. */
+export const MATCHES_LABEL = 'Matches at this club';
+/**
+ * Always there, at every club and in every state: it says the rule, never that this club's list left a
+ * match out (Decision 7a in `plans/club-page/plan.md`).
+ */
+export const MATCHES_RULE =
+	'Only confirmed matches where every player shows their clubs are listed here.';
+export const MATCHES_LOADING = 'Loading the matches…';
+export const matchesLoadFailed = (error: Refused) =>
+	readProblem(error, loadFailedText(error.kind, 'the matches'));
+/** It never says why, or that nobody has played there. */
+export const MATCHES_EMPTY = 'No matches to show for this club.';
+export const MORE_MATCHES_FAILED = "More matches didn't load.";
+
+// A club's admin page.
+
 export const DETAILS_TITLE = 'Details';
 export const NO_PLACE = 'No city or region yet';
 /** An organizer's members pick the club from a list. The code is for when the app can't get it. */
@@ -151,9 +366,6 @@ export const organizerAllowed = (code: string, club: string) =>
 export const allowNotAllowed = (club: string) =>
 	`You can't allow an organizer for ${club} right now. You may not be an admin any more.`;
 
-/** What a confirm asks, and what will change. */
-export type ConfirmText = { title: string; means: string[] };
-
 export const STOP = 'Stop';
 export const stopText = (code: string, club: string): ConfirmText => ({
 	title: `Stop ${code}?`,
@@ -189,8 +401,9 @@ export const removeText = (admin: string, club: string): ConfirmText => ({
 		'They can only come back with a new invite.'
 	]
 });
+/** About the role only: an admin who gives it up can still be a member of the club. */
 export const leaveText = (club: string): ConfirmText => ({
-	title: `Leave ${club}?`,
+	title: `Stop being an admin of ${club}?`,
 	means: [
 		`You can't manage ${club} any more. Invites you sent stop working.`,
 		'Only another admin can undo this, with a new invite.'
@@ -198,13 +411,13 @@ export const leaveText = (club: string): ConfirmText => ({
 });
 export const adminGone = (admin: string, club: string) =>
 	`${admin} is no longer an admin of ${club}.`;
-export const youLeft = (club: string) => `You left ${club}.`;
+export const youLeftAdmins = (club: string) => `You're no longer an admin of ${club}.`;
 export const lastAdmin = (club: string) =>
 	`${club} must keep an admin with two-factor sign-in. Invite another admin, or ask one to turn on two-factor sign-in first.`;
 export const removeNotAllowed = (admin: string, club: string) =>
 	`You can't remove ${admin} right now. You may not be an admin of ${club} any more.`;
 export const leaveNotAllowed = (club: string) =>
-	`You can't leave ${club} right now. You may not be an admin any more.`;
+	`You can't stop being an admin of ${club} right now. You may not be one any more.`;
 
 // The page a club's invite email links to.
 

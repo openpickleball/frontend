@@ -1,19 +1,23 @@
 /**
- * A club's own operations (`/api/v1/clubs`, backend ADR 0021): a new club, its profile, its
- * admins and invites, and the organizers it allows. Each throws an `AppError` when it fails, and
- * `AccountChanged` when another account signed in before the answer came back.
+ * A club's own operations (`/api/v1/clubs`, backend ADR 0021): its page and a report of it, its
+ * members (its ADR 0173), its matches (its ADR 0176), a new club, its profile, its admins and invites, and the organizers it allows. Each throws an `AppError` when it fails, and
+ * an admin's call `AccountChanged` when another account signed in before the answer came back.
  *
- * Display only: the backend decides who may manage a club. A 404 may mean that the account is no
- * admin any more, so it reads the account's clubs again (`loadClubs`) before it throws.
+ * Display only: the backend decides who may manage a club. For an admin's call, a 404 may mean that the account is no
+ * admin any more, and a 409 `club_taken_down` that OPEN took the club down, so both read the account's clubs again
+ * (`loadClubs`) before the call throws. A removal of an admin never does.
  */
 import {
 	AppError,
+	CLUB_TAKEN_DOWN,
 	api as appApi,
 	isAppError,
+	toAppError,
 	unwrap,
 	type ApiOption,
 	type OpenComponents
 } from '#lib/api/index.js';
+import { toPlayed } from '#lib/domain/index.js';
 import {
 	dropClubsRead,
 	loadClubs,
@@ -29,6 +33,8 @@ import {
 	readOrRefresh,
 	stepUp
 } from '#lib/features/organizer/index.js';
+import type { RowMatch } from '#lib/features/matches/index.js';
+import { changeOwnPlayer, mySettingsSaves, noteOwnChange } from '#lib/features/players/index.js';
 
 export type { ClubProfile };
 /** The fields a change may send: only those that changed. */
@@ -36,6 +42,154 @@ export type ClubChanges = Partial<Pick<ClubProfile, 'name' | 'city' | 'region'>>
 export type ClubAdmin = OpenComponents['schemas']['ClubAdminOut'];
 /** An organizer the club allows: its OPEN Code and since when. The backend gives no name. */
 export type ClubOrganizer = OpenComponents['schemas']['ClubOrganizerGrantOut'];
+/** A club as any signed-in player may read it. */
+export type ClubPageData = OpenComponents['schemas']['ClubPageOut'];
+export type ClubReportReason = OpenComponents['schemas']['ClubReportReason'];
+export type ClubReport = OpenComponents['schemas']['ClubReportOut'];
+
+/**
+ * `get_club`: the club for its page, whoever asks. Null for a 404, which is an unknown code or a club
+ * that OPEN took down (only its admins still get that one). The backend doesn't say which.
+ */
+export async function fetchClub(
+	club: string,
+	{ api = appApi }: ApiOption = {}
+): Promise<ClubPageData | null> {
+	try {
+		return await unwrap(api.open.GET('/api/v1/clubs/{code}', { params: { path: { code: club } } }));
+	} catch (error) {
+		if (isAppError(error) && error.status === 404) return null;
+		throw error;
+	}
+}
+
+/**
+ * `report_club`: one fixed reason, for OPEN Moderators. Throws an `AppError`: 409 while the account's
+ * earlier report on the club is open, 404 when the club can't be reported, 429 past a few a day.
+ */
+export async function reportClub(
+	club: string,
+	reason: ClubReportReason,
+	{ api = appApi }: ApiOption = {}
+): Promise<ClubReport> {
+	const params = { path: { code: club } };
+	return unwrap(api.open.POST('/api/v1/clubs/{code}/reports', { params, body: { reason } }));
+}
+
+/** A club the player is in (`MyClubOut`). */
+export type MyClub = OpenComponents['schemas']['MyClubOut'];
+/** A player in a club's list of members: the name they show, and their OPEN Code. */
+export type ClubMember = OpenComponents['schemas']['ClubMemberOut'];
+/** One page of a club's members, and how many there are in all. */
+export type ClubMembersPage = OpenComponents['schemas']['ClubMembersOut'];
+
+let clubChanges = 0;
+
+function noteClubChange(): void {
+	clubChanges++;
+	noteOwnChange();
+}
+
+/**
+ * The account, and how many times it saved its settings here, without its changes of clubs. A club's
+ * matches depend on the first and not on the second, so `listStamp`, which counts both, can't tell
+ * whether they are old.
+ */
+export const settingsStamp = (): string => `${mySettingsSaves() - clubChanges} ${session.email}`;
+
+/**
+ * Send a change of the clubs the player is in. It counts as a change of their own, also when no clear
+ * answer came, because it may have been made. A refusal changed nothing.
+ */
+async function changeOwnClubs<T>(send: () => Promise<T>): Promise<T> {
+	try {
+		const answer = await changeOwnPlayer(send);
+		noteClubChange();
+		return answer;
+	} catch (error) {
+		if (isUnclear(toAppError(error))) noteClubChange();
+		throw error;
+	}
+}
+
+/**
+ * `join_club`. A repeat gets the same answer. Throws an `AppError`: 409 `club_limit` for one club too
+ * many, 404 for a club that is gone or an account with no player. Like the two after it, it goes to
+ * whoever the cookie signs in, so ask `stillSameAccount()` right before.
+ */
+export async function joinClub(club: string, { api = appApi }: ApiOption = {}): Promise<MyClub> {
+	const params = { path: { code: club } };
+	return changeOwnClubs(() => unwrap(api.open.PUT('/api/v1/clubs/{code}/membership', { params })));
+}
+
+/** `leave_club`. It also ends the home club, when this is it. A repeat gets the same answer. */
+export async function leaveClub(club: string, { api = appApi }: ApiOption = {}): Promise<void> {
+	const params = { path: { code: club } };
+	await changeOwnClubs(() =>
+		unwrap(api.open.DELETE('/api/v1/clubs/{code}/membership', { params }))
+	);
+}
+
+/** `list_my_memberships`: the clubs the player is in, the home club first. */
+export async function myMemberships({ api = appApi }: ApiOption = {}): Promise<MyClub[]> {
+	return unwrap(api.open.GET('/api/v1/me/clubs'));
+}
+
+/**
+ * Set the home club, or remove it with null, and give the one the backend now has. It sends
+ * `home_club` and nothing else. Setting one joins it, so the limit of clubs can refuse it (a 422).
+ */
+export async function setHomeClub(
+	club: string | null,
+	{ api = appApi }: ApiOption = {}
+): Promise<{ code: string; name: string } | null> {
+	const player = await changeOwnClubs(() =>
+		unwrap(api.open.PATCH('/api/v1/me/player', { body: { home_club: club } }))
+	);
+	return player.home_club;
+}
+
+/**
+ * `list_club_members`: a page of the players who show their clubs and are in player search, by name.
+ * `q` finds the start of a word of the name. Throws an `AppError`: a 429 past 30 a minute or 300 a day,
+ * which the clubs' rankings (`listClubRankings`) and matches (`clubMatches`) count toward too.
+ */
+export async function clubMembers(
+	club: string,
+	{ q, offset }: { q?: string; offset?: number } = {},
+	{ api = appApi, signal }: ApiOption & { signal?: AbortSignal } = {}
+): Promise<ClubMembersPage> {
+	const params = { path: { code: club }, query: { q, offset } };
+	return unwrap(api.open.GET('/api/v1/clubs/{code}/members', { params, signal }));
+}
+
+/** One page of the matches played at a club, and how many there are in all. */
+export type ClubMatchesPage = { items: RowMatch[]; count: number };
+
+/**
+ * `list_club_matches` (backend ADRs 0176 and 0177): one page of the confirmed matches played at a club,
+ * newest first, the same for every viewer. The answer never says that a match was left out. The backend
+ * decides how many come at once.
+ */
+export async function clubMatches(
+	club: string,
+	offset: number,
+	{ api = appApi, signal }: ApiOption & { signal?: AbortSignal } = {}
+): Promise<ClubMatchesPage> {
+	const params = { path: { code: club }, query: offset > 0 ? { offset } : {} };
+	const page = await unwrap(api.open.GET('/api/v1/clubs/{code}/matches', { params, signal }));
+	const items = page.items.map((dto) => ({ ...toPlayed(dto), eventName: dto.event_name }));
+	return { items, count: page.count };
+}
+
+/**
+ * After which refusal the clubs are read again: a 404, and a 409 for a club that OPEN took down, so
+ * the club's admin page says so. No other conflict says anything about them.
+ */
+export const readAgain = {
+	statusFor: (error: unknown) => (isAppError(error) && error.code === CLUB_TAKEN_DOWN ? 409 : 404),
+	refresh: loadClubs
+};
 
 /**
  * A new club of the account: the app has it from now on, with the others. When the read of the others
@@ -94,7 +248,8 @@ export async function createClub(
 
 /**
  * `update_club`. It needs two-factor, but no recent step. With no clear answer the change may have
- * been made, so it reads the clubs again before it throws.
+ * been made, so it reads the clubs again before it throws. The answer's picture can be older than a
+ * change of the picture that landed meanwhile, so then the one the app has stays.
  */
 export async function updateClub(
 	club: string,
@@ -106,11 +261,16 @@ export async function updateClub(
 		readOrRefresh(
 			async () => {
 				const params = { path: { code: club } };
+				const before = session.clubFor(club)?.picture;
 				try {
 					const updated = await unwrap(
 						api.open.PATCH('/api/v1/clubs/{code}', { params, body: changes })
 					);
-					if (!changed()) takeClub(updated);
+					if (changed()) return;
+					const now = session.clubFor(club);
+					// A picture's address changes with the picture.
+					const newer = now && now.picture?.large !== before?.large;
+					takeClub(newer ? { ...updated, picture: now.picture } : updated);
 				} catch (error) {
 					if (!changed() && isAppError(error) && isUnclear(error)) await loadClubs(options);
 					throw error;
@@ -118,7 +278,7 @@ export async function updateClub(
 			},
 			changed,
 			options,
-			{ refresh: loadClubs }
+			readAgain
 		)
 	);
 }
@@ -130,7 +290,7 @@ export async function readClubs({ api = appApi }: ApiOption = {}): Promise<ClubP
 
 /** A call only an admin with two-factor may make, such as a read of one of the club's lists. */
 const asAdmin = <T>(read: () => Promise<T>, options: ApiOption): Promise<T> =>
-	forThisAccount((changed) => readOrRefresh(read, changed, options, { refresh: loadClubs }));
+	forThisAccount((changed) => readOrRefresh(read, changed, options, readAgain));
 
 /** A change that needs a recent two-factor step. Throws `ReauthCancelled` on Cancel. */
 const changeAsAdmin = <T>(send: () => Promise<T>, options: ApiOption): Promise<T> =>

@@ -1,5 +1,5 @@
 /**
- * OPEN codes: the public identifiers of players and matches.
+ * OPEN codes: the public identifiers of players, matches and clubs.
  *
  * A port of backend `apps/public_ids/codes.py`. A code is a type prefix, random
  * characters and one check character from Crockford's base32 alphabet, in groups
@@ -20,18 +20,20 @@ const LOOKALIKES: Record<string, string> = { I: '1', L: '1', O: '0' };
 
 /**
  * The kinds of record the app reads codes for. Lengths count the random part and
- * the check character, not the prefix. The backend also has clubs (C), events (E)
- * and organizers (G), which the app does not use yet.
+ * the check character, not the prefix. The backend also has events (E) and
+ * organizers (G), which the app does not read.
  */
 export const CODE_TYPES = {
 	player: { prefix: 'P', length: 8 },
-	match: { prefix: 'M', length: 12 }
+	match: { prefix: 'M', length: 12 },
+	club: { prefix: 'C', length: 8 }
 } as const;
 
 export type CodeTypeName = keyof typeof CODE_TYPES;
 
 export type PlayerCode = string & { readonly __brand: 'PlayerCode' };
 export type MatchCode = string & { readonly __brand: 'MatchCode' };
+export type ClubCode = string & { readonly __brand: 'ClubCode' };
 
 export type CodeErrorReason =
 	| 'not_text'
@@ -147,6 +149,12 @@ export function parsePlayerCode(raw: unknown): Result<PlayerCode, CodeError> {
 export function parseMatchCode(raw: unknown): Result<MatchCode, CodeError> {
 	const result = normalizeCode(raw, 'match');
 	return result.ok ? ok(result.value as MatchCode) : result;
+}
+
+/** Parses user input into a branded club code (`C-7K3M-QX9` and its check character). */
+export function parseClubCode(raw: unknown): Result<ClubCode, CodeError> {
+	const result = normalizeCode(raw, 'club');
+	return result.ok ? ok(result.value as ClubCode) : result;
 }
 
 /** The parts of an API error that name an earlier match. `AppError` fits it. */

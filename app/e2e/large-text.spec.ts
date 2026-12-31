@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import {
 	CAPTAIN_EMAIL,
+	CLUBS,
 	COUNTED_EVENT_MATCH,
 	EVENT_MATCH,
 	MALLOWFEN,
@@ -12,7 +13,9 @@ import {
 	PLAYERS,
 	RANKING_PLAYERS,
 	THISTLE_BAY,
-	VERIFIED_EMAIL
+	VERIFIED_EMAIL,
+	WARDEN_EMAIL,
+	GRANTED_CLUB
 } from '../src/lib/mocks/fixtures';
 import { buildCode } from '../src/lib/domain/codes';
 import {
@@ -70,6 +73,7 @@ const PAGES = [
 	{ name: 'Notifications', path: '/notifications', ready: 'Mark all as read' },
 	{ name: 'Profile details', path: '/profile/details', ready: 'Add a picture' },
 	{ name: 'Community', path: '/insights/community', ready: "What these results don't show" },
+	{ name: 'a club', path: `/clubs/${GRANTED_CLUB}`, ready: 'Larkspur Winter League' },
 	{ name: 'Community stats', path: '/community-stats', ready: 'How to opt out' },
 	{ name: 'Profile visibility', path: '/profile/privacy', ready: 'Appear in rankings for my area' }
 ];
@@ -1329,7 +1333,7 @@ for (const scheme of ['light', 'dark'] as const) {
 				.getByRole('button', { name: 'Withdraw request' })
 				.press('Enter');
 			await expect(page.getByRole('button', { name: 'Send for review' })).toBeVisible();
-			await page.getByLabel('Club code').fill('C-JNPR-4CRT');
+			await page.getByLabel('Club code').fill(GRANTED_CLUB);
 			await page.getByRole('button', { name: 'Add', exact: true }).press('Enter');
 			await expect(page.getByText('Juniper Court Club')).toBeVisible();
 			await expectFits(page, 'the application form after a withdrawal');
@@ -1402,4 +1406,69 @@ for (const scheme of ['light', 'dark'] as const) {
 		await expect(action).toHaveCount(0);
 		await expectDialogFits('a close without two-factor', 'Cancel');
 	});
+}
+
+/** A long-named club with a picture, in one layout and theme, at 200% text. */
+async function startClubPicture(page: Page, layout: 'standard' | 'simple') {
+	const picture = { version: 'm1' };
+	await page.evaluate(
+		(clubs) => {
+			window.__openMock!.edit((state) => (state.clubs = clubs));
+		},
+		CLUBS.map((club) => ({ ...club, name: LONG_NAME, picture }))
+	);
+	if (layout === 'simple') {
+		await page.evaluate(() => localStorage.setItem('simple-view', 'on'));
+	}
+}
+
+/** The dialog stays on the screen, scrolls inside, and its button can be reached. */
+async function expectPictureDialogFits(page: Page, title: string, action: string) {
+	const dialog = page.getByRole('dialog', { name: title });
+	await expect(dialog).toBeVisible();
+	await expectFits(page, title);
+	const over = await dialog.evaluate((one) => one.scrollWidth - one.clientWidth);
+	expect(over, `${title} scrolls sideways inside`).toBeLessThanOrEqual(0);
+	const last = dialog.getByRole('button', { name: action });
+	await last.scrollIntoViewIfNeeded();
+	await expect(last).toBeInViewport({ ratio: 1 });
+}
+
+for (const layout of ['standard', 'simple'] as const) {
+	for (const scheme of ['light', 'dark'] as const) {
+		for (const width of [320, 390]) {
+			const how = `${layout}, ${scheme}, ${width}px`;
+
+			test(`a club's page with a picture and its report fit at 200% text: ${how}`, async ({
+				page
+			}) => {
+				await page.setViewportSize({ width, height: 640 });
+				await page.emulateMedia({ colorScheme: scheme });
+				await largeText(page);
+				await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+				await startClubPicture(page, layout);
+				await page.goto(`/clubs/${GRANTED_CLUB}`);
+				const report = page.getByRole('button', { name: 'Report picture' });
+				await expect(report).toBeVisible();
+				await expectFits(page, "a club's page with a picture");
+				await report.press('Enter');
+				await expectPictureDialogFits(page, 'Report this picture', 'Send report');
+			});
+
+			test(`a club's admin page with a picture and its crop fit at 200% text: ${how}`, async ({
+				page
+			}) => {
+				await page.setViewportSize({ width, height: 640 });
+				await page.emulateMedia({ colorScheme: scheme });
+				await largeText(page);
+				await signInWithCode(page, WARDEN_EMAIL);
+				await startClubPicture(page, layout);
+				await page.goto(`/clubs/${GRANTED_CLUB}/manage`);
+				await expect(page.getByRole('button', { name: 'Change picture' })).toBeVisible();
+				await expectFits(page, "a club's admin page with a picture");
+				await page.locator('input[type="file"]').setInputFiles('static/icons/icon-512.png');
+				await expectPictureDialogFits(page, 'Crop the picture', 'Save');
+			});
+		}
+	}
 }

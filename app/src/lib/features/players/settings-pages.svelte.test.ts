@@ -12,7 +12,7 @@ const SAVED: MySettings = {
 	pictureRelevant: false,
 	privacy: {
 		stats: 'signed_in',
-		home_club: 'private',
+		club: 'private',
 		city_region: 'signed_in',
 		gender_division: 'signed_in',
 		age_group: 'private',
@@ -73,9 +73,13 @@ describe('VisibilitySettings', () => {
 		for (const name of ['Match history', 'Rating history', 'Current ratings']) {
 			await expect.element(screen.getByRole('switch', { name })).not.toBeInTheDocument();
 		}
-		const club = screen.getByRole('switch', { name: 'Home club' });
+		const club = screen.getByRole('switch', { name: 'Clubs' });
 		await expect.element(club).not.toBeChecked();
-		await expect.element(club).toHaveAccessibleDescription('Only me');
+		await expect
+			.element(club)
+			.toHaveAccessibleDescription(
+				"Only me You're in no club's list of members, rankings or matches."
+			);
 		expect(switches).toHaveLength(9);
 	});
 

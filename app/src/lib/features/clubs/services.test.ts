@@ -11,13 +11,15 @@ import {
 	loadAccountState,
 	reauthPrompt,
 	session,
-	settledClubs
+	settledClubs,
+	takeClub
 } from '#lib/features/auth/index.js';
 import { AccountChanged } from '#lib/features/organizer/index.js';
 import { CLUB_CREATE_LIMIT } from '#lib/mocks/clubs.js';
 import {
 	BRACKENMOOR,
 	CARETAKER_EMAIL,
+	CLUBS as CLUB_FIXTURES,
 	CLUB_PLAYERS,
 	GRANTED_CLUB,
 	LARKSPUR,
@@ -219,6 +221,79 @@ describe('updateClub', () => {
 		});
 		expect(browser.calls).toEqual([`PATCH ${GRANTED}`, `PATCH ${TARNWICK}`, CLUBS]);
 		expect(session.isAdminOfClub(TARNWICK_CLUB)).toBe(false);
+	});
+
+	/** The picture has changes of its own, so an edit's answer can hold an older one (frontend#993). */
+	describe('and the picture', () => {
+		const shown = () => session.clubFor(TARNWICK_CLUB)!;
+		const NEWER = { small: '/made-up/newer-128.png', large: '/made-up/newer-512.png' };
+		const edit = () => updateClub(TARNWICK_CLUB, { name: 'Tarnwick Club' }, browser);
+
+		it.each([
+			['added', NEWER],
+			['removed', null]
+		])('keeps one that was %s here while the edit was out', async (_, picture) => {
+			takeClub({ ...shown(), picture: { small: '/made-up/128.png', large: '/made-up/512.png' } });
+			browser.afterAnswer = () => takeClub({ ...shown(), picture });
+			await edit();
+			expect(shown()).toMatchObject({ name: 'Tarnwick Club', picture });
+		});
+
+		it("takes the answer's when nothing changed here, as from another admin", async () => {
+			mockStore.state.clubs = structuredClone([...CLUB_FIXTURES]).map((club) => ({
+				...club,
+				picture: { version: 'v9' }
+			}));
+			await edit();
+			expect(shown().picture?.large).toContain('/v9/');
+		});
+
+		it('brings no picture back that was removed here meanwhile', async () => {
+			mockStore.state.clubs = structuredClone([...CLUB_FIXTURES]).map((club) => ({
+				...club,
+				picture: { version: 'v9' }
+			}));
+			takeClub({ ...shown(), picture: NEWER });
+			browser.afterAnswer = () => takeClub({ ...shown(), picture: null });
+			await edit();
+			expect(shown()).toMatchObject({ name: 'Tarnwick Club', picture: null });
+		});
+
+		it('takes the whole answer when the app has the club no more', async () => {
+			browser.afterAnswer = () => (session.clubs = []);
+			await edit();
+			expect(shown().name).toBe('Tarnwick Club');
+		});
+	});
+});
+
+/** OPEN takes one of the clubs down while the app is open (frontend#993). */
+describe('after OPEN took the club down', () => {
+	beforeEach(() => {
+		mockStore.state.clubs = structuredClone([...CLUB_FIXTURES]).map((club) => ({
+			...club,
+			takenDown: club.code === TARNWICK_CLUB
+		}));
+	});
+
+	it.each([
+		['an edit', () => updateClub(TARNWICK_CLUB, { city: 'Fenwater' }, browser)],
+		['an invite', () => inviteClubAdmin(TARNWICK_CLUB, 'new.person@example.com', browser)],
+		['a grant', () => allowOrganizer(TARNWICK_CLUB, LARKSPUR, browser)]
+	])('%s is refused, and the clubs are read again', async (_, run) => {
+		expect(session.clubFor(TARNWICK_CLUB)?.taken_down).toBe(false);
+		await expect(run()).rejects.toMatchObject({ status: 409, code: 'club_taken_down' });
+		expect(browser.calls.filter((call) => call === CLUBS)).toHaveLength(1);
+		expect(session.clubFor(TARNWICK_CLUB)?.taken_down).toBe(true);
+		expect(session.clubFor(GRANTED_CLUB)?.taken_down).toBe(false);
+	});
+
+	it('another conflict reads nothing', async () => {
+		await expect(allowOrganizer(GRANTED_CLUB, LARKSPUR, browser)).rejects.toMatchObject({
+			status: 409,
+			code: 'already_granted'
+		});
+		expect(browser.calls).not.toContain(CLUBS);
 	});
 });
 

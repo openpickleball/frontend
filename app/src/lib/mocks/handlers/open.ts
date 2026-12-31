@@ -522,6 +522,27 @@ export function createOpenHandlers(store: MockStore) {
 			})
 		),
 
+		// `get_network_status`: public, so no guard. Only the total of matches can be set
+		// (`MockState.networkMatches`). Every other count is under 10, so null.
+		http.get('/api/v1/status/network', ({ response }) => {
+			const total = store.state.networkMatches ?? null;
+			const none = { count: null, below_threshold: true };
+			return response(200).json({
+				demonstration: true,
+				generated_at: '2026-11-17T09:00:00Z',
+				matches_total: { count: total, below_threshold: total === null },
+				matches_last_30_days: none,
+				events_active_last_30_days: none,
+				organizers_active_last_30_days: none,
+				partner_applications_approved: none,
+				players_rated_doubles: none,
+				players_rated_singles: none,
+				last_replay_as_of: null,
+				last_replay_config_version: null,
+				last_replay_config_fingerprint: null
+			});
+		}),
+
 		// `list_rankings`: signed-in only, one format per request, best first, optionally in a
 		// region or a city in it, paged to the depth of 100 (`../rankings`).
 		http.get('/api/v1/rankings', ({ request, cookies, response }) => {

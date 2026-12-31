@@ -20,6 +20,7 @@ import {
 	fetchRatings,
 	updateMyEmail,
 	mySettingsSaves,
+	noteOwnChange,
 	removeMyEstimate,
 	updateMyPlace,
 	updateMySettings
@@ -242,7 +243,7 @@ describe('fetchMySettings', () => {
 			nameLocked: false,
 			privacy: {
 				stats: 'private',
-				home_club: 'signed_in',
+				club: 'signed_in',
 				city_region: 'signed_in',
 				gender_division: 'signed_in',
 				age_group: 'private',
@@ -356,6 +357,8 @@ describe('mySettingsSaves', () => {
 		await updateMySettings({ privacy: { stats: 'private' } }, { api });
 		await updateMyPlace({ city: null, region: null }, { api });
 		expect(mySettingsSaves()).toBe(before + 2);
+		noteOwnChange();
+		expect(mySettingsSaves()).toBe(before + 3);
 	});
 });
 
@@ -399,6 +402,15 @@ describe('updateMySettings', () => {
 		]);
 		expect(saved.privacy.search).toBe('private');
 		expect(mockStore.playerByCode(tamsin.code)?.privacy.search_visibility).toBe('private');
+	});
+
+	it('reads and sends Clubs as club_visibility, never by its old name', async () => {
+		const saved = await updateMySettings({ privacy: { club: 'private' } }, { api });
+		expect(calls).toEqual([
+			{ call: 'PATCH /api/v1/me/player', body: { privacy: { club_visibility: 'private' } } }
+		]);
+		expect(saved.privacy.club).toBe('private');
+		expect(mockStore.playerByCode(tamsin.code)?.privacy.club_visibility).toBe('private');
 	});
 
 	it('sends the gender as gender_division_visibility', async () => {

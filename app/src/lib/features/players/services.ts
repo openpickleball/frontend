@@ -220,7 +220,7 @@ function toMySettings(dto: MyPlayerOut): MySettings {
 		nameLocked: dto.name_format_locked,
 		privacy: {
 			stats: p.stats_visibility,
-			home_club: p.home_club_visibility,
+			club: p.club_visibility,
 			city_region: p.city_region_visibility,
 			gender_division: p.gender_division_visibility,
 			age_group: p.age_group_visibility,
@@ -262,11 +262,19 @@ export async function fetchMySettings(options: OwnReadOptions = {}): Promise<MyS
 let saves = 0;
 
 /**
- * How many times the player saved their name, place or privacy settings since the app opened. A
- * list kept in memory with the player's own row in it, such as a ranking, may be out of date once
- * this has moved.
+ * How many times the player saved their name, place or privacy settings, or changed a club they are
+ * in, since the app opened. A list kept in memory with the player's own row in it, such as a
+ * ranking, may be out of date once this has moved.
  */
 export const mySettingsSaves = (): number => saves;
+
+/**
+ * Count a change of the player's own that another feature sent, such as joining a club, so a kept
+ * list isn't given back after it. Call it after an unclear answer too, because it may have worked.
+ */
+export function noteOwnChange(): void {
+	saves++;
+}
 
 /**
  * Save a change with `PATCH me/player` and return the settings the backend now holds.
@@ -376,6 +384,17 @@ export async function removeMyEstimate({ api = appApi }: ApiOption = {}): Promis
 /** The name the picture goes under. The backend reads the bytes, not the name. */
 const PICTURE_FILENAME = 'picture.jpg';
 
+/** The multipart body of a picture upload, for the upload client: the file as `file`. */
+export const pictureUpload = (file: Blob) => ({
+	// Replaced by the file itself in `bodySerializer`: the generated type writes binary as a string.
+	body: { file: PICTURE_FILENAME },
+	bodySerializer: () => {
+		const form = new FormData();
+		form.set('file', file, PICTURE_FILENAME);
+		return form;
+	}
+});
+
 /**
  * Set the player's own picture with a multipart `POST me/player/picture`, the file as `file`
  * named `picture.jpg`, and return the profile the backend now holds (the answer is
@@ -390,18 +409,7 @@ export async function uploadMyPicture(
 	{ api = appApi }: ApiOption = {}
 ): Promise<MyProfile> {
 	const dto = await changeOwnPlayer(() =>
-		unwrap(
-			api.upload.POST('/api/v1/me/player/picture', {
-				// Replaced by the file itself in `bodySerializer`: the generated type writes binary as a
-				// string.
-				body: { file: PICTURE_FILENAME },
-				bodySerializer: () => {
-					const form = new FormData();
-					form.set('file', file, PICTURE_FILENAME);
-					return form;
-				}
-			})
-		)
+		unwrap(api.upload.POST('/api/v1/me/player/picture', pictureUpload(file)))
 	);
 	return toMyProfile(dto);
 }

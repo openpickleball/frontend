@@ -141,7 +141,9 @@ import {
 	club,
 	dropClubAdmin,
 	type MockClubGrant,
-	type MockClubInvite
+	type MockClubInvite,
+	type MockClubMember,
+	type MockClubReport
 } from './clubs';
 import { managedEvent, managedOrganizer, matchPlace, type MockEvent } from './events';
 import type { MockResultsFile } from './results-files';
@@ -209,6 +211,7 @@ import {
 	type MockVerificationRequest,
 	type OrganizerInviteAcceptResult
 } from './organizers';
+import type { MockClubPictureReport } from './club-pictures';
 import { type MockPictureReport } from './pictures';
 
 type Schemas = components['schemas'];
@@ -392,6 +395,8 @@ export type MockPlayer = {
 	 */
 	estimatedRating?: string | null;
 	estimatedRatingGivenAt?: string | null;
+	/** The code of the home club, one of the clubs the player joined. Older snapshots have none. */
+	homeClubCode?: string | null;
 };
 
 export type MockDecision = { player: string; decision: 'confirm' | 'dispute' | 'withdraw' };
@@ -611,12 +616,22 @@ export type MockState = {
 	/** Every club, and which organizers each allows. Built from the fixtures on first use. */
 	clubs?: FixtureClub[];
 	clubGrants?: MockClubGrant[];
+	/** Who joined which club. Built from the fixtures on first use. Older snapshots have none. */
+	clubMembers?: MockClubMember[];
 	/** Counts the clubs created here (`create_club`), for their made-up codes. */
 	clubCounter?: number;
 	/** Invites to be an admin of a club, not yet used. Older snapshots have none. */
 	clubInvites?: MockClubInvite[];
 	/** Club invite requests each account made, by email. Older snapshots have none. */
 	clubInviteRequests?: Record<string, number>;
+	/** Reports of clubs to OPEN Moderators, all open. Older snapshots have none. */
+	clubReports?: MockClubReport[];
+	/** Club report requests each account made, by email. Older snapshots have none. */
+	clubReportRequests?: Record<string, number>;
+	/** The same two for reports of a club's picture, and its upload requests by account. */
+	clubPictureReports?: MockClubPictureReport[];
+	clubPictureReportRequests?: Record<string, number>;
+	clubPictureUploadRequests?: Record<string, number>;
 	/** The backend's `MATCH_PREDICTIONS_ENABLED` is off: `me/match-prediction` is always a 404. */
 	predictionsOff?: boolean;
 	/**
@@ -628,6 +643,8 @@ export type MockState = {
 	simulationsOff?: boolean;
 	/** What `me/rating-simulation` answers in place of its fixed changes. Made up. */
 	simulation?: MockSimulation;
+	/** The total `status/network` sends, a multiple of 10. Left out: none, as in production. */
+	networkMatches?: number;
 };
 
 /** A made-up answer: an outcome, with its change for `estimated`, or a refusal by its status. */
@@ -1651,8 +1668,8 @@ export function createMockStore() {
 		// The Event and club rules are in `events.ts`. Tests and other rules call these on the store.
 
 		/** `club` of `clubs.ts`. */
-		club(code: string) {
-			return club(this, code);
+		club(email: string, code: string) {
+			return club(this, email, code);
 		},
 
 		/** `managedOrganizer` of `events.ts`. */

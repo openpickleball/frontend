@@ -1,12 +1,12 @@
 # Club page
 
-**Status:** planned. Nothing is built, and nothing here is approved except what is under "Already decided".
+**Status:** active. Approved on 2026-12-28. PRs 1 to 9 are built.
 
 ## Goal
 
 Any signed-in player can open a club's page at `/clubs/{code}`, see who plays there, join the club and share it (frontend#993). A club then has a reason to use OPEN and to bring its players along.
 
-Today a club has an OPEN Code, a name and a place, and only its admins can open `/clubs/{code}`. Everyone else gets a not found page.
+When this plan was written, a club had an OPEN Code, a name and a place, and only its admins could open `/clubs/{code}`. Everyone else got a not found page.
 
 **How this relates to `plans/clubs/`.** That plan (frontend#518, done) is the admin's side: create a club, edit it, and manage its admins and organizers. This plan is the player's side. It takes over the address `/clubs/{code}` and moves the admin page to an address of its own. These lines there stop being true, and the pull request that changes each one updates it:
 
@@ -54,23 +54,25 @@ Rankings, Members and Matches each load, fail and show an empty state on their o
 | `/clubs/{code}/admins` and `/organizers` | The club's admins, as today | Organize | Organize › Club › Admins or Organizers. "Club" links to `/manage` |
 | `/clubs/new`, `/clubs/invites/{key}` | As today | As today | As today |
 
-- `isCurrent` in `nav.ts` marks Organize on all of `/clubs` today. It has to mark it only on the three admin pages.
+- `isCurrent` in `nav.ts` marks Organize only on the three admin pages (PR 1). Before, it marked it on every page under `/clubs` but `/clubs/new`.
 - The Clubs section on Organize, the end of Create a club and the end of a club's invite link to `/manage`, so an admin's way of working stays the same.
-- `leaveOnClubLoss` and `club-load.ts` stay with the admin pages. A player who stops being an admin keeps the club's page and loses only the "Manage club" link.
+- `leaveOnClubLoss` and `club-load.ts` stay with the admin pages. A player who stops being an admin keeps the club's page and loses only the "Manage club" link. A page that is already open keeps the link until its next load.
 
 ## What the backend gives
+
+Checked on 2026-12-29 against the schema on the backend's `main`, which now differs from the app's copy (PR 3) in description texts only. "On `main`" doesn't say that it is live in production.
 
 | Part | Today | Comes with |
 | --- | --- | --- |
 | Name, city, region | `GET clubs/{code}` (`get_club`), any signed-in account | |
-| Number of members, whether you are one | Missing | backend#884 |
-| Join, leave, your own clubs and which is home | Missing. `home_club` on `PATCH me/player` works, but the app has no way to set it | backend#884 |
-| Member list and search | Missing | backend#884 |
-| The setting for a player's clubs | `home_club_visibility`, for the home club only. The app shows it as "Home club" on Profile visibility | backend#884 |
-| Picture | Missing | backend#885 |
-| Rankings | `GET rankings` filters by region and city only | backend#886, after #884 |
-| Matches | Missing | backend#887, after #884 |
-| Reports | Missing | backend#888. It doesn't wait for #884 |
+| Number of members, whether you are one | On `main`: `member_count` and `is_member` of `get_club`. The app uses both | backend#884 |
+| Join, leave, your own clubs and which is home | On `main`: `PUT` and `DELETE clubs/{code}/membership`, `GET me/clubs`. `home_club` on `PATCH me/player`. The app uses all of them | backend#884 |
+| Member list and search | On `main`: `GET clubs/{code}/members`. The app uses it | backend#884 |
+| The setting for a player's clubs | On `main`: `club_visibility`. The app uses it, as "Clubs" on Profile visibility | backend#884 |
+| Picture | On `main`: `picture` of `get_club`, and `POST` and `DELETE clubs/{code}/picture` with its reports. The app uses them all. Not in the backend's latest release, v0.3.0, on 2026-12-29 | backend#885 |
+| Rankings | On `main`: `GET clubs/{code}/rankings`. The app uses it | backend#886, after #884 |
+| Matches | On `main`: `GET clubs/{code}/matches`, at most 5 at a time, on the limit of the members and the rankings (ADRs 0176 and 0177). The app uses it | backend#887, after #884 |
+| Reports, and a club taken down | On `main`: `POST clubs/{code}/reports`, and `taken_down` for the club's admins. The app uses both. Not live on 2026-12-29 | backend#888 |
 
 The app never counts members, sorts ratings, filters a list by a setting or works out why somebody is missing.
 
@@ -93,15 +95,15 @@ The app has no feature switches, and a `v*` tag releases all of `main`. So each 
 
 **Merge order:** 1, then 2 and 3 together, then 4, 5 and 6 together, in the same app release. After 3, PR 9 can go in at any time. After 6, PRs 7, 8 and 10 can go in in any order. PRs 4, 5 and 6 go together because the words at the setting and at Join are about the member list. PRs 6, 7 and 8 are separate sections, so they can be built at the same time.
 
-- [ ] **PR 1: move the admin page.** `/clubs/{code}/manage` gets today's `ClubPage`, renamed `ManageClubPage`, with its load and `leaveOnClubLoss`. Until PR 3, `/clubs/{code}` sends an admin on to it with `sendOn`, and gives everyone else the not found page, as today. Links, trails and `isCurrent` as above.
-- [ ] **PR 2: the welcome.** See "Signed-out visitors". It stays stacked under PR 3, because until then a player who signs in would land on a not found page.
-- [ ] **PR 3: the page.** A new `ClubPage` that reads `GET clubs/{code}` itself, never `session.clubs`, which holds only the clubs the account is an admin of. The header without the number of members and the picture, "OPEN hasn't verified this club", Share, Manage club for an admin (left out while the account's clubs couldn't be read), and Report this club. It has no empty sections and no "coming soon".
-- [ ] **PR 4: the setting.** The "Home club" switch on Profile visibility becomes "Clubs", with new words, on the field the backend has by then (question 4). It is the first of the three, because the text at Join links to it.
-- [ ] **PR 5: membership.** Join, Leave, home club and the number of members.
-- [ ] **PR 6: Members.** The list, Show more, and the search.
-- [ ] **PR 7: Rankings.** From here on, the words at the setting and at Join also say that a member who is in OPEN's rankings shows in the club's rankings, with their rating.
-- [ ] **PR 8: Matches.** The words at the setting and at Join also say from here on that matches at a club can be listed on its page.
-- [ ] **PR 9: the picture.** Add, change and remove on `/manage`, the picture in the header, and Report picture. It reuses `PictureCropDialog`, `ProfilePictureSection`'s rules and `ReportPictureDialog`, taken apart where they are tied to a player.
+- [x] **PR 1: move the admin page.** `/clubs/{code}/manage` gets today's `ClubPage`, renamed `ManageClubPage`, with its load and `leaveOnClubLoss`. Until PR 3, `/clubs/{code}` sends an admin on to it with `sendOn`, and gives everyone else the not found page, as today. Links, trails and `isCurrent` as above.
+- [x] **PR 2: the welcome.** See "Signed-out visitors". It stays stacked under PR 3, because until then a player who signs in would land on a not found page.
+- [x] **PR 3: the page.** A new `ClubPage` that reads `GET clubs/{code}` itself, never `session.clubs`, which holds only the clubs the account is an admin of. The header without the number of members and the picture, "OPEN hasn't verified this club", Share, Manage club for an admin (left out while the account's clubs couldn't be read), and Report this club. It has no empty sections and no "coming soon".
+- [x] **PR 4: the setting.** The "Home club" switch on Profile visibility becomes "Clubs", with new words, on the field the backend has by then (question 4). It is the first of the three, because the text at Join links to it.
+- [x] **PR 5: membership.** Join, Leave, home club and the number of members.
+- [x] **PR 6: Members.** The list, Show more, and the search. PRs 4, 5 and 6 are one pull request, planned in `993-members.md`.
+- [x] **PR 7: Rankings.** Planned in `993-rankings.md`. From here on, the words at the setting and at Join also say that a member who is in OPEN's rankings shows in the club's rankings, with their rating.
+- [x] **PR 8: Matches.** Planned in `993-matches.md`. The words at the setting and at Join also say from here on that matches at a club can be listed on its page.
+- [x] **PR 9: the picture.** Add, change and remove on `/manage`, the picture in the header, and Report picture. It reuses `PictureCropDialog`, `ProfilePictureSection`'s rules and `ReportPictureDialog`, taken apart where they are tied to a player.
 - [ ] **PR 10: your clubs.** A "Your clubs" section at the end of Home, only when you are in a club, with the home club marked. It never shows on another player's page or in the preview. Simple Home is a page of its own, so it needs its own links to the player's clubs (see Simple view).
 
 The last pull request to merge says `Closes #993`. The others say `Refs #993`.
@@ -135,7 +137,7 @@ The last pull request to merge says `Closes #993`. The others say `Refs #993`.
 - Each change is sent only after `stillSameAccount()`, because it needs no password and another tab can change the account. A press is sent once.
 - With no clear answer, the club is read again and decides. If that fails too, the page says that it can't tell, never that nothing happened.
 - After a change, the header, Members, Rankings and Your clubs are read again. Nothing is added or subtracted in the app.
-- **A hidden member.** Joining doesn't change the number or the list. So a member who isn't shown gets a line under the actions: "You're a member. Your clubs are hidden, so you're not in the list." Without it, Join looks like it failed. Only that player sees it.
+- **A hidden member.** Joining doesn't change the number or the list. So a member who isn't shown gets a line under the actions: "You're a member. Your clubs are hidden, so you're not in the club's list of members." Without it, Join looks like it failed. Only that player sees it.
 
 **Report this club (PR 3).** The same dialog and states as Report this organizer: one fixed reason, then sent, already open (409), can't be reported now (404) or a limit (429). Only an account with a player can report, so an account with no player profile doesn't get the button. A 404 can also mean that the club is gone. Say that a report changes nothing by itself and that the club's admins never learn who sent it. The button doesn't show for the club's own admins. That is a choice of this plan, not of backend#888.
 
@@ -155,7 +157,7 @@ The last pull request to merge says `Closes #993`. The others say `Refs #993`.
 - **Match rows.** Nobody is "you" in this list. As in an organizer's list, a row names no winner and lists team A first. Unlike there, it is not a link, because only a match's players can open its page, and it shows the Event's name. It has no rating line, because the list is about no one player.
 - **Your own row** in Rankings and Members has the quiet "You".
 - **Share** is one button: the share menu, or a copy where there is none or it failed, as the invite for a friend does it.
-- **Layers.** The page is in `features/clubs`. Rankings and matches come from their own features, and the route puts them together, as `player-page.svelte` does. `features/organizer` still never imports `features/clubs`.
+- **Layers.** The page is in `features/clubs`. Its rankings are there too, in a section of the page that uses `features/rankings` (PR 7). Its matches are too, with a row from `features/matches` (PR 8). `features/organizer` still never imports `features/clubs`.
 
 ## Simple view
 
@@ -202,6 +204,8 @@ The backend serves a new read as soon as it is released. So the backend's releas
 
 ## Questions for Brad on backend#884
 
+Answered on 2026-12-28: 1a, 2a, 3a and 4b (see Decisions). The options stay here as they were asked.
+
 They are asked and answered there. "Approved" on backend#884 accepts the recommended answers: 1a, 2a, 3a and 4b. They are here to show what each answer changes in this plan.
 
 | # | Question | Options | What changes here |
@@ -214,6 +218,8 @@ They are asked and answered there. "Approved" on backend#884 accepts the recomme
 Questions 1 and 2 change text and one lock. Only 4c changes the shape of PR 4. PRs 1, 2, 3 and 9 don't depend on any of the four.
 
 ## Questions for Brad on this plan
+
+Answered on 2026-12-28: 5a, 6a, 7a, 8a, 9a and 10a (see Decisions). The options stay here as they were asked.
 
 "Approved" on this pull request accepts the recommendations. Each one can be answered by itself.
 
@@ -233,8 +239,8 @@ Questions 1 and 2 change text and one lock. Only 4c changes the shape of PR 4. P
 9. **Does Simple view get its own club page?**
    - **a. No (recommended).** The standard page opens in the Simple layout.
    - b. Yes, as another PR after PR 6, with the name, Join or Leave, and the members.
-10. **How are players told that their setting covers more?** Backend#884 says that a player who shows their home club today must be told before more is shown. The app has never had a way to set a home club, so probably nobody has one. All accounts will also be erased once before the pilot opens (backend#711).
-    - **a. Through the new policy version, which every player has to accept, asked for by a backend release before the one with backend#884 (recommended).** That does the telling. Publishing the page alone asks nobody: the backend asks once its own version number goes up. If both came in one release, the change would take effect before anybody accepted. A player who doesn't open the app between the two releases still isn't told first, so this option means accepting that for them. The new words at the switch only repeat it, because PR 4 comes after the backend's release. If backend#884 ships after the reset, nobody is left to tell.
+10. **How are players told that their setting covers more?** Backend#884 says that a player who shows their home club today must be told before more is shown. The app has never had a way to set a home club, so probably nobody has one. (Until 2026-12-28 this also counted on a reset before the pilot. There is none: backend#711.)
+    - **a. Through the new policy version, which every player has to accept, asked for by a backend release before the one with backend#884 (recommended).** That does the telling. Publishing the page alone asks nobody: the backend asks once its own version number goes up. If both came in one release, the change would take effect before anybody accepted. A player who doesn't open the app between the two releases still isn't told first, so this option means accepting that for them. The new words at the switch only repeat it, because PR 4 comes after the backend's release.
     - b. Also a notice in the app for a player who has a home club. To come before the change, it has to be a pull request of its own, released before backend#884 is.
     - c. An email. That is backend work.
 
@@ -258,6 +264,23 @@ They were noted on the issues on December 27, 2026.
 
 ## Decisions
 
-- 2026-12-27 (recommended, to confirm): the admin page moves to `/clubs/{code}/manage`, and its two sub-pages keep their addresses. The emails link only to `/clubs/invites/{key}`, so no emailed link breaks.
+- 2026-12-27 (confirmed 2026-12-28): the admin page moves to `/clubs/{code}/manage`, and its two sub-pages keep their addresses. The emails link only to `/clubs/invites/{key}`, so no emailed link breaks.
 - 2026-12-27 (recommended, to confirm): the page is its own route for everybody, admins included. It has no admin mode, so an admin sees what the players see.
 - 2026-12-27: this plan has a directory of its own, because `plans/clubs/` is done and covers another audience.
+- 2026-12-28 (1a, on backend#884): a player aged 13 to 17 can't show their clubs before 18. This accepts the exception that the migration hides one who shows their home club today.
+- 2026-12-28 (2a, on backend#884): the member list, its search and the count also leave out players who hide from player search.
+- 2026-12-28 (3a, on backend#884): setting a home club the player hasn't joined joins it, within the limit of 10.
+- 2026-12-28 (4b, on backend#884): a new setting for a player's clubs replaces `home_club_visibility`. It starts from each player's current value.
+- 2026-12-28 (5a): a player finds their own clubs in a "Your clubs" section at the end of Home, and a club's trail starts at Home.
+- 2026-12-28 (6a): another player's profile doesn't show their clubs in this work. That gets an issue of its own, with a backend part.
+- 2026-12-28 (7a): Matches explains its rule with one line that is always there, at every club: "Only confirmed matches where every player shows their clubs are listed here." It never says that something was left out of this club's list. A reader can tell from it that matches can be missing, and that is accepted.
+- 2026-12-28 (8a): the page ships in steps, in the merge order above.
+- 2026-12-28 (9a): Simple view gets no club page of its own. The standard page opens in the Simple layout.
+- 2026-12-28 (10a): players are told that their setting covers more by the new policy version, which a backend release before the one with backend#884 asks them to accept. This accepts that a player who doesn't open the app between the two isn't told first.
+- 2026-12-29: PRs 4, 5 and 6 are one pull request. After a change the club, the settings and the memberships are read again, and the page shows only what they say.
+- 2026-12-29: the header leaves the number of members out at 0. A member who isn't in the list would read "0 members" beside "You're a member."
+- 2026-12-30 (PR 7): the Doubles and Singles picker is under the title of Rankings, and the pick is in `?format=`. The other format is read only once it is picked, because the rankings and the members share 30 reads a minute and 300 a day.
+- 2026-12-30 (PR 7): Join, Clubs, Player search and Appear in rankings say what they decide about a club's rankings. Join asks again when the player would be ranked now and the question didn't say so. There is no switch of its own for a club's rankings (backend ADR 0175).
+- 2026-12-30 (PR 8): the matches load with the page and are read once. A join, a leave and a home club change don't read them again, because who is a member has no part in the list.
+- 2026-12-30 (PR 8): the Clubs setting alone decides whether a player is in clubs' lists of matches, also at clubs they aren't in. So Join says that it is so whether they join or not, and asks again when their clubs were turned on meanwhile. Player search says that it doesn't change these lists.
+- 2026-12-30 (PR 8): a match there is a row of its own (`NeutralMatchRow`), about no player: no result, status, rating line or link, not even for the player's own match.

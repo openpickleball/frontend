@@ -5,7 +5,8 @@ import {
 	MOCK_PASSWORD,
 	MOCK_TOTP_CODE,
 	TWO_FACTOR_EMAIL,
-	VERIFIED_EMAIL
+	VERIFIED_EMAIL,
+	GRANTED_CLUB
 } from '../src/lib/mocks/fixtures';
 import { expectNoSidewaysScroll, signInWithCode, submitSignIn } from './helpers';
 
@@ -22,7 +23,7 @@ async function fillForm(page: Page) {
 	await page.getByLabel('Matches a month').fill('120');
 	await page.getByRole('radio', { name: 'A tournament or league platform' }).check();
 	await page.getByLabel('Platform name').fill('Brackethub (made up)');
-	await page.getByLabel('Club code').fill('C-JNPR-4CRT');
+	await page.getByLabel('Club code').fill(GRANTED_CLUB);
 	await page.getByRole('button', { name: 'Add', exact: true }).click();
 	await expect(page.getByText('Juniper Court Club')).toBeVisible();
 	await page.getByLabel('Note for the moderator (optional)').fill('A weekly ladder at one club.');

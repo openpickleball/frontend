@@ -37,6 +37,20 @@ export const REPORT_NOTE =
 /** Where things stand once the backend gave a final answer: 201, 409 and 404. */
 export type ReportState = 'sent' | 'exists' | 'unavailable';
 
+/** What `ReportSection` says for one kind of report. */
+export type ReportTexts<Reason extends string> = {
+	title: string;
+	/** One sentence over the button. */
+	text: string;
+	button: string;
+	dialogTitle: string;
+	/** In the order the dialog lists them. */
+	reasons: readonly { value: Reason; label: string }[];
+	/** Said before the send button: what a report does and does not do. */
+	note: string;
+	states: Record<ReportState, string>;
+};
+
 export const STATE_TEXT: Record<ReportState, string> = {
 	sent: "You reported this event's organizer. OPEN Moderators will review it.",
 	exists: 'You already have an open report on this organizer. OPEN Moderators will review it.',

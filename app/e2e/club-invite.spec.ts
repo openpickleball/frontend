@@ -81,7 +81,7 @@ test('a signed-out player signs in, accepts by keyboard, and leaves no key behin
 	expect(accepts).toEqual(['POST']);
 
 	await link(page, 'Go to the club').click();
-	await expect(page).toHaveURL(`/clubs/${TARNWICK_CLUB}`);
+	await expect(page).toHaveURL(`/clubs/${TARNWICK_CLUB}/manage`);
 	await expect(page.getByRole('heading', { level: 1, name: CLUB })).toBeVisible();
 	await openFromNav(page, 'Organize');
 	await expect(page.getByRole('link', { name: new RegExp(`^${CLUB}`) })).toBeVisible();

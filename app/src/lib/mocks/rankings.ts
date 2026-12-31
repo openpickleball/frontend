@@ -1,9 +1,11 @@
 import type { components } from '../api/generated/open';
+import { listedMembers } from './clubs';
 import { RANKING_AS_OF, type FixtureRankingRating } from './fixtures';
 import { reliabilityLevel } from './rating-labels';
-import type { FieldIssue, MockStore } from './store';
+import type { FieldIssue, MockPlayer, MockStore } from './store';
 
 type RankingOut = components['schemas']['RankingOut'];
+type ClubRankingOut = components['schemas']['ClubRankingOut'];
 type OfficialRatingFormat = components['schemas']['OfficialRatingFormat'];
 
 /**
@@ -22,13 +24,10 @@ export const RANKING_AREA_MAX_LENGTH = 100;
  */
 export const RANKING_FORMATS: readonly OfficialRatingFormat[] = ['singles', 'doubles'];
 
-export type RankingQuery = {
-	format: OfficialRatingFormat;
-	region: string | null;
-	city: string | null;
-	limit: number;
-	offset: number;
-};
+/** What every ranking takes. */
+export type ClubRankingQuery = { format: OfficialRatingFormat; limit: number; offset: number };
+export type RankingQuery = ClubRankingQuery & { region: string | null; city: string | null };
+type Parsed<Query> = { ok: true; value: Query } | { ok: false; issues: FieldIssue[] };
 
 /**
  * `_area_text` in `apps/ratings/schemas.py`: stripped, with fixed messages only. The player search
@@ -75,11 +74,7 @@ function integer(
 	return value;
 }
 
-/** `RankingQuery` in `apps/ratings/schemas.py`, with its validators. */
-export function rankingQuery(
-	params: URLSearchParams
-): { ok: true; value: RankingQuery } | { ok: false; issues: FieldIssue[] } {
-	const issues: FieldIssue[] = [];
+function rankingFormat(params: URLSearchParams, issues: FieldIssue[]): OfficialRatingFormat {
 	const format = params.get('rating_format');
 	if (format === null) {
 		issues.push({ field: 'query.rating_format', code: 'missing', message: 'Field required' });
@@ -90,6 +85,21 @@ export function rankingQuery(
 			message: "Input should be 'singles' or 'doubles'"
 		});
 	}
+	return format as OfficialRatingFormat;
+}
+
+/** `ClubRankingQuery` in `apps/ratings/schemas.py`: no area. */
+export function clubRankingQuery(params: URLSearchParams): Parsed<ClubRankingQuery> {
+	const issues: FieldIssue[] = [];
+	const format = rankingFormat(params, issues);
+	const page = rankingWindow(params, issues);
+	return issues.length > 0 ? { ok: false, issues } : { ok: true, value: { format, ...page } };
+}
+
+/** `RankingQuery` in `apps/ratings/schemas.py`, with its validators. */
+export function rankingQuery(params: URLSearchParams): Parsed<RankingQuery> {
+	const issues: FieldIssue[] = [];
+	const format = rankingFormat(params, issues);
 	const region = areaText('query.region', params.get('region'), issues);
 	const city = areaText('query.city', params.get('city'), issues);
 	if (city !== null && region === null) {
@@ -99,6 +109,16 @@ export function rankingQuery(
 			message: 'Give a region with the city.'
 		});
 	}
+	const page = rankingWindow(params, issues);
+	return issues.length > 0
+		? { ok: false, issues }
+		: { ok: true, value: { format, region, city, ...page } };
+}
+
+function rankingWindow(
+	params: URLSearchParams,
+	issues: FieldIssue[]
+): Pick<ClubRankingQuery, 'limit' | 'offset'> {
 	const rawLimit = params.get('limit');
 	const limit = rawLimit === null ? undefined : integer('query.limit', rawLimit, 1, issues);
 	if (limit !== undefined && limit > RANKING_PAGE_SIZE) {
@@ -117,17 +137,7 @@ export function rankingQuery(
 			message: "offset plus limit passes the ranking's depth."
 		});
 	}
-	if (issues.length > 0) return { ok: false, issues };
-	return {
-		ok: true,
-		value: {
-			format: format as OfficialRatingFormat,
-			region,
-			city,
-			limit: limit ?? RANKING_PAGE_SIZE,
-			offset: offset ?? 0
-		}
-	};
+	return { limit: limit ?? RANKING_PAGE_SIZE, offset: offset ?? 0 };
 }
 
 type Candidate = {
@@ -147,9 +157,13 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
  * their place and stay in area rankings. The made-up ranking players are in the store too, so
  * their profiles open with the figures the rankings show.
  */
-function candidates(store: MockStore, query: RankingQuery): Candidate[] {
-	return store.state.players.flatMap((player): Candidate[] => {
-		const rating = store.state.ratings[player.code]?.[query.format];
+function candidates(
+	store: MockStore,
+	format: OfficialRatingFormat,
+	players: MockPlayer[] = store.state.players
+): Candidate[] {
+	return players.flatMap((player): Candidate[] => {
+		const rating = store.state.ratings[player.code]?.[format];
 		const { privacy } = player;
 		if (!rating || !rating.established || !store.isListed(player)) return [];
 		if (privacy.ranking_visibility !== 'signed_in') return [];
@@ -173,25 +187,16 @@ function candidates(store: MockStore, query: RankingQuery): Candidate[] {
 
 /**
  * One page of a ranking, as `ranking_page` builds it: ordered by rating, then reliability, then
- * OPEN Code; exactly equal ratings share a rank, counted among the players shown. An area with
- * fewer than `RANKING_AREA_MINIMUM` players lists no one.
+ * OPEN Code; exactly equal ratings share a rank, counted among the players shown.
  */
-export function rankingPage(store: MockStore, query: RankingQuery): RankingOut {
-	let pool = candidates(store, query);
-	if (query.region !== null) {
-		const { region, city } = query;
-		pool = pool.filter(
-			(p) => p.region !== '' && same(p.region, region) && (city === null || same(p.city, city))
-		);
-	}
-	pool.sort(
+function page(pool: Candidate[], { format, limit, offset }: ClubRankingQuery): ClubRankingOut {
+	const sorted = pool.toSorted(
 		(a, b) =>
 			b.rating.rating - a.rating.rating ||
 			b.rating.reliability - a.rating.reliability ||
 			a.code.localeCompare(b.code)
 	);
-	const tooSmall = query.region !== null && pool.length < RANKING_AREA_MINIMUM;
-	const ranked = (tooSmall ? [] : pool).slice(0, RANKING_DEPTH).map((p, index, all) => {
+	const ranked = sorted.slice(0, RANKING_DEPTH).map((p, index, all) => {
 		let first = index;
 		while (first > 0 && all[first - 1].rating.rating === p.rating.rating) first--;
 		return {
@@ -206,15 +211,40 @@ export function rankingPage(store: MockStore, query: RankingQuery): RankingOut {
 			reliability_level: reliabilityLevel(p.rating.reliability, true)
 		};
 	});
-	const end = query.offset + query.limit;
+	const end = offset + limit;
 	return {
-		rating_format: query.format,
-		region: query.region,
-		city: query.city,
+		rating_format: format,
 		demonstration: true,
 		as_of: RANKING_AS_OF,
-		area_too_small: tooSmall,
 		has_more: ranked.length > end,
-		entries: ranked.slice(query.offset, end)
+		entries: ranked.slice(offset, end)
+	};
+}
+
+/**
+ * `list_club_rankings` (backend ADR 0175): the club's listed members who are in rankings. An area has
+ * no part in it, so there is no smallest number of players.
+ */
+export const clubRankingPage = (
+	store: MockStore,
+	club: string,
+	query: ClubRankingQuery
+): ClubRankingOut => page(candidates(store, query.format, listedMembers(store, club)), query);
+
+/** `list_rankings`. An area with fewer than `RANKING_AREA_MINIMUM` players lists no one. */
+export function rankingPage(store: MockStore, query: RankingQuery): RankingOut {
+	let pool = candidates(store, query.format);
+	if (query.region !== null) {
+		const { region, city } = query;
+		pool = pool.filter(
+			(p) => p.region !== '' && same(p.region, region) && (city === null || same(p.city, city))
+		);
+	}
+	const tooSmall = query.region !== null && pool.length < RANKING_AREA_MINIMUM;
+	return {
+		...page(tooSmall ? [] : pool, query),
+		region: query.region,
+		city: query.city,
+		area_too_small: tooSmall
 	};
 }

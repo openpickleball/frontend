@@ -146,13 +146,24 @@ export type FixtureMembership = {
 };
 
 /** A made-up club, which may allow organizers to name it on their Events. */
-export type FixtureClub = { code: string; name: string; city: string; region: string };
+export type FixtureClub = {
+	code: string;
+	name: string;
+	city: string;
+	region: string;
+	/** OPEN moderators took its page down: only its admins can read it. */
+	takenDown?: boolean;
+	/** Its picture's version, which is part of its addresses. None for a fixture club at first. */
+	picture?: { version: string } | null;
+	/** OPEN moderators stopped its picture uploads. */
+	pictureBlocked?: boolean;
+};
 
-/** Made-up club codes. The app does not parse club codes. */
-export const GRANTED_CLUB = 'C-JNPR-4CRT';
-export const UNGRANTED_CLUB = 'C-MRSH-7WLK';
+/** Made-up club codes: `C-JNPR-4CRG`, `C-MRSH-7W13` and `C-TRNW-5KPP`. */
+export const GRANTED_CLUB = buildCode('club', 'JNPR4CR');
+export const UNGRANTED_CLUB = buildCode('club', 'MRSH7W1');
 /** No Event and no match names it, so its admins can still rename it. */
-export const TARNWICK_CLUB = 'C-TRNW-5KPD';
+export const TARNWICK_CLUB = buildCode('club', 'TRNW5KP');
 
 export const CLUBS: readonly FixtureClub[] = [
 	{ code: GRANTED_CLUB, name: 'Juniper Court Club', city: 'Brindlequay', region: 'North Fen' },
@@ -374,6 +385,7 @@ const signedIn: PrivacyOut = {
 	city_region_visibility: 'signed_in',
 	stats_visibility: 'signed_in',
 	home_club_visibility: 'signed_in',
+	club_visibility: 'signed_in',
 	gender_division_visibility: 'signed_in',
 	age_group_visibility: 'signed_in',
 	search_visibility: 'signed_in',
@@ -510,6 +522,7 @@ export const MINOR_PLAYER: FixturePlayer = {
 		city_region_visibility: 'private',
 		stats_visibility: 'private',
 		home_club_visibility: 'private',
+		club_visibility: 'private',
 		gender_division_visibility: 'private',
 		age_group_visibility: 'private',
 		search_visibility: 'private',
@@ -628,6 +641,15 @@ const PLAYER_ORGANIZERS: Partial<Record<PlayerKey, FixtureMembership[]>> = {
 	keeper: [membership(MALLOWFEN, 'match_manager')],
 	bothroles: [membership(SALTMARSH, 'admin')]
 };
+
+/**
+ * The players who joined a club, by code. The backend lists only those who show their clubs and are in
+ * search, with an active account: `saul` and the player aged 13 to 17 are in the club and not listed.
+ */
+export const CLUB_MEMBERS: readonly { club: string; player: string }[] = [
+	...PLAYERS.filter((p) => p.key !== 'tamsin'),
+	MINOR_PLAYER
+].map((p) => ({ club: GRANTED_CLUB, player: p.code }));
 
 /** The clubs each account with a player is an admin of. */
 const PLAYER_CLUBS: Partial<Record<PlayerKey, readonly string[]>> = {

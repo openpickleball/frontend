@@ -293,8 +293,8 @@
  * - `CommunityStats` (`/community-stats`, frontend#795) is static text: who community stats
  *   count, how to opt out, with a link to each switch, and when it takes effect. It reads nothing.
  *   Matches, rating history and current ratings have no switch: a fixed row says every
- *   signed-in player sees them (backend ADR 0097). Player search, City and region, Gender
- *   division, Appear in rankings and Profile picture are locked off before 18 (`lockedOff`), and
+ *   signed-in player sees them (backend ADR 0097). Player search, City and region, Clubs,
+ *   Gender, Appear in rankings and Profile picture are locked off before 18 (`lockedOff`), and
  *   the backend's refusal is shown if one gets through. Profile picture shows only when the
  *   player has a picture or may add one.
  * - `EmailSettings` is the Emails section on Settings: a switch for the recorded match email and
@@ -327,6 +327,8 @@
  *
  * - `kept-lists.ts` keeps a list of players that the player left, for Back and Forward, in memory
  *   only: `keepList` and `recallList` by a key in the history entry, for the same `listStamp` only.
+ *   `noteOwnChange` moves the stamp after a change of the player's own that another feature sent.
+ *   `mySettingsSaves` is the count in it, for a list that only some of those changes can make old.
  *   `forgetKeptLists` drops every one: the root layout calls it on a sign out and for another account.
  *
  * `services.ts` calls `me/player` (GET, POST and PATCH), another player's profile, the ratings,
@@ -339,7 +341,9 @@
  * `MySettings.pictureRelevant` says whether the picture setting matters (a picture, or an upload
  * allowed). `ProfileDetails` starts with `ProfilePictureSection` in the same case: it crops the
  * file in `PictureCropDialog` and saves or removes it through `ProfileStore`, which hands the
- * answer to `myCode.showPicture` for the account tab and menu.
+ * answer to `myCode.showPicture` for the account tab and menu. `PictureSection` and
+ * `ReportPictureFormDialog` are the parts of the two that a club's picture shares, and
+ * `pictureUpload` is the multipart body of both uploads.
  */
 export { myCode } from './my-code.svelte.js';
 export { default as CompareAction } from './compare-action.svelte';
@@ -417,11 +421,15 @@ export {
 	type PartnerStatsFetcher
 } from './partner-stats.svelte.js';
 export {
+	fetchMySettings,
 	fetchPartnerStats,
 	fetchPlayerProfile,
 	fetchPlayerStats,
 	fetchRatingHistory,
 	fetchRatings,
+	mySettingsSaves,
+	noteOwnChange,
+	pictureUpload,
 	removeMyPicture,
 	reportPicture,
 	uploadMyPicture,
@@ -460,6 +468,7 @@ export type {
 	MySettings,
 	PartnerStats,
 	Picture,
+	PictureOutcome,
 	PictureReportReason,
 	PlayerStats,
 	ProfileSection,
@@ -470,9 +479,11 @@ export type {
 export { default as PlayerRow, type PlayerRowRating } from './player-row.svelte';
 export { playerTrail } from './profile-trail.js';
 export { forgetKeptLists, keepList, listStamp, newListKey, recallList } from './kept-lists.js';
-export { placeInput } from './profile-copy.js';
+export { PICTURE_UNUSABLE, pictureThrottled, placeInput } from './profile-copy.js';
+export { default as PictureSection } from './picture-section.svelte';
+export { default as ReportPictureFormDialog } from './report-picture-form-dialog.svelte';
 export { forgetPlayerName, hintPlayerName, playerNameHint } from './name-hint.js';
-export { forgetOwnPlayerRead } from './own-player-read.js';
+export { changeOwnPlayer, forgetOwnPlayerRead } from './own-player-read.js';
 export { pageOwner, type PageOwner } from './page-owner.svelte.js';
 export { isPreview } from './preview.js';
 

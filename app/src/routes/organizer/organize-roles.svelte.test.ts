@@ -96,7 +96,7 @@ describe('Organize', () => {
 		expect(invalidateAll).not.toHaveBeenCalled();
 		await expect
 			.element(screen.getByRole('link', { name: /^Osier Lane Club/ }))
-			.toHaveAttribute('href', '/clubs/C-TEST-0001');
+			.toHaveAttribute('href', '/clubs/C-TEST-0001/manage');
 	});
 
 	it('keeps the Events part when only the clubs could not be read', async () => {

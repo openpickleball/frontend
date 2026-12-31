@@ -6,7 +6,7 @@ import { signIn } from './helpers';
 // Back or Forward pressed while a page sends the player on to another address (frontend#965). Six
 // pages do so once they have read whose page it is. The order is forced, not timed: the read of the
 // player and the app's code files are held. Runs against PUBLIC_API_MOCK=all, signed in as Tamsin
-// Vale (player@example.com). Made-up players.
+// Vale (player@example.com). Made-up players only.
 
 const codeOf = (key: string) => PLAYERS.find((player) => player.key === key)!.code;
 const yours = `/players/${codeOf('tamsin')}`;
@@ -26,7 +26,7 @@ type HeldWindow = { held: Held };
 const HOLD = 'e2e-hold';
 
 test.beforeEach(async ({ page }) => {
-	// With HOLD in sessionStorage, a read of the player waits until `letReadsGo`.
+	// With a path at HOLD in sessionStorage, a read of exactly that path waits until `letReadsGo`.
 	await page.addInitScript((key) => {
 		const held: Held = { reads: 0, answered: 0, letReadsGo: () => {} };
 		(window as unknown as HeldWindow).held = held;
@@ -34,9 +34,7 @@ test.beforeEach(async ({ page }) => {
 		const real = window.fetch;
 		window.fetch = async (input, init) => {
 			const url = new URL(input instanceof Request ? input.url : String(input), location.href);
-			if (!url.pathname.endsWith('/me/player') || !sessionStorage.getItem(key)) {
-				return real(input, init);
-			}
+			if (url.pathname !== sessionStorage.getItem(key)) return real(input, init);
 			held.reads++;
 			await go;
 			const answer = await real(input, init);
@@ -48,7 +46,8 @@ test.beforeEach(async ({ page }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 });
 
-const holdReads = (page: Page) => page.evaluate((key) => sessionStorage.setItem(key, 'yes'), HOLD);
+const holdReads = (page: Page) =>
+	page.evaluate((key) => sessionStorage.setItem(key, '/api/v1/me/player'), HOLD);
 const readHeld = (page: Page) =>
 	page.waitForFunction(() => (window as unknown as HeldWindow).held.reads > 0);
 

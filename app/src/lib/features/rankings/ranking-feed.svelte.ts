@@ -1,4 +1,4 @@
-import { isAppError, type AppErrorKind } from '#lib/api/index.js';
+import { toAppError, type AppError, type AppErrorKind } from '#lib/api/index.js';
 import {
 	EVERYWHERE,
 	type RankingArea,
@@ -28,11 +28,6 @@ export type RankingFetcher = (
 /** `loading` before the first page and while it loads again. `error` is any failure. */
 export type RankingStatus = 'idle' | 'loading' | 'ready' | 'error';
 
-/** Anything that is not an AppError (such as a response we could not read) is on our side. */
-function kindOf(error: unknown): AppErrorKind {
-	return isAppError(error) ? error.kind : 'server';
-}
-
 /**
  * One ranking: a format, everywhere or in an area, best first, as the backend sends it. `load` reads the first
  * page and `more()` appends the next one, at the number of entries read so far. The app sorts,
@@ -52,11 +47,13 @@ export class RankingFeed {
 	/** The backend says the figures shown are demonstration ones. */
 	demonstration = $state(false);
 	/** Why the first page failed. Null unless `status` is `error`. */
-	errorKind = $state<AppErrorKind | null>(null);
+	error = $state.raw<AppError | null>(null);
 	/** `loading` while `more()` is out, `error` when it failed. */
 	moreStatus = $state<'idle' | 'loading' | 'error'>('idle');
 	/** Why the last `more()` failed. Null unless `moreStatus` is `error`. */
-	moreErrorKind = $state<AppErrorKind | null>(null);
+	moreError = $state.raw<AppError | null>(null);
+	/** `refresh()` is out, so the rows are the ones from before it. */
+	refreshing = $state(false);
 
 	#run = 0;
 	#fetch: RankingFetcher;
@@ -64,6 +61,14 @@ export class RankingFeed {
 
 	constructor(fetch: RankingFetcher = listRankings) {
 		this.#fetch = fetch;
+	}
+
+	get errorKind(): AppErrorKind | null {
+		return this.error?.kind ?? null;
+	}
+
+	get moreErrorKind(): AppErrorKind | null {
+		return this.moreError?.kind ?? null;
 	}
 
 	/** True while the backend says more entries follow (`has_more`). */
@@ -76,20 +81,33 @@ export class RankingFeed {
 	 * kept, and `false` when a later `load` or `cancel()` dropped it.
 	 */
 	async load(format: RankingFormat, area: RankingArea = EVERYWHERE): Promise<boolean> {
-		const run = ++this.#run;
 		this.format = format;
 		this.area = area;
 		this.areaTooSmall = false;
 		this.demonstration = false;
 		this.entries = [];
 		this.#more = false;
-		this.errorKind = null;
-		this.moreStatus = 'idle';
-		this.moreErrorKind = null;
 		this.status = 'loading';
+		return this.#first();
+	}
+
+	/**
+	 * Read the first page again, such as after a change, with the rows as they are until it is here.
+	 * Meanwhile there is nothing to keep and `more()` does nothing. With no rows yet it is a `load`.
+	 * Resolves as `load` does.
+	 */
+	refresh(): Promise<boolean> {
+		return this.status === 'ready' ? this.#first(true) : this.retry();
+	}
+
+	/** The first page of the pick, in place of whatever is out. */
+	async #first(refreshing = false): Promise<boolean> {
+		const run = this.#begin();
+		this.refreshing = refreshing;
 		try {
-			const page = await this.#fetch(format, area, 0);
+			const page = await this.#fetch(this.format, this.area, 0);
 			if (run !== this.#run) return false;
+			this.refreshing = false;
 			this.entries = page.entries;
 			this.areaTooSmall = page.areaTooSmall;
 			this.demonstration = page.demonstration;
@@ -98,15 +116,26 @@ export class RankingFeed {
 			return true;
 		} catch (error) {
 			if (run !== this.#run) return false;
-			this.errorKind = kindOf(error);
+			this.refreshing = false;
+			this.entries = [];
+			this.error = toAppError(error);
 			this.status = 'error';
 			return true;
 		}
 	}
 
-	/** The list as it is now, to keep for Back. Null unless it has loaded. */
+	/** A new run, which drops every answer still in flight. */
+	#begin(): number {
+		this.error = null;
+		this.moreStatus = 'idle';
+		this.moreError = null;
+		this.refreshing = false;
+		return ++this.#run;
+	}
+
+	/** The list as it is now, to keep for Back. Null unless it has loaded, and while it loads again. */
 	get kept(): KeptRanking | null {
-		if (this.status !== 'ready') return null;
+		if (this.status !== 'ready' || this.refreshing) return null;
 		return {
 			format: this.format,
 			area: this.area,
@@ -119,16 +148,13 @@ export class RankingFeed {
 
 	/** Show a kept list again, with no read. Drops any answer still in flight. */
 	restore(ranking: KeptRanking): void {
-		this.#run++;
+		this.#begin();
 		this.format = ranking.format;
 		this.area = ranking.area;
 		this.entries = ranking.entries;
 		this.areaTooSmall = ranking.areaTooSmall;
 		this.demonstration = ranking.demonstration;
 		this.#more = ranking.hasMore;
-		this.errorKind = null;
-		this.moreStatus = 'idle';
-		this.moreErrorKind = null;
 		this.status = 'ready';
 	}
 
@@ -144,11 +170,11 @@ export class RankingFeed {
 	 * page was empty, or there was nothing more to read.
 	 */
 	async more(): Promise<number | 'dropped' | null> {
-		if (!this.hasMore || this.moreStatus === 'loading') return null;
+		if (!this.hasMore || this.refreshing || this.moreStatus === 'loading') return null;
 		const run = this.#run;
 		const first = this.entries.length;
 		this.moreStatus = 'loading';
-		this.moreErrorKind = null;
+		this.moreError = null;
 		try {
 			const page = await this.#fetch(this.format, this.area, first);
 			if (run !== this.#run) return 'dropped';
@@ -160,7 +186,7 @@ export class RankingFeed {
 			return page.entries.length > 0 ? first : null;
 		} catch (error) {
 			if (run !== this.#run) return 'dropped';
-			this.moreErrorKind = kindOf(error);
+			this.moreError = toAppError(error);
 			this.moreStatus = 'error';
 			return null;
 		}

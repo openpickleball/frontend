@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
+import { GRANTED_CLUB, MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
+import { addRanked, setClubMatches } from './club-members';
 import { signIn } from './helpers';
 
 // frontend#866: a page doesn't jump when its content replaces the loading state. Each API answer
@@ -80,6 +81,64 @@ test('Profile details stays put when it opens from Settings', async ({ page }) =
 	await expect(page.locator('#profile-city')).toBeVisible();
 	expect(await score(page)).toBeLessThanOrEqual(GOOD);
 });
+
+test('A club stays put as it loads', async ({ page }) => {
+	await page.goto(`/clubs/${GRANTED_CLUB}`);
+	await expect(page.getByRole('region', { name: 'Members' }).getByRole('listitem')).toHaveCount(6);
+	expect(await score(page)).toBeLessThanOrEqual(GOOD);
+});
+
+// The rankings are above the members, and the matches below them. No list waits for another.
+for (const [last, ranked, played] of [
+	['rankings', 0, 1],
+	['members', 0, 1],
+	['matches', 0, 1],
+	['rankings', 1, 1],
+	['members', 1, 1],
+	['matches', 1, 0],
+	['matches', 1, 1],
+	['matches', 1, 5],
+	['rankings', 1, 5],
+	['members', 1, 0],
+	['rankings', 25, 1],
+	['members', 25, 1],
+	['matches', 25, 5]
+] as const) {
+	for (const width of [390, 1280]) {
+		test(`A club stays put when its ${last} come last (${ranked} ranked, ${played} played, ${width}px)`, async ({
+			page
+		}) => {
+			await page.setViewportSize({ width, height: 844 });
+			if (ranked > 1) await addRanked(page, 30);
+			await setClubMatches(page, played);
+			if (ranked === 0) {
+				await page.evaluate(() =>
+					window.__openMock!.edit((state) => {
+						state.ratings = {};
+					})
+				);
+			}
+			await page.addInitScript((last) => {
+				const slowed = window.fetch;
+				window.fetch = async (input, init) => {
+					const answer = await slowed(input, init);
+					const { pathname } = new URL(input instanceof Request ? input.url : input, location.href);
+					if (pathname.endsWith(`/${last}`)) await new Promise((done) => setTimeout(done, 500));
+					return answer;
+				};
+			}, last);
+			await page.goto(`/clubs/${GRANTED_CLUB}`);
+			const rows = (name: string) =>
+				page.getByRole('region', { name, exact: true }).getByRole('listitem');
+			if (ranked === 0) await expect(page.getByText('No Doubles rankings to show')).toBeVisible();
+			await expect(rows('Rankings')).toHaveCount(ranked);
+			await expect(rows('Members').first()).toBeVisible();
+			if (played === 0) await expect(page.getByText('No matches to show')).toBeVisible();
+			await expect(rows('Matches')).toHaveCount(played);
+			expect(await score(page)).toBeLessThanOrEqual(GOOD);
+		});
+	}
+}
 
 test('Community stays put as it loads', async ({ page }) => {
 	await page.goto('/insights/community');

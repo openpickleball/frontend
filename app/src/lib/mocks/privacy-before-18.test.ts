@@ -57,6 +57,7 @@ const LOCKS = [
 	],
 	['ranking_visibility', 'You can appear in rankings only from age 18.'],
 	['gender_division_visibility', 'Your gender can be shown to other players only from age 18.'],
+	['club_visibility', 'Your clubs can be shown to other players only from age 18.'],
 	['picture_visibility', 'Your profile picture can be shown to other players only from age 18.']
 ] as const;
 

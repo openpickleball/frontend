@@ -1,6 +1,6 @@
 # Plan: Unlisted flyer page with a sign-up QR code for event TVs (issue #996)
 
-**Status:** active. Approved on December 28, 2026. The page and the docs are built. The pull request stays a draft until the pilot opens (Decision 6).
+**Status:** done. Approved on December 28, 2026, and merged the same day in #1008, before the pilot opened, by the maintainer's decision. The hold in Decision 6 no longer applies. A test with a real TV and tablet is left for Brad (see Proof).
 
 Risk tier: Medium. It is small and only adds a page, but staying awake depends on the browser and the device, and the site has no automated tests, so nothing in CI can show that the page works.
 
@@ -129,4 +129,4 @@ Approved on December 28, 2026: "approve the plans for #994, #1000, #1001 and #99
 3. **No hint about tapping the screen.** It would show on the TV. `site/AGENTS.md` says that Safari may need one tap.
 4. **No footer, so no source link on this page.** The home page and the legal pages have it.
 5. **The address is `/flyer/`.**
-6. **The pull request stays a draft until the pilot opens.** A merge publishes the page at once, on openpb.org and on openpickleball.github.io/frontend/.
+6. **The pull request stays a draft until the pilot opens.** A merge publishes the page at once, on openpb.org and on openpickleball.github.io/frontend/. (Replaced on December 28, 2026: the maintainer had it merged before the pilot.)

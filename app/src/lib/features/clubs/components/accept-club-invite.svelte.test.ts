@@ -83,7 +83,7 @@ describe('accepting', () => {
 		await vi.waitFor(() => expect(document.activeElement?.textContent).toContain(title));
 		await expect
 			.element(screen.getByRole('link', { name: 'Go to the club' }))
-			.toHaveAttribute('href', `/clubs/${TARNWICK.club}`);
+			.toHaveAttribute('href', `/clubs/${TARNWICK.club}/manage`);
 		expect(text(screen)).not.toContain('two-factor');
 	});
 

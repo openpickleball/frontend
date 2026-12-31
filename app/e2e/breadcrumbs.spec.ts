@@ -269,7 +269,13 @@ test.describe('breadcrumbs go up the fixed parent tree', () => {
 		expect(await walkUp(page)).toEqual([UPLOAD, LEAGUE, '/organizer']);
 	});
 
-	test("a club's pages go to the club, then to Organize", async ({ page }) => {
+	test("a club's own page goes to Home", async ({ page }) => {
+		await page.goto(`/clubs/${GRANTED_CLUB}`);
+		await expectSteps(page, ['Home', 'Juniper Court Club']);
+		expect(await walkUp(page)).toEqual([`/clubs/${GRANTED_CLUB}`, '/']);
+	});
+
+	test("a club's admin pages go to the club, then to Organize", async ({ page }) => {
 		await signOut(page);
 		await signInWithCode(page, WARDEN_EMAIL);
 		const club = `/clubs/${GRANTED_CLUB}`;
@@ -279,7 +285,7 @@ test.describe('breadcrumbs go up the fixed parent tree', () => {
 		]) {
 			await page.goto(path);
 			await expectSteps(page, ['Organize', 'Club', title]);
-			expect(await walkUp(page)).toEqual([path, club, '/organizer']);
+			expect(await walkUp(page)).toEqual([path, `${club}/manage`, '/organizer']);
 		}
 	});
 

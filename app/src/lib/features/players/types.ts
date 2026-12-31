@@ -27,6 +27,12 @@ export type SignupDetails = {
  */
 export type Picture = { small: string; large: string };
 
+/**
+ * How sending a picture ended. `saved`: it shows now. `retry`: not saved, and the player may try again
+ * in the crop. `over`: trying again there can't help, so the crop closes and the section says why.
+ */
+export type PictureOutcome = 'saved' | 'retry' | 'over';
+
 /** Why a player reports another player's picture. The backend's `PictureReportReason`. */
 export type PictureReportReason = OpenComponents['schemas']['PictureReportReason'];
 
@@ -159,20 +165,22 @@ export type NameFormat = OpenComponents['schemas']['NameFormat'];
 /**
  * The profile details that have a visibility setting. The name has none: it is always shown, in
  * the player's `NameFormat`. So are the confirmed matches, the rating history and the current
- * ratings, to every signed-in player (backend ADR 0097). `home_club` stays while `PrivacyOut`
- * still has `home_club_visibility`. `gender_division` also hides the mixed, men's and women's
+ * ratings, to every signed-in player (backend ADR 0097). `club` covers every club the
+ * player is in, the home club and the member lists (backend ADR 0173), and clubs' lists of matches,
+ * also at clubs the player isn't in (backend ADR 0177). A club's rankings list a member only while
+ * `club`, `search` and `ranking` are all signed_in (backend ADR 0175). `gender_division` also hides the mixed, men's and women's
  * doubles ratings and their rating history from other players, since those formats name it.
  * `age_group` covers the age in years. `search` is `search_visibility`: signed_in to appear in
  * player search, private to be left out. `ranking` and `area_ranking` choose which rankings the
  * player is in (backend ADR 0077): signed_in to be listed, private to be left out. They change no
  * rating. Only singles and doubles have rankings (backend ADR 0103), so there is no division
  * ranking setting. `picture` is `picture_visibility`: who sees the profile picture. `search`,
- * `city_region`, `gender_division` and `ranking` can't be widened before 18 (`LOCKED_BEFORE_18`),
+ * `city_region`, `gender_division`, `ranking` and `club` can't be widened before 18 (`LOCKED_BEFORE_18`),
  * and the backend refuses widening `picture` before 18 too.
  */
 export type VisibilityKey =
 	| 'stats'
-	| 'home_club'
+	| 'club'
 	| 'city_region'
 	| 'gender_division'
 	| 'age_group'

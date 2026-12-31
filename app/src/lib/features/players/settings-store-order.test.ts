@@ -7,7 +7,7 @@ import type { MySettings, Privacy } from './types.js';
 
 const OPEN: Privacy = {
 	stats: 'signed_in',
-	home_club: 'signed_in',
+	club: 'signed_in',
 	city_region: 'signed_in',
 	gender_division: 'signed_in',
 	age_group: 'signed_in',

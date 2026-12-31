@@ -16,7 +16,8 @@ import {
 	MOCK_TOTP_CODE,
 	ORGANIZER_EMAIL,
 	PLAYERS,
-	VERIFIED_EMAIL
+	VERIFIED_EMAIL,
+	UNGRANTED_CLUB
 } from './fixtures';
 import { cookieJarApi, useMockApi } from './node';
 import { mockStore } from './store';
@@ -265,7 +266,7 @@ describe('POST /api/v1/matches/{code}/dispute-correction', () => {
 
 	it("is a 404 when a Club the match names hasn't consented", async () => {
 		const match = mockStore.matchByCode(EVENT_CODE)!;
-		match.club = { code: 'C-MRSH-7WLK', name: 'Marshwalk Racquet Club' };
+		match.club = { code: UNGRANTED_CLUB, name: 'Marshwalk Racquet Club' };
 		const result = await correct(await signedIn(MANAGER_EMAIL), EVENT_CODE);
 		expect(result.response.status).toBe(404);
 	});

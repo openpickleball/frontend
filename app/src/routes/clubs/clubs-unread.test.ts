@@ -22,7 +22,7 @@ vi.mock('#lib/api/index.js', async (importOriginal) => ({
 useMockApi();
 
 const PAGES = {
-	'the club': () => import('./[code]/+page.js'),
+	'its admin page': () => import('./[code]/manage/+page.js'),
 	'its admins': () => import('./[code]/admins/+page.js'),
 	'its organizers': () => import('./[code]/organizers/+page.js')
 };
@@ -58,24 +58,24 @@ describe.each(Object.keys(PAGES) as (keyof typeof PAGES)[])('the load of %s', (p
 it('keeps the pages of a club the app knew, when the clubs fail again and again', async () => {
 	vi.resetModules();
 	mockStore.login(CARETAKER_EMAIL, MOCK_PASSWORD);
-	expect(await visit('the club', GRANTED_CLUB)).toBeUndefined();
+	expect(await visit('its admin page', GRANTED_CLUB)).toBeUndefined();
 	failingRead();
 	const { loadAccountState, session } = await import('#lib/features/auth/index.js');
 	await loadAccountState();
 	await expect.poll(() => session.clubsFailed).toBe(true);
 	expect(await visit('its admins', GRANTED_CLUB)).toBeUndefined();
-	expect(await visit('the club', GRANTED_CLUB)).toBeUndefined();
+	expect(await visit('its admin page', GRANTED_CLUB)).toBeUndefined();
 });
 
 it('opens a club that was just created while the clubs could not be read', async () => {
 	vi.resetModules();
 	mockStore.login(VERIFIED_EMAIL, MOCK_PASSWORD);
 	failingRead();
-	await visit('the club', GRANTED_CLUB);
+	await visit('its admin page', GRANTED_CLUB);
 	const { createClub } = await createForm();
 	const made = await createClub({ name: 'Osier Lane Club', city: '', region: '' });
-	expect(await visit('the club', made.club)).toBeUndefined();
+	expect(await visit('its admin page', made.club)).toBeUndefined();
 	// Another club is still unknown: the new one is not the whole list.
-	const other = await visit('the club', GRANTED_CLUB);
+	const other = await visit('its admin page', GRANTED_CLUB);
 	expect(isHttpError(other) && other.status).toBe(503);
 });

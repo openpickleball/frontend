@@ -19,6 +19,9 @@
  * - Back and Forward show the rows the player left, however many Show more had loaded, with no new
  *   read (`kept-lists.ts` in players, frontend#861). The rows are in memory only, and the root
  *   layout drops them on a sign out and for another account.
+ * - A club's page (`features/clubs`, frontend#993) shows the club's own ranking with a feed for each
+ *   format, read with `listClubRankings`. `refresh()` is for it: the first page again after a change,
+ *   with the rows as they are until then.
  * - `rankingAddress` and `parseRankingAddress` write and read the pick in the address
  *   (`?format=singles&area=city`, empty for Doubles everywhere). On Players the address also holds the search text (`?q=`). It keeps the choice,
  *   never the place, and a choice the player's place does not allow reads as everywhere.
@@ -34,7 +37,7 @@ export {
 	type AreaChoice,
 	type AreaControl
 } from './area.js';
-export { RankingFeed, type RankingFetcher } from './ranking-feed.svelte.js';
+export { RankingFeed, type KeptRanking, type RankingFetcher } from './ranking-feed.svelte.js';
 export {
 	EVERYWHERE,
 	RANKING_DEPTH,
@@ -42,7 +45,8 @@ export {
 	parseRankingAddress,
 	rankingAddress,
 	type RankingArea,
-	type RankingFormat
+	type RankingFormat,
+	type RankingPage
 } from './rankings.js';
-export { listRankings } from './services.js';
+export { listClubRankings, listRankings } from './services.js';
 export { default as RankingsPage } from './rankings-page.svelte';

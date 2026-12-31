@@ -21,7 +21,7 @@ function settings(
 		pictureRelevant: false,
 		privacy: {
 			stats: fallback,
-			home_club: fallback,
+			club: fallback,
 			city_region: cityRegion,
 			gender_division: fallback,
 			age_group: fallback,
@@ -81,6 +81,20 @@ describe('the ranking switches', () => {
 		}
 	});
 
+	it("say to an adult that the main one covers their clubs' rankings, and not that the area one does", async () => {
+		const { screen } = await renderWith(settings('signed_in'));
+		await expect
+			.element(screen.getByRole('switch', { name: MAIN }))
+			.toHaveAccessibleDescription(
+				"Listed Rankings list players by rating, with their name and OPEN Code. This covers your clubs' rankings too. While this is off, every community chart about players leaves you out, from its next update."
+			);
+		await expect
+			.element(screen.getByRole('switch', { name: AREA }))
+			.toHaveAccessibleDescription(
+				'Listed Rankings for a region or city. They also need City and region shown. While this is off, the community chart by state will leave you out.'
+			);
+	});
+
 	it('save each switch with its backend field', async () => {
 		const { screen, updateMySettings } = await renderWith(settings('signed_in'));
 		await screen.getByRole('switch', { name: AREA }).click();
@@ -117,6 +131,7 @@ describe('the ranking switches', () => {
 			const row = screen.getByRole('switch', { name });
 			await expect.element(row).toBeChecked();
 			await expect.element(row).toHaveAccessibleDescription(/^Left out /);
+			await expect.element(row).not.toHaveAccessibleDescription(/club/);
 		}
 		// A stored "on" can still be turned off: only widening is locked.
 		await expect.element(screen.getByRole('switch', { name: MAIN })).toBeEnabled();

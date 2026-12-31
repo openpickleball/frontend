@@ -1,7 +1,7 @@
 /**
  * The words for a rating the backend calls a demonstration (frontend#911). The names here follow the
- * backend's field, not the words. Until OPEN's one reset is done (backend#711), never say here that
- * a match is permanent or will count for official ratings.
+ * backend's field, not the words. They don't say that confirmed matches will count for official
+ * ratings: the maintainer left that out for now (2026-12-28).
  */
 
 /** The label itself: the badge, and the title of Simple view's notices. */

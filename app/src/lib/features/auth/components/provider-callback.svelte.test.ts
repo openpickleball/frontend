@@ -272,7 +272,7 @@ describe('finishing the sign-up', () => {
 	const create = (screen: Screen) =>
 		userEvent.click(screen.getByRole('button', { name: 'Create account' }));
 
-	it('suggests only the email, and says the sign-up will be erased', async () => {
+	it('suggests only the email, and says that matches are permanent', async () => {
 		waitingSignup();
 		const screen = await open();
 		await expect
@@ -281,7 +281,11 @@ describe('finishing the sign-up', () => {
 		await expect.element(screen.getByText(new RegExp(`signed in with ${NAME}`))).toBeVisible();
 		await expect.element(screen.getByLabelText('Email')).toHaveValue(EMAIL);
 		await expect.element(screen.getByLabelText('First name')).toHaveValue('');
-		await expect.element(screen.getByText(/erase all accounts and matches/)).toBeVisible();
+		await expect
+			.element(
+				screen.getByText('Matches are permanent, even if you delete your account.', { exact: true })
+			)
+			.toBeVisible();
 		expect(screen.getByText('Step 2 of 2').elements()).toHaveLength(0);
 		expect(screen.getByRole('button', { name: 'Back' }).elements()).toHaveLength(0);
 	});

@@ -143,11 +143,12 @@ export function createEventHandlers(store: MockStore) {
 	}
 
 	return [
-		// `get_club`: any signed-in account reads a club's public profile.
+		// `get_club`: any signed-in account reads a club's public profile, and only its
+		// admins one that is taken down.
 		http.get('/api/v1/clubs/{code}', ({ request, cookies, params, response }) => {
 			const email = guard(request, cookies);
 			if (typeof email !== 'string') return response.untyped(email);
-			const club = store.club(params.code);
+			const club = store.club(email, params.code);
 			if (!club) return response.untyped(notFound());
 			return response(200).json(club);
 		}),

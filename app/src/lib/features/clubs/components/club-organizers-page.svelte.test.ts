@@ -28,6 +28,7 @@ import {
 	notFound,
 	offline,
 	refusal,
+	takenDown,
 	throttled
 } from './clubs-testing.js';
 
@@ -111,7 +112,7 @@ describe('the list', () => {
 		const trail = screen.getByRole('navigation', { name: 'Breadcrumb' });
 		await expect
 			.element(trail.getByRole('link', { name: 'Club' }))
-			.toHaveAttribute('href', '/clubs/C-TEST-0001');
+			.toHaveAttribute('href', '/clubs/C-TEST-0001/manage');
 	});
 
 	it('says when it is empty, with the form still there', async () => {
@@ -207,6 +208,7 @@ describe('allowing one', () => {
 	});
 
 	it.each([
+		['a club taken down', takenDown(), takenDown().message],
 		['too many', throttled(), 'Too many requests. Try again in a minute.'],
 		['a lost answer', offline(), "Can't reach OPEN."]
 	])('says what stopped it: %s', async (_, error, text) => {

@@ -36,6 +36,7 @@ export {
 	appOpened,
 	loadAccountState,
 	loadClubs,
+	noteTakenDown,
 	setMfaMethods,
 	settledClubs,
 	settledMemberships,
