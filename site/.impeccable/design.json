@@ -297,6 +297,13 @@
       "description": "The one screen at /flyer/, cast to a TV: the wordmark and copy on the left, the QR code to sign up on the right, one column on a phone held upright or with large text. Every size follows one length, the smaller of 1% of the window's height and 0.6% of its width, with a floor in rem. The QR code is the largest thing, black on a white panel in both themes. No nav, footer, button, rule or motion.",
       "html": "<div class=\"ds-flyer\"><div><h1>Your rating belongs to you.</h1><p>OPEN is a free, open-source pickleball rating system, built by volunteers.</p></div><div class=\"ds-flyer-scan\"><h2>Scan to sign up. It's free.</h2><img src=\"assets/img/qr-signup.svg\" width=\"37\" height=\"37\" alt=\"QR code that opens Create account in the OPEN app\" /><a href=\"#\">app.openpb.org/account/signup</a></div></div>",
       "css": ".ds-flyer { --u: min(1svh, 0.6svw); --qr: max(16rem, calc(66 * var(--u))); display: grid; grid-template-columns: minmax(0, 1fr) var(--qr); align-content: center; align-items: center; gap: max(2rem, calc(5 * var(--u))); min-height: 100svh; padding: max(20px, 5svh) max(20px, 5svw); background: var(--color-primary); color: var(--color-secondary); font-family: var(--font-body); font-size: max(1rem, calc(3.5 * var(--u))); line-height: 1.35; text-wrap: balance; } .ds-flyer h1 { margin: 0; font-size: 2.1em; line-height: 1.05; font-weight: 500; letter-spacing: -0.025em; } .ds-flyer h2 { margin: 0; font-size: 1.4em; line-height: 1.2; font-weight: 600; } .ds-flyer p { margin: 0.6em 0 0; color: var(--color-muted); } .ds-flyer-scan { display: grid; justify-items: center; gap: 0.8em; text-align: center; } .ds-flyer img { width: min(100%, var(--qr)); height: auto; } .ds-flyer a { font-weight: 600; color: var(--color-secondary); text-decoration: underline; text-underline-offset: 4px; } .ds-flyer a:hover { color: var(--color-muted); } .ds-flyer a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }"
+    },
+    {
+      "name": "Deck",
+      "kind": "custom",
+      "description": "The slides at /deck/partner/, one at a time on a wide window and one long page elsewhere. Every size is in em and follows the largest 16:9 slide that fits. Shown: ruled rows with a status, a dot for what is open today and a ring for what waits.",
+      "html": "<div class=\"ds-deck\"><h2>Connect as much or as little as you need.</h2><ul role=\"list\"><li><strong>Receive webhooks</strong><span>With production access</span></li><li><strong>Show a rating card</strong><span>Not on yet</span></li></ul></div>",
+      "css": ".ds-deck { background: var(--color-primary); color: var(--color-secondary); font-family: var(--font-body); font-size: 1.125rem; line-height: 1.4; padding: 4rem var(--spacing-gutter); } .ds-deck h2 { margin: 0; max-width: 24ch; font-size: 2.2em; line-height: 1.08; font-weight: 500; letter-spacing: -0.025em; text-wrap: balance; } .ds-deck ul { margin: 1.4em 0 0; padding: 0; list-style: none; } .ds-deck li { display: grid; grid-template-columns: minmax(0, 1fr) 25em; gap: 0.1em 2em; border-top: 1px solid var(--color-line); padding-block: 0.7em; } .ds-deck strong { font-weight: 600; } .ds-deck span { color: var(--color-muted); }"
     }
   ],
   "narrative": {
@@ -327,7 +334,7 @@
       },
       {
         "name": "The QR Code Rule",
-        "body": "The flyer's QR code is black on white in both themes, never in the tokens, so a phone can read it.",
+        "body": "The QR codes on the flyer and the deck are black on white in both themes, never in the tokens, so a phone can read them.",
         "section": "colors"
       },
       {
@@ -358,7 +365,7 @@
       "**Don't** use Krona One for headlines, labels or buttons.",
       "**Don't** add shadows, cards or boxed sections to the home page. The one exception is the pilot announcement, which needs a background because the ball is behind it.",
       "**Don't** add a second filled button to a screen.",
-      "**Don't** add a color outside the six tokens. Pickleball green belongs to the ivory horizon only, the app's own colors stay inside its screenshots, a partner's logo keeps its own colors, and the flyer's QR code is black on white.",
+      "**Don't** add a color outside the six tokens. Pickleball green belongs to the ivory horizon only, the app's own colors stay inside its screenshots, a partner's logo keeps its own colors, and the QR codes on the flyer and the deck are black on white.",
       "**Don't** add graphics for ratings, data or a roadmap until they are published. Where we are is a plain list of what is done and what is next, with no dates except the pilot's month, no method and no chart. The one exception is the app screenshots in In the app today, which show the app as it is, labeled Pilot rating, with made-up players."
     ]
   }

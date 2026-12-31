@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Connect your app to OPEN: partner deck</title>
+    <meta name="description" content="OPEN is a free, open-source pickleball rating system. See what your app can connect to, how to get approved and how to start building in the sandbox." />
+    <!-- Sent as a link and shown live. The partner docs should be the search result, so this page is in no index or sitemap. -->
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f7f3e8" media="(prefers-color-scheme: light)" />
+    <link rel="canonical" href="https://openpb.org/deck/partner/" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="OPEN" />
+    <meta property="og:title" content="Connect your app to OPEN: partner deck" />
+    <meta property="og:description" content="OPEN is a free, open-source pickleball rating system. See what your app can connect to, how to get approved and how to start building in the sandbox." />
+    <meta property="og:url" content="https://openpb.org/deck/partner/" />
+    <meta property="og:image" content="https://openpb.org/assets/img/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The OPEN wordmark above the curved surface of a pickleball rising out of black" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Connect your app to OPEN: partner deck" />
+    <meta name="twitter:description" content="OPEN is a free, open-source pickleball rating system. See what your app can connect to, how to get approved and how to start building in the sandbox." />
+    <meta name="twitter:image" content="https://openpb.org/assets/img/og.jpg" />
+
+    <link rel="icon" href="/assets/img/favicon-48.png" sizes="48x48" type="image/png" />
+    <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" />
+
+    <link rel="preload" href="/assets/fonts/krona-one-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/instrument-sans-latin-var.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      // Apply a stored theme choice before first paint. Without one, the system setting decides.
+      (function () {
+        try {
+          var theme = localStorage.getItem("theme");
+          if (theme !== "light" && theme !== "dark") return;
+          document.documentElement.dataset.theme = theme;
+          document.querySelectorAll('meta[name="theme-color"]').forEach(function (meta) {
+            meta.content = theme === "light" ? "#f7f3e8" : "#000000";
+          });
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="/assets/css/main.css" />
+  </head>
+  <!--
+    A web deck. The styles are the deck parts in src/input.css, and /assets/js/deck.js shows one slide at a
+    time on a wide window. Without it, on a phone and on paper, the slides follow each other. Every fact here
+    has a source in plans/web-decks/plan.md, with what to change when the pilot opens.
+  -->
+  <body class="bg-primary font-body text-secondary antialiased">
+    <header class="deck-header">
+      <a href="/" class="flex items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current">
+        <span class="mark size-6.5" aria-hidden="true"></span>
+        <span class="font-display text-lg leading-none tracking-widest">OPEN</span>
+        <span class="sr-only">home page</span>
+      </a>
+      <button
+          id="theme-toggle"
+          type="button"
+          aria-label="Switch to light theme"
+          class="-mr-2 grid size-9 place-items-center rounded-full text-muted transition-colors hover:text-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+        >
+          <!-- Sun, shown in the black theme. -->
+          <svg class="size-4.5 light:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4.25" />
+            <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
+          </svg>
+          <!-- Moon, shown in the ivory theme. -->
+          <svg class="hidden size-4.5 light:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" />
+          </svg>
+        </button>
+    </header>
+
+    <svg class="absolute size-0" aria-hidden="true" focusable="false">
+      <filter id="ball-green" color-interpolation-filters="sRGB">
+        <feColorMatrix type="saturate" values="0" />
+        <feComponentTransfer>
+          <feFuncR type="table" tableValues="0.039 0.176 0.314 0.451 0.588 0.729" />
+          <feFuncG type="table" tableValues="0.047 0.218 0.388 0.559 0.729 0.831" />
+          <feFuncB type="table" tableValues="0.020 0.044 0.069 0.093 0.118 0.275" />
+        </feComponentTransfer>
+      </filter>
+    </svg>
+
+    <main class="deck">
+      <section class="deck-slide deck-cover" id="1" aria-labelledby="title-1">
+        <p class="deck-count">1 / 5</p>
+        <picture class="deck-art hero-green">
+        <source
+          media="(min-aspect-ratio: 2/1)"
+          type="image/avif"
+          srcset="
+            /assets/img/horizon-wide-1600.avif 1600w,
+            /assets/img/horizon-wide-2560.avif 2560w,
+            /assets/img/horizon-wide-3840.avif 3840w
+          "
+          sizes="100vw"
+          width="3840"
+          height="1920"
+        />
+        <source
+          media="(min-aspect-ratio: 2/1)"
+          type="image/jpeg"
+          srcset="
+            /assets/img/horizon-wide-1600.jpg 1600w,
+            /assets/img/horizon-wide-2560.jpg 2560w,
+            /assets/img/horizon-wide-3840.jpg 3840w
+          "
+          sizes="100vw"
+          width="3840"
+          height="1920"
+        />
+        <source
+          media="(min-aspect-ratio: 1/1)"
+          type="image/avif"
+          srcset="
+            /assets/img/horizon-land-1280.avif 1280w,
+            /assets/img/horizon-land-1920.avif 1920w,
+            /assets/img/horizon-land-2560.avif 2560w,
+            /assets/img/horizon-land-3840.avif 3840w
+          "
+          sizes="100vw"
+          width="3840"
+          height="3840"
+        />
+        <source
+          media="(min-aspect-ratio: 1/1)"
+          type="image/jpeg"
+          srcset="
+            /assets/img/horizon-land-1280.jpg 1280w,
+            /assets/img/horizon-land-1920.jpg 1920w,
+            /assets/img/horizon-land-2560.jpg 2560w,
+            /assets/img/horizon-land-3840.jpg 3840w
+          "
+          sizes="100vw"
+          width="3840"
+          height="3840"
+        />
+        <source
+          type="image/avif"
+          srcset="
+            /assets/img/horizon-tall-640.avif   640w,
+            /assets/img/horizon-tall-828.avif   828w,
+            /assets/img/horizon-tall-1290.avif 1290w,
+            /assets/img/horizon-tall-2048.avif 2048w
+          "
+          sizes="100vw"
+          width="2048"
+          height="5120"
+        />
+        <img
+          class="h-full w-full object-cover object-[47%_56%] art-land:object-[50%_44%] art-wide:object-[50%_40%]"
+          src="/assets/img/horizon-tall-828.jpg"
+          srcset="
+            /assets/img/horizon-tall-640.jpg   640w,
+            /assets/img/horizon-tall-828.jpg   828w,
+            /assets/img/horizon-tall-1290.jpg 1290w,
+            /assets/img/horizon-tall-2048.jpg 2048w
+          "
+          sizes="100vw"
+          width="2048"
+          height="5120"
+          fetchpriority="high"
+          alt="The curved surface of a pickleball rising like a planet out of black, with three round holes near its crest"
+        />
+        </picture>
+        <div class="deck-body">
+          <h1 id="title-1">Give your players a rating that is free, forever.</h1>
+          <p class="deck-lead">
+            OPEN is a free, open-source pickleball rating system run by volunteers. Your app can connect to it at no cost.
+          </p>
+          <p class="deck-panel">
+            <strong>The pilot launches in January 2027.</strong> Ratings today are pilot ratings. They are unofficial and can change.
+          </p>
+        </div>
+        <aside class="deck-notes" aria-label="Speaker notes for slide 1" hidden>
+          <p>OPEN is short for Open Pickleball Evaluation Network. The mission charter rules out subscriptions, paid tiers, ads and premium features.</p>
+          <p>Nobody has an official OPEN rating yet. The pilot is small: a few leagues and partner platforms will send real match results. The exact opening day will be posted in Announcements on GitHub.</p>
+          <p>OPEN isn't a company. The founder runs it as interim steward until a governing board is seated.</p>
+        </aside>
+      </section>
+
+      <section class="deck-slide" id="2" aria-labelledby="title-2">
+        <p class="deck-count">2 / 5</p>
+        <div class="deck-body">
+          <h2 id="title-2">Ratings work best when they are shared.</h2>
+          <div class="deck-pair">
+            <div>
+              <h3>The problem</h3>
+              <ul role="list">
+                <li>Locked in one app, a rating can't travel.</li>
+                <li>Paywalls frustrate players.</li>
+                <li>Closed systems are hard to check.</li>
+              </ul>
+            </div>
+            <div class="deck-answer">
+              <h3>OPEN's answer</h3>
+              <ul role="list">
+                <li>One shared rating</li>
+                <li>No paid tiers</li>
+                <li>Public code, and no company owner</li>
+              </ul>
+            </div>
+          </div>
+          <p class="deck-foot">OPEN isn't exclusive. You can use other rating systems too.</p>
+        </div>
+        <aside class="deck-notes" aria-label="Speaker notes for slide 2" hidden>
+          <p>Confirmed matches from every platform that sends results go toward the same singles and doubles ratings.</p>
+          <p>The code is on GitHub, so a developer can read how it works before deciding anything.</p>
+          <p>A partner can keep its current system and send each match to OPEN as well. The integration guide has a section on it.</p>
+        </aside>
+      </section>
+
+      <section class="deck-slide" id="3" aria-labelledby="title-3">
+        <p class="deck-count">3 / 5</p>
+        <div class="deck-body">
+          <h2 id="title-3">Connect as much or as little as you need.</h2>
+          <p class="deck-lead">Build all five in the sandbox now. In production:</p>
+          <ul role="list" class="deck-rows">
+            <li>
+              <span>Read ratings with their reliability</span>
+              <span class="deck-status"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="5" fill="currentColor" /></svg>With production access</span>
+            </li>
+            <li>
+              <span>Receive webhooks</span>
+              <span class="deck-status"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="5" fill="currentColor" /></svg>With production access</span>
+            </li>
+            <li>
+              <span>Log in with OPEN</span>
+              <span class="deck-status"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="5" fill="currentColor" /></svg>With production access and a second approval</span>
+            </li>
+            <li>
+              <span>Submit match results</span>
+              <span class="deck-status"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.25" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>When the pilot opens</span>
+            </li>
+            <li>
+              <span>Show a rating card</span>
+              <span class="deck-status"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.25" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>Not on yet</span>
+            </li>
+          </ul>
+        </div>
+        <aside class="deck-notes" aria-label="Speaker notes for slide 3" hidden>
+          <p>Reading ratings is the smallest start: one request for a token and one for the ratings. Show each number with the label Pilot rating and its reliability.</p>
+          <p>Log in with OPEN lets players link their account, so an app never matches people by name. It has an approval of its own, after production access.</p>
+          <p>Rating cards say Rating not available in production until OPEN turns them on. They work in the sandbox.</p>
+          <p>Sending matches also needs production access and permission from each organizer.</p>
+        </aside>
+      </section>
+
+      <section class="deck-slide" id="4" aria-labelledby="title-4">
+        <p class="deck-count">4 / 5</p>
+        <div class="deck-body">
+          <h2 id="title-4">Go from sandbox to production in four steps.</h2>
+          <ol role="list" class="deck-steps">
+            <li>
+              <span class="deck-number" aria-hidden="true">1</span>
+              <h3>Build</h3>
+              <p>Run the sandbox on your machine. No approval needed.</p>
+            </li>
+            <li>
+              <span class="deck-number" aria-hidden="true">2</span>
+              <h3>Register</h3>
+              <p>Create an account with two-factor authentication, then register your app.</p>
+            </li>
+            <li>
+              <span class="deck-number" aria-hidden="true">3</span>
+              <h3>Get approved</h3>
+              <p>Ask for production access. Volunteer moderators review it.</p>
+            </li>
+            <li>
+              <span class="deck-number" aria-hidden="true">4</span>
+              <h3>Go live</h3>
+              <p>Get each organizer's permission. Send matches when the pilot opens.</p>
+            </li>
+          </ol>
+          <p class="deck-foot">Free for every partner. Money buys no say over ratings.</p>
+        </div>
+        <aside class="deck-notes" aria-label="Speaker notes for slide 4" hidden>
+          <p>Registering and asking for production access are API requests today. The OPEN app has no screen for them. The integration guide has each request.</p>
+          <p>One moderator approves an app owned by a verified organizer. Two approve a platform. During the pilot, OPEN expects to review a request within a few days, which is an estimate and not a promise.</p>
+          <p>Confirmed matches sent in the pilot will count toward official ratings once those start. Sandbox matches never do.</p>
+        </aside>
+      </section>
+
+      <section class="deck-slide" id="5" aria-labelledby="title-5">
+        <p class="deck-count">5 / 5</p>
+        <div class="deck-body deck-start">
+          <div>
+            <h2 id="title-5">Start building in the sandbox today.</h2>
+            <a href="https://partner.openpb.org/" target="_blank" rel="noopener" class="deck-button arrow-link">Open the partner docs<span class="sr-only"> (opens in a new tab)</span></a>
+            <dl>
+              <div><dt>Docs</dt><dd><a href="https://partner.openpb.org/" target="_blank" rel="noopener" class="underline underline-offset-4 wrap-anywhere hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current">partner.openpb.org<span class="sr-only"> (opens in a new tab)</span></a></dd></div>
+              <div><dt>API reference</dt><dd><a href="https://partner.openpb.org/api/" target="_blank" rel="noopener" class="underline underline-offset-4 wrap-anywhere hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current">partner.openpb.org/api<span class="sr-only"> (opens in a new tab)</span></a></dd></div>
+              <div><dt>Email</dt><dd><a href="mailto:info@openpb.org" class="underline underline-offset-4 wrap-anywhere hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current">info@openpb.org</a></dd></div>
+            </dl>
+            <p class="deck-foot">The pilot launches in January 2027. Until it opens, don't send real match results.</p>
+            <p class="deck-fine"><a href="https://github.com/openpickleball/frontend" target="_blank" rel="noopener" class="underline underline-offset-4 wrap-anywhere hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current">Site source (AGPL-3.0)<span class="sr-only"> (opens in a new tab)</span></a></p>
+          </div>
+          <img src="/assets/img/qr-partner.svg" width="37" height="37" alt="QR code that opens the partner docs at partner.openpb.org" />
+        </div>
+        <aside class="deck-notes" aria-label="Speaker notes for slide 5" hidden>
+          <p>The quick start takes about 15 minutes on your own machine: read a rating, show a rating card, link a made-up player and receive a webhook.</p>
+          <p>The sandbox needs no OPEN account. All its players are made up.</p>
+          <p>Anyone with no developer yet can email info@openpb.org.</p>
+        </aside>
+      </section>
+    </main>
+
+    <!-- Shown by deck.js, because the buttons do nothing without it. -->
+    <nav class="deck-bar" aria-label="Slides" hidden>
+      <label class="deck-key"><input type="checkbox" id="deck-key" checked /> N key opens notes</label>
+      <button type="button" id="deck-notes" aria-pressed="false">Notes</button>
+      <button type="button" id="deck-prev" class="deck-move" aria-label="Previous slide"><span aria-hidden="true">←</span></button>
+      <span id="deck-position" class="deck-move">1 / 5</span>
+      <button type="button" id="deck-next" class="deck-move" aria-label="Next slide"><span aria-hidden="true">→</span></button>
+    </nav>
+    <p id="deck-live" class="sr-only" aria-live="polite"></p>
+
+    <script src="/assets/js/theme-toggle.js"></script>
+    <script src="/assets/js/deck.js"></script>
+  </body>
+</html>

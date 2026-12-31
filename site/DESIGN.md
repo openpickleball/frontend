@@ -106,7 +106,7 @@ components:
 
 # Design System: OPEN Pickleball (openpb.org)
 
-This file records the site in this folder as it is built today. File paths here are relative to this folder. The tokens come from `src/input.css`. The sizes and components come from the classes in `public/index.html`, `public/404.html`, `public/terms/index.html`, `public/privacy/index.html`, `public/organizers/index.html` and `public/flyer/index.html`, and the theme toggle from `public/assets/js/theme-toggle.js`. Values that are Tailwind defaults are marked as such. When the code and this file disagree, the code wins, and this file is updated in the same PR.
+This file records the site in this folder as it is built today. File paths here are relative to this folder. The tokens come from `src/input.css`. The sizes and components come from the classes in `public/index.html`, `public/404.html`, `public/terms/index.html`, `public/privacy/index.html`, `public/organizers/index.html`, `public/flyer/index.html` and `public/deck/partner/index.html`, and the theme toggle from `public/assets/js/theme-toggle.js`. Values that are Tailwind defaults are marked as such. When the code and this file disagree, the code wins, and this file is updated in the same PR.
 
 ## Overview
 
@@ -150,7 +150,7 @@ A near-monochrome palette: a page color, a text color, two greys for quieter tex
 
 **The Partner Logo Rule.** A partner's logo keeps its own colors in both themes. It is never recolored, filtered or put on a panel, and its colors are used nowhere else.
 
-**The QR Code Rule.** The flyer's QR code is black on white in both themes, never in the tokens, so a phone can read it.
+**The QR Code Rule.** The QR codes on the flyer and the deck are black on white in both themes, never in the tokens, so a phone can read them.
 
 ## Typography
 
@@ -170,7 +170,7 @@ A near-monochrome palette: a page color, a text color, two greys for quieter tex
 - **Body** (400, 1rem, line height 1.5): list item text and everything else. The group labels "What you get:" and "The same for everyone:" in For organizers and apps are `h3`s at this size, semibold, in Ink.
 - **Label** (400, 11px, 0.14em tracking, uppercase): the small uppercase headings over the footer columns. It is uppercase text, not small caps. It is in the body face, never the display face.
 
-The legal pages and the Organizers page style their text with the `legal` utility: a 42rem measure, line height 1.65, `h2` at 1.375rem and `h3` at 1.0625rem. The flyer has sizes of its own (see Flyer).
+The legal pages and the Organizers page style their text with the `legal` utility: a 42rem measure, line height 1.65, `h2` at 1.375rem and `h3` at 1.0625rem. The flyer and the decks have sizes of their own (see Flyer and Deck).
 
 ### Named Rules
 
@@ -270,6 +270,18 @@ The QR code is the largest thing: 66 of that length, at least 16rem, and never w
 
 The two columns need a window at least as wide as it is tall and 48rem of room (a container query, so it follows the text size). Otherwise the page is one column, with the QR code last.
 
+### Deck
+
+`/deck/partner/` is five slides. The styles are for any deck. On a wide window (48rem by 30rem or more, and at least 5:4) one slide fills the window. Anywhere else, and without JavaScript, the slides are one long page with a Line rule between them and "1 / 5" over each.
+
+Every size in a slide is in em. On a wide window the text is 3.3 of `--u`, which is 1% of the height of the largest 16:9 slide that fits, and at least 1rem. Elsewhere it is 1.125rem. The `h1` is 2.8 (500, tight tracking), each `h2` 2.2, the small print 0.75.
+
+The parts are the cover (the text over the ball, lowered to the bottom, with a pilot panel like the teaser's), a pair of ruled lists whose rows line up, ruled rows with a status on the right, numbered steps ruled on top, and the last slide with the one filled button, the addresses and the QR code. A status has the filled dot or open ring from Status marks: a dot for what production access opens today, a ring for what waits.
+
+The mark, the wordmark and the theme toggle are on top. The bar at the bottom right is a Surface pill with a Line border: Notes, previous, "1 / 5" and next. The speaker notes take the bottom third of the window, and the slide shrinks so they never cover it. A new slide fades in over 0.25 seconds, and at once with reduced motion.
+
+On paper each slide is a 16:9 page in ivory, with the wordmark on top and no ball, bar or notes.
+
 ### Horizon (signature)
 
 The teaser image. One render per aspect ratio (tall, land and wide), in AVIF and JPEG at several widths. The image's crop holds the ball's crest at the same height across sizes. In the ivory theme, the `#ball-green` filter is a gradient map from black to pickleball green. It removes the color, then maps dark to light onto near-black through to a yellow-green. Black stays near-black, so a circle mask per render hides the black around the ball and the ivory page shows through.
@@ -304,5 +316,5 @@ Browsers without CSS scroll-driven animations, and anyone who prefers reduced mo
 - **Don't** use Krona One for headlines, labels or buttons.
 - **Don't** add shadows, cards or boxed sections to the home page. The one exception is the pilot announcement, which needs a background because the ball is behind it.
 - **Don't** add a second filled button to a screen.
-- **Don't** add a color outside the six tokens. Pickleball green belongs to the ivory horizon only, the app's own colors stay inside its screenshots, a partner's logo keeps its own colors, and the flyer's QR code is black on white.
+- **Don't** add a color outside the six tokens. Pickleball green belongs to the ivory horizon only, the app's own colors stay inside its screenshots, a partner's logo keeps its own colors, and the QR codes on the flyer and the deck are black on white.
 - **Don't** add graphics for ratings, data or a roadmap until they are published. Where we are is a plain list of what is done and what is next, with no dates except the pilot's month, no method and no chart. The one exception is the app screenshots in In the app today, which show the app as it is, labeled Pilot rating, with made-up players.

@@ -250,6 +250,444 @@
   }
 }
 
+/*
+  Web decks, such as /deck/partner/. The slides are sections that follow each other: that is the page on
+  a phone, without JavaScript and with large text. On a wide window deck.js sets data-deck="slides" on the
+  root and shows one at a time. Paper gets one slide per page. Every size inside a slide is in em, so each
+  of the three only sets one font size. On a wide window it follows --u, 1% of the height of the largest
+  16:9 slide that fits, because Tailwind's fixed steps can't fit one layout to both a laptop and a TV.
+*/
+@layer components {
+  .deck {
+    container-type: inline-size;
+  }
+  .deck-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem var(--spacing-gutter);
+  }
+  .deck-slide {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    padding: 4rem var(--spacing-gutter);
+    font-size: 1.125rem;
+    line-height: 1.4;
+    overflow-wrap: break-word;
+
+    & + & {
+      border-top: 1px solid var(--color-line);
+    }
+    & :is(h1, h2) {
+      max-width: 24ch;
+      /* The limit from the page's width lets the longest word fit a 320px phone with large text. */
+      font-size: min(2.2em, 13cqi);
+      line-height: 1.08;
+      font-weight: 500;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+    }
+    & h3 {
+      font-weight: 600;
+    }
+    & li {
+      border-top: 1px solid var(--color-line);
+      padding-block: 0.7em;
+    }
+  }
+  .deck-body {
+    width: 100%;
+    max-width: 72em;
+    margin-inline: auto;
+  }
+  .deck-count {
+    margin-bottom: 1.5em;
+    font-size: 0.8em;
+    color: var(--color-muted);
+  }
+  .deck-lead {
+    margin-top: 1em;
+    max-width: 40em;
+    color: var(--color-muted);
+    text-wrap: pretty;
+  }
+  .deck-foot {
+    margin-top: 1.8em;
+    text-wrap: pretty;
+  }
+  .deck-fine {
+    margin-top: 1.4em;
+    font-size: 0.75em;
+    color: var(--color-muted);
+  }
+
+  /* The cover: the horizon render, lowered so the ball's crest stays under the text. */
+  .deck-cover {
+    min-height: 100svh;
+
+    & h1 {
+      max-width: 20ch;
+      font-size: min(2.8em, 13cqi);
+    }
+  }
+  .deck-art {
+    position: absolute;
+    inset-inline: 0;
+    bottom: -32svh;
+    z-index: -1;
+    height: 100svh;
+
+    & img {
+      width: 100%;
+      height: 100%;
+    }
+  }
+  .deck-panel {
+    margin-top: 1.6em;
+    width: fit-content;
+    max-width: 34em;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    padding: 0.8em 1.1em;
+    font-size: 0.9em;
+
+    & strong {
+      font-weight: 600;
+    }
+  }
+
+  /* Two lists side by side. The rows line up, so each answer sits beside its problem. */
+  .deck-pair {
+    display: grid;
+    gap: 2em;
+    margin-top: 2em;
+
+    & h3 {
+      margin-bottom: 0.7em;
+    }
+    & li {
+      color: var(--color-muted);
+    }
+    & .deck-answer li {
+      font-weight: 600;
+      color: var(--color-secondary);
+    }
+    @container (min-width: 44rem) {
+      grid-template: repeat(4, auto) / 1fr 1fr;
+      gap: 0 3em;
+
+      & > div,
+      & ul {
+        display: grid;
+        grid-template-rows: subgrid;
+      }
+      & > div {
+        grid-row: 1 / -1;
+      }
+      & ul {
+        grid-row: 2 / -1;
+      }
+    }
+  }
+
+  /* One row per item, with its status. */
+  .deck-rows {
+    margin-top: 1.4em;
+
+    & li {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.1em 2em;
+    }
+    & li > :first-child {
+      font-weight: 600;
+    }
+    @container (min-width: 44rem) {
+      & li {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 25em;
+      }
+    }
+  }
+  .deck-status {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4em;
+    color: var(--color-muted);
+
+    & svg {
+      flex: none;
+      align-self: flex-start;
+      width: 1em;
+      height: 1lh; /* centered on the first line when the status wraps */
+      color: var(--color-secondary);
+    }
+  }
+
+  .deck-steps {
+    display: grid;
+    gap: 1.2em 1.6em;
+    margin-top: 2em;
+
+    & .deck-number {
+      font-size: 1.8em;
+      line-height: 1.2;
+      color: var(--color-muted);
+    }
+    & h3 {
+      margin-top: 0.4em;
+      font-size: 1.1em;
+    }
+    & p {
+      margin-top: 0.4em;
+      color: var(--color-muted);
+      text-wrap: pretty;
+    }
+    @container (min-width: 44rem) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  /* The last slide: what to do next, and the QR code. */
+  .deck-start {
+    display: grid;
+    gap: 2.5em;
+
+    & img {
+      width: min(100%, 18rem);
+      height: auto;
+    }
+    & dl {
+      margin-top: 1.6em;
+    }
+    & dl > div {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 1em;
+      padding-block: 0.25em;
+    }
+    & dt {
+      min-width: 7.5em;
+      color: var(--color-muted);
+    }
+    @container (min-width: 44rem) {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+    }
+  }
+  .deck-button {
+    margin-top: 1.4em;
+    border-radius: calc(infinity * 1px);
+    background: var(--color-secondary);
+    padding: 0.7em 1.4em;
+    font-weight: 600;
+    color: var(--color-primary);
+
+    &:hover {
+      background: var(--color-muted);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--color-secondary);
+      outline-offset: 4px;
+    }
+  }
+
+  .deck-notes {
+    margin: 2rem auto 0;
+    max-width: 72em;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    padding: 1rem 1.25rem;
+    font-size: 1.125rem;
+
+    & p + p {
+      margin-top: 0.6em;
+    }
+    &:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: -4px;
+    }
+  }
+  .deck-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.25rem;
+    padding: 1rem var(--spacing-gutter);
+
+    &[hidden],
+    :root:not([data-deck="slides"]) & .deck-move,
+    :root:not([data-notes]) & .deck-key {
+      display: none;
+    }
+    & button {
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+      border-radius: calc(infinity * 1px);
+      padding-inline: 0.75rem;
+    }
+    & button:hover {
+      color: var(--color-muted);
+    }
+    & button[aria-pressed="true"] {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+    & button[aria-disabled="true"] {
+      color: var(--color-faint);
+    }
+    & button:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: -2px;
+    }
+  }
+  .deck-key {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding-inline: 0.75rem;
+  }
+
+  @media screen {
+    :root[data-deck="slides"] {
+      --stage: 100svh;
+      --u: min(var(--stage) / 100, 0.5625svw);
+      --side: max(var(--spacing-gutter), calc((100svw - 155 * var(--u)) / 2));
+
+      &[data-notes] {
+        --stage: 68svh; /* the notes take the rest, so they never cover the slide */
+        --u: min(var(--stage) / 116, 0.5625svw); /* smaller, because the padding has a floor */
+      }
+      & .deck-header {
+        position: absolute;
+        inset: 0 0 auto;
+        z-index: 1;
+        padding-inline: var(--side);
+      }
+      & .deck-count,
+      & .deck-slide:not([data-current]) {
+        display: none;
+      }
+      & .deck-slide {
+        display: grid;
+        align-items: center;
+        min-height: var(--stage);
+        border-top: 0;
+        padding: max(4.5rem, calc(9 * var(--u))) var(--side);
+        font-size: max(1rem, calc(3.3 * var(--u)));
+        touch-action: pan-y pinch-zoom; /* a sideways swipe is ours */
+      }
+      & .deck-cover {
+        align-items: start;
+        padding-top: max(4.5rem, calc(14 * var(--u)));
+      }
+      &[data-notes] {
+        & .deck {
+          padding-bottom: 32svh; /* a slide that still doesn't fit can scroll clear of the notes */
+        }
+        & .deck-slide {
+          padding-block: 3.75rem; /* the height of the header and of the bar */
+          font-size: max(0.9rem, calc(3.3 * var(--u)));
+        }
+      }
+      & .deck-art {
+        bottom: calc(var(--stage) * -0.32);
+        height: var(--stage);
+      }
+      & .deck-start img {
+        width: calc(58 * var(--u));
+      }
+      & .deck-notes {
+        position: fixed;
+        inset: var(--stage) 0 0;
+        margin: 0;
+        max-width: none;
+        overflow-y: auto;
+        border-width: 1px 0 0;
+        border-radius: 0;
+        padding-inline: var(--spacing-gutter);
+      }
+      & .deck-bar {
+        position: fixed;
+        right: 1rem;
+        bottom: calc(100svh - var(--stage) + 1rem);
+        z-index: 1;
+        border: 1px solid var(--color-line);
+        border-radius: calc(infinity * 1px);
+        background: var(--color-surface);
+        padding: 0 0.25rem;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        & .deck-body {
+          animation: fade-in 0.25s ease-out;
+        }
+      }
+    }
+  }
+}
+
+/* A deck on paper: always ivory, one 16:9 slide per page, with no controls or notes. No ball
+   either, because its crops follow the window and a browser mixes them up on paper. */
+@page deck {
+  size: 13.333in 7.5in;
+  margin: 0;
+}
+@media print {
+  :root:has(.deck) {
+    color-scheme: light;
+    print-color-adjust: exact;
+
+    & body {
+      page: deck;
+    }
+    & :is(.deck-header, .deck-bar, .deck-notes, .deck-art) {
+      display: none;
+    }
+    & .deck-slide {
+      page: deck;
+      break-after: page;
+      break-inside: avoid;
+      display: grid;
+      align-items: center;
+      height: 7.5in;
+      min-height: 0;
+      border-top: 0;
+      background: var(--color-primary);
+      padding: 0.8in 0.9in;
+      font-size: 0.245in;
+
+      &:last-of-type {
+        break-after: auto;
+      }
+      &::before {
+        content: "OPEN";
+        position: absolute;
+        top: 0.4in;
+        left: 0.9in;
+        font-family: var(--font-display);
+        font-size: 0.2in;
+        line-height: 1;
+        letter-spacing: 0.1em;
+      }
+    }
+    & .deck-count {
+      position: absolute;
+      right: 0.9in;
+      bottom: 0.4in;
+      margin: 0;
+    }
+    & .deck-start img {
+      width: 4.4in;
+    }
+  }
+}
+
 /* Text link followed by an arrow that nudges right on hover. */
 @utility arrow-link {
   display: inline-flex;
