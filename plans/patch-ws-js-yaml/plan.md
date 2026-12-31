@@ -1,6 +1,6 @@
 # Plan: Update ws and js-yaml so the audit check passes again (issue #1033)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Low. Only the lock file changes, both packages are development tools, and the checks of `app/` run the tools that use them.
 
@@ -24,9 +24,9 @@ The required `audit` check passes again, so pull requests can merge. New advisor
 
 ## Order of work
 
-- [ ] In `app/`, on Node 26 with pnpm 12.18.0, run `pnpm update ws js-yaml @redocly/openapi-core --depth Infinity --lockfile-only --ignore-scripts`. Only those three packages may move in the diff, and `package.json` and `pnpm-workspace.yaml` must not change.
-- [ ] Run `pnpm install --frozen-lockfile`, the audit, and the checks of `app/`.
-- [ ] Set this plan's status to `done` and tick the steps, in the same commit as the lock file.
+- [x] In `app/`, on Node 26 with pnpm 12.18.0, run `pnpm update ws js-yaml @redocly/openapi-core --depth Infinity --lockfile-only --ignore-scripts`. Only those three packages may move in the diff, and `package.json` and `pnpm-workspace.yaml` must not change.
+- [x] Run `pnpm install --frozen-lockfile`, the audit, and the checks of `app/`.
+- [x] Set this plan's status to `done` and tick the steps, in the same commit as the lock file.
 
 ## Decisions
 
