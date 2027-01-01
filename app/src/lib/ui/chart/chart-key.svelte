@@ -26,7 +26,14 @@
 			{#if mark}
 				{@render mark(entry)}
 			{:else}
-				<span class={['size-2.5 shrink-0 rounded-full', entry.swatch]}></span>
+				<!-- The swatch is a background, which high contrast mode would drop. It keeps its color
+				     there, as the marks in the SVG do. -->
+				<span
+					class={[
+						'size-2.5 shrink-0 rounded-full forced-colors:forced-color-adjust-none',
+						entry.swatch
+					]}
+				></span>
 			{/if}
 			{entry.label}
 		</li>
