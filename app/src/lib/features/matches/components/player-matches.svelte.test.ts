@@ -62,6 +62,17 @@ describe('PlayerMatches', () => {
 		await expect.element(page.getByTestId('feed-shown')).not.toBeInTheDocument();
 	});
 
+	it('leaves the line under its rows to the section that follows', async () => {
+		const feed = new PlayerMatchFeed(async (_code, offset) => page26(offset));
+		await feed.load(OREN);
+		const props = { feed, player: OREN, name: 'Oren Quill', cap: 5 };
+		const screen = await render(PlayerMatches, { ...props, followed: false });
+		const list = page.getByRole('list', { name: 'Matches of Oren Quill' });
+		await expect.element(list).toHaveStyle({ borderBottomWidth: '1px' });
+		await screen.rerender({ ...props, followed: true });
+		await expect.element(list).toHaveStyle({ borderBottomWidth: '0px' });
+	});
+
 	describe('Pilot rating label', () => {
 		const badge = () => page.getByRole('button', { name: 'Pilot rating, what this means' });
 		const withChange = (index: number, demonstration: boolean): Match =>

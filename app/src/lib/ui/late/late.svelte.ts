@@ -1,3 +1,5 @@
+import { navigating } from '$app/state';
+
 /**
  * A component whose code loads after the page shows, or when it is first needed, so it is not in
  * the first download (frontend#863). `load()` never throws. The caller shows something when it says
@@ -39,9 +41,12 @@ export class Late<T> {
 	/**
 	 * Try again after a failure, from a press. Some browsers remember a file that failed until the
 	 * page loads again, and so does a page of an old build, so a second failure with a connection
-	 * reloads the page.
+	 * reloads the page. It doesn't once the player has left that address or is on the way to another:
+	 * the reload would lose what they typed there, or bring them back (frontend#993).
 	 */
 	async retry(reload: () => void = () => location.reload()): Promise<void> {
-		if (!(await this.load()) && navigator.onLine) reload();
+		const address = location.href;
+		if (await this.load()) return;
+		if (navigator.onLine && !navigating.to && location.href === address) reload();
 	}
 }

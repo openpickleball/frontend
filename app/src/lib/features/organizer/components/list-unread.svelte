@@ -5,7 +5,6 @@
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
-	import { TRY_AGAIN } from '../copy.js';
 
 	/**
 	 * In place of one of the account's two lists, its organizers or its clubs, that could not be read.
@@ -53,6 +52,6 @@
 		onclick={() => void again()}
 	>
 		{#if reading}<Spinner />{/if}
-		{TRY_AGAIN}
+		Try again
 	</Button>
 </div>

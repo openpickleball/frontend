@@ -1,7 +1,7 @@
 /**
  * The strings the club pages show (frontend#518): `/clubs/new`, a club's page at `/clubs/[code]`
  * and the admin pages under it, the Clubs section of Organize, and a club's invite. Those about a club's
- * picture are in `picture-copy.ts`. `club` is the club's name, `code` an
+ * picture are in `picture-copy.ts`, and those about your own clubs on Home in `your-clubs-copy.ts`. `club` is the club's name, `code` an
  * organizer's OPEN Code and `admin` what an admin is called: their name, or their OPEN Code. A few
  * short labels, such as Cancel and Save, are in the components.
  *
@@ -24,18 +24,11 @@ import {
 import type { ReportTexts } from '#lib/features/organizer-reports/index.js';
 import { FORMAT_LABELS, type MySettings } from '#lib/features/players/index.js';
 import { RANKING_DEPTH, type RankingFormat } from '#lib/features/rankings/index.js';
-import {
-	UnclearCreate,
-	type ClubProfile,
-	type ClubReportReason,
-	type CreateFound
-} from './services.js';
+import { UnclearCreate, type ClubReportReason, type CreateFound } from './services.js';
 
 export const TRY_AGAIN = 'Try again';
 
-/** "Fenwater, North Fen", one of them, or nothing. */
-export const placeOf = ({ city, region }: Pick<ClubProfile, 'city' | 'region'>): string =>
-	[city, region].filter(Boolean).join(', ');
+export { placeOf } from './your-clubs-copy.js';
 
 /** What the text about a failed read needs to know. */
 type Refused = Pick<AppError, 'kind'> & Partial<Pick<AppError, 'code' | 'retryAfter'>>;

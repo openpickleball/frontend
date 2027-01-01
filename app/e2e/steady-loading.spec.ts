@@ -1,7 +1,14 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { GRANTED_CLUB, MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { addRanked, setClubMatches } from './club-members';
+import {
+	GRANTED_CLUB,
+	MOCK_PASSWORD,
+	PLAYERS,
+	TARNWICK_CLUB,
+	UNGRANTED_CLUB,
+	VERIFIED_EMAIL
+} from '../src/lib/mocks/fixtures';
+import { addRanked, setClubMatches, setClubs } from './club-members';
 import { signIn } from './helpers';
 
 // frontend#866: a page doesn't jump when its content replaces the loading state. Each API answer
@@ -137,6 +144,47 @@ for (const [last, ranked, played] of [
 			await expect(rows('Matches')).toHaveCount(played);
 			expect(await score(page)).toBeLessThanOrEqual(GOOD);
 		});
+	}
+}
+
+// Home waits for your clubs, its last section, and Simple Home for the links to them (frontend#993).
+for (const view of ['standard', 'simple'] as const) {
+	for (const clubs of [[], [GRANTED_CLUB, UNGRANTED_CLUB, TARNWICK_CLUB]]) {
+		for (const last of ['clubs', 'ratings']) {
+			for (const width of [390, 1280]) {
+				test(`Home stays put when its ${last} come last (${view}, ${clubs.length} clubs, ${width}px)`, async ({
+					page
+				}) => {
+					await page.setViewportSize({ width, height: 844 });
+					await setClubs(page, clubs, clubs[0] ?? null);
+					await page.addInitScript(
+						([last, view]) => {
+							if (view === 'simple') localStorage.setItem('simple-view', 'on');
+							const slowed = window.fetch;
+							window.fetch = async (input, init) => {
+								const answer = await slowed(input, init);
+								const { pathname } = new URL(
+									input instanceof Request ? input.url : input,
+									location.href
+								);
+								if (pathname.endsWith(`/${last}`)) {
+									await new Promise((done) => setTimeout(done, 500));
+								}
+								return answer;
+							};
+						},
+						[last, view]
+					);
+					await page.goto('/');
+					await expect(
+						page.getByText(view === 'simple' ? 'Your doubles rating' : 'Recent matches')
+					).toBeVisible();
+					const shift = await score(page);
+					await expect(page.locator('#main a[href^="/clubs/"]')).toHaveCount(clubs.length);
+					expect(shift).toBeLessThanOrEqual(GOOD);
+				});
+			}
+		}
 	}
 }
 

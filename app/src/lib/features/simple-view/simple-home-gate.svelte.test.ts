@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
+import { MyClubs } from '#lib/features/clubs/index.js';
 import { MyRatings, myCode } from '#lib/features/players/index.js';
 import SimpleHome from './simple-home.svelte';
 
@@ -15,6 +16,7 @@ vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}) }));
 const open = () =>
 	render(SimpleHome, {
 		ratings: new MyRatings(async () => null),
+		clubs: new MyClubs(async () => []),
 		waiting: { status: 'loading', count: 0, matches: [] },
 		keptDraft: () => false
 	});

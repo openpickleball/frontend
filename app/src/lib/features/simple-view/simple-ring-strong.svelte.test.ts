@@ -5,6 +5,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
+import { MyClubs } from '#lib/features/clubs/index.js';
 import { MyRatings, myCode } from '#lib/features/players/index.js';
 import SimpleHelp from './simple-help.svelte';
 import SimpleHome from './simple-home.svelte';
@@ -40,6 +41,7 @@ describe('the reliability ring on Simple pages', () => {
 		myCode.firstName = 'Wren';
 		render(SimpleHome, {
 			ratings: new MyRatings(async () => BOTH as never),
+			clubs: new MyClubs(async () => []),
 			waiting: { status: 'ready', count: 0, matches: [] } as never,
 			keptDraft: () => false
 		});

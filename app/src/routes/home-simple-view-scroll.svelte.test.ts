@@ -5,7 +5,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync } from 'svelte';
-import { render } from 'vitest-browser-svelte';
+import { cleanup, render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import { snapshot } from '$app/navigation';
 import { myCode } from '#lib/features/players/index.js';
@@ -19,7 +19,9 @@ vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}), snapshot: vi.fn
 
 const { default: Home } = await import('./+page.svelte');
 
-afterEach(() => {
+afterEach(async () => {
+	// Unmount first: a mounted gate reads the code again when the store resets.
+	await cleanup();
 	simpleView.chosen = false;
 	myCode.reset();
 	vi.restoreAllMocks();

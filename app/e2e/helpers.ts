@@ -21,6 +21,15 @@ export const nextFrame = (page: Page) =>
 			})
 	);
 
+/** Simple Home's code can't load from here on, as after a deploy (frontend#993). */
+export const blockSimpleHome = (page: Page) =>
+	page.context().route('**/_app/immutable/**/*.js', async (route) => {
+		const answer = await route.fetch();
+		const code = await answer.text();
+		if (code.includes('Finish the match you started')) await route.abort();
+		else await route.fulfill({ response: answer, body: code });
+	});
+
 /** Fill in and submit the sign-in form, which must already be open. */
 export async function submitSignIn(page: Page, email: string, password: string) {
 	// Exact: the pending verification notice is named by its title, which also says "email".

@@ -1,6 +1,16 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Late } from './late.svelte.js';
 
+// SvelteKit's `navigating`, and the address bar. `to` is set while a navigation is under way.
+const navigating = vi.hoisted(() => ({ to: null as object | null }));
+vi.mock('$app/state', () => ({ navigating }));
+const address = { href: '' };
+
+beforeEach(() => {
+	navigating.to = null;
+	address.href = 'https://app.example/players?q=tam';
+	vi.stubGlobal('location', address);
+});
 afterEach(() => vi.unstubAllGlobals());
 
 const online = (onLine: boolean) => vi.stubGlobal('navigator', { onLine });
@@ -47,5 +57,33 @@ describe('Late', () => {
 		online(true);
 		await new Late(async () => ({ default: 'dialog' })).retry(reload);
 		expect(reload).not.toHaveBeenCalled();
+	});
+
+	describe('a second failure with a connection, by where the player is by then', () => {
+		/** Press Try again, do `meanwhile`, then let the load fail. */
+		async function failAfter(meanwhile: () => void) {
+			online(true);
+			const reload = vi.fn();
+			const answer = Promise.withResolvers<{ default: string }>();
+			const retried = new Late(() => answer.promise).retry(reload);
+			meanwhile();
+			answer.reject(new TypeError('Failed to fetch'));
+			await retried;
+			return reload;
+		}
+
+		it('reloads the page they are still on', async () => {
+			expect(await failAfter(() => {})).toHaveBeenCalledOnce();
+		});
+
+		it('leaves another page alone', async () => {
+			const reload = await failAfter(() => (address.href = 'https://app.example/settings'));
+			expect(reload).not.toHaveBeenCalled();
+		});
+
+		it('does not bring them back while the next page opens', async () => {
+			const reload = await failAfter(() => (navigating.to = {}));
+			expect(reload).not.toHaveBeenCalled();
+		});
 	});
 });

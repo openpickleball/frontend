@@ -139,6 +139,12 @@ const sharedCode = [
 			'src/lib/ui/(alert|alert-dialog|avatar|button|card|dialog|dropdown-menu|empty|field|label|late|loading-state|not-found|sheet|sidebar|skeleton|sonner|spinner|theme-toggle|app-shell)/' +
 				'|@lucide/svelte/dist/(Icon|default|context)'
 		)
+	},
+	{
+		// Not on every page, but a list uses its parts together, and a file for each took 1 KB more
+		// on Home, Settings and every other page with such a list.
+		name: 'item',
+		test: /src\/lib\/ui\/item\//
 	}
 ];
 
