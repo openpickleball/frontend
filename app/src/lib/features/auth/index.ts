@@ -89,6 +89,9 @@
  *   invite of either kind, so leaving the page must replace its history entry.
  * - `loginUrl(next)`: the sign-in page, which goes on to `next`.
  * - `isBarePath(pathname)`: the pages with no nav.
+ * - `watchAccountBeforeChanges(onOther)`: the root layout calls it once. Every change then asks the
+ *   backend first who is signed in, and is not sent for another account, which signed in in another
+ *   tab. So a new change needs no check of its own for that.
  * - `watchSessionExpiry(onExpired)`: the root layout calls it once. The first 401 from the API
  *   marks the session signed out (so the layout clears the player's code and cached matches)
  *   and calls `onExpired`, which re-runs the guard to send the player to sign in.
@@ -174,6 +177,7 @@ export {
 	settledClubs,
 	takeClub,
 	takeMembership,
+	watchAccountBeforeChanges,
 	watchMfaRequired,
 	watchSessionExpiry,
 	noteTakenDown,

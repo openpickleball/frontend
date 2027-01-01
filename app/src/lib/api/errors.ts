@@ -150,6 +150,23 @@ export function noWayToConfirm(status: number, cause?: unknown): AppError {
 }
 
 /**
+ * Our own code for a change that was not sent, because another account is signed in in this browser
+ * by now, from another tab. Nothing reached the backend, so `status` is null.
+ */
+export const ACCOUNT_CHANGED = 'account_changed';
+
+/** The error for `ACCOUNT_CHANGED`. */
+export function accountChanged(): AppError {
+	return new AppError({
+		kind: 'conflict',
+		status: null,
+		code: ACCOUNT_CHANGED,
+		message: "Another account is signed in now, so this wasn't saved.",
+		fields: {}
+	});
+}
+
+/**
  * The code of the error `withReauth` throws for a refusal right after a reauthentication. It keeps
  * the backend's status, which can be 401, but the session is still there.
  */

@@ -47,6 +47,13 @@ export const allauthParams = { path: { client: ALLAUTH_CLIENT } } as const;
  */
 export type AgreementsRefusal = { method: string; path: string; query: string };
 
+/** Starts the check of one change. See `Api.beforeChange`. */
+export type BeginCheck = () => (() => Promise<void>) | null;
+
+/** Is this allauth call about the account that is signed in, and not about signing in or out? */
+const changesAccount = (schemaPath: string): boolean =>
+	schemaPath.includes('/v1/account/') || schemaPath.endsWith('/v1/auth/sessions');
+
 export type Api = {
 	/** The first-party API, `/api/v1`. */
 	open: Client<OpenPaths>;
@@ -62,6 +69,14 @@ export type Api = {
 	uploadFetch: typeof fetch;
 	/** allauth headless, `/_allauth/browser/v1`. Pass `allauthParams`. */
 	allauth: Client<AllauthPaths>;
+	/**
+	 * Check something before every change: each call of `open` and `upload` that is not a read, and
+	 * allauth's changes to the account (two-factor, passkeys, sessions, the password and the email
+	 * address), but not a sign in, a sign up, a reset or a sign out. `begin` runs as the change starts
+	 * and gives the check, or null for none. The change waits for it and is not sent when it throws:
+	 * the call then rejects with that error. Returns a function that removes it.
+	 */
+	beforeChange: (begin: BeginCheck) => () => void;
 	/** Make sure the CSRF cookie exists. Call once at startup. */
 	initCsrf: () => Promise<void>;
 	/**
@@ -119,11 +134,30 @@ export function createApi(options: CreateApiOptions = {}): Api {
 	const open = createClient<OpenPaths>({ baseUrl, fetch: doFetch });
 	const upload = createClient<OpenPaths>({ baseUrl, fetch: uploadFetch });
 	const allauth = createClient<AllauthPaths>({ baseUrl, fetch: doFetch });
-	const csrf = createCsrfMiddleware({ getToken, refresh });
-	open.use(csrf);
-	allauth.use(csrf);
+	const begins = new Set<BeginCheck>();
+	const beginChecks = (): (() => Promise<void>) | null => {
+		const checks = [...begins].map((begin) => begin()).filter((check) => check !== null);
+		if (checks.length === 0) return null;
+		return async () => {
+			for (const check of checks) await check();
+		};
+	};
+	open.use(createCsrfMiddleware({ getToken, refresh, beforeChange: beginChecks }));
+	allauth.use(
+		createCsrfMiddleware({
+			getToken,
+			refresh,
+			beforeChange: (schemaPath) => (changesAccount(schemaPath) ? beginChecks() : null)
+		})
+	);
 	// Its own CSRF instance, so a token it has to fetch first waits as long as the upload does.
-	upload.use(createCsrfMiddleware({ getToken, refresh: refreshWith(uploadFetch) }));
+	upload.use(
+		createCsrfMiddleware({
+			getToken,
+			refresh: refreshWith(uploadFetch),
+			beforeChange: beginChecks
+		})
+	);
 
 	type UnauthenticatedEntry = { listener: (stamp: unknown) => void; stamp?: () => unknown };
 	const listeners = new Set<UnauthenticatedEntry>();
@@ -184,6 +218,10 @@ export function createApi(options: CreateApiOptions = {}): Api {
 		upload,
 		uploadFetch,
 		allauth,
+		beforeChange(begin) {
+			begins.add(begin);
+			return () => void begins.delete(begin);
+		},
 		initCsrf: async () => (getToken() ? undefined : refresh()),
 		onUnauthenticated,
 		onMfaRequired,

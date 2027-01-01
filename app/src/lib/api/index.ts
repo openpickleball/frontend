@@ -5,7 +5,8 @@ export {
 	allauthParams,
 	ALLAUTH_CLIENT,
 	type AgreementsRefusal,
-	type Api
+	type Api,
+	type BeginCheck
 } from './client';
 export { CSRF_COOKIE_NAME, CSRF_HEADER_NAME, CSRF_HOST_COOKIE_NAME, readCsrfToken } from './csrf';
 export {
@@ -18,9 +19,11 @@ export {
 	reauthCodeTypesOf,
 	endsSession,
 	noWayToConfirm,
+	accountChanged,
 	waitText,
 	failureAdvice,
 	loadFailedText,
+	ACCOUNT_CHANGED,
 	AGREEMENTS_REQUIRED,
 	AGREEMENTS_REQUIRED_MESSAGE,
 	CLUB_TAKEN_DOWN,
