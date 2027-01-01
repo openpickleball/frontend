@@ -1,6 +1,6 @@
 # Club page
 
-**Status:** active. Approved on 2026-12-28. PRs 1 to 9 are built.
+**Status:** done. Approved on 2026-12-28. PRs 1 to 10 are built.
 
 ## Goal
 
@@ -104,7 +104,7 @@ The app has no feature switches, and a `v*` tag releases all of `main`. So each 
 - [x] **PR 7: Rankings.** Planned in `993-rankings.md`. From here on, the words at the setting and at Join also say that a member who is in OPEN's rankings shows in the club's rankings, with their rating.
 - [x] **PR 8: Matches.** Planned in `993-matches.md`. The words at the setting and at Join also say from here on that matches at a club can be listed on its page.
 - [x] **PR 9: the picture.** Add, change and remove on `/manage`, the picture in the header, and Report picture. It reuses `PictureCropDialog`, `ProfilePictureSection`'s rules and `ReportPictureDialog`, taken apart where they are tied to a player.
-- [ ] **PR 10: your clubs.** A "Your clubs" section at the end of Home, only when you are in a club, with the home club marked. It never shows on another player's page or in the preview. Simple Home is a page of its own, so it needs its own links to the player's clubs (see Simple view).
+- [x] **PR 10: your clubs.** Planned in `993-your-clubs.md`. A "Your clubs" section at the end of Home, only when you are in a club, with the home club marked. It never shows on another player's page or in the preview. Simple Home is a page of its own, so it needs its own links to the player's clubs (see Simple view).
 
 The last pull request to merge says `Closes #993`. The others say `Refs #993`.
 
@@ -284,3 +284,6 @@ They were noted on the issues on December 27, 2026.
 - 2026-12-30 (PR 8): the matches load with the page and are read once. A join, a leave and a home club change don't read them again, because who is a member has no part in the list.
 - 2026-12-30 (PR 8): the Clubs setting alone decides whether a player is in clubs' lists of matches, also at clubs they aren't in. So Join says that it is so whether they join or not, and asks again when their clubs were turned on meanwhile. Player search says that it doesn't change these lists.
 - 2026-12-30 (PR 8): a match there is a row of its own (`NeutralMatchRow`), about no player: no result, status, rating line or link, not even for the player's own match.
+- 2027-01-01 (PR 10): Home and Simple Home wait for the player's clubs with their other reads, so nothing moves. A failed read shows a message with Try again, because "no clubs" would be wrong.
+- 2027-01-01 (PR 10): a row in Your clubs has the name, the place and "Home club", and no picture, like the Clubs section on Organize.
+- 2027-01-01 (PR 10): Simple Home loads only in Simple view. The standard Home would otherwise pass its budget for the first download.
