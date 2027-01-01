@@ -12,12 +12,14 @@ import {
 	ORGANIZER_EMAIL,
 	PLAYERS,
 	RANKING_PLAYERS,
+	TARNWICK_CLUB,
 	THISTLE_BAY,
 	VERIFIED_EMAIL,
 	WARDEN_EMAIL,
 	GRANTED_CLUB
 } from '../src/lib/mocks/fixtures';
 import { buildCode } from '../src/lib/domain/codes';
+import { setClubs } from './club-members';
 import {
 	ESTIMATE_SCREENS,
 	PROVIDER_SCREENS,
@@ -1470,5 +1472,36 @@ for (const layout of ['standard', 'simple'] as const) {
 				await expectPictureDialogFits(page, 'Crop the picture', 'Save');
 			});
 		}
+	}
+}
+
+// Your clubs (frontend#993), with a name that is one long word: the last section of Home, and large
+// links on Simple Home. Then the message after a failed read.
+for (const layout of ['standard', 'simple'] as const) {
+	for (const scheme of ['light', 'dark'] as const) {
+		test(`your clubs on Home fit at 200% text: ${layout}, ${scheme}, 320px`, async ({ page }) => {
+			await page.setViewportSize({ width: 320, height: 640 });
+			await page.emulateMedia({ colorScheme: scheme });
+			await largeText(page);
+			await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+			await startClubPicture(page, layout);
+			await setClubs(page, [GRANTED_CLUB, TARNWICK_CLUB], GRANTED_CLUB);
+			await page.goto('/');
+			const links = page.locator('#main a[href^="/clubs/"]');
+			await expect(links).toHaveCount(2);
+			await expect(links.first()).toContainText(LONG_NAME);
+			await expectFits(page, 'Home with your clubs');
+			await page.addInitScript(() => {
+				const real = window.fetch;
+				window.fetch = async (input, init) => {
+					const answer = await real(input, init);
+					const { pathname } = new URL(input instanceof Request ? input.url : input, location.href);
+					return pathname === '/api/v1/me/clubs' ? new Response('{}', { status: 500 }) : answer;
+				};
+			});
+			await page.reload();
+			await expect(page.getByText("We can't load your clubs right now.")).toBeVisible();
+			await expectFits(page, 'Home after a failed read of your clubs');
+		});
 	}
 }
