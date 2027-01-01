@@ -229,12 +229,18 @@ export async function createOrganizer(
 /** The form `request_organizer_verification` and `update_organizer_verification_request` take. */
 export type VerificationBody = OpenComponents['schemas']['OrganizerVerificationRequestIn'];
 type ChecksDto = OpenComponents['schemas']['OrganizerVerificationChecksOut'];
+/** The open request's form as it stands, with clubs as OPEN Codes only. */
+export type VerificationFields = ChecksDto['form'];
 export type CheckState = ChecksDto['domain_check'];
 
-/** The open request as the API shows it: its checks, the value to publish and the question. */
+/**
+ * The open request as the API shows it: its form, its checks, the value to publish and the
+ * question. The form may hold personal data: keep it in memory only.
+ */
 export type VerificationRequest = {
 	organizer: string;
 	createdAt: string;
+	form: VerificationFields;
 	domainCheck: CheckState;
 	domainCheckedAt: string | null;
 	listingCheck: CheckState;
@@ -249,6 +255,7 @@ function toVerificationRequest(dto: ChecksDto): VerificationRequest {
 	return {
 		organizer: dto.organizer,
 		createdAt: dto.created_at,
+		form: dto.form,
 		domainCheck: dto.domain_check,
 		domainCheckedAt: dto.domain_checked_at,
 		listingCheck: dto.listing_check,

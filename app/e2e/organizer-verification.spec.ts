@@ -110,7 +110,13 @@ test("an admin answers a moderator's question by sending the whole form again", 
 
 	await page.getByRole('button', { name: 'Answer by updating the form' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Answer the moderator' })).toBeVisible();
-	await expect(page.getByLabel('Website or social page (optional)')).toHaveValue('');
+	// It starts from the request's form, with the statements left to confirm.
+	await expect(page.getByLabel('Website or social page (optional)')).toHaveValue(
+		'https://example.org'
+	);
+	for (const checkbox of await page.getByRole('checkbox').all()) {
+		await expect(checkbox).not.toBeChecked();
+	}
 	// Cancel goes back to the request, and the question is still open.
 	await page.getByRole('button', { name: 'Cancel' }).click();
 	await expect(page.getByText('A moderator asked a question')).toBeVisible();
@@ -123,6 +129,23 @@ test("an admin answers a moderator's question by sending the whole form again", 
 	// The question is answered.
 	await expect(page.getByText('A moderator asked a question')).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Answer by updating the form' })).toHaveCount(0);
+});
+
+test('a typed club code goes with the answer, and comes back with its name', async ({ page }) => {
+	await signInWithCode(page, MANAGER_EMAIL);
+	await page.goto(THISTLE);
+	await page.getByRole('button', { name: 'Answer by updating the form' }).click();
+	for (const checkbox of await page.getByRole('checkbox').all()) await checkbox.check();
+	const send = page.getByRole('button', { name: 'Send answer' });
+	// With no club, the first press warns.
+	await send.click();
+	await expect(page.getByText("You didn't name a club")).toBeVisible();
+	await page.setViewportSize({ width: 320, height: 640 });
+	await expectNoSidewaysScroll(page, { against: 'viewport' });
+	// A typed code is added on Send, without a press on Add.
+	await page.getByLabel('Club code').fill(GRANTED_CLUB);
+	await send.click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Verification request' })).toBeVisible();
 });
 
 test('an admin withdraws the open request with a recent two-factor step', async ({ page }) => {

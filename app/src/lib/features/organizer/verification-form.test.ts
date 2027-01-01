@@ -315,3 +315,180 @@ describe('the club list', () => {
 		expect(form.clubs).toEqual([]);
 	});
 });
+
+const SENT_BEFORE: services.VerificationFields = {
+	website: 'https://saltmarsh.example',
+	event_links: ['https://saltmarsh.example/events/ladder', 'https://saltmarsh.example/events'],
+	events_per_month: 4,
+	matches_per_month: 0,
+	submission_method: 'platform',
+	platform_name: 'Brackethub (made up)',
+	clubs: ['C-JNPR-4CRT'],
+	note: 'A weekly ladder.\nSecond line.',
+	attests_honest_results: true,
+	attests_void_and_unverify: true
+};
+
+const tickAll = (form: VerificationForm) => {
+	for (const key of Object.keys(form.attests) as (keyof typeof form.attests)[]) {
+		form.attests[key] = true;
+	}
+};
+
+const answering = (from: services.VerificationFields = SENT_BEFORE) =>
+	new VerificationForm(CODE, 'Saltmarsh Open Play', 'answer', from);
+
+describe('an answer that starts from the request', () => {
+	it('sends the same links, counts, method, clubs and note when nothing changed', async () => {
+		mocked.answerVerification.mockResolvedValue({} as services.VerificationRequest);
+		const form = answering();
+		tickAll(form);
+		expect(await form.submit()).toMatchObject({ kind: 'sent' });
+		const { attests_honest_results, attests_void_and_unverify, ...fields } = SENT_BEFORE;
+		expect(mocked.answerVerification.mock.calls[0][1]).toEqual({
+			...fields,
+			attests_honest_results,
+			attests_void_and_unverify,
+			attests_no_players_under_13: true
+		});
+	});
+
+	it('wants the three statements ticked again', async () => {
+		const form = answering();
+		expect(Object.values(form.attests)).toEqual([false, false, false]);
+		expect(await form.submit()).toEqual({ kind: 'invalid' });
+		expect(form.errors).toEqual({ attests: CONFIRM_ALL });
+		expect(mocked.answerVerification).not.toHaveBeenCalled();
+	});
+
+	it('leaves empty what the request does not have', () => {
+		const form = answering({
+			...SENT_BEFORE,
+			event_links: [],
+			events_per_month: null,
+			matches_per_month: null,
+			submission_method: null
+		});
+		expect(form.links).toEqual(['']);
+		expect([form.eventsPerMonth, form.matchesPerMonth, form.method]).toEqual(['', '', '']);
+	});
+
+	it("looks up the clubs' names", async () => {
+		mocked.lookupClub.mockResolvedValue(JUNIPER);
+		const form = answering();
+		await form.nameClubs();
+		expect(mocked.lookupClub).toHaveBeenCalledWith('C-JNPR-4CRT', {});
+		expect(form.clubs).toEqual([JUNIPER]);
+	});
+
+	it.each([
+		['fails', () => mocked.lookupClub.mockRejectedValue(new Error('offline'))],
+		['finds nothing', () => mocked.lookupClub.mockResolvedValue(null)]
+	])('keeps the code when a name lookup %s, and sends it', async (_, have) => {
+		have();
+		mocked.answerVerification.mockResolvedValue({} as services.VerificationRequest);
+		const form = answering();
+		await form.nameClubs();
+		expect(form.clubs.map((club) => club.club)).toEqual(['C-JNPR-4CRT']);
+		tickAll(form);
+		await form.submit();
+		expect(mocked.answerVerification.mock.calls[0][1].clubs).toEqual(['C-JNPR-4CRT']);
+	});
+
+	it('does not bring back a club that was removed while its name was looked up', async () => {
+		let answer!: (club: typeof JUNIPER) => void;
+		mocked.lookupClub.mockReturnValue(new Promise((done) => (answer = done)));
+		const form = answering();
+		const named = form.nameClubs();
+		form.removeClub('C-JNPR-4CRT');
+		answer(JUNIPER);
+		await named;
+		expect(form.clubs).toEqual([]);
+	});
+});
+
+const SEDGE = { club: 'C-SDGE-2WTR', name: 'Sedgewater Club', city: '', region: '' };
+
+describe.each(['apply', 'answer'] as const)('a typed club code on Send (%s)', (mode) => {
+	const send = () => (mode === 'apply' ? mocked.requestVerification : mocked.answerVerification);
+
+	it('is added first when it is valid', async () => {
+		mocked.lookupClub.mockResolvedValue(SEDGE);
+		const form = filled(mode);
+		form.clubCode = ' c-sdge-2wtr ';
+		expect(await form.submit()).toMatchObject({ kind: 'sent' });
+		expect(send().mock.calls[0][1].clubs).toEqual(['C-JNPR-4CRT', 'C-SDGE-2WTR']);
+		expect(form.clubCode).toBe('');
+	});
+
+	it.each([
+		['unknown', () => mocked.lookupClub.mockResolvedValue(null), CLUB_NOT_FOUND],
+		['already added', () => mocked.lookupClub.mockResolvedValue(JUNIPER), CLUB_ALREADY_ADDED]
+	])('stops the send when it is %s', async (_, have, error) => {
+		have();
+		const form = filled(mode);
+		form.clubCode = 'C-ZZZZ-0000';
+		expect(await form.submit()).toEqual({ kind: 'invalid' });
+		expect(form.clubError).toBe(error);
+		expect(form.firstErrorId()).toBe('verification-club-code');
+		expect(form.clubCode).toBe('C-ZZZZ-0000');
+		expect(form.submitting).toBe(false);
+		expect(send()).not.toHaveBeenCalled();
+	});
+});
+
+describe('a send while a club is looked up', () => {
+	let answer!: (club: typeof SEDGE) => void;
+	const typed = () => {
+		mocked.lookupClub.mockReturnValue(new Promise((done) => (answer = done)));
+		const form = filled();
+		form.clubCode = 'C-SDGE-2WTR';
+		return form;
+	};
+
+	it('waits for an Add that is out, and sends its club', async () => {
+		const form = typed();
+		const added = form.addClub();
+		const sent = form.submit();
+		expect(await form.submit()).toEqual({ kind: 'busy' });
+		answer(SEDGE);
+		await added;
+		expect(await sent).toMatchObject({ kind: 'sent' });
+		expect(mocked.requestVerification.mock.calls[0][1].clubs).toContain('C-SDGE-2WTR');
+		expect(mocked.lookupClub).toHaveBeenCalledOnce();
+	});
+
+	it.each([
+		['the form is gone', (form: VerificationForm) => form.dispose()],
+		[
+			'another account signed in',
+			() => session.apply({ status: 'signed_in', email: 'other@example.com' })
+		]
+	])('sends nothing once %s', async (_, leave) => {
+		const form = typed();
+		const sent = form.submit();
+		leave(form);
+		answer(SEDGE);
+		expect(await sent).toEqual({ kind: 'dropped' });
+		expect(mocked.requestVerification).not.toHaveBeenCalled();
+	});
+});
+
+describe('a form that names no club', () => {
+	it('warns once, then sends', async () => {
+		mocked.requestVerification.mockResolvedValue();
+		const form = filled();
+		form.clubs = [];
+		expect(await form.submit()).toEqual({ kind: 'no-club' });
+		expect(form.warnedNoClub).toBe(true);
+		expect(mocked.requestVerification).not.toHaveBeenCalled();
+		expect(await form.submit()).toMatchObject({ kind: 'sent' });
+		expect(mocked.requestVerification.mock.calls[0][1].clubs).toEqual([]);
+	});
+
+	it('warns only after the other checks pass', async () => {
+		const form = new VerificationForm(CODE, 'Saltmarsh Open Play', 'apply');
+		await form.submit();
+		expect(form.warnedNoClub).toBe(false);
+	});
+});

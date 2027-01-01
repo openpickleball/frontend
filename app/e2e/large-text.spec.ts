@@ -1327,6 +1327,10 @@ for (const scheme of ['light', 'dark'] as const) {
 			await page.getByRole('button', { name: 'Answer by updating the form' }).press('Enter');
 			await expect(page.getByRole('button', { name: 'Send answer' })).toBeVisible();
 			await expectFits(page, 'the answer form');
+			for (const checkbox of await page.getByRole('checkbox').all()) await checkbox.press('Space');
+			await page.getByRole('button', { name: 'Send answer' }).press('Enter');
+			await expect(page.getByText("You didn't name a club")).toBeVisible();
+			await expectFits(page, 'the warning about naming no club');
 
 			await page.goto(request);
 			await page.getByRole('button', { name: 'Withdraw request' }).press('Enter');
