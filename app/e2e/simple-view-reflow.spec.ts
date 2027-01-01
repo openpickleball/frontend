@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { buildCode } from '../src/lib/domain/codes';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { emailsLoaded, signIn } from './helpers';
+import { blockSimpleHome, emailsLoaded, signIn } from './helpers';
 
 // Every merged Simple page scrolls 0px sideways at 200% browser text (frontend#764), on a 320px
 // and a 390px phone and on a 1280px desktop. Settings and a held match's page are standard pages in
@@ -27,6 +27,15 @@ const PAGES: {
 	{
 		path: '/',
 		ready: (page) => expect(page.getByText('Your doubles rating', { exact: true })).toBeVisible()
+	},
+	{
+		name: "Simple Home that didn't load",
+		path: '/',
+		open: async (page) => {
+			await blockSimpleHome(page);
+			await page.reload();
+		},
+		ready: (page) => expect(page.getByText("We can't load your Home right now.")).toBeVisible()
 	},
 	{
 		path: '/simple-view',

@@ -21,6 +21,7 @@ import { setClubs } from './club-members';
 import {
 	ESTIMATE_SCREENS,
 	PROVIDER_SCREENS,
+	blockSimpleHome,
 	emailsLoaded,
 	expectNoAxeViolations,
 	signIn,
@@ -336,6 +337,16 @@ const SIMPLE_PAGES: { name: string; aaa: boolean; open: (page: Page) => Promise<
 			await expect(h1(page, /^Hello/)).toBeFocused();
 			await expect(page.getByText('Your doubles rating', { exact: true })).toBeVisible();
 			await expect(page.getByRole('link', { name: 'Check the score', exact: true })).toBeVisible();
+		}
+	},
+	{
+		name: "Simple Home that didn't load",
+		aaa: true,
+		open: async (page) => {
+			await blockSimpleHome(page);
+			await page.goto('/');
+			await expect(page.getByText("We can't load your Home right now.")).toBeVisible();
+			await expect(h1(page, 'Hello')).toBeFocused();
 		}
 	},
 	{
