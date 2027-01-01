@@ -9,6 +9,8 @@
  * - `ClubPage`: the `/clubs/{code}` page body: the club with its picture, join and leave, the home club, its link to
  *   share, the way to its admin page for an admin, its rankings, its members, its matches, and the report
  *   for everyone else. It takes the `FormatPick` for the rankings, which the route keeps in the address.
+ * - `YourClubs`: the last section of the player's own Home, the clubs they are in. `MyClubs` reads them,
+ *   for it and for Simple Home, which has links of its own with `YOUR_HOME_CLUB` and `YOUR_CLUB`.
  * - `ManageClubPage`: the `/clubs/{code}/manage` page body, for the club's admins: the profile with
  *   its edit, the picture, and the way to its organizers and admins.
  * - `ClubOrganizersPage` and `ClubAdminsPage`: `/clubs/{code}/organizers` and `/clubs/{code}/admins`.
@@ -24,4 +26,7 @@ export { default as ManageClubPage } from './components/manage-club-page.svelte'
 export { default as ClubOrganizersPage } from './components/club-organizers-page.svelte';
 export { default as ClubAdminsPage } from './components/club-admins-page.svelte';
 export { default as AcceptClubInvite } from './components/accept-club-invite.svelte';
+export { default as YourClubs } from './components/your-clubs.svelte';
+export { MyClubs } from './my-clubs.svelte.js';
 export { CREATE_CLUB, CREATE_CLUB_HINT } from './copy.js';
+export { YOUR_CLUB, YOUR_HOME_CLUB } from './your-clubs-copy.js';

@@ -34,9 +34,11 @@ import {
 	stepUp
 } from '#lib/features/organizer/index.js';
 import type { RowMatch } from '#lib/features/matches/index.js';
+import type { MyClub } from './memberships.js';
 import { changeOwnPlayer, mySettingsSaves, noteOwnChange } from '#lib/features/players/index.js';
 
 export type { ClubProfile };
+export { myMemberships, type MyClub } from './memberships.js';
 /** The fields a change may send: only those that changed. */
 export type ClubChanges = Partial<Pick<ClubProfile, 'name' | 'city' | 'region'>>;
 export type ClubAdmin = OpenComponents['schemas']['ClubAdminOut'];
@@ -76,8 +78,6 @@ export async function reportClub(
 	return unwrap(api.open.POST('/api/v1/clubs/{code}/reports', { params, body: { reason } }));
 }
 
-/** A club the player is in (`MyClubOut`). */
-export type MyClub = OpenComponents['schemas']['MyClubOut'];
 /** A player in a club's list of members: the name they show, and their OPEN Code. */
 export type ClubMember = OpenComponents['schemas']['ClubMemberOut'];
 /** One page of a club's members, and how many there are in all. */
@@ -128,11 +128,6 @@ export async function leaveClub(club: string, { api = appApi }: ApiOption = {}):
 	await changeOwnClubs(() =>
 		unwrap(api.open.DELETE('/api/v1/clubs/{code}/membership', { params }))
 	);
-}
-
-/** `list_my_memberships`: the clubs the player is in, the home club first. */
-export async function myMemberships({ api = appApi }: ApiOption = {}): Promise<MyClub[]> {
-	return unwrap(api.open.GET('/api/v1/me/clubs'));
 }
 
 /**

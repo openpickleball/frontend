@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import type { PlayerCode } from '#lib/domain/index.js';
+import { MyClubs } from '#lib/features/clubs/index.js';
 import { MyRatings, myCode } from '#lib/features/players/index.js';
 import { PILOT_ANY, PILOT_OWN } from '#lib/ui/demonstration-badge/testing.js';
 import SimpleHelp from './simple-help.svelte';
@@ -18,6 +19,7 @@ vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}) }));
 const openHome = (ratings: typeof BOTH) =>
 	render(SimpleHome, {
 		ratings: new MyRatings(async () => ratings),
+		clubs: new MyClubs(async () => []),
 		waiting: { status: 'ready', count: 0, matches: [] } as never,
 		keptDraft: () => false
 	});

@@ -4,7 +4,7 @@
  * offer it. The code read fails here, so each Home shows its own error and reads nothing.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render } from 'vitest-browser-svelte';
+import { cleanup, render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import { myCode } from '#lib/features/players/index.js';
 import { simpleView } from '#lib/features/simple-view/index.js';
@@ -27,7 +27,9 @@ function failed() {
 	myCode.errorKind = 'network';
 }
 
-afterEach(() => {
+afterEach(async () => {
+	// Unmount first: a mounted gate reads the code again when the store resets.
+	await cleanup();
 	simpleView.chosen = false;
 	myCode.reset();
 });

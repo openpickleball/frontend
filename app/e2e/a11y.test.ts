@@ -13,12 +13,15 @@ import {
 	MOCK_PASSWORD,
 	MOCK_TOTP_CODE,
 	PLAYERS,
+	TARNWICK_CLUB,
 	THISTLE_BAY,
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
+import { setClubs } from './club-members';
 import {
 	ESTIMATE_SCREENS,
 	PROVIDER_SCREENS,
+	blockSimpleHome,
 	emailsLoaded,
 	expectNoAxeViolations,
 	signIn,
@@ -337,6 +340,16 @@ const SIMPLE_PAGES: { name: string; aaa: boolean; open: (page: Page) => Promise<
 		}
 	},
 	{
+		name: "Simple Home that didn't load",
+		aaa: true,
+		open: async (page) => {
+			await blockSimpleHome(page);
+			await page.goto('/');
+			await expect(page.getByText("We can't load your Home right now.")).toBeVisible();
+			await expect(h1(page, 'Hello')).toBeFocused();
+		}
+	},
+	{
 		name: 'Check a score',
 		aaa: true,
 		open: async (page) => {
@@ -426,6 +439,30 @@ for (const scheme of ['dark', 'light'] as const) {
 				.analyze();
 			expect(aa.violations).toEqual([]);
 			if (!one.aaa) return;
+			const enhanced = await new AxeBuilder({ page })
+				.withRules(['color-contrast-enhanced'])
+				.analyze();
+			expect(enhanced.violations).toEqual([]);
+		});
+	}
+}
+
+// Your clubs (frontend#993): the last section of Home, and large links on Simple Home.
+for (const scheme of ['dark', 'light'] as const) {
+	for (const view of ['standard', 'simple'] as const) {
+		test(`Home with your clubs has no WCAG 2.1 AA violations (${view}, ${scheme})`, async ({
+			page
+		}) => {
+			await page.emulateMedia({ colorScheme: scheme });
+			await signInAsPlayer(page);
+			await setClubs(page, [GRANTED_CLUB, TARNWICK_CLUB], GRANTED_CLUB);
+			if (view === 'simple') {
+				await page.evaluate(() => localStorage.setItem('simple-view', 'on'));
+			}
+			await page.goto('/');
+			await expect(page.locator('#main a[href^="/clubs/"]')).toHaveCount(2);
+			await expectNoAxeViolations(page, { settle: 'finite' });
+			if (view === 'standard') return;
 			const enhanced = await new AxeBuilder({ page })
 				.withRules(['color-contrast-enhanced'])
 				.analyze();

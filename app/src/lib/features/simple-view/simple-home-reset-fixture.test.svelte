@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { MyClubs } from '#lib/features/clubs/index.js';
 	import { MyRatings } from '#lib/features/players/index.js';
 	import SimpleHome from './simple-home.svelte';
 
@@ -30,4 +31,9 @@
 	};
 </script>
 
-<SimpleHome {ratings} waiting={waiting as never} keptDraft={() => false} />
+<SimpleHome
+	{ratings}
+	clubs={new MyClubs(async () => [])}
+	waiting={waiting as never}
+	keptDraft={() => false}
+/>

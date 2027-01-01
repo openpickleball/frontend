@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { GRANTED_CLUB, MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
+import { setClubs } from './club-members';
 import { signIn } from './helpers';
 
 // Each read of a page goes out once per load (frontend#655, frontend#864). Runs against
@@ -83,6 +84,8 @@ const recapShown = (page: Page) =>
 
 // The page, its address, and something that shows once it is ready.
 const opened: [string, string, (page: Page) => Locator][] = [
+	['Home', '/', (page) => page.getByRole('region', { name: 'Your clubs' })],
+	['Simple Home', '/', (page) => page.getByText('Your club', { exact: true })],
 	['Players', '/players', (page) => page.getByRole('heading', { name: /rankings/i })],
 	[
 		'Players by place',
@@ -117,6 +120,10 @@ const opened: [string, string, (page: Page) => Locator][] = [
 
 for (const [name, address, ready] of opened) {
 	test(`${name} sends no read twice as it opens`, async ({ page }) => {
+		if (name.endsWith('Home')) await setClubs(page, [GRANTED_CLUB]);
+		if (name === 'Simple Home') {
+			await page.evaluate(() => localStorage.setItem('simple-view', 'on'));
+		}
 		const reads = recordAll(page);
 		await page.goto(address);
 		await expect(ready(page).first()).toBeVisible();
@@ -128,6 +135,9 @@ for (const [name, address, ready] of opened) {
 			expect(reads.filter((read) => read.includes('/me/insights/recap'))).toHaveLength(1);
 		}
 		expect(reads.filter((read, index) => reads.indexOf(read) !== index)).toEqual([]);
+		if (name.endsWith('Home')) {
+			expect(reads.filter((read) => read.endsWith('/me/clubs'))).toHaveLength(1);
+		}
 		if (name === 'Insights') {
 			expect(reads.filter((read) => read.includes('/group-standing'))).toHaveLength(1);
 		}

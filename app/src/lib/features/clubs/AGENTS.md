@@ -1,6 +1,6 @@
 # Clubs
 
-The rules that are only about clubs (frontend#518 and frontend#993): the admin pages, a club's page, and its rankings, members and matches. Read [app/AGENTS.md](../../../../AGENTS.md) too. Its rules hold here, and its Layout section has the rules that clubs share with other features.
+The rules that are only about clubs (frontend#518 and frontend#993): the admin pages, a club's page, its rankings, members and matches, and your clubs on Home. Read [app/AGENTS.md](../../../../AGENTS.md) too. Its rules hold here, and its Layout section has the rules that clubs share with other features.
 
 Paths start at `app/`, and `plans/` is at the root of the repository. A file named alone is in this folder.
 
@@ -139,3 +139,13 @@ Backend ADRs 0176 and 0177, `plans/club-page/993-matches.md`. They are the secti
 - That line is the only thing the page may say about the rule: never say or hint that a match was left out of this club's list, that nobody has played there, or that a setting is why the list is short or empty (`member-copy.test.ts`).
 - A join, a leave and a home club change don't read the list again, because who is a member has no part in it.
 - The Clubs setting of every player in the match decides, also at clubs the player isn't in, and player search doesn't. So Join says that it is so whether the player joins or not, and never suggest that not joining, leaving a club or leaving player search keeps a match off the page.
+
+## Your clubs on Home
+
+`plans/club-page/993-your-clubs.md`. The way back to a club without its link.
+
+- Home ends with "Your clubs" (`YourClubs`), and Simple Home has a large link for each club after Find a player. Both read `GET me/clubs` through `MyClubs` on each visit, and show the clubs in the order sent, the home club first and marked.
+- They are the clubs the player is in, never `session.clubs`, which holds the clubs the account is an admin of.
+- With no club nothing shows, not even a title. A failed read is not "no club": both pages say that the clubs didn't load, with Try again.
+- They show on your own Home only, never on a player's page or in the preview, and nothing asks for them there.
+- Home has a budget for its first download. So its read and its words are in `memberships.ts` and `your-clubs-copy.ts`, apart from `services.ts` and `copy.ts`. Import from those two in what Home shows.
