@@ -39,8 +39,11 @@
 
 	onMount(() => void view.load());
 
-	// The times are worked out at render. A page left open keeps them until it reloads.
-	const now = new Date();
+	// The times are worked out each time the list is read. A page left open keeps them until then.
+	const now = $derived.by(() => {
+		void view.items;
+		return new Date();
+	});
 
 	let heading = $state<HTMLHeadingElement | null>(null);
 	let list = $state<HTMLUListElement | null>(null);

@@ -18,6 +18,27 @@ export interface SameAccount {
 	stillSameAccount: () => Promise<boolean>;
 }
 
+/**
+ * Ask the backend whether `email` is still the account signed in. `SameAccount.stillSameAccount`
+ * is this for the account at a component's mount.
+ */
+export async function stillSignedInAs(email: string | null): Promise<boolean> {
+	const revision = session.signOutRevision;
+	const state = await refreshSession();
+	// The player signed out here meanwhile, so the answer may be a dropped one. That sign out goes
+	// on by itself.
+	if (session.signOutPending || session.signOutRevision !== revision) return false;
+	if (state.status === 'signed_in') return state.email === email;
+	// The guard goes to Sign in and back. Only an ended session says that it ended. The read put
+	// its answer in the store, unless another account began to sign in here meanwhile
+	// (frontend#609): then the answer was dropped, and that account's session stays as it is.
+	if (state.status === 'signed_out' && session.status === 'signed_out') {
+		session.expire(session.mark());
+	}
+	void invalidateAll();
+	return false;
+}
+
 /** Call while a component initializes: it captures the signed-in account and the mount. */
 export function watchSameAccount(): SameAccount {
 	const email = untrack(() => session.email);
@@ -28,21 +49,6 @@ export function watchSameAccount(): SameAccount {
 
 	return {
 		current: () => mounted && session.isSignedIn && session.email === email,
-		async stillSameAccount() {
-			const revision = session.signOutRevision;
-			const state = await refreshSession();
-			// The player signed out here meanwhile, so the answer may be a dropped one. That sign out goes
-			// on by itself.
-			if (session.signOutPending || session.signOutRevision !== revision) return false;
-			if (state.status === 'signed_in') return state.email === email;
-			// The guard goes to Sign in and back. Only an ended session says that it ended. The read put
-			// its answer in the store, unless another account began to sign in here meanwhile
-			// (frontend#609): then the answer was dropped, and that account's session stays as it is.
-			if (state.status === 'signed_out' && session.status === 'signed_out') {
-				session.expire(session.mark());
-			}
-			void invalidateAll();
-			return false;
-		}
+		stillSameAccount: () => stillSignedInAs(email)
 	};
 }

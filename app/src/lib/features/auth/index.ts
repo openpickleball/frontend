@@ -223,7 +223,7 @@ export { passkeyStepDue } from './passkey-step.js';
 export { default as SignOutButton } from './components/sign-out-button.svelte';
 export { default as SignOutUnsure } from './components/sign-out-unsure.svelte';
 export { default as SignedInAs } from './components/signed-in-as.svelte';
-export { watchSameAccount, type SameAccount } from './same-account.js';
+export { stillSignedInAs, watchSameAccount, type SameAccount } from './same-account.js';
 export { default as AgreementsNotice } from './components/agreements-notice.svelte';
 export { default as DeleteAccountDialog } from './components/delete-account-dialog.svelte';
 export { default as LoginForm } from './components/login-form.svelte';
