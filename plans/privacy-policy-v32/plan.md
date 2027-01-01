@@ -46,6 +46,9 @@ The text itself is in the diff of `site/public/privacy/index.html`.
 | A club's list of matches | 2026-12-29, backend#887 and backend#905 | What you give us (birth month and year); Who can see what (Display name, Your matches, Your clubs, A club's name); Reporting a club; Ages; Your choices |
 | No reset before the pilot, so accounts stay and matches are permanent | 2026-12-28, Brad, backend#711 | The short version; Checking how well ratings predict matches; Matches are permanent; Deleting. Terms: OPEN's pilot; Your information; Ending your use |
 | Which clubs allow an organizer | 2026-12-24, #895 | An organizer's name |
+| Emails that were missing from the list | 2027-01-01, #1063 | Emails OPEN sends |
+| Email people send to OPEN: Cloudflare, Gmail, and about one year | 2027-01-01, Brad, #1063 | Services we use; How long |
+| A match nobody confirms in 30 days is voided | 2027-01-01, #1063 | Terms: matches |
 
 ### Where the text differs from what was collected
 
@@ -63,7 +66,7 @@ The text itself is in the diff of `site/public/privacy/index.html`.
 - **Deleting your account:** the estimated rating is emptied. The engine's values for each match stay.
 - **Predictions:** adds that matches of players aged 13 to 17 count, that nobody can opt out, and that the charts show results from 200 matches.
 
-The Terms go to version 10, only for the reset (last row of the table). No cookie, storage name or third-party script changes.
+The Terms go to version 10, for the reset and for the 30-day limit on a match that nobody confirms. No cookie, storage name or third-party script changes.
 
 ## Merge order
 
@@ -109,3 +112,4 @@ This happens only if the release is not tagged from backend `main` as it was on 
 - 2026-12-29: match predictions, score estimates and the rating change email are now in the present tense, as Brad decided. backend#902 removed `MATCH_PREDICTIONS_ENABLED`, `RATING_SIMULATIONS_ENABLED` and `RATING_CHANGE_EMAILS_ENABLED`, and nothing else holds them back on backend `main` at 729a234a: both questions answer any signed-in player (`apps/ratings/api.py`), the email runs daily at 23:20 UTC (`CELERY_BEAT_SCHEDULE`), and `Player.rating_change_emails` starts on for every player. The app has both questions and the switch for the email under Settings. True once the release is live.
 - 2026-12-29: a club's list of matches now also has the matches of the events in the club's list of events. backend#905 merged as backend#910 and is in the January 2 release. Source: the comment of 2026-12-29 on #778 with the replacement wording, checked against backend `main` at b1736512 (ADR 0177, `apps/events/club_events.py`, `apps/matches/club_matches.py`). Also changed: Reporting a club (the list of events is hidden too while a page is down), Your matches (a match shows a club's name and code only if it was sent with them) and A club's name (which events the list has).
 - 2026-12-31: the private files for checking the ratings will also hold players' estimated ratings, as Brad decided (option A on backend#862). Two sentences, both in the future tense, because no file has been made: what the files used to test the ratings will hold, and that a file made before a player removes the estimate or deletes the account will keep it until its own deletion date. Source: `METHOD.md`, section 2, in `openpickleball/evaluation` at 7eb60ccd. The backend part of backend#862 is not in the January 2 release. It will need this version accepted before such a file can be made. The Terms don't change.
+- 2027-01-01: three gaps from #1063. The list of emails now has the notices about sign-in changes, a changed login email, partner apps, and moderator reviews. Services we use and How long now cover email sent to OPEN: Cloudflare passes it on to Gmail, and it is deleted about one year after the last message, as Brad decided. Gmail does not do that by itself, so it is a task for the owner. The Terms now say that a match nobody confirms within 30 days after it was recorded is voided (`MATCH_CONFIRMATION_EXPIRY_DAYS` in the backend).
