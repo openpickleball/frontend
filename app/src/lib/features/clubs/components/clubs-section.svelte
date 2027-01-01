@@ -1,20 +1,12 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { loadClubs, session } from '#lib/features/auth/index.js';
 	import { ListUnread } from '#lib/features/organizer/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '#lib/ui/empty/index.js';
-	import {
-		Item,
-		ItemActions,
-		ItemContent,
-		ItemDescription,
-		ItemGroup,
-		ItemTitle
-	} from '#lib/ui/item/index.js';
+	import { ItemGroup } from '#lib/ui/item/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import {
@@ -23,9 +15,9 @@
 		CLUBS_ERROR,
 		CLUBS_LOADING,
 		CLUBS_TITLE,
-		CREATE_CLUB,
-		placeOf
+		CREATE_CLUB
 	} from '../copy.js';
+	import ClubRow from './club-row.svelte';
 
 	/** The last section of Organize: the clubs the account is an admin of. Display only. */
 	let content = $state<HTMLDivElement | null>(null);
@@ -59,20 +51,7 @@
 		{#if clubs && clubs.length > 0}
 			<ItemGroup>
 				{#each clubs as club (club.club)}
-					{const place = $derived(placeOf(club))}
-					<li>
-						<Item>
-							{#snippet child({ props })}
-								<a href={resolve(ROUTES.clubManage, { code: club.club })} {...props}>
-									<ItemContent class="wrap-anywhere">
-										<ItemTitle>{club.name}</ItemTitle>
-										{#if place}<ItemDescription>{place}</ItemDescription>{/if}
-									</ItemContent>
-									<ItemActions><ChevronRightIcon aria-hidden="true" /></ItemActions>
-								</a>
-							{/snippet}
-						</Item>
-					</li>
+					<ClubRow {club} href={resolve(ROUTES.clubManage, { code: club.club })} />
 				{/each}
 			</ItemGroup>
 		{/if}

@@ -64,6 +64,14 @@ export const CLUBS_ERROR = "We couldn't load your clubs.";
 export const CLUBS_EMPTY_TITLE = 'No clubs yet';
 export const CLUBS_EMPTY_TEXT = 'Clubs you are an admin of show here.';
 
+// The clubs you are in, on Home and Simple Home.
+
+export const YOUR_CLUBS = 'Your clubs';
+export const HOME_CLUB = 'Home club';
+/** Under a club's name in Simple view. */
+export const YOUR_HOME_CLUB = 'Your home club';
+export const YOUR_CLUB = 'Your club';
+
 // Creating a club, from Settings or the Clubs section.
 
 export const CREATE_CLUB = 'Create a club';

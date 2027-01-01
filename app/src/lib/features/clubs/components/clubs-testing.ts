@@ -3,7 +3,7 @@ import { AppError, type AppErrorFields } from '#lib/api/index.js';
 import { buildCode, type MatchCode, type PlayerCode } from '#lib/domain/index.js';
 import type { RowMatch } from '#lib/features/matches/index.js';
 import type { RankingPage } from '#lib/features/rankings/index.js';
-import type { ClubMatchesPage, ClubProfile } from '../services.js';
+import type { ClubMatchesPage, ClubProfile, MyClub } from '../services.js';
 
 export const OSIER: ClubProfile = {
 	club: 'C-TEST-0001',
@@ -23,6 +23,10 @@ export const BARE: ClubProfile = {
 	city: '',
 	region: ''
 };
+
+/** Two of the clubs the player is in, as `GET me/clubs` sends them: the home club, and one with no place. */
+export const OSIER_MINE: MyClub = { ...OSIER, picture: null, home_club: true };
+export const ALDER_MINE: MyClub = { ...BARE, picture: null, home_club: false };
 
 /** The read of a club's rankings, with nobody in them, for a test about something else. */
 export const noRankings = async (): Promise<RankingPage> => ({
