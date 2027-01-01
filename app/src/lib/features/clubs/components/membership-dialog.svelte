@@ -37,7 +37,7 @@
 	actionVariant={ask?.kind === 'leave' ? 'destructive-solid' : 'default'}
 	onconfirm={() => void membership.confirm()}
 	{onclosed}
-	class="max-h-svh overflow-y-auto wrap-anywhere"
+	class="wrap-anywhere"
 >
 	{#snippet header()}
 		{#if ask}

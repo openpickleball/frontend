@@ -205,7 +205,7 @@
 	bind:problem
 	{busy}
 	action="Remove access"
-	class="max-h-svh overflow-y-auto wrap-anywhere"
+	class="wrap-anywhere"
 	onconfirm={remove}
 	onclosed={() => (closesRemoved ? notice : opener)?.focus()}
 >

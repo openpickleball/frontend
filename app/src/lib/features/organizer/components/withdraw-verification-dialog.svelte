@@ -101,7 +101,7 @@
 	actionVariant={gone ? 'outline' : 'destructive-solid'}
 	onconfirm={withdraw}
 	onclosed={closed}
-	class="max-h-svh overflow-y-auto wrap-anywhere"
+	class="wrap-anywhere"
 >
 	{#snippet header()}
 		<AlertDialogHeader>
