@@ -201,12 +201,16 @@
 	outline-offset: 2px;
 }
 
-/* The logo as a mask, so it takes the text color in both themes. */
+/* The logo as a mask, so it takes the text color in both themes. High contrast mode drops a
+   background, so there it asks for the theme's text color (frontend#1051). */
 @utility mark {
 	display: inline-block;
 	flex: none;
 	background-color: currentColor;
 	mask: url('../lib/assets/mark.svg') center / contain no-repeat;
+	@variant forced-colors {
+		background-color: CanvasText;
+	}
 }
 
 /* Small spaced capitals for kickers and captions, such as the format and date above a match.

@@ -78,12 +78,16 @@
   animation-timing-function: ease-in-out;
 }
 
-/* The logo as a mask, so it takes the text color in both themes. */
+/* The logo as a mask, so it takes the text color in both themes. High contrast mode drops a
+   background, so there it asks for the theme's text color. */
 @utility mark {
   display: inline-block;
   flex: none;
   background-color: currentColor;
   mask: url("../img/mark.svg") center / contain no-repeat;
+  @variant forced-colors {
+    background-color: CanvasText;
+  }
 }
 
 /*

@@ -1,6 +1,12 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { MANAGER_EMAIL, MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
+import {
+	CAPTAIN_EMAIL,
+	MANAGER_EMAIL,
+	MOCK_PASSWORD,
+	PLAYERS,
+	VERIFIED_EMAIL
+} from '../src/lib/mocks/fixtures';
 import { signIn, signInWithCode } from './helpers';
 
 // High contrast mode (frontend#1040). The browser drops our backgrounds there, so these read the
@@ -116,6 +122,57 @@ for (const scheme of ['light', 'dark'] as const) {
 			]);
 			expect(middle).toEqual(page_);
 			expectStandsOut(edge!, page_);
+		});
+
+		test('the logo mark shows in the header', async ({ page }) => {
+			await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+			const mark = page.locator('.mark').filter({ visible: true }).first();
+			await expect(mark).toBeVisible();
+			const page_ = await canvas(page);
+			// The top of the ball, and the hole in its middle.
+			const [ball, hole] = await pixels(mark, [
+				[12, 5],
+				[12, 12]
+			]);
+			expectStandsOut(ball!, page_);
+			expect(hole).toEqual(page_);
+		});
+
+		test('the unread dot shows on the bell', async ({ page }) => {
+			await signInWithCode(page, CAPTAIN_EMAIL);
+			await page.evaluate((email) => {
+				window.__openMock!.edit((state) => {
+					(state.notifications ??= []).push({
+						email,
+						handle: 'mock-notice-new',
+						kind: 'data_export_ready',
+						match: null,
+						createdAt: Math.floor(Date.now() / 1000),
+						readAt: null
+					});
+				});
+			}, CAPTAIN_EMAIL);
+			await page.reload();
+			const dot = page.getByTestId('unread-dot').filter({ visible: true });
+			await expect(dot).toBeVisible();
+			const [middle] = await pixels(dot, [[5, 5]]);
+			expectStandsOut(middle!, await canvas(page));
+		});
+
+		test('the bell shows when it is the current page', async ({ page }) => {
+			await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+			const bell = page.getByTestId('notifications-bell').filter({ visible: true });
+			// The middle of the circle's left side, inside a thick border and outside a thin one.
+			const side = async () => (await pixels(bell, [[2, 22]]))[0]!;
+			await expect(bell).not.toHaveAttribute('aria-current', 'page');
+			const page_ = await canvas(page);
+			expect(await side()).toEqual(page_);
+			await bell.click();
+			await expect(bell).toHaveAttribute('aria-current', 'page');
+			// The pointer and focus leave, so only the current look is left.
+			await page.mouse.move(0, 400);
+			await bell.blur();
+			expectStandsOut(await side(), page_);
 		});
 
 		test('a chart and its key show in the contrast theme', async ({ page }) => {
