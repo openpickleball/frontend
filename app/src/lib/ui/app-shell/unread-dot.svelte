@@ -7,8 +7,10 @@
 	let { class: className }: { class?: string } = $props();
 </script>
 
+<!-- eslint-disable local/no-arbitrary-tailwind-values -- system colors for high contrast mode (frontend#1051); Tailwind has no classes for them -->
 <span
-	class={['size-2.5 rounded-full bg-secondary', className]}
+	class={['size-2.5 rounded-full bg-secondary forced-colors:bg-[CanvasText]', className]}
 	aria-hidden="true"
 	data-testid="unread-dot"
 ></span>
+<!-- eslint-enable local/no-arbitrary-tailwind-values -->

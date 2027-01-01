@@ -12,7 +12,8 @@
 	 * the side nav's logo row from 1024px. It shows the Needs you count, or a dot when only
 	 * notifications are unread. Its name says the same, so the digits are for the eye only. On
 	 * Notifications it is the one current item: a circle in the side nav's current-item colors and a
-	 * heavier icon, with `aria-current="page"`.
+	 * heavier icon, with `aria-current="page"`. High contrast mode draws no fill or ring, and every
+	 * button's transparent border, so there the current circle is a thick border.
 	 */
 	let {
 		pathname,
@@ -33,6 +34,7 @@
 </script>
 
 <!-- 44px target, like the theme toggle. -->
+<!-- eslint-disable local/no-arbitrary-tailwind-values -- system colors for high contrast mode (frontend#1051); Tailwind has no classes for them -->
 <Button
 	variant="ghost"
 	size="icon"
@@ -40,7 +42,7 @@
 	aria-label={bellName(needsYou, unread)}
 	aria-current={current ? 'page' : undefined}
 	class={cn(
-		'relative size-11 rounded-full text-muted hover:text-secondary aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground aria-[current=page]:ring-1 aria-[current=page]:ring-sidebar-border aria-[current=page]:ring-inset',
+		'relative size-11 rounded-full text-muted hover:text-secondary aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground aria-[current=page]:ring-1 aria-[current=page]:ring-sidebar-border aria-[current=page]:ring-inset forced-colors:aria-[current=page]:border-4 forced-colors:aria-[current=page]:border-[Highlight]',
 		className
 	)}
 	data-testid="notifications-bell"
@@ -53,3 +55,4 @@
 		<UnreadDot class="absolute top-2.5 right-2.5 ring-2 ring-primary" />
 	{/if}
 </Button>
+<!-- eslint-enable local/no-arbitrary-tailwind-values -->
