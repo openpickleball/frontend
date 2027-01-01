@@ -14,7 +14,10 @@
  *   `POST matches/` body, `form` what the record form needs to put the match back. It rejects when
  *   nobody is signed in or the device can't store it: say then that the match was not saved.
  * - The queue sends when the account is set (app open, sign-in), when the app comes back to the
- *   screen, on the `online` event and on "Send now". Each answer: a 2xx leaves the queue
+ *   screen, on the `online` event and on "Send now". After a send with no answer, a 5xx or a 429 it
+ *   also tries again by itself, with a growing delay, while the page is on the screen
+ *   (frontend#1060). `setAccountCheck(check)` gives it the question to ask right before each send:
+ *   is this account still the one this tab has signed in? Each answer: a 2xx leaves the queue
  *   (`onSent` hears about it). A 401 or no answer, a 5xx or a 429 keeps it waiting. When the same
  *   teams already have a match that day, it moves to `asking` until the player answers
  *   (`features/same-teams`, frontend#783): `playedAgain(id, shown)` for Yes and `sameMatch(id,

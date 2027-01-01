@@ -25,7 +25,7 @@ export type SendOutcome =
 	| { kind: 'signin' }
 	| { kind: 'mfa' }
 	| { kind: 'agreements' }
-	| { kind: 'retry'; offline: boolean };
+	| { kind: 'retry' };
 
 export const REFUSED_MESSAGE =
 	"We couldn't record this match. You can only record a match you played in.";
@@ -35,15 +35,14 @@ export const INVALID_MESSAGE = "Some details weren't accepted.";
 
 /** Map a failed send onto what the queue does with it. */
 export function outcomeOf(error: unknown): SendOutcome {
-	if (!isAppError(error)) return { kind: 'retry', offline: false };
+	if (!isAppError(error)) return { kind: 'retry' };
 	if (error.code === ACCOUNT_CHANGED) return { kind: 'stopped' };
 	switch (error.kind) {
 		case 'network':
-			return { kind: 'retry', offline: true };
 		case 'server':
 		case 'throttled':
 		case 'csrf':
-			return { kind: 'retry', offline: false };
+			return { kind: 'retry' };
 		case 'unauthenticated':
 			return { kind: 'signin' };
 		case 'duplicate': {

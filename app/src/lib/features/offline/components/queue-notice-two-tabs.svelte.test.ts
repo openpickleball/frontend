@@ -32,7 +32,7 @@ const ask = (...codes: MatchCode[]): SendOutcome => ({
 type Store = ReturnType<typeof memoryStore>;
 /** One tab: its own queue over the device's one store. */
 function tab(store: Store) {
-	const send = vi.fn<() => Promise<SendOutcome>>(async () => ({ kind: 'retry', offline: false }));
+	const send = vi.fn<() => Promise<SendOutcome>>(async () => ({ kind: 'retry' }));
 	const queue = createOfflineQueue({
 		store,
 		send,

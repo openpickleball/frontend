@@ -136,6 +136,8 @@
 		untrack(() => void offlineQueue.setAccount(email));
 	});
 	onDestroy(offlineQueue.start());
+	// The effect above runs a moment after the session changes. No match goes out in between.
+	onDestroy(offlineQueue.setAccountCheck((email) => session.isSignedIn && session.email === email));
 	// On app open, delete matches that waited too long, for every account on this device.
 	void offlineQueue.purgeExpired();
 

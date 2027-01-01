@@ -145,6 +145,13 @@ const sharedCode = [
 		// on Home, Settings and every other page with such a list.
 		name: 'item',
 		test: /src\/lib\/ui\/item\//
+	},
+	{
+		// The session and who may read what. The root layout uses it all, and a file for each module
+		// took about 1 KB more on every page. These import only each other and `core`: a module that
+		// imports a feature's index would bring that whole feature in.
+		name: 'account',
+		test: /src\/lib\/features\/auth\/(account-state|agreements\.svelte|allauth-call|bootstrap|delete-account|guard|reauth\.svelte|session\.svelte|session-read|sign-out|webauthn)\.ts/
 	}
 ];
 

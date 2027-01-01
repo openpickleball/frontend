@@ -25,7 +25,7 @@ const body = (day: string): MatchBody => ({
 let ids = 0;
 async function setup(waiting: number, outcome?: SendOutcome) {
 	let online = false;
-	const send = vi.fn(async (): Promise<SendOutcome> => outcome ?? { kind: 'retry', offline: true });
+	const send = vi.fn(async (): Promise<SendOutcome> => outcome ?? { kind: 'retry' });
 	const queue = createOfflineQueue({
 		store: memoryStore(),
 		send,
@@ -64,7 +64,7 @@ describe('QueueNotice', () => {
 		const store = memoryStore();
 		const queue = createOfflineQueue({
 			store,
-			send: vi.fn(async (): Promise<SendOutcome> => ({ kind: 'retry', offline: true })),
+			send: vi.fn(async (): Promise<SendOutcome> => ({ kind: 'retry' })),
 			online: () => false,
 			exclusive: (work) => work()
 		});
@@ -95,11 +95,13 @@ describe('QueueNotice', () => {
 		const { queue, screen, send, goOnline } = await setup(1);
 		goOnline();
 		queue.online = true;
-		send.mockResolvedValueOnce({ kind: 'retry', offline: false });
+		send.mockResolvedValueOnce({ kind: 'retry' });
 		await queue.flush();
 		await expect.element(screen.getByText('1 match waiting to send')).toBeVisible();
 		await expect
-			.element(screen.getByText("We couldn't send it yet. We'll try again when you open the app."))
+			.element(
+				screen.getByText("We couldn't send it yet. We'll keep trying while the app is open.")
+			)
 			.toBeVisible();
 
 		send.mockResolvedValueOnce({ kind: 'sent', match: { code: 'M-9QF6-RD2K-X3BP' } as Match });
@@ -207,7 +209,7 @@ describe('QueueNotice: the same teams again', () => {
 		const send = vi
 			.fn<() => Promise<SendOutcome>>()
 			.mockResolvedValueOnce({ kind: 'ask', earlier: [earlier(SECOND), earlier(FIRST)] })
-			.mockResolvedValue({ kind: 'retry', offline: false });
+			.mockResolvedValue({ kind: 'retry' });
 		const queue = createOfflineQueue({
 			store,
 			send,
@@ -364,7 +366,7 @@ describe('QueueNotice: focus and a failed delete', () => {
 		// The first try fails, so the notice offers Send now. The second answers when the test says.
 		const send = vi
 			.fn<() => Promise<SendOutcome>>()
-			.mockResolvedValueOnce({ kind: 'retry', offline: false })
+			.mockResolvedValueOnce({ kind: 'retry' })
 			.mockImplementation(
 				() =>
 					new Promise<SendOutcome>((resolve) => {
@@ -398,7 +400,7 @@ describe('QueueNotice: focus and a failed delete', () => {
 		await expect.element(screen.getByText("We're sending it now.")).toBeVisible();
 		expect(screen.container.textContent).not.toContain("couldn't send");
 
-		answer({ kind: 'retry', offline: false });
+		answer({ kind: 'retry' });
 		await expect.element(screen.getByRole('button', { name: 'Send now' })).toBeVisible();
 	});
 

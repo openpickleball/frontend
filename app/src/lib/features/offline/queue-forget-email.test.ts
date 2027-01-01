@@ -26,7 +26,7 @@ function setup() {
 	const store = memoryStore();
 	const queue = createOfflineQueue({
 		store,
-		send: async () => ({ kind: 'retry', offline: true }),
+		send: async () => ({ kind: 'retry' }),
 		online: () => false,
 		newId: () => `id-${++ids}`,
 		now: () => new Date(Date.UTC(2026, 10, 14, 10, 0, 0)),
