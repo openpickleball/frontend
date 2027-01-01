@@ -18,6 +18,7 @@ import {
 	VERIFIED_EMAIL
 } from './fixtures';
 import { cookieJarApi, useMockApi } from './node';
+import { findClub } from './clubs';
 import { mockStore } from './store';
 
 useMockApi();
@@ -207,6 +208,22 @@ describe("answering a moderator's question", () => {
 		// With no question open, another answer is a 409.
 		const again = await api.open.PATCH(GET, { ...path(THISTLE_BAY), body: FORM });
 		expect(again.response.status).toBe(409);
+	});
+});
+
+describe('the form a read returns', () => {
+	it('is the one sent, then the one that answered, with no club that was taken down', async () => {
+		const api = await signedIn(MANAGER_EMAIL);
+		const answered = await api.open.PATCH(GET, {
+			...path(THISTLE_BAY),
+			body: { ...FORM, clubs: [GRANTED_CLUB.toLowerCase()], note: ' A weekly ladder. ' }
+		});
+		const sent: Record<string, unknown> = { ...FORM };
+		delete sent.attests_no_players_under_13;
+		expect(answered.data?.form).toEqual(sent);
+		expect((await api.open.GET(GET, path(THISTLE_BAY))).data?.form).toEqual(sent);
+		findClub(mockStore, GRANTED_CLUB)!.takenDown = true;
+		expect((await api.open.GET(GET, path(THISTLE_BAY))).data?.form.clubs).toEqual([]);
 	});
 });
 

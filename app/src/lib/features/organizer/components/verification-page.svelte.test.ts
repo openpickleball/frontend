@@ -6,7 +6,14 @@ import { goto } from '$app/navigation';
 import { AppError } from '#lib/api/index.js';
 import { ReauthCancelled, session, type OrganizerMembership } from '#lib/features/auth/index.js';
 import * as services from '../services.js';
-import { ANSWER_INTRO, NOT_AN_ADMIN, TWO_FACTOR_TITLE, applyIntro } from '../verification-copy.js';
+import {
+	ANSWER_INTRO,
+	NOT_AN_ADMIN,
+	NO_CLUB_TITLE,
+	TWO_FACTOR_TITLE,
+	applyIntro,
+	noClubText
+} from '../verification-copy.js';
 import YourOrganizers from './your-organizers.svelte';
 import VerificationPage from './verification-page.svelte';
 
@@ -15,6 +22,7 @@ vi.mock('../services.js', async (importOriginal) => ({
 	getVerificationRequest: vi.fn(),
 	checkVerificationRequest: vi.fn(),
 	requestVerification: vi.fn(),
+	answerVerification: vi.fn(),
 	withdrawVerification: vi.fn(),
 	closeOrganizer: vi.fn(),
 	lookupClub: vi.fn()
@@ -57,7 +65,19 @@ const REQUEST: services.VerificationRequest = {
 	dnsRecordName: '_open-verification',
 	expectedValue: 'open-verification=8fQ2xL7vNc3RkT9wYp4HbZ',
 	wellKnownPath: '/.well-known/open-verification.txt',
-	question: null
+	question: null,
+	form: {
+		website: 'https://saltmarsh.example',
+		event_links: ['https://saltmarsh.example/events/ladder'],
+		events_per_month: 4,
+		matches_per_month: 120,
+		submission_method: 'csv',
+		platform_name: '',
+		clubs: ['C-JNPR-4CRT'],
+		note: 'A weekly ladder.',
+		attests_honest_results: true,
+		attests_void_and_unverify: true
+	}
 };
 
 beforeEach(() => {
@@ -69,6 +89,13 @@ beforeEach(() => {
 afterEach(() => session.reset());
 
 const h1 = () => page.getByRole('heading', { level: 1 });
+/** The first press warns that no club is named. */
+async function sendWithNoClub() {
+	const send = page.getByRole('button', { name: 'Send for review' });
+	await send.click();
+	await expect.element(page.getByText(NO_CLUB_TITLE)).toBeVisible();
+	await send.click();
+}
 
 describe('VerificationPage', () => {
 	it('shows the application form when no request is open, with the honest intro', async () => {
@@ -104,23 +131,77 @@ describe('VerificationPage', () => {
 			.toBeVisible();
 	});
 
-	it('opens the answer form from a question, with every field empty, and Cancel goes back', async () => {
-		mocked.getVerificationRequest.mockResolvedValue({
-			...REQUEST,
-			question: {
-				note: 'Can you add a link to a past event?',
-				askedAt: '2026-12-04T10:00:00Z',
-				answerBy: '2026-12-18T15:00:00Z'
-			}
-		});
+	const QUESTION = {
+		note: 'Can you add a link to a past event?',
+		askedAt: '2026-12-04T10:00:00Z',
+		answerBy: '2026-12-18T15:00:00Z'
+	};
+	async function answerForm() {
+		mocked.getVerificationRequest.mockResolvedValue({ ...REQUEST, question: QUESTION });
 		await render(VerificationPage, { code: CODE });
 		await page.getByRole('button', { name: 'Answer by updating the form' }).click();
 		await expect.element(h1()).toHaveTextContent('Answer the moderator');
+	}
+
+	it('fills in the answer form from the request, with the statements unticked, and sends it', async () => {
+		mocked.lookupClub.mockResolvedValue({
+			club: 'C-JNPR-4CRT',
+			name: 'Juniper Court Club',
+			city: 'Brindlequay',
+			region: 'North Fen'
+		});
+		mocked.answerVerification.mockResolvedValue(REQUEST);
+		await answerForm();
 		await expect.element(page.getByText(ANSWER_INTRO)).toBeVisible();
-		await expect.element(page.getByLabelText('Website or social page (optional)')).toHaveValue('');
-		await expect.element(page.getByRole('button', { name: 'Send answer' })).toBeVisible();
+		await expect
+			.element(page.getByLabelText('Website or social page (optional)'))
+			.toHaveValue('https://saltmarsh.example');
+		await expect.element(page.getByText('Juniper Court Club')).toBeVisible();
+		for (const box of page.getByRole('checkbox').all()) {
+			await expect.element(box).not.toBeChecked();
+		}
+		for (const box of page.getByRole('checkbox').all()) await box.click();
+		await page.getByRole('button', { name: 'Send answer' }).click();
+		await expect.element(h1()).toHaveTextContent('Verification request');
+		expect(mocked.answerVerification).toHaveBeenCalledWith(
+			CODE,
+			expect.objectContaining({
+				event_links: ['https://saltmarsh.example/events/ladder'],
+				events_per_month: 4,
+				matches_per_month: 120,
+				submission_method: 'csv',
+				clubs: ['C-JNPR-4CRT'],
+				note: 'A weekly ladder.'
+			}),
+			{}
+		);
+	});
+
+	it("keeps a club's code in the form when its name can't be looked up, and Cancel goes back", async () => {
+		mocked.lookupClub.mockRejectedValue(new Error('offline'));
+		await answerForm();
+		await expect.element(page.getByRole('button', { name: 'Remove C-JNPR-4CRT' })).toBeVisible();
+		await expect.element(page.getByText('C-JNPR-4CRT')).toBeVisible();
 		await page.getByRole('button', { name: 'Cancel' }).click();
 		await expect.element(h1()).toHaveTextContent('Verification request');
+	});
+
+	it('warns before it sends a form with no club, and gives the warning focus', async () => {
+		mocked.lookupClub.mockResolvedValue(null);
+		mocked.answerVerification.mockResolvedValue(REQUEST);
+		await answerForm();
+		await page.getByRole('button', { name: 'Remove C-JNPR-4CRT' }).click();
+		for (const box of page.getByRole('checkbox').all()) await box.click();
+		await page.getByRole('button', { name: 'Send answer' }).click();
+		const warning = page.getByRole('status').filter({ hasText: NO_CLUB_TITLE });
+		await expect.element(warning).toHaveFocus();
+		await expect
+			.element(warning)
+			.toHaveTextContent(`${NO_CLUB_TITLE} ${noClubText('Saltmarsh Open Play', 'Send answer')}`);
+		expect(mocked.answerVerification).not.toHaveBeenCalled();
+		await page.getByRole('button', { name: 'Send answer' }).click();
+		await expect.element(h1()).toHaveTextContent('Verification request');
+		expect(mocked.answerVerification).toHaveBeenCalledOnce();
 	});
 
 	it('asks an admin without two-factor to set it up, and reads nothing', async () => {
@@ -162,7 +243,7 @@ describe('VerificationPage', () => {
 		await page.getByLabelText('Matches a month').fill('120');
 		await page.getByRole('radio', { name: 'A CSV results file, uploaded here' }).click();
 		for (const box of page.getByRole('checkbox').all()) await box.click();
-		await page.getByRole('button', { name: 'Send for review' }).click();
+		await sendWithNoClub();
 		await expect.element(h1()).toHaveTextContent('Verification request');
 		expect(mocked.requestVerification).toHaveBeenCalledWith(
 			CODE,
@@ -189,7 +270,7 @@ describe('VerificationPage', () => {
 		await page.getByLabelText('Matches a month').fill('120');
 		await page.getByRole('radio', { name: 'A CSV results file, uploaded here' }).click();
 		for (const box of page.getByRole('checkbox').all()) await box.click();
-		await page.getByRole('button', { name: 'Send for review' }).click();
+		await sendWithNoClub();
 		await expect.element(h1()).toHaveTextContent('Verification request');
 		await expect.element(page.getByText('Saltmarsh Open Play').first()).toBeVisible();
 		expect(document.body.textContent).not.toContain(NOT_AN_ADMIN);
@@ -274,7 +355,7 @@ describe('the close after a withdrawal', () => {
 		await page.getByLabelText('Matches a month').fill('120');
 		await page.getByRole('radio', { name: 'A CSV results file, uploaded here' }).click();
 		for (const box of page.getByRole('checkbox').all()) await box.click();
-		await page.getByRole('button', { name: 'Send for review' }).click();
+		await sendWithNoClub();
 		await expect.element(h1()).toHaveTextContent('Verification request');
 		expect(button().elements()).toHaveLength(0);
 	});

@@ -9,7 +9,7 @@ import {
 	type FixtureMembership,
 	type FixtureVerificationRequest
 } from './fixtures';
-import { clubGrantsOf } from './clubs';
+import { clubGrantsOf, findClub } from './clubs';
 import { hasMfa } from './mfa';
 import { shownAge } from './player-rules';
 import type { MockAccount, MockStore } from './store';
@@ -67,7 +67,7 @@ type OrganizerVerificationRequestIn = Schemas['OrganizerVerificationRequestIn'];
 type OrganizerVerificationFormOut = Schemas['OrganizerVerificationFormOut'];
 type OrganizerVerificationChecksOut = Schemas['OrganizerVerificationChecksOut'];
 
-/** An open verification request. The form it came with is never kept: the API can't return it. */
+/** An open verification request. */
 export type MockVerificationRequest = FixtureVerificationRequest & {
 	/** Whether the form named a website: only then does the domain check run (and fail here). */
 	website: boolean;
@@ -306,6 +306,18 @@ export function verificationChecksOut(
 	organizer: string,
 	request: MockVerificationRequest
 ) {
+	const form = request.form ?? {
+		attests_honest_results: true,
+		attests_void_and_unverify: true,
+		clubs: [],
+		event_links: ['https://example.org/events'],
+		events_per_month: 4,
+		matches_per_month: 40,
+		note: 'A made-up request for the mock backend.',
+		platform_name: '',
+		submission_method: 'csv',
+		website: request.website ? 'https://example.org' : ''
+	};
 	if (request.running > 0) {
 		request.running -= 1;
 		if (request.running === 0) {
@@ -325,17 +337,13 @@ export function verificationChecksOut(
 		domain_checked_at: request.domainCheckedAt,
 		domain_token: request.domainToken,
 		expected_value: `open-verification=${request.domainToken}`,
-		form: request.form ?? {
-			attests_honest_results: true,
-			attests_void_and_unverify: true,
-			clubs: [],
-			event_links: ['https://example.org/events'],
-			events_per_month: 4,
-			matches_per_month: 40,
-			note: 'A made-up request for the mock backend.',
-			platform_name: 'Example League',
-			submission_method: 'csv',
-			website: 'https://example.org'
+		// A club deleted since, or taken down, is left out.
+		form: {
+			...form,
+			clubs: form.clubs.filter((code) => {
+				const club = findClub(store, code);
+				return club !== undefined && !club.takenDown;
+			})
 		},
 		has_website: request.website,
 		website_host: request.website ? (request.websiteHost ?? 'example.org') : null,
@@ -352,6 +360,25 @@ export function verificationChecksOut(
 		well_known_path: '/.well-known/open-verification.txt'
 	};
 	return out;
+}
+
+/** The form as the backend stores it: texts trimmed, clubs by their stored codes. */
+function storedForm(
+	store: MockStore,
+	body: OrganizerVerificationRequestIn
+): OrganizerVerificationFormOut {
+	return {
+		attests_honest_results: body.attests_honest_results,
+		attests_void_and_unverify: body.attests_void_and_unverify,
+		clubs: (body.clubs ?? []).map((code) => findClub(store, code)?.code ?? code),
+		event_links: body.event_links,
+		events_per_month: body.events_per_month,
+		matches_per_month: body.matches_per_month,
+		note: body.note?.trim() ?? '',
+		platform_name: body.platform_name?.trim() ?? '',
+		submission_method: body.submission_method,
+		website: body.website?.trim() ?? ''
+	};
 }
 
 /** `request_organizer_verification` after the guard: 409 when verified or already open. */
@@ -377,18 +404,7 @@ export function createVerificationRequest(
 		domainToken: `${(store.state.counter += 1).toString(36).padStart(6, '0')}Q2xL7vNc3RkT9w`,
 		website: hasWebsite,
 		websiteHost: hasWebsite ? 'example.org' : null,
-		form: {
-			attests_honest_results: body.attests_honest_results,
-			attests_void_and_unverify: body.attests_void_and_unverify,
-			clubs: body.clubs ?? [],
-			event_links: body.event_links,
-			events_per_month: body.events_per_month,
-			matches_per_month: body.matches_per_month,
-			note: body.note,
-			platform_name: body.platform_name,
-			submission_method: body.submission_method,
-			website: body.website ?? ''
-		},
+		form: storedForm(store, body),
 		domainCheck: 'not_run',
 		domainCheckedAt: null,
 		listingCheck: 'not_run',
@@ -466,6 +482,8 @@ export function answerVerificationQuestion(
 	request.runs += 1;
 	request.question = null;
 	request.website = Boolean(body.website);
+	request.websiteHost = request.website ? 'example.org' : null;
+	request.form = storedForm(store, body);
 	restartChecks(store, request);
 	return { ok: true, value: { organizer: admin.value.organizer } };
 }
