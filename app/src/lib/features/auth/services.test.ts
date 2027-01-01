@@ -537,11 +537,54 @@ describe('password reset', () => {
 	});
 
 	it('sets a new password without signing in, and the new one works', async () => {
-		await resetPassword(MOCK_KEYS.resetPassword, 'a-brand-new-pass-77', { api });
+		await expect(
+			resetPassword(MOCK_KEYS.resetPassword, 'a-brand-new-pass-77', { api })
+		).resolves.toBe('signed_out');
 		expect(session.isSignedIn).toBe(false);
 		await expect(
 			login({ email: VERIFIED_EMAIL, password: 'a-brand-new-pass-77' }, { api })
 		).resolves.toMatchObject({ status: 'signed_in' });
+	});
+
+	it('ends the session here when the same account is signed in, with no word of an expiry', async () => {
+		await login({ email: VERIFIED_EMAIL, password: MOCK_PASSWORD }, { api });
+		await expect(
+			resetPassword(MOCK_KEYS.resetPassword, 'a-brand-new-pass-77', { api })
+		).resolves.toBe('signed_out');
+		expect(session.status).toBe('signed_out');
+		expect(session.expired).toBe(false);
+	});
+
+	it('changes the password while another account is signed in, which stays signed in', async () => {
+		await login({ email: ORGANIZER_EMAIL, password: MOCK_PASSWORD }, { api });
+		await expect(
+			resetPassword(MOCK_KEYS.resetPassword, 'a-brand-new-pass-77', { api })
+		).resolves.toBe('signed_in');
+		expect(session.email).toBe(ORGANIZER_EMAIL);
+		// The link's account has the new password, not the one signed in.
+		expect(mockStore.accountByEmail(VERIFIED_EMAIL)?.password).toBe('a-brand-new-pass-77');
+		expect(mockStore.accountByEmail(ORGANIZER_EMAIL)?.password).toBe(MOCK_PASSWORD);
+	});
+
+	it('takes the account the backend names, when another tab signed it in', async () => {
+		await login({ email: VERIFIED_EMAIL, password: MOCK_PASSWORD }, { api });
+		// Another tab shares the cookie and changed the account.
+		mockStore.login(ORGANIZER_EMAIL, MOCK_PASSWORD);
+		await expect(
+			resetPassword(MOCK_KEYS.resetPassword, 'a-brand-new-pass-77', { api })
+		).resolves.toBe('signed_in');
+		expect(session.email).toBe(ORGANIZER_EMAIL);
+	});
+
+	it.each([
+		['signed_out', null],
+		['signed_in', ORGANIZER_EMAIL]
+	])('is done (%s) when the session cannot be read after it', async (answer, email) => {
+		if (email) await login({ email, password: MOCK_PASSWORD }, { api });
+		server.use(http.get(`${AUTH}/session`, () => HttpResponse.error()));
+		await expect(
+			resetPassword(MOCK_KEYS.resetPassword, 'a-brand-new-pass-77', { api })
+		).resolves.toBe(answer);
 	});
 
 	it('refuses a weak password with a field error', async () => {

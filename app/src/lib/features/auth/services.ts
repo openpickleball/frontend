@@ -4,7 +4,8 @@
  *
  * How this backend behaves (checked against its source), and what that means here:
  * - Verifying an email does NOT sign the player in. `POST email/verify` answers 401.
- * - A password reset with a key does NOT sign the player in either. It also answers 401.
+ * - A password reset with a key does NOT sign the player in either. It also answers 401, or 200
+ *   when another account is signed in in this browser, whose session goes on.
  * - `POST email/verify/resend` always answers 409, because verification is by link, so
  *   there is no resend call here. Signing in again with the same email sends a new link, at
  *   most once every 3 minutes per address (the backend's `confirm_email` rate limit).

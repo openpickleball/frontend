@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { onMount } from 'svelte';
 	import { PASSWORD_MIN_LENGTH, ROUTES, passwordResetSchema } from '#lib/domain/index.js';
@@ -21,12 +22,15 @@
 	import { passwordRuleMessage } from '../password-rules.js';
 	import { offeredProviders } from '../provider-sign-in.js';
 	import { checkResetKey, resetPassword } from '../services.js';
+	import SignOutButton from './sign-out-button.svelte';
 
 	/** The key from the link in the email. */
 	let { key }: { key: string } = $props();
 
 	/** `checking` while we ask whether the link still works. `form` is the normal state. */
 	let step = $state<'checking' | 'form' | 'invalid' | 'done'>('checking');
+	/** Changed, and another account is still signed in in this browser. */
+	let otherAccount = $state(false);
 	let password = $state('');
 	const form = createAuthForm('newpw', ['password']);
 	let heading = $state<HTMLElement | null>(null);
@@ -70,7 +74,7 @@
 				return true;
 			},
 			run: async (data) => {
-				await resetPassword(data.key, data.password);
+				otherAccount = (await resetPassword(data.key, data.password)) === 'signed_in';
 				show('done');
 			},
 			onError: (error, fields) => {
@@ -161,12 +165,19 @@
 			<CardTitle level="h1" id="newpw-title" bind:ref={heading} tabindex={-1} class="outline-none">
 				Password changed
 			</CardTitle>
-			<CardDescription>Sign in with your new password.</CardDescription>
+			<CardDescription>
+				{#if otherAccount}
+					Another account is signed in on this device. Sign out, then sign in with your new
+					password.
+				{:else}
+					Sign in with your new password.
+				{/if}
+			</CardDescription>
 		</CardHeader>
 		<CardContent>
 			<p class="text-sm text-muted">
-				You're signed out on every device, and any passkeys you added are gone. You can add them
-				again once you sign in.
+				{otherAccount ? 'Your account is' : "You're"} signed out on every device, and any passkeys you
+				added are gone. You can add them again once you sign in.
 			</p>
 			{#if providers}
 				<p class="text-sm text-muted">
@@ -181,9 +192,13 @@
 			</p>
 		</CardContent>
 		<CardFooter>
-			<Button href={resolve(ROUTES.login)} class="w-full text-center whitespace-normal">
-				Sign in
-			</Button>
+			{#if otherAccount}
+				<SignOutButton from={() => page.url} class="min-h-11 w-full" />
+			{:else}
+				<Button href={resolve(ROUTES.login)} class="w-full text-center whitespace-normal">
+					Sign in
+				</Button>
+			{/if}
 		</CardFooter>
 	{:else}
 		<CardHeader>

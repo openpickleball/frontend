@@ -4,6 +4,7 @@ import { expect, test } from './fixtures';
 import {
 	MOCK_KEYS,
 	MOCK_PASSWORD,
+	ORGANIZER_EMAIL,
 	UNVERIFIED_EMAIL,
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
@@ -495,6 +496,52 @@ test('reset a password from the emailed link, then sign in with the new one', as
 	await page.getByRole('link', { name: 'Sign in' }).click();
 	await submitSignIn(page, VERIFIED_EMAIL, 'a-brand-new-pass-77');
 	await expect(page).toHaveURL(/\/$/);
+});
+
+const ENDED = /You were signed out|Your session ended/;
+
+async function resetWithSeededKey(page: Page) {
+	await page.goto(`/account/password/reset/key/${MOCK_KEYS.resetPassword}`);
+	await page.getByLabel('New password', { exact: true }).fill('a-brand-new-pass-77');
+	await page.getByRole('button', { name: 'Save new password' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Password changed' })).toBeVisible();
+}
+
+test('a reset for the account signed in here ends at a plain sign-in page', async ({ page }) => {
+	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+	await resetWithSeededKey(page);
+	await expect(page.getByText("You're signed out on every device")).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
+
+	await page.getByRole('link', { name: 'Sign in' }).click();
+	await expect(page).toHaveURL(/\/account\/login$/);
+	await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
+	await expect(page.getByText(ENDED)).toHaveCount(0);
+	await submitSignIn(page, VERIFIED_EMAIL, 'a-brand-new-pass-77');
+	await expect(page).toHaveURL(/\/$/);
+});
+
+test('a reset while another account is signed in says so, and offers Sign out', async ({
+	page
+}) => {
+	await signIn(page, ORGANIZER_EMAIL, MOCK_PASSWORD);
+	await resetWithSeededKey(page);
+	await expect(page.getByText('Another account is signed in on this device.')).toBeVisible();
+	await expect(page.getByText("You're signed out on every device")).toHaveCount(0);
+	await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0);
+	await expectNoViolations(page);
+
+	await page.getByRole('button', { name: 'Sign out' }).click();
+	await expect(page).toHaveURL(/\/account\/login$/);
+	await expect(page.getByText(ENDED)).toHaveCount(0);
+	await submitSignIn(page, VERIFIED_EMAIL, 'a-brand-new-pass-77');
+	await expect(page).toHaveURL(/\/$/);
+
+	// The link is used up.
+	await page.goto(`/account/password/reset/key/${MOCK_KEYS.resetPassword}`);
+	await expect(
+		page.getByRole('heading', { level: 1, name: "This link doesn't work anymore" })
+	).toBeVisible();
 });
 
 test('a reset link that no longer works offers a new one', async ({ page }) => {
