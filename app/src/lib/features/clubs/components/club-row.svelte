@@ -7,7 +7,7 @@
 		ItemDescription,
 		ItemTitle
 	} from '#lib/ui/item/index.js';
-	import { placeOf } from '../copy.js';
+	import { placeOf } from '../your-clubs-copy.js';
 	import type { ClubProfile } from '../services.js';
 
 	/** A club in a list, as a link: its name, and its place when it has one. */

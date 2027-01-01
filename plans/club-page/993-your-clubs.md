@@ -26,7 +26,10 @@ Plan approval: approved ahead for this run by the maintainer, as long as it stay
 - `app/src/lib/features/clubs/copy.ts`: `YOUR_CLUBS`, `HOME_CLUB`, `YOUR_HOME_CLUB`, `YOUR_CLUB`.
 - `app/src/lib/features/clubs/index.ts`: export `YourClubs`, `MyClubs`, and the words Simple Home needs.
 - `app/src/routes/+page.svelte`: a `MyClubs` in `combineSections(feed, clubs)`, and `<YourClubs>` after `PlayerMatches`, inside the element that sets `rendered`.
-- `app/src/lib/features/simple-view/simple-home.svelte`: a `clubs` prop (a `MyClubs` unless a test gives its own). It loads with the ratings in an effect keyed on the code. The ratings' loading state stays until both are in, and `ready` waits for both. The links are `SimpleButton`s with an icon and two lines of label. A failure is `SimpleError` and a Try again `SimpleButton`, where the links would be.
+- `app/src/lib/features/simple-view/simple-home.svelte`: a `clubs` prop (a `MyClubs` unless a test gives its own). It loads with the ratings in an effect keyed on the code. The ratings' loading state stays until both are in, and `ready` waits for both. The buttons under it wait too. They showed before the ratings until now, and the ratings pushed them down (a layout shift of 0.12 to 0.53, when 0.1 is the most a page may have). The links are `SimpleButton`s with an icon and two lines of label. A failure is `SimpleError` and a Try again `SimpleButton`, where the links would be.
+- `app/src/lib/features/clubs/memberships.ts` and `your-clubs-copy.ts` (new): `myMemberships` and the words of a row, out of `services.ts` and `copy.ts`, which re-export `myMemberships` and `placeOf`. The words of this section are here, not in `copy.ts`. Home would otherwise download the strings and calls of every club page. For the same reason `list-unread.svelte` has its own "Try again".
+- `app/src/lib/features/simple-view/index.ts`: `loadSimpleHome` in place of `SimpleHome`. Home loads it with `Late`, only in Simple view, with a loading state, and a message and Try again when it can't load.
+- `app/src/lib/features/matches/components/player-matches.svelte`: `followed`, so the matches have no line under them when Your clubs comes after.
 - Tests, and the docs: the two `AGENTS.md` files and `plans/club-page/plan.md` (Phase 8, by the coordinator).
 
 `features/simple-view` may import `features/clubs`: no feature that clubs uses imports simple-view.
@@ -41,7 +44,7 @@ Plan approval: approved ahead for this run by the maintainer, as long as it stay
 
 ## Risks
 
-- **First download.** Home has a budget of 228 KB (`scripts/check-size.mjs`), and it now imports from `features/clubs`. Only what it uses may come in. Look at `pnpm check:size` before and after, on a `PUBLIC_API_MOCK=off` build. Don't raise the limit without returning `BLOCKED`.
+- **First download.** Home has a budget of 228 KB (`scripts/check-size.mjs`), and it now imports from `features/clubs`. Only what it uses may come in. Look at `pnpm check:size` before and after, on a `PUBLIC_API_MOCK=off` build. Don't raise the limit without returning `BLOCKED`. As built: 226.8 KB before, and 245.1 KB with the plain imports. The two small files brought it to 231.2 KB, still over, so Simple Home, which only a player in Simple view needs, now loads when it is needed. That gives 226.9 KB.
 - **Focus after Try again.** `ListUnread` calls `onretried` when it is gone, also when the player left the page. Then nothing may take focus.
 - **Home waits for one more read.** It goes out at the same time as the others. In exchange, nothing moves.
 - **Another account.** `GET me/clubs` answers for whoever the cookie signs in, as `GET me/matches` on the same page does. The app drops both when its own account changes.
@@ -50,16 +53,16 @@ Chosen not to do: no count, no "See all", no Join or Create a club here, no pict
 
 ## Proof
 
-| Criterion | Test |
-| --- | --- |
-| 1, 2, 6 | `your-clubs.svelte.test.ts`: order, place, Home club once, links, empty, each failure, Try again to clubs, to none, to failure, and after an unmount |
-| 2, 4, 5, 6 | `simple-home-clubs.svelte.test.ts`: the same for the links, their place, one filled button, the loading state until both are in, `ready` |
-| 5, 6, late answers | `my-clubs.test.ts` |
-| 1, 2, 3, 7, 9 | `e2e/your-clubs.spec.ts`: join a club, see it on Home and open it, leave it and it is gone. Simple Home too. None in the preview, with no request. An admin who isn't a member has none. Back keeps the position |
-| 5 | `e2e/steady-loading.spec.ts`: Home and Simple Home, with no club and with three, the clubs last and the ratings last |
-| 7 | `e2e/read-once.spec.ts`: Home, if the file's helper allows it |
-| 8 | `e2e/large-text.spec.ts`: both pages at 320px with the long club name |
-| accessibility | `e2e/a11y.test.ts`: both pages with clubs, in both themes |
+| Criterion          | Test                                                                                                                                                                                                             |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1, 2, 6            | `your-clubs.svelte.test.ts`: order, place, Home club once, links, empty, each failure, Try again to clubs, to none, to failure, and after an unmount                                                             |
+| 2, 4, 5, 6         | `simple-home-clubs.svelte.test.ts`: the same for the links, their place, one filled button, the loading state until both are in, `ready`                                                                         |
+| 5, 6, late answers | `my-clubs.test.ts`                                                                                                                                                                                               |
+| 1, 2, 3, 7, 9      | `e2e/your-clubs.spec.ts`: join a club, see it on Home and open it, leave it and it is gone. Simple Home too. None in the preview, with no request. An admin who isn't a member has none. Back keeps the position |
+| 5                  | `e2e/steady-loading.spec.ts`: Home and Simple Home, with no club and with three, the clubs last and the ratings last                                                                                             |
+| 7                  | `e2e/read-once.spec.ts`: Home, if the file's helper allows it                                                                                                                                                    |
+| 8                  | `e2e/large-text.spec.ts`: both pages at 320px with the long club name                                                                                                                                            |
+| accessibility      | `e2e/a11y.test.ts`: both pages with clubs, in both themes                                                                                                                                                        |
 
 The live drive shows both pages with no club, one club and several with a home club, at 390px and 1280px, in both themes, and a failed read with Try again.
 

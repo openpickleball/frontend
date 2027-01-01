@@ -27,7 +27,8 @@
 		name,
 		cap,
 		allHref,
-		linkRows = false
+		linkRows = false,
+		followed = false
 	}: {
 		/**
 		 * Show only this many rows, as "Recent matches", with no Show more. `allHref` is then the way
@@ -37,6 +38,8 @@
 		allHref?: string;
 		/** Each row opens its match page. For the signed-in player's own profile only. */
 		linkRows?: boolean;
+		/** Another section comes right after, whose line closes the list. */
+		followed?: boolean;
 		/** The parent owns it and loads the first page. */
 		feed: PlayerMatchFeed;
 		/** The profile player's code, as the backend sent it. The rows read the matches from it. */
@@ -118,7 +121,7 @@
 		{:else if feed.count === 0 || feed.items.length === 0}
 			<p class="max-w-md text-muted">No matches yet.</p>
 		{:else}
-			<MatchList matches={shown} {row} label="Matches of {name}" underTitle />
+			<MatchList matches={shown} {row} label="Matches of {name}" underTitle inSection={followed} />
 			{#if !cap && (feed.hasMore || feed.moreStatus === 'error')}
 				<div class="mt-4 grid gap-8">
 					{#if feed.moreStatus === 'error'}

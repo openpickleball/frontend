@@ -1,11 +1,14 @@
 <script lang="ts">
+	import { onDestroy, tick } from 'svelte';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import CircleHelpIcon from '@lucide/svelte/icons/circle-help';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import SearchIcon from '@lucide/svelte/icons/search';
+	import UsersIcon from '@lucide/svelte/icons/users';
 	import { resolve } from '$app/paths';
-	import { loadFailedText } from '#lib/api/index.js';
+	import { AGREEMENTS_REQUIRED_MESSAGE, loadFailedText } from '#lib/api/index.js';
 	import { ROUTES } from '#lib/domain/index.js';
+	import { MyClubs, YOUR_CLUB, YOUR_HOME_CLUB } from '#lib/features/clubs/index.js';
 	import { needsYou, type NeedsYouView } from '#lib/features/matches/index.js';
 	import {
 		FORMAT_LABELS,
@@ -25,39 +28,70 @@
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { ReliabilityMeter } from '#lib/ui/reliability-meter/index.js';
 	import { SimpleButton, SimpleError, SimpleNotice, SimplePage } from '#lib/ui/simple/index.js';
+	import { Spinner } from '#lib/ui/spinner/index.js';
 	import { greeting, waitingText } from './simple-home.js';
 	import UseStandardView from './use-standard-view.svelte';
 
 	let {
 		ratings = new MyRatings(),
+		clubs = new MyClubs(),
 		waiting = needsYou,
 		keptDraft = hasKeptDraft,
 		ready = $bindable(false)
 	}: {
 		/** The player's current ratings. The app's own read unless a test gives its own. */
 		ratings?: MyRatings;
+		/** The clubs the player is in. The app's own read unless a test gives its own. */
+		clubs?: MyClubs;
 		/** The Needs you list the bell reads, so the count agrees with it. */
 		waiting?: Pick<NeedsYouView, 'status' | 'count' | 'matches'>;
 		/** Whether the record form keeps a draft for the player's code. */
 		keptDraft?: (own: string) => boolean;
 		/**
-		 * True once the page has its full height: the code is known, the ratings read has settled
-		 * and the Needs you list is read or failed. Home scrolls back to a kept position only then.
+		 * True once the page has its full height: the code is known, the ratings and the clubs
+		 * have settled and the Needs you list is read or failed. Home scrolls back to a kept position
+		 * only then.
 		 */
 		ready?: boolean;
 	} = $props();
 
-	// The ratings follow the player's code once it is known, and are dropped with it.
+	// The ratings and the clubs follow the player's code once it is known, and are dropped with it.
 	$effect(() => {
 		const code = myCode.status === 'ready' ? myCode.code : null;
 		void ratings.load(code);
-		return () => ratings.cancel();
+		void clubs.load(code);
+		return () => {
+			ratings.cancel();
+			clubs.cancel();
+		};
 	});
+
+	// The page below the notice waits for both, so none of it moves as they come.
+	const loading = $derived(ratings.loading || clubs.status === 'loading');
 
 	// After the load above, so a code that just arrived counts as loading, not as settled.
 	$effect(() => {
-		ready = myCode.status === 'ready' && !ratings.loading && waiting.status !== 'loading';
+		ready = myCode.status === 'ready' && !loading && waiting.status !== 'loading';
 	});
+
+	let heading = $state<HTMLHeadingElement | null>(null);
+	let clubList = $state<HTMLDivElement | null>(null);
+
+	// Try again for the clubs. Its message stays while it reads. Then focus goes to what took their
+	// place, but not once the page is gone, or to take it from where the player moved it.
+	let reading = $state(false);
+	let gone = false;
+	onDestroy(() => (gone = true));
+	async function readClubs() {
+		if (reading) return;
+		reading = true;
+		const answered = await clubs.retry();
+		reading = false;
+		await tick();
+		const focused = document.activeElement;
+		if (gone || !answered || (focused && focused !== document.body)) return;
+		(clubList?.querySelector('a') ?? heading)?.focus();
+	}
 
 	const sent = $derived(ratings.ratings?.ratings ?? []);
 	const doubles = $derived(sent.find((one) => one.format === 'doubles') ?? null);
@@ -126,7 +160,7 @@
 		</SimplePage>
 	{/snippet}
 	{#snippet children(mine)}
-		<SimplePage title={greeting(myCode.firstName, myCode.displayName)}>
+		<SimplePage title={greeting(myCode.firstName, myCode.displayName)} bind:heading>
 			<!-- The notice can arrive after the h1 took focus (frontend#764), so it shows inside a status
 				region that is here from the start and is read out when the notice is added. Out of the
 				flow while empty, so it adds no gap. -->
@@ -144,38 +178,73 @@
 				{/if}
 			</div>
 
-			<div class="grid gap-8">
-				{#if ratings.loading}
-					<LoadingState label="Loading your ratings…" />
-				{:else if ratings.failed}
-					<p>{loadFailedText(ratings.failure, 'your ratings')}</p>
-				{:else if sent.length === 0}
-					<p>You don't have a rating yet. Ratings come from your matches that count.</p>
-				{:else}
-					{#if demonstration}
-						<SimpleNotice title={DEMONSTRATION_LABEL}><p>{OWN_DEMONSTRATION_TEXT}</p></SimpleNotice>
+			{#if loading}
+				<LoadingState label="Loading your ratings…" />
+			{:else}
+				<div class="grid gap-8">
+					{#if ratings.failed}
+						<p>{loadFailedText(ratings.failure, 'your ratings')}</p>
+					{:else if sent.length === 0}
+						<p>You don't have a rating yet. Ratings come from your matches that count.</p>
+					{:else}
+						{#if demonstration}
+							<SimpleNotice title={DEMONSTRATION_LABEL}>
+								<p>{OWN_DEMONSTRATION_TEXT}</p>
+							</SimpleNotice>
+						{/if}
+						{@render rating('doubles')}
+						{#if singles}{@render rating('singles')}{/if}
 					{/if}
-					{@render rating('doubles')}
-					{#if singles}{@render rating('singles')}{/if}
-				{/if}
-			</div>
+				</div>
 
-			<div class="grid gap-4">
-				<SimpleButton
-					variant={oldest ? 'outline' : 'filled'}
-					icon={PlusIcon}
-					href={resolve(ROUTES.record)}
-				>
-					{keptDraft(mine) ? 'Finish the match you started' : 'Record a match'}
-				</SimpleButton>
-				<SimpleButton icon={SearchIcon} href={resolve(ROUTES.players)}>Find a player</SimpleButton>
-				<SimpleButton icon={CircleHelpIcon} href={resolve(ROUTES.help)}>Get help</SimpleButton>
-			</div>
+				<div class="grid gap-4">
+					<SimpleButton
+						variant={oldest ? 'outline' : 'filled'}
+						icon={PlusIcon}
+						href={resolve(ROUTES.record)}
+					>
+						{keptDraft(mine) ? 'Finish the match you started' : 'Record a match'}
+					</SimpleButton>
+					<SimpleButton icon={SearchIcon} href={resolve(ROUTES.players)}>
+						Find a player
+					</SimpleButton>
+					{#if clubs.status === 'error'}
+						<SimpleError
+							role="alert"
+							text={clubs.held
+								? AGREEMENTS_REQUIRED_MESSAGE
+								: loadFailedText(clubs.errorKind, 'your clubs')}
+						/>
+						<SimpleButton
+							aria-disabled={reading}
+							aria-busy={reading}
+							onclick={() => void readClubs()}
+						>
+							{#if reading}<Spinner />{/if}
+							Try again
+						</SimpleButton>
+					{:else if clubs.shown}
+						<div bind:this={clubList} class="grid gap-4">
+							{#each clubs.clubs as club (club.club)}
+								<SimpleButton icon={UsersIcon} href={resolve(ROUTES.club, { code: club.club })}>
+									<span class="block">{club.name}</span>
+									<span class="block font-normal">
+										{club.home_club ? YOUR_HOME_CLUB : YOUR_CLUB}
+									</span>
+								</SimpleButton>
+							{/each}
+						</div>
+					{/if}
+					<SimpleButton icon={CircleHelpIcon} href={resolve(ROUTES.help)}>Get help</SimpleButton>
+				</div>
 
-			<div class="grid gap-4 border-t border-line pt-8">
-				<p>Sharing your profile, insights, charts and organizer tools are in the standard view.</p>
-				<UseStandardView />
-			</div>
+				<div class="grid gap-4 border-t border-line pt-8">
+					<p>
+						Sharing your profile, insights, charts and organizer tools are in the standard view.
+					</p>
+					<UseStandardView />
+				</div>
+			{/if}
 		</SimplePage>
 	{/snippet}
 </OwnCodeGate>

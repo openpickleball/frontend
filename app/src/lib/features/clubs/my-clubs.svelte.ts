@@ -1,5 +1,5 @@
 import { isAgreementsRequired, toAppError, type AppErrorKind } from '#lib/api/index.js';
-import { myMemberships, type MyClub } from './services.js';
+import { myMemberships, type MyClub } from './memberships.js';
 
 /**
  * The clubs the signed-in player is in, for Home and Simple Home (frontend#993). Not
@@ -22,6 +22,11 @@ export class MyClubs {
 
 	constructor(read: () => Promise<MyClub[]> = () => myMemberships()) {
 		this.#read = read;
+	}
+
+	/** Whether Home says anything about clubs: the player has one, or the read failed. */
+	get shown(): boolean {
+		return this.status === 'error' || this.clubs.length > 0;
 	}
 
 	/**

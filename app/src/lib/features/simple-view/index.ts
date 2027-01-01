@@ -9,8 +9,8 @@
  * - `UseStandardView` is the large "Use the standard view" button, the way back from any Simple
  *   page.
  * - `SimpleHome` is Home in Simple view (frontend#759): the greeting, a waiting match, the
- *   ratings, Record a match, Find a player, Get help, and the way back. The Home route renders it
- *   while `simpleView.active` is true.
+ *   ratings, Record a match, Find a player, the player's clubs, Get help, and the way back. The Home
+ *   route loads it with `loadSimpleHome` while `simpleView.active` is true.
  * - `SimpleRecord` is Record a match in Simple view (frontend#761): the record form's own state,
  *   checks, draft and offline queue (`RecordForm`), with its steps ("Other rules", "Someone else",
  *   "Send this match?", the same-teams question and the endings) in the browser's history
@@ -38,7 +38,8 @@ export {
 } from './simple-view.svelte.js';
 export { default as SimpleViewSetting } from './simple-view-setting.svelte';
 export { default as SimpleViewNote } from './simple-view-note.svelte';
-export { default as SimpleHome } from './simple-home.svelte';
+/** `SimpleHome`, for `Late`: only a player in Simple view downloads it (frontend#993). */
+export const loadSimpleHome = () => import('./simple-home.svelte');
 export { default as SimpleRecord } from './simple-record.svelte';
 export type { SimpleRecordStep } from './simple-record.js';
 export { default as SimpleHelp } from './simple-help.svelte';

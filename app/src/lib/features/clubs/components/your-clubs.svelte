@@ -6,7 +6,7 @@
 	import { ListUnread } from '#lib/features/organizer/index.js';
 	import { ItemGroup } from '#lib/ui/item/index.js';
 	import { Section } from '#lib/ui/section/index.js';
-	import { HOME_CLUB, YOUR_CLUBS } from '../copy.js';
+	import { HOME_CLUB, YOUR_CLUBS } from '../your-clubs-copy.js';
 	import type { MyClubs } from '../my-clubs.svelte.js';
 	import ClubRow from './club-row.svelte';
 
@@ -44,7 +44,7 @@
 	}
 </script>
 
-{#if clubs.status === 'error' || clubs.clubs.length > 0}
+{#if clubs.shown}
 	<Section title={YOUR_CLUBS} bind:ref={section} tabindex={-1} class="outline-none">
 		{#if clubs.status === 'error'}
 			<ListUnread

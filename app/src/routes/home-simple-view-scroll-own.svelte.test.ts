@@ -29,6 +29,13 @@ vi.mock('#lib/features/players/services.js', async (importOriginal) => ({
 			})
 	)
 }));
+const clubs = vi.hoisted(() => ({ settle: (() => {}) as (value: unknown) => void }));
+vi.mock('#lib/features/clubs/memberships.js', () => ({
+	myMemberships: () =>
+		new Promise((resolve) => {
+			clubs.settle = resolve;
+		})
+}));
 
 const { default: Home } = await import('./+page.svelte');
 
@@ -72,6 +79,9 @@ async function openSimple(kept: unknown) {
 	// Not before Simple Home has its full height.
 	expect(scrollTo).not.toHaveBeenCalled();
 	ratings.settle({ demonstration: true, ratings: [] });
+	await frame();
+	expect(scrollTo).not.toHaveBeenCalled();
+	clubs.settle([]);
 	await expect.element(page.getByText(/You don't have a rating yet/)).toBeVisible();
 	await frame();
 }
@@ -83,7 +93,7 @@ describe("Simple Home's own scroll position", () => {
 		expect(registration('simple-home')?.capture()).toBe(window.scrollY);
 	});
 
-	it('scrolls back to it once the ratings have come', async () => {
+	it('scrolls back to it once the ratings and the clubs have come', async () => {
 		await openSimple(900);
 		expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 900, behavior: 'instant' });
 	});

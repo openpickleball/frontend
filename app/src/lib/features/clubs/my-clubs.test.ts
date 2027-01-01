@@ -4,7 +4,7 @@ import { AGREEMENTS_REQUIRED } from '#lib/api/index.js';
 import type { ProfileSection } from '#lib/features/players/index.js';
 import { ALDER_MINE, OSIER_MINE, deferred, offline, refusal } from './components/clubs-testing.js';
 import { MyClubs } from './my-clubs.svelte.js';
-import type { MyClub } from './services.js';
+import type { MyClub } from './memberships.js';
 
 const OWN = 'P-TEST-0001';
 const OTHER = 'P-TEST-0002';
@@ -69,6 +69,20 @@ describe('MyClubs', () => {
 		reads[1].reject(offline());
 		await again;
 		expect(clubs.held).toBe(false);
+	});
+
+	it('has something to show with a club, or after a failure', async () => {
+		const { clubs, reads } = held();
+		const first = clubs.load(OWN);
+		expect(clubs.shown).toBe(false);
+		reads[0].resolve([]);
+		await first;
+		expect(clubs.shown).toBe(false);
+		const second = clubs.load(OWN);
+		reads[1].resolve([OSIER_MINE]);
+		await second;
+		expect(clubs.shown).toBe(true);
+		expect((await failed()).clubs.shown).toBe(true);
 	});
 
 	it('drops an answer for an earlier player', async () => {

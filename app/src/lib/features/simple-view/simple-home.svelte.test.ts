@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import type { PlayerCode } from '#lib/domain/index.js';
+import { MyClubs } from '#lib/features/clubs/index.js';
 import type { NeedsYouView } from '#lib/features/matches/index.js';
 import { MyRatings, myCode } from '#lib/features/players/index.js';
 import SimpleHome from './simple-home.svelte';
@@ -48,6 +49,7 @@ function open(
 	});
 	return render(SimpleHome, {
 		ratings: read,
+		clubs: new MyClubs(async () => []),
 		waiting: more.waiting ?? waiting([]),
 		keptDraft: more.keptDraft ?? (() => false)
 	});
@@ -179,7 +181,12 @@ describe('Simple Home with ratings', () => {
 
 	it('shows the loading line while the ratings load', async () => {
 		const read = new MyRatings(() => new Promise(() => {}));
-		await render(SimpleHome, { ratings: read, waiting: waiting([]), keptDraft: () => false });
+		await render(SimpleHome, {
+			ratings: read,
+			clubs: new MyClubs(async () => []),
+			waiting: waiting([]),
+			keptDraft: () => false
+		});
 		await expect.element(page.getByText('Loading your ratings…', { exact: true })).toBeVisible();
 	});
 });

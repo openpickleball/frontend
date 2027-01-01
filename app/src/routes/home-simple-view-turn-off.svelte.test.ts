@@ -5,7 +5,7 @@
  * position in the history entry that the standard Home would scroll to on Back. Made-up data only.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render } from 'vitest-browser-svelte';
+import { cleanup, render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import { goto, snapshot } from '$app/navigation';
 import { myCode } from '#lib/features/players/index.js';
@@ -25,7 +25,9 @@ const SIMPLE =
 const STANDARD =
 	"We can't reach the server, so we can't load your profile. Check your connection and try again.";
 
-afterEach(() => {
+afterEach(async () => {
+	// Unmount first: a mounted gate reads the code again when the store resets.
+	await cleanup();
 	simpleView.chosen = false;
 	simpleView.offNote = false;
 	localStorage.removeItem('simple-view');
