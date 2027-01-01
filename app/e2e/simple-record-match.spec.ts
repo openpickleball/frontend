@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { buildCode } from '../src/lib/domain/codes';
 import { MOCK_PASSWORD, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { expectNoAxeViolations, expectNoSidewaysScroll, signIn } from './helpers';
+import { onlyByButton, expectNoAxeViolations, expectNoSidewaysScroll, signIn } from './helpers';
 
 // Recording a match in Simple view (frontend#761), signed in as player@example.com (Tamsin Vale).
 // Simple view is offered in every build since its release (frontend#764). Every test gets a new browser context, so the mock backend starts from its seed data each time.
@@ -160,18 +160,20 @@ test('a device that is back online claims no missing connection while the match 
 	await openRecord(page);
 	await fillDoubles(page);
 	await keepOnDevice(page);
-	await page.evaluate(() => window.__openMock!.failNext('POST', '/api/v1/matches/', 503));
+	await onlyByButton(page);
+	await page.evaluate(() => window.__openMock!.noAnswer(true));
 	await page.context().setOffline(false);
 	await expect(
 		page
 			.getByRole('main')
-			.getByText("We couldn't send it yet. We'll try again when you open the app.")
+			.getByText("We couldn't send it yet. We'll keep trying while the app is open.")
 			.last()
 	).toBeVisible();
 	await expect(h1(page, 'Match saved on this device')).toBeFocused();
 	await expect(page.getByText(NO_CONNECTION)).toHaveCount(0);
 	await expectReadable(page, '#main');
 
+	await page.evaluate(() => window.__openMock!.noAnswer(false));
 	await page.getByTestId('queue-waiting').getByRole('button', { name: 'Send now' }).click();
 	await expect(h1(page, 'Match sent')).toBeVisible();
 });

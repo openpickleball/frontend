@@ -67,6 +67,25 @@ test('a new match is not sent, and the form is the other player’s own', async 
 	expect(sent).toEqual([]);
 });
 
+test('a match typed before the app comes back to the front cannot go out as the other player', async ({
+	page
+}) => {
+	await fillMatch(page);
+	await page.waitForLoadState('networkidle');
+	const sent = changes(page);
+	await orenSignsInElsewhere(page);
+	// The bell's lists are read again after a minute, which asks who is signed in (frontend#1057).
+	await page.evaluate(() => {
+		const now = Date.now.bind(Date);
+		Date.now = () => now() + 61_000;
+		document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+	});
+	await expect(notice(page)).toBeVisible();
+	await expect(page.getByTestId('chip')).toHaveText(oren.code);
+	await expect(page.getByLabel("Game 1, your team's points")).toHaveValue('');
+	expect(sent).toEqual([]);
+});
+
 test('a waiting match is not sent, and waits for its own player', async ({ page }) => {
 	await fillMatch(page);
 	await page.context().setOffline(true);

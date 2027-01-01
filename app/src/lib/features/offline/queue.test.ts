@@ -201,7 +201,7 @@ describe('OfflineQueue: each answer', () => {
 	});
 
 	it('5xx: keeps it and tries again later', async () => {
-		const { queue, store, send } = await queued({ kind: 'retry', offline: false });
+		const { queue, store, send } = await queued({ kind: 'retry' });
 		expect(queue.waiting).toHaveLength(1);
 		expect(store.all()).toHaveLength(1);
 		expect(queue.reason).toBe('retry');
@@ -211,10 +211,26 @@ describe('OfflineQueue: each answer', () => {
 		expect(queue.reason).toBe('idle');
 	});
 
-	it('no answer: keeps it as offline', async () => {
-		const { queue, store } = await queued({ kind: 'retry', offline: true });
+	it('no answer while online: keeps it and says so, never that there is no connection', async () => {
+		const { queue, store } = await queued({ kind: 'retry' });
+		expect(queue.reason).toBe('retry');
 		expect(store.all()).toHaveLength(1);
-		expect(queue.reason).toBe('offline');
+	});
+
+	it('no answer while offline: keeps it as offline', async () => {
+		const ctx = setup();
+		await ctx.queue.setAccount(AVERY);
+		// The connection goes while the match is on its way.
+		ctx.send.mockImplementation(async () => {
+			ctx.setOnline(false);
+			return { kind: 'retry' };
+		});
+		await ctx.queue.add({ own: OWN, body: body(), form });
+		await ctx.queue.flush();
+		expect(ctx.send).toHaveBeenCalledOnce();
+		expect(ctx.queue.reason).toBe('offline');
+		expect(ctx.queue.online).toBe(false);
+		expect(ctx.store.all()).toHaveLength(1);
 	});
 });
 
@@ -263,7 +279,7 @@ describe('OfflineQueue: the same teams again', () => {
 		const stored: unknown[] = [];
 		send.mockImplementation(async () => {
 			stored.push(store.all()[0].body.separate_from);
-			return { kind: 'retry', offline: false };
+			return { kind: 'retry' };
 		});
 		await queue.playedAgain(queue.asking[0].id, queue.asking[0].problem!.earlier!);
 		await queue.flush();
@@ -347,7 +363,7 @@ describe('OfflineQueue: sending', () => {
 		]);
 		send
 			.mockResolvedValueOnce({ kind: 'sent', match: null })
-			.mockResolvedValueOnce({ kind: 'retry', offline: true });
+			.mockResolvedValueOnce({ kind: 'retry' });
 		setOnline(true);
 		await queue.flush();
 		expect(send.mock.calls.map(([b]) => b.played_on)).toEqual(['2026-11-12', '2026-11-13']);
@@ -516,8 +532,8 @@ describe('OfflineQueue: nothing is dropped silently', () => {
 			{ kind: 'ask', earlier: [{ code: CODE } as Match] },
 			{ kind: 'refused', problem: { kind: 'refused', message: 'No.', fields: {} } },
 			{ kind: 'signin' },
-			{ kind: 'retry', offline: true },
-			{ kind: 'retry', offline: false }
+			{ kind: 'retry' },
+			{ kind: 'retry' }
 		];
 		for (const outcome of outcomes) {
 			const { queue, store, send, sent, setOnline } = setup();

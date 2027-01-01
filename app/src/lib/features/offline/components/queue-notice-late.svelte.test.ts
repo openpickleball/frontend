@@ -9,7 +9,7 @@ import QueueNoticeLate from './queue-notice-late.svelte';
 async function setup(waiting: number, load: () => Promise<typeof notice>) {
 	const queue = createOfflineQueue({
 		store: memoryStore(),
-		send: async () => ({ kind: 'retry', offline: true }),
+		send: async () => ({ kind: 'retry' }),
 		online: () => false,
 		newId: () => 'n1',
 		exclusive: (work) => work()

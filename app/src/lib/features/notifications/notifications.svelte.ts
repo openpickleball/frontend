@@ -1,6 +1,7 @@
 import { isAppError, type AppErrorKind } from '#lib/api/index.js';
 import {
 	NOTIFICATIONS_PAGE_SIZE,
+	NOTIFICATIONS_MAX_PAGE,
 	listNotifications as appListNotifications,
 	markAllNotificationsRead as appMarkAll,
 	markNotificationRead as appMarkRead,
@@ -13,13 +14,14 @@ export type NotificationsStatus = 'loading' | 'ready' | 'error';
 
 /** The calls the list makes, swappable in tests. */
 export interface NotificationsApi {
-	list(offset: number): Promise<NotificationPage>;
+	/** `limit` is the page size when left out. */
+	list(offset: number, limit?: number): Promise<NotificationPage>;
 	markRead(handle: string): Promise<void>;
 	markAll(): Promise<number>;
 }
 
 const appCalls: NotificationsApi = {
-	list: (offset) => appListNotifications(offset, { limit: NOTIFICATIONS_PAGE_SIZE }),
+	list: (offset, limit) => appListNotifications(offset, { limit }),
 	markRead: (handle) => appMarkRead(handle),
 	markAll: () => appMarkAll()
 };
@@ -51,9 +53,13 @@ export class NotificationsView {
 	markingAll = $state(false);
 	/** Why the last "Mark all as read" failed, or null. */
 	markAllErrorKind = $state<AppErrorKind | null>(null);
+	/** When the list was last read, in ms. Null while it was never read. */
+	readAt: number | null = null;
 
 	#calls: NotificationsApi;
 	#pending: Promise<void> | null = null;
+	/** The read on its way is a `readAgain()` that no `load()` joined. */
+	#quiet = false;
 	/** Bumped by every read, to drop the older of two list reads. */
 	#run = 0;
 	/** Bumped only by `reset()`, to drop answers meant for another account. */
@@ -78,6 +84,25 @@ export class NotificationsView {
 	 * ask once between them. It never throws: read `status` and `errorKind`.
 	 */
 	load(): Promise<void> {
+		this.#quiet = false;
+		// The list stays on screen while it is read again. Only the first read shows loading.
+		if (this.status !== 'ready') this.status = 'loading';
+		return this.#share();
+	}
+
+	/**
+	 * Read the list again in the background, such as when the app comes back to the front. What the
+	 * player sees stays as it is until the answer comes, and when the read fails. As many are read as
+	 * are shown, so a list with older pages doesn't get shorter. Nothing while the list was never
+	 * read, or while an older page is on its way.
+	 */
+	async readAgain(): Promise<void> {
+		if (this.readAt === null || this.loadingMore) return;
+		if (!this.#pending) this.#quiet = true;
+		await this.#share();
+	}
+
+	#share(): Promise<void> {
 		if (!this.#pending) {
 			const pending = this.#read().finally(() => {
 				if (this.#pending === pending) this.#pending = null;
@@ -89,17 +114,19 @@ export class NotificationsView {
 
 	async #read(): Promise<void> {
 		const run = ++this.#run;
-		// The list stays on screen while it is read again. Only the first read shows loading.
-		if (this.status !== 'ready') this.status = 'loading';
+		this.readAt = Date.now();
+		const shown = Math.min(this.items.length, NOTIFICATIONS_MAX_PAGE);
 		try {
-			const page = await this.#calls.list(0);
+			const page = await (this.#quiet && shown > NOTIFICATIONS_PAGE_SIZE
+				? this.#calls.list(0, shown)
+				: this.#calls.list(0));
 			if (run !== this.#run) return;
 			this.#take(page, page.items);
 			this.errorKind = null;
 			this.moreErrorKind = null;
 			this.status = 'ready';
 		} catch (error) {
-			if (run !== this.#run) return;
+			if (run !== this.#run || this.#quiet) return;
 			this.errorKind = errorKind(error);
 			this.status = 'error';
 		}
@@ -177,6 +204,7 @@ export class NotificationsView {
 		this.#account++;
 		this.#run++;
 		this.#pending = null;
+		this.readAt = null;
 		this.status = 'loading';
 		this.errorKind = null;
 		this.items = [];

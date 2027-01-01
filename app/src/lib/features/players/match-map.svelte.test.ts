@@ -89,10 +89,12 @@ beforeEach(() => {
 	document.body.style.margin = '0';
 	opened = [];
 	window.addEventListener('click', stay);
+	window.addEventListener('contextmenu', stay);
 });
 
 afterEach(async () => {
 	window.removeEventListener('click', stay);
+	window.removeEventListener('contextmenu', stay);
 	await cleanup();
 	document.body.removeAttribute('style');
 	document.documentElement.style.fontSize = '';
@@ -378,6 +380,7 @@ describe('by pointer', () => {
 	it('leaves a click with a key held to the browser, where marks overlap too', async () => {
 		await show(await loaded(FULL));
 		await expect.poll(() => marks().elements().length).toBe(6);
+		// On a Mac, a click with Control held is a right click: a contextmenu event and no click.
 		for (const modifier of ['Control', 'Shift', 'Meta', 'Alt'] as const) {
 			await press(1, { modifiers: [modifier] });
 		}

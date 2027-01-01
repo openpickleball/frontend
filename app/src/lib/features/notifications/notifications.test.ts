@@ -197,4 +197,55 @@ describe('NotificationsView', () => {
 		expect(view.loadingMore).toBe(false);
 		expect(view.items).toEqual([]);
 	});
+
+	it('reads again in the background only once the list was read', async () => {
+		const calls = fakeCalls();
+		await new NotificationsView(calls).readAgain();
+		expect(calls.list).not.toHaveBeenCalled();
+	});
+
+	it('keeps the list when a read in the background fails, and not when the page asked too', async () => {
+		const list = vi
+			.fn<NotificationsApi['list']>()
+			.mockResolvedValueOnce(pageOf([notice('a')]))
+			.mockRejectedValue(network());
+		const view = new NotificationsView(fakeCalls({ list }));
+		await view.load();
+		await view.readAgain();
+		expect([view.status, view.unread, view.errorKind]).toEqual(['ready', true, null]);
+		void view.readAgain();
+		await view.load();
+		expect(list).toHaveBeenCalledTimes(3);
+		expect([view.status, view.errorKind]).toEqual(['error', 'network']);
+	});
+
+	it('reads as many again as it shows, so the list gets no shorter', async () => {
+		const many = Array.from({ length: 30 }, (_, index) => notice(`n${index}`));
+		const list = vi.fn<NotificationsApi['list']>(async (offset, limit = 20) =>
+			pageOf(many.slice(offset, offset + limit), many.length)
+		);
+		const view = new NotificationsView(fakeCalls({ list }));
+		await view.load();
+		await view.loadMore();
+		expect(view.items).toHaveLength(30);
+		await view.readAgain();
+		expect(list).toHaveBeenLastCalledWith(0, 30);
+		expect(view.items).toHaveLength(30);
+	});
+
+	it('leaves an older page that is on its way alone', async () => {
+		let answerMore: (page: NotificationPage) => void = () => {};
+		const list = vi
+			.fn<NotificationsApi['list']>()
+			.mockResolvedValueOnce(pageOf([notice('a')], 2))
+			.mockImplementationOnce(() => new Promise((resolve) => (answerMore = resolve)));
+		const view = new NotificationsView(fakeCalls({ list }));
+		await view.load();
+		const more = view.loadMore();
+		await view.readAgain();
+		expect(list).toHaveBeenCalledTimes(2);
+		answerMore(pageOf([notice('b')], 2));
+		await more;
+		expect(view.items.map((n) => n.handle)).toEqual(['a', 'b']);
+	});
 });

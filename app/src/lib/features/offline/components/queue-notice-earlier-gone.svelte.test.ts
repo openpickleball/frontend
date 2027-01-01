@@ -73,8 +73,7 @@ it('keeps the match and lets the player choose when none of them is there any mo
 
 it('asks only about the ones that are still there, and Yes names only those', async () => {
 	const { store, send, screen } = await askedAbout([earlier(SECOND)], {
-		kind: 'retry',
-		offline: false
+		kind: 'retry'
 	});
 	await expect
 		.element(screen.getByText('OPEN already has a match between these teams on this day:'))

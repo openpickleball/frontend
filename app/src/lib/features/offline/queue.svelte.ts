@@ -9,12 +9,13 @@ import type { MatchBody, Problem, QueuedMatch } from './types.js';
 /**
  * Why the waiting matches are still waiting, after the last try.
  * - `idle`: nothing has stopped them. They go on the next send.
- * - `offline`: there was no connection.
+ * - `offline`: the device says that it has no connection.
  * - `signin`: the backend answered 401. They go once the player signs in again.
  * - `mfa`: the backend answered 403 `mfa_required`. They go once the session passes two-factor.
  * - `agreements`: the backend answered 403 `agreements_required`. They go once the player accepts
  *   the updated terms.
- * - `retry`: the server failed or was busy. They go on the next try.
+ * - `retry`: there was no answer though the device says it is online, as on a weak connection, or the
+ *   server failed or was busy. They go on the next try, which comes by itself (frontend#1060).
  */
 export type WaitReason = 'idle' | 'offline' | 'signin' | 'mfa' | 'agreements' | 'retry';
 
@@ -28,11 +29,16 @@ export type SentMatch = {
 
 export type QueueDeps = {
 	store: QueueStore;
-	/** Send one match. `stillMine` says whether the queue still shows the account it belongs to. */
+	/**
+	 * Send one match. `stillMine` says whether the account it belongs to is still the one shown here
+	 * and the one this tab has signed in.
+	 */
 	send: (body: MatchBody, options: { stillMine: () => boolean }) => Promise<SendOutcome>;
 	accountKey: (email: string) => Promise<string>;
 	/** What the browser says about the connection. */
 	online: () => boolean;
+	/** Is the page on the screen? Nothing is tried again by itself while it isn't. */
+	visible: () => boolean;
 	newId: () => string;
 	now: () => Date;
 	/**
@@ -50,6 +56,11 @@ export type NewQueuedMatch = { own: string; body: MatchBody; form: unknown };
 
 /** How long to wait before trying again when another tab held the send lock. */
 export const LOCK_RETRY_MS = 2000;
+
+/** How long to wait before the first try by itself after a failed send. Each next wait is double. */
+export const RETRY_FIRST_MS = 5000;
+/** The longest wait between two tries by itself. */
+export const RETRY_MAX_MS = 60_000;
 
 const LOCK_NAME = 'open-offline-queue';
 
@@ -117,6 +128,18 @@ export class OfflineQueue {
 	/** Set when the last try found another tab holding the send lock. */
 	#lockBusy = false;
 	#retryTimer: ReturnType<typeof setTimeout> | null = null;
+	/** How many tries by itself were planned since the last thing that changed. */
+	#tries = 0;
+	/** True from `start()` until its stop: only then does a failed send try again by itself. */
+	#started = false;
+	/** True while `#flush` runs. */
+	#trying = false;
+	/**
+	 * Set for a try by itself. It doesn't show as `sending`: the notice is a live region, and a screen
+	 * reader would say each try.
+	 */
+	#quiet = false;
+	#checkAccount: ((email: string) => boolean) | null = null;
 	/** The questions a read found all gone, so a read that is behind can't mark one twice. */
 	#foundGone: string[] = [];
 	#listeners: ((sent: SentMatch[]) => void)[] = [];
@@ -152,6 +175,7 @@ export class OfflineQueue {
 		const account = email ? await this.#deps.accountKey(email) : null;
 		if (run !== this.#run) return;
 		if (account === this.#account) return;
+		this.#stopRetrying();
 		this.#account = account;
 		this.#email = account ? email : null;
 		this.items = [];
@@ -188,15 +212,22 @@ export class OfflineQueue {
 		};
 		await this.#deps.store.put(item);
 		if (account === this.#account) this.items = [...this.items, item];
-		this.online = this.#deps.online();
-		if (!this.online) this.reason = 'offline';
+		this.#readOnline();
 		this.#sendSoon();
 		return item;
 	}
 
 	/** Send every waiting match, oldest first. Stops at the first one that must wait. */
 	flush(): Promise<void> {
+		this.#quiet = false;
+		// A try by itself may be under way. Somebody asked for this one, so show it.
+		if (this.#trying && this.#account) this.sending = true;
+		return this.#startFlush();
+	}
+
+	#startFlush(): Promise<void> {
 		this.#flushing ??= (async () => {
+			this.#clearTimer();
 			try {
 				do {
 					this.#again = false;
@@ -205,26 +236,67 @@ export class OfflineQueue {
 			} finally {
 				this.#flushing = null;
 			}
-			// Another tab held the lock, and it may have read its list before this tab added a
-			// match. Try again once the lock is likely free.
-			if (this.#lockBusy && this.#account && this.waiting.length > 0) this.#retryLater();
+			this.#planNext();
 		})();
 		return this.#flushing;
 	}
 
-	#retryLater(): void {
-		if (this.#retryTimer) return;
+	/** Plan the next try, when one could help. */
+	#planNext(): void {
+		const waits = this.#account !== null && this.waiting.length > 0;
+		// Another tab held the lock, and it may have read its list before this tab added a
+		// match. Try again once the lock is likely free.
+		if (waits && this.#lockBusy) {
+			this.#tryIn(LOCK_RETRY_MS, () => true);
+			return;
+		}
+		if (!waits || this.reason !== 'retry') {
+			this.#tries = 0;
+			return;
+		}
+		// Coming back to the screen sends, so a hidden page needs no timer.
+		if (!this.#started || !this.#deps.visible()) return;
+		const wait = Math.min(RETRY_FIRST_MS * 2 ** this.#tries, RETRY_MAX_MS);
+		this.#tries++;
+		this.#tryIn(wait, () => this.reason === 'retry' && this.#deps.visible());
+	}
+
+	/** Try by itself after `wait`, if `still` holds by then. */
+	#tryIn(wait: number, still: () => boolean): void {
+		this.#clearTimer();
 		this.#retryTimer = setTimeout(() => {
 			this.#retryTimer = null;
-			void this.flush();
-		}, LOCK_RETRY_MS);
+			if (this.#flushing || this.waiting.length === 0 || !still()) return;
+			this.#quiet = true;
+			void this.#startFlush();
+		}, wait);
+	}
+
+	#clearTimer(): void {
+		if (this.#retryTimer) clearTimeout(this.#retryTimer);
+		this.#retryTimer = null;
+	}
+
+	#stopRetrying(): void {
+		this.#clearTimer();
+		this.#tries = 0;
+	}
+
+	/** Read what the browser says about the connection. Only that makes the reason `offline`. */
+	#readOnline(): void {
+		this.online = this.#deps.online();
+		if (!this.online) this.reason = 'offline';
+		else if (this.reason === 'offline') this.reason = 'idle';
 	}
 
 	async #flush(): Promise<void> {
 		const account = this.#account;
 		const run = this.#run;
-		if (!account) return;
-		this.sending = true;
+		const email = this.#email;
+		if (!account || !email) return;
+		const stillMine = () => run === this.#run && (this.#checkAccount?.(email) ?? true);
+		this.#trying = true;
+		if (!this.#quiet) this.sending = true;
 		const sent: SentMatch[] = [];
 		this.#lockBusy = false;
 		try {
@@ -233,12 +305,17 @@ export class OfflineQueue {
 				await this.#reload(run);
 				for (const item of this.waiting) {
 					if (run !== this.#run) return;
-					this.online = this.#deps.online();
-					if (!this.online) {
-						this.reason = 'offline';
-						return;
+					if (this.sent.has(item.id)) {
+						// The backend has it, but the device failed to delete it. Never send it again.
+						await this.#deps.store.remove(item.id);
+						if (run !== this.#run) return;
+						this.items = this.items.filter((i) => i.id !== item.id);
+						sent.push({ code: this.sent.get(item.id) ?? null, match: null });
+						continue;
 					}
-					const outcome = await this.#deps.send(item.body, { stillMine: () => run === this.#run });
+					this.#readOnline();
+					if (!this.online) return;
+					const outcome = await this.#deps.send(item.body, { stillMine });
 					const done = await this.#settle(item, outcome, run);
 					if (done) sent.push(done);
 					if (
@@ -258,6 +335,7 @@ export class OfflineQueue {
 			// The store failed. What is stored is still there for the next try.
 			if (run === this.#run) this.reason = 'retry';
 		} finally {
+			this.#trying = false;
 			if (run === this.#run) this.sending = false;
 		}
 		// Tell listeners only while this account is still the one shown: a match sent for an
@@ -273,7 +351,10 @@ export class OfflineQueue {
 			case 'sent': {
 				// The backend has it, whoever is signed in now. Say so before the delete, so a read of the
 				// store never shows it as gone for no reason.
-				if (current) this.sent.set(item.id, outcome.match?.code ?? null);
+				if (current) {
+					this.sent.set(item.id, outcome.match?.code ?? null);
+					this.#tries = 0;
+				}
 				await this.#deps.store.remove(item.id);
 				if (current) this.items = this.items.filter((i) => i.id !== item.id);
 				return { code: outcome.match?.code ?? null, match: outcome.match };
@@ -307,7 +388,9 @@ export class OfflineQueue {
 				return null;
 			}
 			case 'stopped':
-				// The account change already decided whether the match stays on the device.
+				// The account change already decided whether the match stays on the device. With no change
+				// here yet, such as when the account changed back meanwhile, try again later.
+				if (current) this.reason = 'retry';
 				return null;
 			case 'signin':
 				if (current) this.reason = 'signin';
@@ -319,7 +402,10 @@ export class OfflineQueue {
 				if (current) this.reason = 'agreements';
 				return null;
 			case 'retry':
-				if (current) this.reason = outcome.offline ? 'offline' : 'retry';
+				if (current) {
+					this.reason = 'retry';
+					this.#readOnline();
+				}
 				return null;
 		}
 	}
@@ -490,8 +576,7 @@ export class OfflineQueue {
 	async forget(): Promise<void> {
 		const account = this.#account;
 		this.#run++;
-		if (this.#retryTimer) clearTimeout(this.#retryTimer);
-		this.#retryTimer = null;
+		this.#stopRetrying();
 		this.#account = null;
 		this.#email = null;
 		this.items = [];
@@ -524,24 +609,44 @@ export class OfflineQueue {
 	}
 
 	/**
-	 * Send again when the connection comes back and when the app comes back to the screen. There
-	 * is no Background Sync, because iOS doesn't have it. Returns a function that stops listening.
+	 * Ask `check` right before each match is sent whether the account with this email is still the one
+	 * this tab has signed in. `setAccount` can come a moment after the session changed, and the API
+	 * client, which asks the backend before every change, compares its answer with the session and
+	 * not with this queue. `check` must answer at once, so nothing can change in between. Returns a
+	 * stop.
+	 */
+	setAccountCheck(check: (email: string) => boolean): () => void {
+		this.#checkAccount = check;
+		return () => {
+			if (this.#checkAccount === check) this.#checkAccount = null;
+		};
+	}
+
+	/**
+	 * Send again when the connection comes back, when the app comes back to the screen and, after a
+	 * send that got no answer, by itself with a growing delay while the page is on the screen. There
+	 * is no Background Sync, because iOS doesn't have it. Returns a function that stops this.
 	 */
 	start(target: Pick<Window, 'addEventListener' | 'removeEventListener'> = window): () => void {
+		this.#started = true;
 		const update = () => {
-			this.online = this.#deps.online();
-			if (this.online && this.waiting.length > 0) void this.flush();
+			this.#readOnline();
+			if (!this.online) return;
+			this.#tries = 0;
+			if (this.waiting.length > 0) void this.flush();
 		};
 		const offline = () => {
 			this.online = false;
 		};
 		const visible = () => {
-			if (typeof document === 'undefined' || document.visibilityState === 'visible') update();
+			if (this.#deps.visible()) update();
 		};
 		target.addEventListener('online', update);
 		target.addEventListener('offline', offline);
 		target.addEventListener('visibilitychange', visible);
 		return () => {
+			this.#started = false;
+			this.#stopRetrying();
 			target.removeEventListener('online', update);
 			target.removeEventListener('offline', offline);
 			target.removeEventListener('visibilitychange', visible);
@@ -566,6 +671,9 @@ export function createOfflineQueue(deps: Partial<QueueDeps> = {}): OfflineQueue 
 		send: deps.send ?? sendQueued,
 		accountKey: deps.accountKey ?? accountKey,
 		online: deps.online ?? (() => typeof navigator === 'undefined' || navigator.onLine !== false),
+		visible:
+			deps.visible ??
+			(() => typeof document === 'undefined' || document.visibilityState === 'visible'),
 		newId: deps.newId ?? (() => crypto.randomUUID()),
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a timestamp to store, not state
 		now: deps.now ?? (() => new Date()),

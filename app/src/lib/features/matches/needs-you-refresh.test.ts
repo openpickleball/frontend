@@ -44,3 +44,55 @@ it('drops a read that started before the change, and reads the list again', asyn
 	expect(view.matches.map((match) => match.code)).toEqual([NEW.code]);
 	expect(view.status).toBe('ready');
 });
+
+it('reads again in the background only once the list was read', async () => {
+	await view.readAgain();
+	expect(list).not.toHaveBeenCalled();
+});
+
+it('keeps the list and its state while it reads again, and when that read fails', async () => {
+	list.mockImplementationOnce(async () => gives([OLD]));
+	await view.load();
+	let fail: (error: Error) => void = () => undefined;
+	list.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)));
+	const again = view.readAgain();
+	expect([view.status, view.count]).toEqual(['ready', 1]);
+	fail(new Error('down'));
+	await again;
+	expect([view.status, view.count]).toEqual(['ready', 1]);
+});
+
+it('says that a read failed to a caller that asked for the list meanwhile', async () => {
+	list.mockImplementationOnce(async () => gives([OLD]));
+	await view.load();
+	let fail: (error: Error) => void = () => undefined;
+	list.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)));
+	void view.readAgain();
+	const read = view.read();
+	fail(new Error('down'));
+	await expect(read).rejects.toThrow('down');
+	expect(list).toHaveBeenCalledTimes(2);
+	expect(view.status).toBe('error');
+});
+
+it('does not undo a confirm made while the read was out', async () => {
+	list.mockImplementationOnce(async () => gives([OLD]));
+	await view.load();
+	let answer = () => {};
+	list.mockImplementationOnce(
+		(_states, _offset, options) =>
+			new Promise((resolve) => {
+				answer = () => {
+					// As the service does: the answer goes into the read's own cache.
+					options?.cache?.rememberAll([OLD, NEW]);
+					resolve({ items: [OLD, NEW], count: 2 });
+				};
+			})
+	);
+	const again = view.readAgain();
+	cache.remember({ ...OLD, viewerState: 'waiting' });
+	answer();
+	await again;
+	expect(cache.get(OLD.code)?.viewerState).toBe('waiting');
+	expect(view.matches.map((match) => match.code)).toEqual([NEW.code]);
+});

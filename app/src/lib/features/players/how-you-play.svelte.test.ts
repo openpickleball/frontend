@@ -280,6 +280,10 @@ describe('the drawings fit', () => {
 		[672, '']
 	])('at %ipx with root text "%s", nothing is clipped or overlaps', async (width, size) => {
 		document.documentElement.style.fontSize = size;
+		// The app's font, as `app.html` sets it. Without it the labels are in the system's font, which
+		// is wider on a Mac than the room the chart leaves for them (frontend#1052).
+		document.body.style.fontFamily = 'var(--font-body)';
+		await document.fonts.load('12px "Instrument Sans"');
 		const wide = matches([11, 0], [0, 11], [11, 11], [11, 9], [9, 11], [15, 13]);
 		await show(await loaded({ ...FULL, matches: wide }), width);
 		await expect.poll(() => dots().elements().length).toBe(6);

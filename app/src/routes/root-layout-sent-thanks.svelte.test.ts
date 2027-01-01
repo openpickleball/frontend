@@ -38,7 +38,7 @@ vi.mock('#lib/features/notifications/services.js', async (importOriginal) => ({
 const EMAIL = 'quill@example.com';
 const RECORDED = buildCode('match', 'REC1111AAAA') as MatchCode;
 const sent: SendOutcome = { kind: 'sent', match: { code: RECORDED } as unknown as Match };
-const waits: SendOutcome = { kind: 'retry', offline: true };
+const waits: SendOutcome = { kind: 'retry' };
 const refused: SendOutcome = {
 	kind: 'refused',
 	problem: { kind: 'duplicate', message: 'Made-up refusal.', fields: {} }

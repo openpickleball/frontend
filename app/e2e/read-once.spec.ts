@@ -111,6 +111,7 @@ const opened: [string, string, (page: Page) => Locator][] = [
 		`/clubs/${GRANTED_CLUB}`,
 		(page) => page.getByRole('list', { name: 'Matches at this club' })
 	],
+	['Notifications', '/notifications', (page) => page.getByTestId('needs-you-row')],
 	['Settings', '/settings', (page) => page.getByRole('switch', { name: /recorded/i })],
 	['Profile visibility', '/profile/privacy', (page) => page.getByTestId('settings')],
 	['Profile details', '/profile/details', (page) => page.locator('#profile-city')],

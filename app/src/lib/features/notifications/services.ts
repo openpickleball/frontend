@@ -34,6 +34,9 @@ export function readStamp(): string {
 /** Notifications per page, the API's default. */
 export const NOTIFICATIONS_PAGE_SIZE = 20;
 
+/** The most notifications the API gives in one page. */
+export const NOTIFICATIONS_MAX_PAGE = 100;
+
 /** One page of the signed-in account's notifications, newest first. */
 export async function listNotifications(
 	offset = 0,

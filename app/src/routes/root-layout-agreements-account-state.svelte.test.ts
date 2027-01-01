@@ -32,7 +32,7 @@ vi.mock('#lib/features/auth/agreements.svelte.js', async (importOriginal) => ({
 }));
 vi.mock('#lib/features/offline/send.js', async (importOriginal) => ({
 	...(await importOriginal<Record<string, unknown>>()),
-	sendQueued: vi.fn(async () => ({ kind: 'retry', offline: true }))
+	sendQueued: vi.fn(async () => ({ kind: 'retry' }))
 }));
 vi.mock('#lib/features/notifications/services.js', async (importOriginal) => ({
 	...(await importOriginal<Record<string, unknown>>()),

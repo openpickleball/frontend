@@ -25,7 +25,7 @@ vi.mock('#lib/features/auth/services.js', async (importOriginal) => ({
 // The queue never reaches a backend here: every send waits for a connection.
 vi.mock('#lib/features/offline/send.js', async (importOriginal) => ({
 	...(await importOriginal<Record<string, unknown>>()),
-	sendQueued: vi.fn(async () => ({ kind: 'retry', offline: true }))
+	sendQueued: vi.fn(async () => ({ kind: 'retry' }))
 }));
 
 // The notifications list is not under test. Stop the layout's own read from reaching the network.
@@ -52,7 +52,7 @@ const match = {
 };
 /** A second queue on the same device storage, as a reload of the app would read it. */
 const readAgain = async () => {
-	const queue = createOfflineQueue({ send: async () => ({ kind: 'retry', offline: true }) });
+	const queue = createOfflineQueue({ send: async () => ({ kind: 'retry' }) });
 	await queue.setAccount(EMAIL);
 	return queue;
 };

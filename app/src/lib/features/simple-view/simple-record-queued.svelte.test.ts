@@ -29,7 +29,7 @@ afterEach(async () => {
 const NO_CONNECTION =
 	"There is no connection right now. We'll send the match when this device is back online.";
 const SENDING = "We're sending it now.";
-const NOT_YET = "We couldn't send it yet. We'll try again when you open the app.";
+const NOT_YET = "We couldn't send it yet. We'll keep trying while the app is open.";
 const SAVED = 'Match saved on this device';
 
 const sentMatch = { kind: 'sent', match: { code: RECORDED } as unknown as Match } as const;
@@ -77,7 +77,7 @@ describe('while the match waits', () => {
 		await gone(NO_CONNECTION);
 
 		// The server could not be reached, though the device is online.
-		await outbox.answer({ kind: 'retry', offline: true });
+		await outbox.answer({ kind: 'retry' });
 		await expect.element(text(NOT_YET)).toBeVisible();
 		await gone(NO_CONNECTION);
 		await expect.element(h1(SAVED)).toBeVisible();

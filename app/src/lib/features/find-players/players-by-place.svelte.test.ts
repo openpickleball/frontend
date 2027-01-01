@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
+import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- without the app styles, the list of cities covers Search
 import { session } from '#lib/features/auth/index.js';
 import PlayersByPlace from './players-by-place.svelte';
 import type { PlaceResult, PlaceSearchFn, SearchFailure } from './search.js';
@@ -135,6 +136,8 @@ describe('a press that cannot be sent', () => {
 	it('asks for a city from the list, at the field', async () => {
 		await open();
 		await city().fill('Aus');
+		// Search is pressed with the list open.
+		await expect.element(page.getByRole('option', { name: AUSTIN.label })).toBeVisible();
 		await press();
 		await expect.element(city()).toHaveAccessibleDescription('Choose a city from the list.');
 		await expect.element(city()).toHaveFocus();

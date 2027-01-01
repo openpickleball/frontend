@@ -6,7 +6,8 @@
  *   names: `notificationCopy` words each kind, and the match page says which match it is. The
  *   list does not read each match.
  * - `notifications` is the app-wide list. The layout loads it once the player is signed in and
- *   resets it on a sign out or an account switch. The nav shows a dot while one is unread, never
+ *   resets it on a sign out or an account switch. It reads the list again (`readAgain()`) when the
+ *   app comes back to the front. The nav shows a dot while one is unread, never
  *   a number, because Home's "Needs you" count already covers a match to confirm or vouch for.
  *   The unread number is on the Notifications page only.
  * - Opening a notification marks it read (`markRead`). A match kind opens the match page, and
