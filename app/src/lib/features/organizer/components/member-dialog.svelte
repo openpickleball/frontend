@@ -183,7 +183,7 @@
 	actionVariant={change?.to === 'admin' ? 'default' : 'destructive-solid'}
 	onconfirm={confirm}
 	{onclosed}
-	class="max-h-svh overflow-y-auto wrap-anywhere"
+	class="wrap-anywhere"
 >
 	{#snippet header()}
 		{#if text}

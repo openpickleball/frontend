@@ -173,3 +173,49 @@ test('a member taken out of every organizer loses the area on the next load', as
 	await expect(accountButton(page)).toBeVisible();
 	await expect(links.getByRole('link', { name: 'Organize' })).toHaveCount(0);
 });
+
+// The two dialogs are taller than a small phone, so they have to scroll (frontend#1055).
+for (const size of [
+	{ width: 320, height: 568 },
+	{ width: 375, height: 553 },
+	{ width: 844, height: 390 }
+]) {
+	test(`every part of New Event and Edit Event can be reached at ${size.width}x${size.height}`, async ({
+		page
+	}) => {
+		await page.setViewportSize(size);
+		await signInWithCode(page, MANAGER_EMAIL);
+		// Not through the tab bar: at 844px wide it is the same bar, but this test is not about it.
+		await openEvents(page);
+
+		async function reachAll(title: string, save: string) {
+			const dialog = page.getByRole('dialog', { name: title });
+			for (const part of [
+				dialog.getByRole('heading', { name: title }),
+				dialog.getByLabel('Name'),
+				dialog.getByLabel('Kind'),
+				dialog.getByRole('button', { name: save })
+			]) {
+				await part.scrollIntoViewIfNeeded();
+				await expect(part).toBeInViewport({ ratio: 1 });
+			}
+		}
+
+		await page.getByRole('button', { name: 'New Event' }).click();
+		const created = page.getByRole('dialog', { name: 'New Event' });
+		await created.getByRole('button', { name: 'Create Event' }).click();
+		await expect(created.getByLabel('Name')).toHaveAttribute('aria-invalid', 'true');
+		await reachAll('New Event', 'Create Event');
+		await created.getByRole('button', { name: 'Cancel' }).click();
+		await expect(created).toBeHidden();
+
+		await page.getByRole('button', { name: 'Edit Larkspur Winter League' }).click();
+		const edited = page.getByRole('dialog', { name: 'Edit Event' });
+		for (const label of ['Name', 'Start date', 'End date']) {
+			await edited.getByLabel(label).fill('');
+		}
+		await edited.getByRole('button', { name: 'Save' }).click();
+		await expect(edited.getByLabel('Name')).toHaveAttribute('aria-invalid', 'true');
+		await reachAll('Edit Event', 'Save');
+	});
+}

@@ -134,7 +134,6 @@
 		{/snippet}
 	</DialogTrigger>
 	<DialogContent
-		class="max-h-svh overflow-y-auto"
 		onOpenAutoFocus={focusFirst}
 		onEscapeKeydown={holdWhileBusy}
 		onInteractOutside={holdWhileBusy}

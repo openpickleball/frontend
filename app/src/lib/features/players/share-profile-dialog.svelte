@@ -25,11 +25,7 @@
 
 <Dialog bind:open>
 	<!-- One column that can shrink, and scrolls, so large text fits a phone. -->
-	<DialogContent
-		{onCloseAutoFocus}
-		class="max-h-svh grid-cols-1 overflow-y-auto"
-		data-testid="share-profile-dialog"
-	>
+	<DialogContent {onCloseAutoFocus} class="grid-cols-1" data-testid="share-profile-dialog">
 		<DialogHeader class="relative pr-12">
 			<DialogTitle>Share your profile</DialogTitle>
 			<DialogDescription>A friend can scan this QR code with their phone camera.</DialogDescription>
