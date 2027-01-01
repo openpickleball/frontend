@@ -124,6 +124,14 @@
 	:root[data-theme='dark'] {
 		color-scheme: dark;
 	}
+	/* High contrast mode (frontend#1040). The browser swaps most colors for the contrast theme's,
+	   but an SVG keeps ours. So the theme picked in the app stops counting there, and light-dark()
+	   follows the contrast theme, or a chart could be drawn dark on black or white on white. */
+	@variant forced-colors {
+		:root[data-theme] {
+			color-scheme: light dark;
+		}
+	}
 }
 
 @layer base {
