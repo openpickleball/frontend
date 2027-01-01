@@ -218,11 +218,11 @@
 								: loadFailedText(clubs.errorKind, 'your clubs')}
 						/>
 						<SimpleButton
+							icon={reading ? Spinner : undefined}
 							aria-disabled={reading}
 							aria-busy={reading}
 							onclick={() => void readClubs()}
 						>
-							{#if reading}<Spinner />{/if}
 							Try again
 						</SimpleButton>
 					{:else if clubs.shown}

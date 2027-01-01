@@ -27,8 +27,13 @@
 
 <SimplePage title="Hello">
 	<SimpleError role="alert" text={loadFailedText('network', 'your Home')} />
-	<SimpleButton variant="filled" aria-disabled={busy} aria-busy={busy} onclick={() => void again()}>
-		{#if busy}<Spinner />{/if}
+	<SimpleButton
+		variant="filled"
+		icon={busy ? Spinner : undefined}
+		aria-disabled={busy}
+		aria-busy={busy}
+		onclick={() => void again()}
+	>
 		Try again
 	</SimpleButton>
 	<UseStandardView />
