@@ -66,6 +66,16 @@
 		unsent = untrack(unsentMatches);
 	});
 
+	// The dialog is about the account it opened for. Once another one is signed in, it closes, so what
+	// one player typed never deletes the other's account.
+	let openedFor: string | null = null;
+	$effect.pre(() => {
+		const { email } = session;
+		if (!open) openedFor = null;
+		else if (openedFor === null) openedFor = email;
+		else if (session.isSignedIn && email !== openedFor) open = false;
+	});
+
 	/**
 	 * Does the account have two-factor? As `watchMfaRequired` decides: the cached answer only when
 	 * it says on, because two-factor turned on from another device is the usual way to meet this.
@@ -132,7 +142,10 @@
 	<AlertDialogContent onEscapeKeydown={holdWhileBusy} onInteractOutside={holdWhileBusy}>
 		<AlertDialogHeader>
 			<AlertDialogTitle>Delete your account?</AlertDialogTitle>
-			<AlertDialogDescription>This can't be undone.</AlertDialogDescription>
+			<AlertDialogDescription class="wrap-anywhere">
+				{#if session.email}<span>This deletes the account of {session.email}.</span>{/if}
+				<span>This can't be undone.</span>
+			</AlertDialogDescription>
 		</AlertDialogHeader>
 		<div class="grid max-w-md gap-4 text-base">
 			<div class="grid gap-1">

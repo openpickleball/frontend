@@ -23,6 +23,7 @@
 		setSignOutWarning,
 		setForgetDeletedAccount,
 		setUnsentMatchesSource,
+		watchAccountBeforeChanges,
 		watchAgreementsRequired,
 		watchMfaRequired,
 		watchSessionExpiry
@@ -208,6 +209,23 @@
 	// with `next` set to this page. Set up at the top level, before any child page calls the API.
 	onDestroy(watchSessionExpiry(() => void invalidateAll()));
 
+	// Mounts the page again when it changes.
+	let pageKey = $state(0);
+
+	// Another account signed in in another tab, and a change here found out before it was sent. The
+	// page is mounted again for that account, so nothing typed for the last one can be sent as it.
+	onDestroy(
+		watchAccountBeforeChanges((email) => {
+			pageKey++;
+			void invalidateAll();
+			toast(`You're now signed in as ${email}`, {
+				id: 'account-changed',
+				description:
+					"The account was changed in another tab. If you just sent or changed something here, it wasn't saved."
+			});
+		})
+	);
+
 	// Any 403 `mfa_required` gets one explanation, not each screen's own error. An account with
 	// two-factor only has to confirm with a code in this session; any other needs to set it up.
 	// The two-factor page already says how to set it up, so it gets no set-up toast.
@@ -292,7 +310,6 @@
 	// When the hold refused the page's own read, the accept moves `agreements.revision` and the
 	// page is mounted again, so it loads again. Not once the player typed into the page (outside
 	// the notice): what they typed stays. Typing counts until the page changes.
-	let pageKey = $state(0);
 	let typed = false;
 	let seenRevision = untrack(() => agreements.revision);
 	$effect(() => {
@@ -367,7 +384,8 @@
 		{#if session.isSignedIn && !bare}
 			<QueueNotice onfix={fix} onopen={(code) => open(resolve('/matches/[code]', { code }))} />
 		{/if}
-		<!-- A new key after an accept that ended a hold on the page's own read, so it loads again. -->
+		<!-- A new key after an accept that ended a hold on the page's own read, so it loads again, and
+			when another account turns out to be signed in. -->
 		{#key pageKey}{@render children()}{/key}
 	</AppShell>
 </div>

@@ -30,7 +30,7 @@ export const applyIntro = (name: string): string[] => [
 	'OPEN never asks for a phone number, a street address, an ID document or a payment.'
 ];
 export const ANSWER_INTRO =
-	"To answer, send the whole form again with your changes. OPEN can't show you the form you sent before, so fill in every field.";
+	"To answer, send the whole form again with your changes. It's filled in from your request, so check it and confirm the three statements again.";
 
 export const FIND_TITLE = 'Where players find you';
 export const WEBSITE_LABEL = 'Website or social page (optional)';
@@ -95,6 +95,10 @@ export const CONFIRM_ALL = 'Confirm all three to send the form.';
 export const SEND_FOR_REVIEW = 'Send for review';
 export const SEND_ANSWER = 'Send answer';
 export const CANCEL = 'Cancel';
+/** The one warning before a form that names no club is sent. `button` is the send button. */
+export const NO_CLUB_TITLE = "You didn't name a club";
+export const noClubText = (name: string, button: string) =>
+	`A moderator can verify you only when a club you name has allowed ${name} on OPEN. To send without a club, choose ${button} again.`;
 export const SEND_NOTE =
 	"You'll confirm it's you with your two-factor method before the form is sent.";
 export const REQUEST_SENT = 'Verification request sent';

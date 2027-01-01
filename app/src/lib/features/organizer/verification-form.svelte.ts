@@ -1,8 +1,9 @@
 /**
  * The state of the verification form (`/organizer/verification/[code]`), for applying and for
- * answering a moderator's question. The two send the same fields: the API can't return the form
- * that was sent (backend#470), so an answer retypes every field. The client checks are a
- * convenience: the backend checks again and enforces every limit.
+ * answering a moderator's question. The two send the same fields. An answer starts from the
+ * request's form, except the confirmations, which the admin ticks again. The form may hold
+ * personal data: it stays in memory. The client checks are a convenience: the backend checks
+ * again and enforces every limit.
  *
  * Errors are keyed like the backend's 422 fields without the `body.`: `website`, `event_links.0`,
  * `events_per_month`, `matches_per_month`, `submission_method`, `platform_name`, `clubs`, `note`,
@@ -56,6 +57,7 @@ import {
 	requestVerification,
 	type ClubGrant,
 	type VerificationBody,
+	type VerificationFields,
 	type VerificationRequest
 } from './services.js';
 
@@ -72,9 +74,11 @@ export type VerificationOutcome =
 	| { kind: 'sent'; request: VerificationRequest | null }
 	/** A client check failed, or a send is on its way: nothing was sent. */
 	| { kind: 'invalid' }
+	/** No club is named: the form warns once, and the next send goes. */
+	| { kind: 'no-club' }
 	| { kind: 'busy' }
 	| { kind: 'cancelled' }
-	/** Another account signed in before the answer came: nothing changed. */
+	/** Another account signed in, or the form is gone: nothing more to show. */
 	| { kind: 'dropped' }
 	| { kind: 'failed' };
 
@@ -89,6 +93,7 @@ export const VERIFICATION_IDS = {
 	club: 'verification-club-code',
 	note: 'verification-note',
 	attests: 'verification-attests',
+	noClub: 'verification-no-club',
 	problem: 'verification-problem'
 } as const;
 
@@ -132,11 +137,50 @@ export class VerificationForm {
 	errors = $state<Record<string, string>>({});
 	formError = $state<VerificationFormError | null>(null);
 	submitting = $state(false);
+	/** The warning about naming no club was given. It is given once. */
+	warnedNoClub = $state(false);
 
-	constructor(organizer: string, name: string, mode: VerificationMode) {
+	private adding: Promise<boolean> | null = null;
+	private gone = false;
+
+	constructor(organizer: string, name: string, mode: VerificationMode, from?: VerificationFields) {
 		this.organizer = organizer;
 		this.name = name;
 		this.mode = mode;
+		if (from) this.fill(from);
+	}
+
+	/** Everything the request holds, but not the confirmations. */
+	private fill(from: VerificationFields): void {
+		this.website = from.website;
+		this.links = from.event_links.length > 0 ? [...from.event_links] : [''];
+		this.eventsPerMonth = from.events_per_month?.toString() ?? '';
+		this.matchesPerMonth = from.matches_per_month?.toString() ?? '';
+		this.method = from.submission_method ?? '';
+		this.platformName = from.platform_name;
+		this.clubs = from.clubs.map((club) => ({ club, name: '', city: '', region: '' }));
+		this.note = from.note;
+	}
+
+	/**
+	 * Looks up the names of the clubs, as the request holds only their codes. A club that can't
+	 * be looked up stays in the list by its code.
+	 */
+	async nameClubs(options: ApiOption = {}): Promise<void> {
+		await Promise.all(
+			this.clubs
+				.filter((club) => !club.name)
+				.map(async ({ club: code }) => {
+					const found = await lookupClub(code, options).catch(() => null);
+					if (!found) return;
+					this.clubs = this.clubs.map((club) => (club.club === code ? found : club));
+				})
+		);
+	}
+
+	/** The form left the page: a send that is still adding a club sends nothing. */
+	dispose(): void {
+		this.gone = true;
 	}
 
 	addLink(): void {
@@ -154,8 +198,13 @@ export class VerificationForm {
 	}
 
 	/** Looks the typed code up and adds the club to the list. An unknown code is not added. */
-	async addClub(options: ApiOption = {}): Promise<boolean> {
-		if (this.addingClub) return false;
+	addClub(options: ApiOption = {}): Promise<boolean> {
+		// A second press while one is out gets the same answer.
+		this.adding ??= this.lookUpTyped(options).finally(() => (this.adding = null));
+		return this.adding;
+	}
+
+	private async lookUpTyped(options: ApiOption): Promise<boolean> {
 		const code = this.clubCode.trim();
 		this.clubError = '';
 		if (!code) {
@@ -321,14 +370,39 @@ export class VerificationForm {
 		form(error.message || SEND_FAILED);
 	}
 
+	/**
+	 * Adds the club code still in the box, if there is one. False when it could not be added, and
+	 * the field then says why.
+	 */
+	private async addTyped(options: ApiOption): Promise<boolean> {
+		// An Add that is out finishes first: it may take the typed code.
+		await this.adding;
+		return !this.clubCode.trim() || (await this.addClub(options));
+	}
+
 	async submit(options: ApiOption = {}): Promise<VerificationOutcome> {
 		if (this.submitting) return { kind: 'busy' };
 		this.formError = null;
 		this.clubError = '';
-		this.errors = this.check();
-		if (Object.keys(this.errors).length > 0) return { kind: 'invalid' };
 		this.submitting = true;
 		try {
+			const sender = session.email;
+			let clubAdded = true;
+			if (this.adding || this.clubCode.trim()) {
+				clubAdded = await this.addTyped(options);
+				// Cancel, or another account, during the lookup: send nothing.
+				if (this.gone || session.status !== 'signed_in' || session.email !== sender) {
+					return { kind: 'dropped' };
+				}
+			}
+			const errors = this.check();
+			if (!clubAdded) errors.clubs = this.clubError;
+			this.errors = errors;
+			if (Object.keys(errors).length > 0) return { kind: 'invalid' };
+			if (this.clubs.length === 0 && !this.warnedNoClub) {
+				this.warnedNoClub = true;
+				return { kind: 'no-club' };
+			}
 			if (this.mode === 'apply') {
 				await requestVerification(this.organizer, this.body(), options);
 				return { kind: 'sent', request: null };

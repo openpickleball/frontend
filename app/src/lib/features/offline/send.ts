@@ -1,4 +1,4 @@
-import { AGREEMENTS_REQUIRED, MFA_REQUIRED, isAppError } from '#lib/api/index.js';
+import { ACCOUNT_CHANGED, AGREEMENTS_REQUIRED, MFA_REQUIRED, isAppError } from '#lib/api/index.js';
 import { duplicateMatchCode, toMatch, type Match } from '#lib/domain/index.js';
 import { sendReport, type SendOptions } from '#lib/features/same-teams/index.js';
 import type { MatchBody, Problem } from './types.js';
@@ -8,7 +8,8 @@ import type { MatchBody, Problem } from './types.js';
  * - `sent`: the backend recorded it (2xx). `match` is null only if the answer could not be read.
  * - `ask`: nothing was sent. The same teams already have a match that day, often this same one
  *   sent before the connection dropped. Only the player can tell (frontend#783).
- * - `stopped`: nothing was sent, because the queue shows another account or nobody by now.
+ * - `stopped`: nothing was sent, because the queue shows another account or nobody by now, or
+ *   another account is signed in in this browser (`ACCOUNT_CHANGED`). It waits for its own player.
  * - `refused`: sending again would get the same answer. The player has to see it.
  * - `signin`: a 401. Keep it and send it once the player signs in again.
  * - `mfa`: a 403 `mfa_required`. Keep it and send it once the session passes two-factor.
@@ -35,6 +36,7 @@ export const INVALID_MESSAGE = "Some details weren't accepted.";
 /** Map a failed send onto what the queue does with it. */
 export function outcomeOf(error: unknown): SendOutcome {
 	if (!isAppError(error)) return { kind: 'retry', offline: false };
+	if (error.code === ACCOUNT_CHANGED) return { kind: 'stopped' };
 	switch (error.kind) {
 		case 'network':
 			return { kind: 'retry', offline: true };

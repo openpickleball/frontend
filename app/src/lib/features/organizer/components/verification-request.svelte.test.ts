@@ -33,7 +33,19 @@ const REQUEST: services.VerificationRequest = {
 	dnsRecordName: '_open-verification',
 	expectedValue: 'open-verification=8fQ2xL7vNc3RkT9wYp4HbZ',
 	wellKnownPath: '/.well-known/open-verification.txt',
-	question: null
+	question: null,
+	form: {
+		website: '',
+		event_links: ['https://saltmarsh.example/events'],
+		events_per_month: 4,
+		matches_per_month: 120,
+		submission_method: 'csv',
+		platform_name: '',
+		clubs: [],
+		note: '',
+		attests_honest_results: true,
+		attests_void_and_unverify: true
+	}
 };
 const NOT_RUN: services.VerificationRequest = {
 	...REQUEST,

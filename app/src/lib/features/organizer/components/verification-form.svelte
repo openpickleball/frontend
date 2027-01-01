@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { onDestroy, onMount, tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { ROUTES } from '#lib/domain/index.js';
@@ -40,6 +40,7 @@
 		METHODS,
 		METHOD_LABEL,
 		NOTE_LABEL,
+		NO_CLUB_TITLE,
 		NOTE_MAX,
 		PLATFORM_LABEL,
 		PLATFORM_MAX,
@@ -53,6 +54,7 @@
 		applyIntro,
 		clubsText,
 		linkLabel,
+		noClubText,
 		noteCount,
 		removeClubLabel,
 		removeLinkLabel
@@ -63,16 +65,18 @@
 		type VerificationMode,
 		type VerificationOutcome
 	} from '../verification-form.svelte.js';
+	import type { VerificationFields } from '../services.js';
 
 	/**
 	 * The verification form, for applying and for answering a moderator's question. Display only:
 	 * the backend checks every field and decides who may send. An answer sends the whole form
-	 * again, so every field starts empty.
+	 * again, so it starts from the request's form (`from`).
 	 */
 	let {
 		organizer,
 		name,
 		mode,
+		from,
 		onsent,
 		oncancel,
 		onseerequest
@@ -80,6 +84,8 @@
 		organizer: string;
 		name: string;
 		mode: VerificationMode;
+		/** Answering only: the form as the request holds it. */
+		from?: VerificationFields;
 		/** The form was sent. For an answer, the request as the backend shows it. */
 		onsent: (outcome: Extract<VerificationOutcome, { kind: 'sent' }>) => void;
 		/** Answering only: back to the request. */
@@ -89,7 +95,15 @@
 	} = $props();
 
 	// The page mounts this form for one organizer and mode, so both are fixed for the form's life.
-	const form = new VerificationForm((() => organizer)(), (() => name)(), (() => mode)());
+	const form = new VerificationForm(
+		(() => organizer)(),
+		(() => name)(),
+		(() => mode)(),
+		(() => from)()
+	);
+	onMount(() => void form.nameClubs());
+	onDestroy(() => form.dispose());
+	const sendLabel = $derived(mode === 'apply' ? SEND_FOR_REVIEW : SEND_ANSWER);
 	const methodA11y = $derived(fieldA11y({ id: IDS.method, error: form.errors.submission_method }));
 	const attestA11y = $derived(fieldA11y({ id: IDS.attests, error: form.errors.attests }));
 	const noteA11y = $derived(
@@ -119,6 +133,10 @@
 		const outcome = await form.submit();
 		if (outcome.kind === 'sent') return onsent(outcome);
 		if (outcome.kind === 'invalid' || outcome.kind === 'failed') await focusFirst();
+		if (outcome.kind === 'no-club') {
+			await tick();
+			document.getElementById(IDS.noClub)?.focus();
+		}
 	}
 
 	async function addClub(event: Event) {
@@ -295,16 +313,18 @@
 							class="flex items-center justify-between gap-3 border-t border-line py-3 first:border-t-0"
 						>
 							<div class="grid min-w-0 wrap-anywhere">
-								<span class="text-base font-semibold text-secondary">{club.name}</span>
-								<span class="text-sm text-muted">
-									{club.club}{club.city ? ` · ${club.city}` : ''}
-								</span>
+								<span class="text-base font-semibold text-secondary">{club.name || club.club}</span>
+								{#if club.name}
+									<span class="text-sm text-muted">
+										{club.club}{club.city ? ` · ${club.city}` : ''}
+									</span>
+								{/if}
 							</div>
 							<Button
 								type="button"
 								variant="ghost"
 								size="sm"
-								aria-label={removeClubLabel(club.name)}
+								aria-label={removeClubLabel(club.name || club.club)}
 								onclick={() => form.removeClub(club.club)}
 							>
 								{REMOVE}
@@ -416,11 +436,21 @@
 			</Alert>
 		{/if}
 
+		{#if form.warnedNoClub && form.clubs.length === 0}
+			<div class="@container">
+				<Alert id={IDS.noClub} tabindex={-1} class="border-warning outline-none">
+					<CircleAlertIcon aria-hidden="true" />
+					<AlertTitle>{NO_CLUB_TITLE}</AlertTitle>
+					<AlertDescription class="wrap-anywhere">{noClubText(name, sendLabel)}</AlertDescription>
+				</Alert>
+			</div>
+		{/if}
+
 		<div class="grid gap-4">
 			<div class="flex flex-wrap gap-3">
 				<Button type="submit" aria-disabled={form.submitting} aria-busy={form.submitting}>
 					{#if form.submitting}<Spinner />{/if}
-					{mode === 'apply' ? SEND_FOR_REVIEW : SEND_ANSWER}
+					{sendLabel}
 				</Button>
 				{#if mode === 'answer'}
 					<Button type="button" variant="outline" onclick={oncancel}>{CANCEL}</Button>

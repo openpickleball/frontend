@@ -47,15 +47,22 @@ export type CsrfOptions = {
 	getToken: () => string | null;
 	/** Ask the backend to set the cookie. Resolves when it has answered. */
 	refresh: () => Promise<void>;
+	/**
+	 * Run as a change starts. It gives a check to wait for right before the change is sent, and again
+	 * before it is sent once more, or null for none. When the check throws, nothing is sent.
+	 */
+	beforeChange?: (schemaPath: string) => (() => Promise<void>) | null;
 };
 
 /**
  * Copy the CSRF cookie into `X-CSRFToken` on unsafe methods. If the cookie is missing,
  * fetch it first. If the backend still answers with a CSRF 403, refresh the token and
- * send the request once more.
+ * send the request once more. A sign in in another tab changes the token too, so `beforeChange`
+ * checks again before that.
  */
-export function createCsrfMiddleware({ getToken, refresh }: CsrfOptions): Middleware {
+export function createCsrfMiddleware({ getToken, refresh, beforeChange }: CsrfOptions): Middleware {
 	const originals = new WeakMap<Request, Request>();
+	const checks = new WeakMap<Request, () => Promise<void>>();
 	const retried = new WeakSet<Request>();
 	// One refresh at a time: concurrent requests share the same in-flight call.
 	let inFlight: Promise<void> | null = null;
@@ -73,8 +80,10 @@ export function createCsrfMiddleware({ getToken, refresh }: CsrfOptions): Middle
 	}
 
 	return {
-		async onRequest({ request }) {
+		async onRequest({ request, schemaPath }) {
 			if (SAFE_METHODS.has(request.method.toUpperCase())) return;
+			const check = beforeChange?.(schemaPath) ?? null;
+			await check?.();
 			let token = getToken();
 			if (!token) {
 				await sharedRefresh();
@@ -83,6 +92,7 @@ export function createCsrfMiddleware({ getToken, refresh }: CsrfOptions): Middle
 			const next = token ? withToken(request, token) : request;
 			// Keep an unread copy: the body is gone once the request is sent.
 			originals.set(next, next.clone());
+			if (check) checks.set(next, check);
 			return next;
 		},
 		async onResponse({ request, response, options }) {
@@ -100,6 +110,7 @@ export function createCsrfMiddleware({ getToken, refresh }: CsrfOptions): Middle
 			await sharedRefresh();
 			const token = getToken();
 			if (!token) return;
+			await checks.get(request)?.();
 			return options.fetch(withToken(original, token));
 		}
 	};
