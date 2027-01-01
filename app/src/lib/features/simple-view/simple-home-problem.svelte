@@ -1,7 +1,7 @@
 <script lang="ts">
+	import RotateCwIcon from '@lucide/svelte/icons/rotate-cw';
 	import { loadFailedText } from '#lib/api/index.js';
 	import { SimpleButton, SimpleError, SimplePage } from '#lib/ui/simple/index.js';
-	import { Spinner } from '#lib/ui/spinner/index.js';
 	import UseStandardView from './use-standard-view.svelte';
 
 	/**
@@ -27,13 +27,7 @@
 
 <SimplePage title="Hello">
 	<SimpleError role="alert" text={loadFailedText('network', 'your Home')} />
-	<SimpleButton
-		variant="filled"
-		icon={busy ? Spinner : undefined}
-		aria-disabled={busy}
-		aria-busy={busy}
-		onclick={() => void again()}
-	>
+	<SimpleButton variant="filled" icon={RotateCwIcon} {busy} onclick={() => void again()}>
 		Try again
 	</SimpleButton>
 	<UseStandardView />

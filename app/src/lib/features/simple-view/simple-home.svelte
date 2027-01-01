@@ -1,4 +1,5 @@
 <script lang="ts">
+	import RotateCwIcon from '@lucide/svelte/icons/rotate-cw';
 	import { onDestroy, tick } from 'svelte';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import CircleHelpIcon from '@lucide/svelte/icons/circle-help';
@@ -28,7 +29,6 @@
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { ReliabilityMeter } from '#lib/ui/reliability-meter/index.js';
 	import { SimpleButton, SimpleError, SimpleNotice, SimplePage } from '#lib/ui/simple/index.js';
-	import { Spinner } from '#lib/ui/spinner/index.js';
 	import { greeting, waitingText } from './simple-home.js';
 	import UseStandardView from './use-standard-view.svelte';
 
@@ -217,12 +217,7 @@
 								? AGREEMENTS_REQUIRED_MESSAGE
 								: loadFailedText(clubs.errorKind, 'your clubs')}
 						/>
-						<SimpleButton
-							icon={reading ? Spinner : undefined}
-							aria-disabled={reading}
-							aria-busy={reading}
-							onclick={() => void readClubs()}
-						>
+						<SimpleButton icon={RotateCwIcon} busy={reading} onclick={() => void readClubs()}>
 							Try again
 						</SimpleButton>
 					{:else if clubs.shown}
