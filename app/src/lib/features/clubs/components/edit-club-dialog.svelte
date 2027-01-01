@@ -158,7 +158,7 @@
 
 <Dialog bind:open={() => open, setOpen}>
 	<DialogContent
-		class="max-h-svh overflow-y-auto wrap-anywhere"
+		class="wrap-anywhere"
 		onOpenAutoFocus={focusName}
 		onEscapeKeydown={holdWhileBusy}
 		onInteractOutside={holdWhileBusy}

@@ -163,7 +163,6 @@
 
 <Dialog bind:open={() => open, setOpen}>
 	<DialogContent
-		class="max-h-svh overflow-y-auto"
 		onOpenAutoFocus={focusReason}
 		onCloseAutoFocus={afterClose}
 		onEscapeKeydown={holdWhileBusy}

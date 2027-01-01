@@ -144,6 +144,23 @@ describe('client init', () => {
 		expect(registerServiceWorker).not.toHaveBeenCalled();
 	});
 
+	it('starts nothing, and never finishes, in a frame', async () => {
+		vi.stubGlobal('window', { self: 'this page', top: 'the page around it' });
+		const replaceChildren = vi.fn();
+		const element = () => ({ append: vi.fn() });
+		vi.stubGlobal('document', { createElement: element, body: { replaceChildren } });
+		shouldRegister.mockReturnValue(true);
+		const init = await loadInit('off');
+		const finished = vi.fn();
+		void Promise.resolve(init()).then(finished, finished);
+		await new Promise((resolve) => setTimeout(resolve));
+
+		// SvelteKit waits for init before it opens a page, so the app never starts.
+		expect(finished).not.toHaveBeenCalled();
+		expect(registerServiceWorker).not.toHaveBeenCalled();
+		expect(replaceChildren).toHaveBeenCalledOnce();
+	});
+
 	it('still starts the app, and says what to do, when the mocks fail to start', async () => {
 		startMocks.mockRejectedValue(new Error('no service workers'));
 		const log = vi.spyOn(console, 'error').mockImplementation(() => {});

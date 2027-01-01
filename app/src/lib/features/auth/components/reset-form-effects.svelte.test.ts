@@ -9,7 +9,11 @@ import { offeredProviders } from '../provider-sign-in.js';
 import { checkResetKey, resetPassword } from '../services.js';
 import ResetForm from './reset-form.svelte';
 
-vi.mock('../services.js', () => ({ checkResetKey: vi.fn(), resetPassword: vi.fn() }));
+vi.mock('../services.js', async (original) => ({
+	...(await original<typeof import('../services.js')>()),
+	checkResetKey: vi.fn(),
+	resetPassword: vi.fn()
+}));
 vi.mock('../provider-sign-in.js', () => ({ offeredProviders: vi.fn() }));
 
 /** Any line about accounts at a provider, before saving or after it. */
@@ -23,7 +27,7 @@ const PASSKEYS = /any passkeys/;
 
 beforeEach(() => {
 	vi.mocked(checkResetKey).mockReset().mockResolvedValue(true);
-	vi.mocked(resetPassword).mockReset().mockResolvedValue(undefined);
+	vi.mocked(resetPassword).mockReset().mockResolvedValue('signed_out');
 	vi.mocked(offeredProviders).mockReset().mockResolvedValue([]);
 });
 

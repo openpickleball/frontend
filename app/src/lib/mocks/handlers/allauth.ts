@@ -754,8 +754,14 @@ export function createAllauthHandlers(store: MockStore) {
 					);
 				}
 				store.resetPassword(key, password);
-				// No login on reset: the answer is the unauthenticated session.
-				return response.untyped(unauthenticated(store));
+				// No login on reset. It ended the account's sessions, so a session that is left here is
+				// another account's, and allauth answers 200 with that one.
+				const account = store.currentAccount();
+				return response.untyped(
+					account
+						? authenticated(store, account.email, store.state.session?.at ?? 0)
+						: unauthenticated(store)
+				);
 			}
 		)
 	];

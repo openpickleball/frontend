@@ -67,7 +67,7 @@
 			</button>
 		{/snippet}
 	</Sheet.Trigger>
-	<Sheet.Content side="bottom" class="max-h-svh overflow-y-auto">
+	<Sheet.Content side="bottom">
 		<!-- As tall as the close button (min-h-11 in ui/sheet), so the title lines up with it. -->
 		<Sheet.Header>
 			<Sheet.Title>{account.name}</Sheet.Title>

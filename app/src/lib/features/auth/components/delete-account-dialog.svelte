@@ -129,11 +129,7 @@
 			{/if}
 		{/snippet}
 	</AlertDialogTrigger>
-	<AlertDialogContent
-		class="max-h-svh overflow-y-auto"
-		onEscapeKeydown={holdWhileBusy}
-		onInteractOutside={holdWhileBusy}
-	>
+	<AlertDialogContent onEscapeKeydown={holdWhileBusy} onInteractOutside={holdWhileBusy}>
 		<AlertDialogHeader>
 			<AlertDialogTitle>Delete your account?</AlertDialogTitle>
 			<AlertDialogDescription>This can't be undone.</AlertDialogDescription>

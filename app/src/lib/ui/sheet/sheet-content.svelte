@@ -42,6 +42,8 @@
 			'data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:border-b',
 			'data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:w-3/4 data-[side=left]:max-w-xs data-[side=left]:border-r',
 			'data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:w-3/4 data-[side=right]:max-w-xs data-[side=right]:border-l',
+			// Not a data-[side=bottom] variant, which a caller's own maximum height could not replace.
+			side === 'bottom' && 'max-h-svh overflow-y-auto',
 			className
 		)}
 		{...restProps}

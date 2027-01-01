@@ -4,7 +4,11 @@ import { AppError, type AppErrorFields } from '#lib/api/index.js';
 import { checkResetKey, resetPassword } from '../services.js';
 import ResetForm from './reset-form.svelte';
 
-vi.mock('../services.js', () => ({ checkResetKey: vi.fn(), resetPassword: vi.fn() }));
+vi.mock('../services.js', async (original) => ({
+	...(await original<typeof import('../services.js')>()),
+	checkResetKey: vi.fn(),
+	resetPassword: vi.fn()
+}));
 const mockedCheck = vi.mocked(checkResetKey);
 const mockedReset = vi.mocked(resetPassword);
 
@@ -67,7 +71,7 @@ describe('ResetForm', () => {
 
 	it('confirms the change and points to sign in', async () => {
 		mockedCheck.mockResolvedValue(true);
-		mockedReset.mockResolvedValue(undefined);
+		mockedReset.mockResolvedValue('signed_out');
 		const screen = await render(ResetForm, { key: KEY });
 		await screen.getByLabelText('New password', { exact: true }).fill('a-long-enough-pass');
 		await screen.getByRole('button', { name: 'Save new password' }).click();
@@ -80,9 +84,30 @@ describe('ResetForm', () => {
 		expect(mockedReset).toHaveBeenCalledWith(KEY, 'a-long-enough-pass');
 	});
 
+	it('offers Sign out, not Sign in, while another account is signed in here', async () => {
+		mockedCheck.mockResolvedValue(true);
+		mockedReset.mockResolvedValue('signed_in');
+		const screen = await render(ResetForm, { key: KEY });
+		await screen.getByLabelText('New password', { exact: true }).fill('a-long-enough-pass');
+		await screen.getByRole('button', { name: 'Save new password' }).click();
+
+		await expect.element(screen.getByRole('heading', { name: 'Password changed' })).toHaveFocus();
+		await expect
+			.element(
+				screen.getByText(
+					'Another account is signed in on this device. Sign out, then sign in with your new password.'
+				)
+			)
+			.toBeVisible();
+		await expect.element(screen.getByText(/Your account is signed out on every/)).toBeVisible();
+		await expect.element(screen.getByRole('button', { name: 'Sign out' })).toBeVisible();
+		expect(screen.getByText(/You're signed out/).elements()).toHaveLength(0);
+		expect(screen.getByRole('link', { name: 'Sign in' }).elements()).toHaveLength(0);
+	});
+
 	it('says on the done step that a new password does not verify the email', async () => {
 		mockedCheck.mockResolvedValue(true);
-		mockedReset.mockResolvedValue(undefined);
+		mockedReset.mockResolvedValue('signed_out');
 		const screen = await render(ResetForm, { key: KEY });
 		await screen.getByLabelText('New password', { exact: true }).fill('a-long-enough-pass');
 		await screen.getByRole('button', { name: 'Save new password' }).click();

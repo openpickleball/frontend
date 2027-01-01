@@ -117,7 +117,7 @@
 	action={REMOVE_ACCESS}
 	onconfirm={remove}
 	{onclosed}
-	class="max-h-svh overflow-y-auto wrap-anywhere"
+	class="wrap-anywhere"
 >
 	{#snippet header()}
 		{#if platform}
