@@ -1,5 +1,5 @@
 // Runs in the browser project (the `.svelte.test.ts` name), for a real IndexedDB.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildCode, type MatchCode } from '#lib/domain/index.js';
 import { DB_NAME, indexedDbStore, parseQueued } from './store.js';
 import type { QueuedMatch } from './types.js';
@@ -137,6 +137,123 @@ describe('indexedDbStore', () => {
 		const store = indexedDbStore(() => undefined);
 		await expect(store.put(item('a', 'v1:one', '2026-11-14T10:00:01Z'))).rejects.toThrow();
 		await expect(store.list('v1:one')).rejects.toThrow();
+	});
+});
+
+// A browser can close the connection while the page stays open (frontend#1061).
+describe('indexedDbStore: a connection the browser closed', () => {
+	const A = item('a', 'v1:one', '2026-11-14T10:00:01Z');
+	const B = item('b', 'v1:one', '2026-11-14T10:00:02Z');
+
+	/** A store, and every connection it opened. `fail` makes the next opens fail. */
+	function watched() {
+		const connections: IDBDatabase[] = [];
+		const state = { opens: 0, fail: false };
+		const factory = {
+			open(name: string, version?: number) {
+				state.opens++;
+				if (state.fail) throw new DOMException('Made up.', 'UnknownError');
+				const req = indexedDB.open(name, version);
+				req.addEventListener('success', () => connections.push(req.result));
+				return req;
+			}
+		} as IDBFactory;
+		return { store: indexedDbStore(() => factory), connections, state };
+	}
+
+	/** Close it as a browser does, with the `close` event or without it. */
+	function closeByBrowser(db: IDBDatabase, event: boolean) {
+		db.close();
+		if (event) db.dispatchEvent(new Event('close'));
+	}
+
+	describe.each([
+		['with the close event', true],
+		['without the close event', false]
+	])('%s', (_, event) => {
+		const uses: [
+			string,
+			(store: ReturnType<typeof indexedDbStore>) => Promise<unknown>,
+			string[]
+		][] = [
+			['read', (store) => store.list('v1:one'), ['a']],
+			['write', (store) => store.put(B), ['a', 'b']],
+			['change', (store) => store.update('a', (stored) => stored), ['a']],
+			['delete', (store) => store.remove('a'), []],
+			['delete of an account', (store) => store.removeAccount('v1:one'), []],
+			['cleanup', (store) => store.expire([{ id: 'a', account: 'v1:one' }]), []]
+		];
+		it.each(uses)('the next %s works', async (_, use, left) => {
+			const { store, connections, state } = watched();
+			await store.put(A);
+			closeByBrowser(connections[0], event);
+			await use(store);
+			expect(state.opens).toBe(2);
+			expect((await store.list('v1:one')).map((i) => i.id)).toEqual(left);
+			// The new connection is kept.
+			expect(state.opens).toBe(2);
+		});
+	});
+
+	it('leaves the closed connection alone once the event came', async () => {
+		const { store, connections } = watched();
+		await store.put(A);
+		const start = vi.spyOn(connections[0], 'transaction');
+		closeByBrowser(connections[0], true);
+		await store.put(B);
+		expect(start).not.toHaveBeenCalled();
+	});
+
+	it('opens it once for calls made at the same time, and a late event changes nothing', async () => {
+		const { store, connections, state } = watched();
+		await store.put(A);
+		closeByBrowser(connections[0], false);
+		await Promise.all([store.put(B), store.list('v1:one'), store.remove('c')]);
+		connections[0].dispatchEvent(new Event('close'));
+		expect((await store.list('v1:one')).map((i) => i.id)).toEqual(['a', 'b']);
+		expect(state.opens).toBe(2);
+	});
+
+	it('gives the error after one more try, and works again on a later use', async () => {
+		const { store, connections, state } = watched();
+		await store.put(A);
+		closeByBrowser(connections[0], false);
+		state.fail = true;
+		await expect(store.put(B)).rejects.toThrow('Made up.');
+		expect(state.opens).toBe(2);
+		state.fail = false;
+		await store.put(B);
+		expect((await store.list('v1:one')).map((i) => i.id)).toEqual(['a', 'b']);
+	});
+
+	it('stores a match once', async () => {
+		const { store, connections } = watched();
+		await store.put(A);
+		const put = vi.spyOn(IDBObjectStore.prototype, 'put');
+		try {
+			closeByBrowser(connections[0], false);
+			await store.put(B);
+			expect(put).toHaveBeenCalledOnce();
+		} finally {
+			put.mockRestore();
+		}
+		expect((await store.listAll()).map((i) => i.id)).toEqual(['a', 'b']);
+	});
+
+	it('does not try a write again once it began', async () => {
+		const { store, connections, state } = watched();
+		await store.put(A);
+		const begin = connections[0].transaction.bind(connections[0]);
+		const start = vi.spyOn(connections[0], 'transaction').mockImplementation((...args) => {
+			const tx = begin(...args);
+			queueMicrotask(() => tx.abort());
+			return tx;
+		});
+		await expect(store.put(B)).rejects.toThrow();
+		expect(start).toHaveBeenCalledOnce();
+		expect(state.opens).toBe(1);
+		start.mockRestore();
+		expect((await store.listAll()).map((i) => i.id)).toEqual(['a']);
 	});
 });
 
