@@ -38,6 +38,8 @@ export {
 } from './simple-view.svelte.js';
 export { default as SimpleViewSetting } from './simple-view-setting.svelte';
 export { default as SimpleViewNote } from './simple-view-note.svelte';
+/** In place of `SimpleHome` when its code didn't load. */
+export { default as SimpleHomeProblem } from './simple-home-problem.svelte';
 /** `SimpleHome`, for `Late`: only a player in Simple view downloads it (frontend#993). */
 export const loadSimpleHome = () => import('./simple-home.svelte');
 export { default as SimpleRecord } from './simple-record.svelte';

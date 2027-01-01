@@ -22,8 +22,13 @@
 		loadShareRatingDialog,
 		myCode
 	} from '#lib/features/players/index.js';
-	import { SimpleViewNote, loadSimpleHome, simpleView } from '#lib/features/simple-view/index.js';
-	import { Late, LateProblem } from '#lib/ui/late/index.js';
+	import {
+		SimpleHomeProblem,
+		SimpleViewNote,
+		loadSimpleHome,
+		simpleView
+	} from '#lib/features/simple-view/index.js';
+	import { Late } from '#lib/ui/late/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 
 	// Home is the player's own profile: the same page as /players/[code], with
@@ -48,7 +53,9 @@
 
 	// Only a player in Simple view needs its Home, so nobody else downloads it (frontend#993).
 	const simpleHome = new Late(loadSimpleHome);
-	if (simple) void simpleHome.load();
+	// It failed once. `failed` goes back to false during each retry, and the message has to stay.
+	let simpleMissed = $state(false);
+	if (simple) void simpleHome.load().then((loaded) => (simpleMissed = !loaded));
 
 	// Share loads after Home shows. Its place in the tile is held, so nothing moves. If it can't
 	// load, the tile has no Share, and nothing the player pressed is lost.
@@ -88,9 +95,8 @@
 {#if simple}
 	{#if simpleHome.current}
 		<simpleHome.current bind:ready={simpleReady} />
-	{:else if simpleHome.failed}
-		<h1 class="pt-4 text-3xl font-semibold">Home</h1>
-		<LateProblem late={simpleHome} title="Your Home didn't load." class="mt-8" />
+	{:else if simpleMissed}
+		<SimpleHomeProblem retry={() => simpleHome.retry()} />
 	{:else}
 		<LoadingState label="Loading your Home…" variant="page" />
 	{/if}
