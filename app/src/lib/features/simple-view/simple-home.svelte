@@ -87,6 +87,8 @@
 		reading = true;
 		const answered = await clubs.retry();
 		reading = false;
+		// It failed again, so the button is still there. Safari gives a pressed button no focus.
+		if (clubs.status === 'error') return;
 		await tick();
 		const focused = document.activeElement;
 		if (gone || !answered || (focused && focused !== document.body)) return;
