@@ -14,7 +14,8 @@
  * accepts it. `confirmReport(code)` confirms a pending match as an organizer or an app that sends
  * the same result does, and tells its players. `failNext(method, path, status)` answers the next
  * such call with that status, once, because the worker answers before Playwright's `page.route`
- * could. Kept in memory only. `answerProvider(answer)` does what a sign-in with a provider does to the
+ * could. `noAnswer(true)` gives no API call an answer, as on a weak connection, while the browser
+ * still says that it is online, until `noAnswer(false)`. Both are kept in memory only. `answerProvider(answer)` does what a sign-in with a provider does to the
  * session, because the mocks can't answer its page load. `edit(change)` gives the live state to `change` and saves it. Don't
  * edit the copy in sessionStorage: the mocks save their own over it after every answer.
  */
@@ -41,6 +42,7 @@ declare global {
 			moveAgreementVersion: (agreement: AgreementName) => void;
 			confirmReport: (code: string) => void;
 			failNext: (method: string, path: string, status: number) => void;
+			noAnswer: (on: boolean) => void;
 			answerProvider: (answer: ProviderAnswer, process?: 'login' | 'connect') => string | null;
 			edit: (change: (state: MockState) => void) => void;
 		};
@@ -71,8 +73,11 @@ function save(): void {
  * fails as a lost connection does, so the offline queue can be tried with the mocks.
  */
 const offline = http.all(/\/(api|_allauth)\//, () =>
-	navigator.onLine ? undefined : HttpResponse.error()
+	navigator.onLine && !unanswered ? undefined : HttpResponse.error()
 );
+
+/** True while no API call gets an answer though the browser says it is online (`noAnswer`). */
+let unanswered = false;
 
 /** Calls to fail once, in order: `failNext` adds one, the first matching call takes it. */
 const failures: { method: string; path: string; status: number }[] = [];
@@ -128,6 +133,9 @@ export async function startMocks(
 		confirmReport: (code) => {
 			mockStore.confirmReport(code);
 			save();
+		},
+		noAnswer: (on) => {
+			unanswered = on;
 		},
 		failNext: (method, path, status) => {
 			failures.push({ method: method.toUpperCase(), path, status });

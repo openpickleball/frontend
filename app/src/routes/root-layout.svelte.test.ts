@@ -38,7 +38,7 @@ vi.mock('#lib/features/auth/services.js', async (importOriginal) => ({
 // The queue never reaches a backend here: every send waits for a connection.
 vi.mock('#lib/features/offline/send.js', async (importOriginal) => ({
 	...(await importOriginal<Record<string, unknown>>()),
-	sendQueued: vi.fn(async () => ({ kind: 'retry', offline: true }))
+	sendQueued: vi.fn(async () => ({ kind: 'retry' }))
 }));
 
 // The notifications list is not under test. Stop the layout's own read from reaching the network.
@@ -98,6 +98,21 @@ describe('root layout account switch', () => {
 		await Promise.resolve();
 		expect(resetCode).not.toHaveBeenCalled();
 		expect(resetCache).not.toHaveBeenCalled();
+	});
+});
+
+describe('root layout offline queue', () => {
+	it('tells the queue at once that its account is not the one signed in any more', async () => {
+		const setCheck = vi.spyOn(offlineQueue, 'setAccountCheck');
+		session.apply({ status: 'signed_in', email: 'a@example.com' });
+		await render(RootLayout, props);
+		const stillHere = setCheck.mock.calls[0][0];
+		expect(stillHere('a@example.com')).toBe(true);
+		// Before the layout's effect has given the queue the new account (frontend#1060).
+		session.apply({ status: 'signed_in', email: 'b@example.com' });
+		expect(stillHere('a@example.com')).toBe(false);
+		session.apply({ status: 'signed_out' });
+		expect(stillHere('b@example.com')).toBe(false);
 	});
 });
 
@@ -262,7 +277,7 @@ describe('root layout account deletion', () => {
 	};
 	/** A second queue on the same device storage, as a reload of the app would read it. */
 	const readAgain = async () => {
-		const queue = createOfflineQueue({ send: async () => ({ kind: 'retry', offline: true }) });
+		const queue = createOfflineQueue({ send: async () => ({ kind: 'retry' }) });
 		await queue.setAccount(EMAIL);
 		return queue;
 	};

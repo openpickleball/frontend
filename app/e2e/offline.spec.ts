@@ -6,6 +6,7 @@ import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixture
 import {
 	accountButton,
 	accountRow,
+	onlyByButton,
 	openAccountMenu,
 	openFromNav,
 	signIn,
@@ -63,6 +64,72 @@ test('a match recorded offline waits on the device, then is sent when back onlin
 	await page.getByRole('button', { name: 'View', exact: true }).click();
 	await expect(page).toHaveURL(MATCH_URL);
 	await expect(page.getByRole('heading', { name: 'Waiting for the other team' })).toBeVisible();
+});
+
+// A weak connection (frontend#1060): the browser says it is online, and no request gets an answer.
+async function recordOnWeakSignal(page: Page) {
+	await recordWhileOffline(page);
+	await page.evaluate(() => window.__openMock!.noAnswer(true));
+	await page.context().setOffline(false);
+	await expect(waiting(page)).toContainText(
+		"We couldn't send it yet. We'll keep trying while the app is open."
+	);
+}
+
+test('a match that got no answer while online is sent with Send now', async ({ page }) => {
+	await openRecord(page);
+	await onlyByButton(page);
+	await recordOnWeakSignal(page);
+	await page.evaluate(() => window.__openMock!.noAnswer(false));
+	await waiting(page).getByRole('button', { name: 'Send now' }).click();
+	await expect(page.getByText('Your match was sent')).toBeVisible();
+	await expect(waiting(page)).toHaveCount(0);
+});
+
+test('a match that got no answer while online is sent by itself', async ({ page }) => {
+	await page.clock.install();
+	await openRecord(page);
+	await recordOnWeakSignal(page);
+	await expect(waiting(page).getByRole('button', { name: 'Send now' })).toBeVisible();
+	await page.evaluate(() => window.__openMock!.noAnswer(false));
+	// Longer than the longest wait between two tries, so it doesn't matter how many failed.
+	await page.clock.fastForward(61_000);
+	await expect(page.getByText('Your match was sent')).toBeVisible();
+	await expect(waiting(page)).toHaveCount(0);
+});
+
+test('a waiting match is not sent as an account that signed in in another tab', async ({
+	page
+}) => {
+	// Another tab shares the cookie, so the backend answers this one as the other account.
+	const signedInAs = (email: string) =>
+		page.evaluate((next) => {
+			window.__openMock!.edit((state) => void (state.session!.email = next));
+			window.__openMock!.noAnswer(false);
+		}, email);
+	const recorded = () =>
+		page.evaluate(() => {
+			let count = 0;
+			window.__openMock!.edit((state) => void (count = state.matches.length));
+			return count;
+		});
+	await page.clock.install();
+	await openRecord(page);
+	await recordOnWeakSignal(page);
+	const before = await recorded();
+	// One who plays in the match, so OPEN would take it from them.
+	await signedInAs('oren@example.com');
+	await page.clock.fastForward(61_000);
+	// The page follows the account that is signed in, which has no match waiting.
+	await expect(waiting(page)).toHaveCount(0);
+	expect(await recorded()).toBe(before);
+	await expect(page.getByText('Your match was sent')).toHaveCount(0);
+
+	// Its own account sends it.
+	await signedInAs(VERIFIED_EMAIL);
+	await page.reload();
+	await expect(page.getByText('Your match was sent')).toBeVisible();
+	expect(await recorded()).toBe(before + 1);
 });
 
 // The same teams again on one day (frontend#783).

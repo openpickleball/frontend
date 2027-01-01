@@ -32,7 +32,7 @@ async function asked(reads: Match[][]) {
 	const send = vi
 		.fn<() => Promise<SendOutcome>>()
 		.mockResolvedValueOnce({ kind: 'ask', earlier: [earlier(FIRST)] })
-		.mockResolvedValue({ kind: 'retry', offline: false });
+		.mockResolvedValue({ kind: 'retry' });
 	const queue = createOfflineQueue({
 		store,
 		send,

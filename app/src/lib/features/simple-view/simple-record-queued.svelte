@@ -35,8 +35,7 @@
 		if (!online && !sending && (reason === 'idle' || reason === 'offline' || reason === 'retry')) {
 			return "There is no connection right now. We'll send the match when this device is back online.";
 		}
-		// The device is online, so a last try that found no connection is one to try again.
-		return waitingText(1, reason === 'offline' && online ? 'retry' : reason, online, sending);
+		return waitingText(1, reason, online, sending);
 	});
 
 	const title = $derived.by(() => {

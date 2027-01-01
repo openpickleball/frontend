@@ -30,6 +30,12 @@ export const blockSimpleHome = (page: Page) =>
 		else await route.fulfill({ response: answer, body: code });
 	});
 
+/** The page says that it is hidden, so the offline queue tries nothing by itself (frontend#1060). */
+export const onlyByButton = (page: Page) =>
+	page.evaluate(() =>
+		Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
+	);
+
 /** Fill in and submit the sign-in form, which must already be open. */
 export async function submitSignIn(page: Page, email: string, password: string) {
 	// Exact: the pending verification notice is named by its title, which also says "email".

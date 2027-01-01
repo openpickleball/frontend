@@ -210,12 +210,12 @@ describe('sendQueued', () => {
 			() => json(403, ninja('forbidden', 'CSRF check Failed'))
 		]) {
 			const { api } = apiAnswering(response);
-			expect(await sendQueued(body, { api })).toEqual({ kind: 'retry', offline: false });
+			expect(await sendQueued(body, { api })).toEqual({ kind: 'retry' });
 		}
 	});
 
 	it('no answer keeps it as offline', async () => {
 		const { api } = apiAnswering(() => Promise.reject(new TypeError('Failed to fetch')));
-		expect(await sendQueued(body, { api })).toEqual({ kind: 'retry', offline: true });
+		expect(await sendQueued(body, { api })).toEqual({ kind: 'retry' });
 	});
 });

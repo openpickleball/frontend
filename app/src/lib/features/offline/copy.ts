@@ -28,7 +28,7 @@ export function waitingText(
 		return `${count === 1 ? "It's" : "They're"} saved on this device. We'll send ${it} when you're back online.`;
 	}
 	if (reason === 'retry')
-		return `We couldn't send ${it} yet. We'll try again when you open the app.`;
+		return `We couldn't send ${it} yet. We'll keep trying while the app is open.`;
 	return `We're sending ${it} now.`;
 }
 

@@ -31,7 +31,7 @@ it('No deletes the match and opens the first one when there are more than it can
 	const send = vi
 		.fn<() => Promise<SendOutcome>>()
 		.mockResolvedValueOnce({ kind: 'ask', earlier: CODES.slice(0, 10).map(earlier) })
-		.mockResolvedValue({ kind: 'retry', offline: false });
+		.mockResolvedValue({ kind: 'retry' });
 	const queue = createOfflineQueue({
 		store,
 		send,
