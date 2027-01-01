@@ -1,3 +1,4 @@
+import { untrack } from 'svelte';
 import { isAppError, type AppErrorKind } from '#lib/api/index.js';
 import type { Match, MatchCode } from '#lib/domain/index.js';
 import { session } from '#lib/features/auth/index.js';
@@ -60,10 +61,14 @@ export class NeedsYouView {
 	errorKind = $state<AppErrorKind | null>(null);
 	/** The last load's failure, so a caller that needs it can throw it again. */
 	error: unknown = null;
+	/** When the last read was sent, in ms. Null while the list was never read. */
+	readAt: number | null = null;
 
 	// Codes from the backend's list, newest first.
 	#codes = $state.raw<MatchCode[]>([]);
 	#pending: Promise<void> | null = null;
+	/** The read on its way is a `readAgain()` that no `load()` joined. */
+	#quiet = false;
 	#run = 0;
 	/** Goes up with every `reset()`: each account's list is its own. */
 	#owner = 0;
@@ -97,6 +102,23 @@ export class NeedsYouView {
 	 * read, so the list is current for every caller. It never throws: read `status` and `error`.
 	 */
 	load(): Promise<void> {
+		this.#quiet = false;
+		this.status = 'loading';
+		return this.#share();
+	}
+
+	/**
+	 * Read the list again in the background, such as when the app comes back to the front. What the
+	 * player sees stays as it is until the answer comes, and when the read fails. Nothing while the
+	 * list was never read: the account may have no player.
+	 */
+	async readAgain(): Promise<void> {
+		if (this.readAt === null) return;
+		if (!this.#pending) this.#quiet = true;
+		await this.#share();
+	}
+
+	#share(): Promise<void> {
 		if (!this.#pending) {
 			const owner = this.#owner;
 			const pending: Promise<void> = this.#read().then(() => {
@@ -140,7 +162,9 @@ export class NeedsYouView {
 		// This read's own cache. It goes into the shared one below, once it is sure that no newer
 		// read replaced this one: an older answer would undo what a change put there.
 		const cache = new MatchCache(() => 'this read');
-		this.status = 'loading';
+		// What the player does while this is out, such as a confirm, is newer than the answer.
+		const before = untrack(() => this.#cache.copies());
+		this.readAt = Date.now();
 		try {
 			const listed = await readAll((offset, limit) =>
 				listMyMatches(['needs-you'], offset, { limit, cache })
@@ -148,15 +172,17 @@ export class NeedsYouView {
 			if (run !== this.#run) return;
 			// A read that lands after the account changed is not the new account's to cache.
 			if (session.email === sentBy) {
-				const kept = listed.map(({ code }) => cache.get(code));
-				this.#cache.rememberAll(kept.filter((match) => match !== undefined));
+				for (const { code } of listed) {
+					const match = cache.get(code);
+					if (match && this.#cache.get(code) === before.get(code)) this.#cache.remember(match);
+				}
 			}
 			this.#codes = unique(listed.map((match) => match.code));
 			this.errorKind = null;
 			this.error = null;
 			this.status = 'ready';
 		} catch (error) {
-			if (run !== this.#run) return;
+			if (run !== this.#run || this.#quiet) return;
 			this.error = error;
 			this.errorKind = isAppError(error) ? error.kind : 'server';
 			this.status = 'error';
@@ -169,6 +195,7 @@ export class NeedsYouView {
 		this.#owner++;
 		this.#pending = null;
 		this.#codes = [];
+		this.readAt = null;
 		this.errorKind = null;
 		this.error = null;
 		this.status = 'loading';

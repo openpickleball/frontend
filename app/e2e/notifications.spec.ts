@@ -82,6 +82,22 @@ test.describe('a player with unread notifications', () => {
 		await expect(page.getByTestId('unread-dot')).toHaveCount(0);
 	});
 
+	test('the bell follows when the app comes back to the front, with no reload', async ({
+		page
+	}) => {
+		await expect(bell(page)).toHaveAccessibleName(/^Notifications, 3 need you, unread$/);
+		await page.evaluate(() => {
+			// Read on another device meanwhile.
+			window.__openMock!.edit((state) => {
+				for (const notification of state.notifications ?? []) notification.readAt ??= 1;
+			});
+			const now = Date.now.bind(Date);
+			Date.now = () => now() + 61_000;
+			document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+		});
+		await expect(bell(page)).toHaveAccessibleName(/^Notifications, 3 need you$/);
+	});
+
 	test('from 1024px, the bell is alone on the side nav logo row, and Notifications has no nav item', async ({
 		page
 	}) => {

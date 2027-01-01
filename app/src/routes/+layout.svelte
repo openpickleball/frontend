@@ -23,6 +23,7 @@
 		setSignOutWarning,
 		setForgetDeletedAccount,
 		setUnsentMatchesSource,
+		stillSignedInAs,
 		watchAccountBeforeChanges,
 		watchAgreementsRequired,
 		watchMfaRequired,
@@ -121,8 +122,35 @@
 
 	// The bell's unread dot. The Notifications page reads the list again when it opens.
 	$effect(() => {
-		if (session.isSignedIn) untrack(() => void notifications.load());
+		// The address too: another tab can change the account with no sign out here in between.
+		if (session.isSignedIn && session.email) untrack(() => void notifications.load());
 	});
+
+	// An installed app stays open for days, so both lists are read again when it comes back to the
+	// front (frontend#1057), once the last read is more than a minute old.
+	const MINUTE = 60_000;
+	const oldLists = () =>
+		[needsYou, notifications].filter(
+			({ readAt }) => readAt !== null && Date.now() - readAt > MINUTE
+		);
+	const mayRead = () => session.isSignedIn && !session.signOutPending && !session.deleting;
+	async function cameBack() {
+		if (document.visibilityState !== 'visible' || !mayRead() || oldLists().length === 0) return;
+		// Another tab may have changed the account meanwhile. Its lists must not show as this one's.
+		const { email } = session;
+		const before = follows;
+		const same = await stillSignedInAs(email).catch(() => false);
+		if (!mayRead()) return;
+		if (!same) {
+			// This tab has the other account now, so a change here would pass the check before it. A
+			// change that went out meanwhile may have said so already.
+			if (session.email && session.email !== email && follows === before) {
+				followAccount(session.email, 'The account was changed in another tab.');
+			}
+			return;
+		}
+		for (const list of oldLists()) void list.readAgain();
+	}
 
 	// Web push on this device (frontend#340): where it stands, for Settings, and the subscription
 	// registered again when it is on, so the backend keeps it. Asks for no permission.
@@ -214,18 +242,23 @@
 	// Mounts the page again when it changes.
 	let pageKey = $state(0);
 
-	// Another account signed in in another tab, and a change here found out before it was sent. The
-	// page is mounted again for that account, so nothing typed for the last one can be sent as it.
+	// Another account signed in in another tab, and a change here found out before it was sent, or the
+	// app did as it came back to the front. The page is mounted again for that account, so nothing
+	// typed for the last one can be sent as it.
+	let follows = 0;
+	function followAccount(email: string, description: string) {
+		follows++;
+		pageKey++;
+		void invalidateAll();
+		toast(`You're now signed in as ${email}`, { id: 'account-changed', description });
+	}
 	onDestroy(
-		watchAccountBeforeChanges((email) => {
-			pageKey++;
-			void invalidateAll();
-			toast(`You're now signed in as ${email}`, {
-				id: 'account-changed',
-				description:
-					"The account was changed in another tab. If you just sent or changed something here, it wasn't saved."
-			});
-		})
+		watchAccountBeforeChanges((email) =>
+			followAccount(
+				email,
+				"The account was changed in another tab. If you just sent or changed something here, it wasn't saved."
+			)
+		)
 	);
 
 	// Any 403 `mfa_required` gets one explanation, not each screen's own error. An account with
@@ -355,6 +388,7 @@
 	<link rel="icon" href={favicon} />
 </svelte:head>
 
+<svelte:document onvisibilitychange={cameBack} />
 <svelte:window
 	onpointerdowncapture={markInUse}
 	onkeydowncapture={markInUse}

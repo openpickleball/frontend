@@ -78,6 +78,12 @@ export class MatchCache {
 		return this.#valid() ? this.#matches.get(code) : undefined;
 	}
 
+	/** The copies held now, for a read that must not undo what changes while it is out. */
+	copies(): ReadonlyMap<MatchCode, Match> {
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a copy that must not change
+		return new Map(this.#valid() ? this.#matches : []);
+	}
+
 	/** Keep a match, replacing an older copy of it. */
 	remember(match: Match): void {
 		if (this.#sync()) this.#matches.set(match.code, match);
