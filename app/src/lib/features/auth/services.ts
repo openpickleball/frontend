@@ -28,7 +28,7 @@
  * The code is split by concern, and this file only re-exports it, so a caller keeps one import:
  * `session-read` (the session), `account-state` (memberships and two-factor state), `bootstrap`,
  * `sign-in`, `mfa-login`, `passkey-calls`, `reauthenticate`, `sign-out`, `delete-account`,
- * `email-change`, `password` and `session-watch`. Modules import each other directly, never this file.
+ * `email-change`, `password`, `account-check` and `session-watch`. Modules import each other directly, never this file.
  */
 import type { AppError } from '#lib/api/index.js';
 
@@ -84,6 +84,7 @@ export {
 	cancelEmailChange
 } from './email-change.js';
 export { requestPasswordReset, checkResetKey, resetPassword, changePassword } from './password.js';
+export { watchAccountBeforeChanges } from './account-check.js';
 export { watchSessionExpiry, watchMfaRequired } from './session-watch.js';
 
 export type { AppError };
