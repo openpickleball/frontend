@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy, untrack } from 'svelte';
+	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { MyClubs, YourClubs } from '#lib/features/clubs/index.js';
@@ -55,12 +55,6 @@
 	const simpleHome = new Late(loadSimpleHome);
 	// It failed once. `failed` goes back to false during each retry, and the message has to stay.
 	let simpleMissed = $state(false);
-	// A second failure reloads the page, but never the one the player went to meanwhile.
-	let gone = false;
-	onDestroy(() => (gone = true));
-	const reload = () => {
-		if (!gone) location.reload();
-	};
 	if (simple) void simpleHome.load().then((loaded) => (simpleMissed = !loaded));
 
 	// Share loads after Home shows. Its place in the tile is held, so nothing moves. If it can't
@@ -102,7 +96,7 @@
 	{#if simpleHome.current}
 		<simpleHome.current bind:ready={simpleReady} />
 	{:else if simpleMissed}
-		<SimpleHomeProblem retry={() => simpleHome.retry(reload)} />
+		<SimpleHomeProblem retry={() => simpleHome.retry()} />
 	{:else}
 		<LoadingState label="Loading your Home…" variant="page" />
 	{/if}
