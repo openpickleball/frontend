@@ -30,7 +30,7 @@ export const applyIntro = (name: string): string[] => [
 	'OPEN never asks for a phone number, a street address, an ID document or a payment.'
 ];
 export const ANSWER_INTRO =
-	"To answer, send the whole form again with your changes. It's filled in from your request, so check it and confirm the three statements again.";
+	"To answer, send the whole form again with your changes. It's filled in from your request, so check it and confirm the two statements again.";
 
 export const FIND_TITLE = 'Where players find you';
 export const WEBSITE_LABEL = 'Website or social page (optional)';
@@ -84,14 +84,13 @@ export const ATTESTATIONS = [
 		field: 'attests_honest_results',
 		label: 'Every result you send is a match that was really played, with the real score.'
 	},
-	{ field: 'attests_no_players_under_13', label: 'No player in your events is under 13.' },
 	{
 		field: 'attests_void_and_unverify',
 		label: 'OPEN may void your results and take away verification if these are not true.'
 	}
 ] as const;
 export type AttestationField = (typeof ATTESTATIONS)[number]['field'];
-export const CONFIRM_ALL = 'Confirm all three to send the form.';
+export const CONFIRM_ALL = 'Confirm both to send the form.';
 export const SEND_FOR_REVIEW = 'Send for review';
 export const SEND_ANSWER = 'Send answer';
 export const CANCEL = 'Cancel';

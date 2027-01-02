@@ -24,14 +24,11 @@ const FIELDS = [
 	'clubs',
 	'note',
 	'attests_honest_results',
+	// Deprecated: an app released before frontend#1068 still sends it. Any value, never read.
 	'attests_no_players_under_13',
 	'attests_void_and_unverify'
 ];
-const ATTESTATIONS = [
-	'attests_honest_results',
-	'attests_no_players_under_13',
-	'attests_void_and_unverify'
-];
+const ATTESTATIONS = ['attests_honest_results', 'attests_void_and_unverify'];
 // eslint-disable-next-line no-control-regex
 const SPACE_OR_CONTROL = /[\s\u0000-\u001f\u007f-\u009f]/;
 
