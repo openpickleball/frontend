@@ -50,7 +50,7 @@ Every pull request links an issue, so if none exists for your change, open one f
 
 A pull request merges only when these checks pass:
 
-- `app-checks`: a check that the generated API types match the schema snapshots (`pnpm api:gen`, then no diff in `src/lib/api/generated`), `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test:coverage` (the tests with a coverage summary, in the node and browser projects), `pnpm build`, `pnpm check:build` and `pnpm check:size` in `app/`.
+- `app-checks`: passes only when the `lint-and-build` job and every part of the `unit` job passed. `lint-and-build` runs a check that the generated API types match the schema snapshots (`pnpm api:gen`, then no diff in `src/lib/api/generated`), `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm build`, `pnpm check:build` and `pnpm check:size` in `app/`. The `unit` parts share out `pnpm test:coverage` in `app/` (the tests in the node and browser projects), and `app-checks` prints one coverage summary for all of them.
 - `app-e2e`: passes only when every part of the `e2e` job passed. The parts share out `pnpm e2e` in `app/`, the Playwright end-to-end tests at phone size, with axe accessibility checks. The first part also runs `pnpm e2e:pwa`, the installed app and offline checks.
 - `teaser-build`: `pnpm build` in `site/`.
 - `audit`: no locked package in `app/` or `site/` has a known high or critical vulnerability (see [Security checks](#security-checks)).
