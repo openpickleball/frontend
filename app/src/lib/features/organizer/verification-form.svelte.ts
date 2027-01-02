@@ -7,7 +7,7 @@
  *
  * Errors are keyed like the backend's 422 fields without the `body.`: `website`, `event_links.0`,
  * `events_per_month`, `matches_per_month`, `submission_method`, `platform_name`, `clubs`, `note`,
- * and `attests` for any of the three confirmations.
+ * and `attests` for either of the two confirmations.
  */
 import {
 	AGREEMENTS_REQUIRED,
@@ -131,7 +131,6 @@ export class VerificationForm {
 	note = $state('');
 	attests = $state<Record<AttestationField, boolean>>({
 		attests_honest_results: false,
-		attests_no_players_under_13: false,
 		attests_void_and_unverify: false
 	});
 	errors = $state<Record<string, string>>({});
@@ -280,7 +279,6 @@ export class VerificationForm {
 			clubs: this.clubs.map((club) => club.club),
 			note: this.note,
 			attests_honest_results: true,
-			attests_no_players_under_13: true,
 			attests_void_and_unverify: true
 		};
 	}

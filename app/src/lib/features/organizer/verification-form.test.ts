@@ -148,7 +148,6 @@ describe('sending', () => {
 				clubs: ['C-JNPR-4CRT'],
 				note: 'A weekly ladder.',
 				attests_honest_results: true,
-				attests_no_players_under_13: true,
 				attests_void_and_unverify: true
 			},
 			{}
@@ -348,14 +347,13 @@ describe('an answer that starts from the request', () => {
 		expect(mocked.answerVerification.mock.calls[0][1]).toEqual({
 			...fields,
 			attests_honest_results,
-			attests_void_and_unverify,
-			attests_no_players_under_13: true
+			attests_void_and_unverify
 		});
 	});
 
-	it('wants the three statements ticked again', async () => {
+	it('wants both statements ticked again', async () => {
 		const form = answering();
-		expect(Object.values(form.attests)).toEqual([false, false, false]);
+		expect(Object.values(form.attests)).toEqual([false, false]);
 		expect(await form.submit()).toEqual({ kind: 'invalid' });
 		expect(form.errors).toEqual({ attests: CONFIRM_ALL });
 		expect(mocked.answerVerification).not.toHaveBeenCalled();

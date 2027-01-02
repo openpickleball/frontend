@@ -49,7 +49,6 @@ const FORM = {
 	clubs: [GRANTED_CLUB],
 	note: 'A weekly ladder.',
 	attests_honest_results: true,
-	attests_no_players_under_13: true,
 	attests_void_and_unverify: true
 };
 
@@ -145,7 +144,7 @@ describe('the verification request', () => {
 				...FORM,
 				website: 'http://plain.example',
 				event_links: ['https://ok.example', 'ftp://nope.example'],
-				attests_no_players_under_13: false,
+				attests_void_and_unverify: false,
 				clubs: ['C-ZZZZ-0000']
 			}
 		});
@@ -155,7 +154,7 @@ describe('the verification request', () => {
 			expect.arrayContaining([
 				'body.website',
 				'body.event_links.1',
-				'body.attests_no_players_under_13'
+				'body.attests_void_and_unverify'
 			])
 		);
 		// Nothing was created by the refused forms.
@@ -218,12 +217,24 @@ describe('the form a read returns', () => {
 			...path(THISTLE_BAY),
 			body: { ...FORM, clubs: [GRANTED_CLUB.toLowerCase()], note: ' A weekly ladder. ' }
 		});
-		const sent: Record<string, unknown> = { ...FORM };
-		delete sent.attests_no_players_under_13;
-		expect(answered.data?.form).toEqual(sent);
-		expect((await api.open.GET(GET, path(THISTLE_BAY))).data?.form).toEqual(sent);
+		expect(answered.data?.form).toEqual(FORM);
+		expect((await api.open.GET(GET, path(THISTLE_BAY))).data?.form).toEqual(FORM);
 		findClub(mockStore, GRANTED_CLUB)!.takenDown = true;
 		expect((await api.open.GET(GET, path(THISTLE_BAY))).data?.form.clubs).toEqual([]);
+	});
+});
+
+describe('the under-13 statement an older app still sends', () => {
+	it('is accepted with any value and never returned', async () => {
+		const { api, code } = await newOrganizer();
+		const sent = await api.open.POST(GET, {
+			...path(code),
+			body: { ...FORM, attests_no_players_under_13: false }
+		});
+		expect(sent.response.status).toBe(201);
+		expect((await api.open.GET(GET, path(code))).data?.form).not.toHaveProperty(
+			'attests_no_players_under_13'
+		);
 	});
 });
 
