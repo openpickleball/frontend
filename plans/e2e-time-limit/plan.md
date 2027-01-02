@@ -81,3 +81,16 @@ The pull request holds the results of its own run.
 - Criterion 4 and 6: the diff, and the ruleset read back.
 - Criterion 5: the pull request's run.
 - `actionlint` on the workflow, and the app gate.
+
+## Eight parts (issue #1078, 2027-01-01)
+
+The suite grew from 932 tests to 1,897, and this replaces the three parts above with eight. Nothing else in the gate changes: no time limit, test, retry or worker count.
+
+Measured on 48 passing runs of three parts:
+
+- The tests of one part took 634 to 1,162 seconds, with a median of about 880. The same tests take about 1.6 times as long on a slow runner as on a fast one.
+- The rest of a job takes about 25 seconds, and at most 47. `pnpm e2e:pwa`, in the first part, takes 19 to 29 seconds more.
+
+The number of parts comes from the times of single tests in the log of run 53169927961, cut into parts in test order and scaled to a slow runner. The slowest part then takes about 10.5 minutes with six parts, 9.5 with seven and 8.5 with eight. Eight keeps room for the suite to grow under the 10 minutes in the workflow's comment.
+
+The cost is more jobs at once. The organization's plan runs 20 jobs at a time, so when several pull requests run together, some parts wait. Waiting does not count against a job's time limit.
