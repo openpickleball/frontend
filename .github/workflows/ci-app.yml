@@ -23,12 +23,52 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # app-checks and app-e2e are both required status checks on main, so renaming either job
-# must also update the main ruleset (plans/frontend-v1/plan.md, Q5). The e2e job runs the tests
-# in parts, and app-e2e passes only when every part passed (plans/e2e-time-limit/plan.md).
+# must also update the main ruleset (plans/frontend-v1/plan.md, Q5). Each is a gate: app-checks
+# passes only when lint-and-build and every part of unit passed (frontend#1074), and app-e2e only
+# when every part of e2e passed (plans/e2e-time-limit/plan.md).
 jobs:
-  app-checks:
+  lint-and-build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: app/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Check the generated API types match the schema snapshots
+        run: |
+          pnpm api:gen
+          git diff --exit-code src/lib/api/generated
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm check
+      - run: pnpm build
+      # The build above has PUBLIC_API_MOCK unset (off): it must ship no mock code (frontend#57),
+      # and its index.html must carry one CSP meta tag that hashes every inline script.
+      - run: pnpm check:build
+      # Sign in and Home must stay within their first download budget (frontend#863).
+      - run: pnpm check:size
+
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      # One failed part doesn't stop the others, so a run shows every failure.
+      fail-fast: false
+      matrix:
+        # Add a number when a part regularly passes 10 minutes. The total below follows the list.
+        shard: [1, 2, 3]
     defaults:
       run:
         working-directory: app
@@ -54,21 +94,68 @@ jobs:
       # needs, and the apt-get that flag runs once took 14 minutes on a slow mirror (frontend#857).
       - name: Install Chromium for the browser-mode component tests
         run: pnpm exec playwright install chromium
-      - name: Check the generated API types match the schema snapshots
+      # Both Vitest projects (node and browser). The coverage summary here is for this part only, and
+      # app-checks prints the one for all the tests from the blob reports. Naming a reporter turns
+      # off the two that Vitest uses by itself in GitHub Actions, so they are named too.
+      - run: >-
+          pnpm test:coverage --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+          --reporter=default --reporter=github-actions --reporter=blob
+      - name: Upload the results of this part
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unit-results-${{ matrix.shard }}
+          path: app/.vitest/blob/
+          # The action skips a hidden folder unless told not to.
+          include-hidden-files: true
+          if-no-files-found: error
+          # When only one part runs again, its results replace the old ones and the others stay.
+          overwrite: true
+          retention-days: 7
+
+  # The required check for lint-and-build and the unit parts.
+  app-checks:
+    needs: [lint-and-build, unit]
+    # Without always(), a failed job would skip this one, and GitHub counts a skipped required
+    # check as passed.
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Check that lint-and-build and every unit part passed
+        # Before the checkout there is no app folder.
+        working-directory: .
+        env:
+          LINT_AND_BUILD: ${{ needs.lint-and-build.result }}
+          UNIT: ${{ needs.unit.result }}
         run: |
-          pnpm api:gen
-          git diff --exit-code src/lib/api/generated
-      - run: pnpm format:check
-      - run: pnpm lint
-      - run: pnpm check
-      # Both Vitest projects (node and browser), then a coverage summary with no threshold.
-      - run: pnpm test:coverage
-      - run: pnpm build
-      # The build above has PUBLIC_API_MOCK unset (off): it must ship no mock code (frontend#57),
-      # and its index.html must carry one CSP meta tag that hashes every inline script.
-      - run: pnpm check:build
-      # Sign in and Home must stay within their first download budget (frontend#863).
-      - run: pnpm check:size
+          echo "lint-and-build: $LINT_AND_BUILD"
+          echo "unit parts: $UNIT"
+          if [ "$LINT_AND_BUILD" != "success" ] || [ "$UNIT" != "success" ]; then
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: app/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Download the results of every unit part
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: unit-results-*
+          path: app/.vitest/blob
+          merge-multiple: true
+      # Runs no test again. One coverage summary for all the parts, with no threshold.
+      - run: pnpm test:coverage --merge-reports
 
   e2e:
     runs-on: ubuntu-latest
